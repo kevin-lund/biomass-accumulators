@@ -59,6 +59,7 @@ export function App() {
 
   // Saved Match History
   const [records, setRecords] = useState<MatchRecordDoc[]>([]);
+  const [duskRecapOpen, setDuskRecapOpen] = useState(false);
 
   const aiTimerRef = useRef<number | null>(null);
 
@@ -113,13 +114,13 @@ export function App() {
     return () => unsub();
   }, [user, activeRoomCode]);
 
-  // Automatic AI Turn Loop for Solo Matches (only while in Solo screen!)
+  // Automatic AI Turn Loop for Solo Matches (paced so every AI move is visible, paused during Dusk Theatre!)
   useEffect(() => {
     if (aiTimerRef.current) {
       window.clearTimeout(aiTimerRef.current);
       aiTimerRef.current = null;
     }
-    if (screen !== 'solo' || soloState.phase === 'game_over') return;
+    if (screen !== 'solo' || soloState.phase === 'game_over' || duskRecapOpen) return;
 
     const aiNeedsToAct =
       (soloState.phase === 'dawn_choice' && !soloState.dawnConfirmed.p2) ||
@@ -127,19 +128,20 @@ export function App() {
       (soloState.phase === 'dusk_drift' && soloState.activePlayer === 'p2');
 
     if (aiNeedsToAct) {
+      const delayMs = soloState.phase === 'daylight' ? 1050 : 580;
       aiTimerRef.current = window.setTimeout(() => {
         setSoloState(prev => {
           if (prev.phase === 'game_over') return prev;
           const act = chooseAiAction(prev, 'p2');
           return applyAction(prev, act);
         });
-      }, 460);
+      }, delayMs);
     }
 
     return () => {
       if (aiTimerRef.current) window.clearTimeout(aiTimerRef.current);
     };
-  }, [screen, soloState]);
+  }, [screen, soloState, duskRecapOpen]);
 
   async function ensureSignedIn(): Promise<boolean> {
     if (auth.currentUser) return true;
@@ -163,6 +165,7 @@ export function App() {
     sfx.phaseChime();
     setChosenBio(bio);
     setSoloRecordSaved(false);
+    setDuskRecapOpen(false);
     setSoloState(
       createGame({
         p1Name: user?.displayName?.split(' ')[0] || 'You',
@@ -268,9 +271,13 @@ export function App() {
           onSaveRecord={handleSaveSoloRecord}
           recordSaved={soloRecordSaved}
           onNewMatch={() => startSoloMatch(chosenBio)}
-          onExitToMenu={() => setScreen('title')}
+          onExitToMenu={() => {
+            setDuskRecapOpen(false);
+            setScreen('title');
+          }}
           onOpenCompendium={() => setCompendiumOpen(true)}
           onSwitchSoloBiologist={bio => startSoloMatch(bio)}
+          onRecapActiveChange={setDuskRecapOpen}
         />
       )}
 

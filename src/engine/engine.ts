@@ -1,9 +1,15 @@
 import { BIOLOGISTS, CARDS, NICHES, STARTER_DECKS } from './cards';
 import type {
+  ActionEvent,
   Aspect,
   BiologistDef,
   BoardOrganism,
   CardDefinition,
+  DuskDawnFeedingEvent,
+  DuskNicheReport,
+  DuskNicheUnitSummary,
+  DuskReport,
+  DuskRevealEvent,
   GameAction,
   GameState,
   NicheDef,
@@ -56,6 +62,19 @@ export function addLog(state: GameState, text: string): void {
   if (state.log.length > 90) {
     state.log = state.log.slice(-90);
   }
+}
+
+function recordActionEvent(
+  state: GameState,
+  event: Omit<ActionEvent, 'seq' | 'gen'>
+): void {
+  const nextSeq = (state.actionSeq ?? 0) + 1;
+  state.actionSeq = nextSeq;
+  state.lastActionEvent = {
+    seq: nextSeq,
+    gen: state.generation,
+    ...event,
+  };
 }
 
 export function emptyBonusMana(): Record<Aspect | 'C', number> {
@@ -714,7 +733,21 @@ function getDriftingUnits(state: GameState, pid: PlayerId): BoardOrganism[] {
 
 function beginDuskOrResolve(state: GameState): void {
   if (state.activeNiches.length === 0) {
-    runCensusAndAdvanceDawn(state);
+    const emptyReport: DuskReport = {
+      generation: state.generation,
+      reveals: [],
+      weatherEvents: [],
+      niches: [],
+      census: {
+        p1Biomass: getPlayerBiomass(state, 'p1'),
+        p2Biomass: getPlayerBiomass(state, 'p2'),
+        biomassGoal: state.biomassGoal,
+        winner: null,
+        winReason: null,
+      },
+      dawnFeedingEvents: [],
+    };
+    runCensusAndAdvanceDawn(state, emptyReport);
     return;
   }
   const p1Drift = getDriftingUnits(state, 'p1');
@@ -729,21 +762,32 @@ function beginDuskOrResolve(state: GameState): void {
 }
 
 function resolveDuskAndCensus(state: GameState): void {
-  // 1. Flip Lurking creatures & fire Dusk reveal triggers
+  const reveals: DuskRevealEvent[] = [];
+  const weatherEvents: string[] = [];
+  const nicheReports: DuskNicheReport[] = [];
+
+  // 1. Flip Lurking creatures & fire Dusk reveal triggers (also record Drift drops)
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const opp = otherPlayer(pid);
     for (const u of state.players[pid].board) {
       if (u.stressed || u.location.zone !== 'niche') continue;
       const nicheId = u.location.nicheId;
+      const niche = NICHES[nicheId];
+      const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
+      const slotLabel = slot?.label ?? 'Open Slot';
       const wasLurking = Boolean(u.faceDown);
+      const wasDrifting = u.driftChosenNicheId === nicheId;
+      let revealNote: string | undefined;
+
       if (wasLurking) {
         u.faceDown = false;
-        addLog(state, `${cardDef(u.defId).name} (${state.players[pid].name}) revealed from Lurk in ${NICHES[nicheId].name}!`);
+        addLog(state, `${cardDef(u.defId).name} (${state.players[pid].name}) revealed from Lurk in ${niche.name}!`);
       }
 
-      // Blind Cave Fish reveal: scout (draw 1 bonus card next Dawn -> simplified to immediate Draw 1)
+      // Blind Cave Fish reveal: scout (draw 1 card)
       if (wasLurking && u.defId === 'blind_cave_fish') {
         drawCards(state, state.players[pid], 1);
+        revealNote = 'Scouted cavern (+1 card)';
         addLog(state, `Blind Cave Fish scouted the cavern (drew 1 card).`);
       }
 
@@ -754,12 +798,13 @@ function resolveDuskAndCensus(state: GameState): void {
           .sort((a, b) => (cardDef(b.defId).forage ?? 0) - (cardDef(a.defId).forage ?? 0));
         if (oppPrey[0]) {
           oppPrey[0].tempForage -= 2;
+          revealNote = `Ambushed ${cardDef(oppPrey[0].defId).name} (-2 Forage)`;
           addLog(state, `Abyssal Anglerfish ambushed ${cardDef(oppPrey[0].defId).name} (-2 Forage)!`);
         }
       }
 
       // Giant Squid reveal: Stress opposing Exposed Predator with Threat < 6
-      if (u.defId === 'giant_squid' && (wasLurking || u.driftChosenNicheId === nicheId)) {
+      if (u.defId === 'giant_squid' && (wasLurking || wasDrifting)) {
         const oppPreds = state.players[opp].board.filter(
           x =>
             !x.stressed &&
@@ -769,8 +814,33 @@ function resolveDuskAndCensus(state: GameState): void {
             (cardDef(x.defId).threat ?? 0) + x.tempThreat < 6
         );
         if (oppPreds[0]) {
-          applyStress(state, oppPreds[0], 'Giant Squid Dusk Ambush', false);
+          const hit = applyStress(state, oppPreds[0], 'Giant Squid Dusk Ambush', false);
+          if (hit) {
+            revealNote = `Ambushed & Stressed ${cardDef(oppPreds[0].defId).name}!`;
+          }
         }
+      }
+
+      if (wasLurking) {
+        reveals.push({
+          owner: pid,
+          defId: u.defId,
+          kind: 'lurk_flip',
+          nicheId,
+          nicheName: niche.name,
+          slotLabel,
+          note: revealNote,
+        });
+      } else if (wasDrifting) {
+        reveals.push({
+          owner: pid,
+          defId: u.defId,
+          kind: 'drift_drop',
+          nicheId,
+          nicheName: niche.name,
+          slotLabel,
+          note: revealNote,
+        });
       }
     }
   }
@@ -786,7 +856,9 @@ function resolveDuskAndCensus(state: GameState): void {
           const slot = NICHES[u.location.nicheId].slots.find(s => s.id === (u.location as { slotId: string }).slotId);
           if (slot?.protected) continue;
           if ((def.forage ?? 0) + u.tempForage <= 3) {
-            applyStress(state, u, 'Sandstorm', false);
+            if (applyStress(state, u, 'Sandstorm', false)) {
+              weatherEvents.push(`Sandstorm Stressed ${def.name} (${state.players[pid].name}) in ${NICHES[u.location.nicheId].name}.`);
+            }
           }
         }
       }
@@ -798,17 +870,50 @@ function resolveDuskAndCensus(state: GameState): void {
     const niche = NICHES[nicheId];
     const evalRes = evaluateNiche(state, nicheId, true);
 
+    // Snapshot committed units per side before Exposure Stress & return home
+    const sideUnits: Record<PlayerId, DuskNicheUnitSummary[]> = { p1: [], p2: [] };
+    for (const pid of ['p1', 'p2'] as PlayerId[]) {
+      for (const u of state.players[pid].board) {
+        if (u.stressed || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
+        const def = cardDef(u.defId);
+        if (def.kind !== 'Prey' && def.kind !== 'Predator') continue;
+        const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
+        const f = def.kind === 'Prey' ? Math.max(0, (def.forage ?? 0) + u.tempForage + (slot?.bonusForage ?? 0)) : 0;
+        const t =
+          def.kind === 'Predator'
+            ? Math.max(0, ((def.threat ?? 0) + u.tempThreat + (slot?.bonusThreat ?? 0)) * (u.doubleThreatThisDusk ? 2 : 1))
+            : 0;
+        sideUnits[pid].push({
+          uid: u.uid,
+          defId: u.defId,
+          name: def.name,
+          kind: def.kind,
+          slotLabel: slot?.label ?? 'Open',
+          forage: f,
+          threat: t,
+          stressedAfter: false,
+        });
+      }
+    }
+
+    let outcomeText = `${niche.name} ended uncontested.`;
+    let bountySummary: string | undefined;
+
     if (evalRes.winner) {
       const winnerPlayer = state.players[evalRes.winner];
+      const oppPid = otherPlayer(evalRes.winner);
+      outcomeText = `${winnerPlayer.name} claimed ${niche.name} (${evalRes[evalRes.winner].effectiveForage} vs ${evalRes[oppPid].effectiveForage} Eff. Forage)`;
       addLog(
         state,
-        `Dusk — ${niche.name} won by ${winnerPlayer.name} (Eff. Forage ${evalRes[evalRes.winner].effectiveForage} vs ${evalRes[otherPlayer(evalRes.winner)].effectiveForage})! Bounty: ${niche.bountyLabel}`
+        `Dusk — ${niche.name} won by ${winnerPlayer.name} (Eff. Forage ${evalRes[evalRes.winner].effectiveForage} vs ${evalRes[oppPid].effectiveForage})! Bounty: ${niche.bountyLabel}`
       );
-      grantBounty(state, evalRes.winner, niche);
+      const bountyNotes: string[] = [];
+      bountyNotes.push(grantBounty(state, evalRes.winner, niche));
 
       // Dr. Aris Solis Stage II: draw 1 card whenever you win a Niche
       if (winnerPlayer.biologistId === 'aris' && winnerPlayer.successionStage >= 2) {
         drawCards(state, winnerPlayer, 1);
+        bountyNotes.push('Dr. Solis Stage II: +1 card');
         addLog(state, `Dr. Aris Solis (Stage II) drew 1 momentum card!`);
       }
 
@@ -824,8 +929,12 @@ function resolveDuskAndCensus(state: GameState): void {
             refreshed += 1;
           }
         }
-        if (refreshed > 0) addLog(state, `Axolotl Matriarch refreshed ${refreshed} Plant(s)!`);
+        if (refreshed > 0) {
+          bountyNotes.push(`Axolotl refreshed ${refreshed} Plant(s)`);
+          addLog(state, `Axolotl Matriarch refreshed ${refreshed} Plant(s)!`);
+        }
       }
+      bountySummary = bountyNotes.filter(Boolean).join(' · ');
     } else {
       addLog(state, `Dusk — ${niche.name} ended uncontested.`);
     }
@@ -849,17 +958,54 @@ function resolveDuskAndCensus(state: GameState): void {
           u.defId !== 'axolotl_matriarch' &&
           !(hasJellyShield && u.defId !== 'bioluminescent_jelly')
         ) {
-          applyStress(state, u, `Scare-Overwhelmed in ${niche.name}`, false);
+          if (applyStress(state, u, `Scare-Overwhelmed in ${niche.name}`, false)) {
+            const summary = sideUnits[pid].find(s => s.uid === u.uid);
+            if (summary) {
+              summary.stressedAfter = true;
+              summary.stressReason = 'Scare-Overwhelmed';
+            }
+          }
         } else if (
           slot?.hazardLosersStress &&
           evalRes.winner &&
           evalRes.winner !== pid &&
           u.defId !== 'dromedary_camel'
         ) {
-          applyStress(state, u, `Frozen Pass Hazard`, false);
+          if (applyStress(state, u, `Frozen Pass Hazard`, false)) {
+            const summary = sideUnits[pid].find(s => s.uid === u.uid);
+            if (summary) {
+              summary.stressedAfter = true;
+              summary.stressReason = 'Hazard';
+            }
+          }
         }
       }
     }
+
+    nicheReports.push({
+      nicheId,
+      nicheName: niche.name,
+      bountyLabel: niche.bountyLabel,
+      winner: evalRes.winner,
+      outcomeText,
+      bountySummary,
+      p1: {
+        forage: evalRes.p1.forage,
+        threat: evalRes.p1.threat,
+        unshieldedThreat: evalRes.p1.unshieldedThreat,
+        effectiveForage: evalRes.p1.effectiveForage,
+        overwhelmed: evalRes.p1.overwhelmed,
+        units: sideUnits.p1,
+      },
+      p2: {
+        forage: evalRes.p2.forage,
+        threat: evalRes.p2.threat,
+        unshieldedThreat: evalRes.p2.unshieldedThreat,
+        effectiveForage: evalRes.p2.effectiveForage,
+        overwhelmed: evalRes.p2.overwhelmed,
+        units: sideUnits.p2,
+      },
+    });
   }
 
   // Return all Creatures Home
@@ -871,14 +1017,28 @@ function resolveDuskAndCensus(state: GameState): void {
     }
   }
 
-  runCensusAndAdvanceDawn(state);
+  const report: DuskReport = {
+    generation: state.generation,
+    reveals,
+    weatherEvents,
+    niches: nicheReports,
+    census: {
+      p1Biomass: getPlayerBiomass(state, 'p1'),
+      p2Biomass: getPlayerBiomass(state, 'p2'),
+      biomassGoal: state.biomassGoal,
+      winner: null,
+      winReason: null,
+    },
+    dawnFeedingEvents: [],
+  };
+
+  runCensusAndAdvanceDawn(state, report);
 }
 
-function grantBounty(state: GameState, winner: PlayerId, niche: NicheDef): void {
+function grantBounty(state: GameState, winner: PlayerId, niche: NicheDef): string {
   const player = state.players[winner];
   switch (niche.bountyKey) {
     case 'extra_plant_and_draw': {
-      // Automatically play a valid Plant from hand if available, else grant +1 maxPlants next Gen + draw 1
       const plantIdx = player.hand.findIndex(id => {
         const d = cardDef(id);
         if (d.kind !== 'Plant') return false;
@@ -887,16 +1047,19 @@ function grantBounty(state: GameState, winner: PlayerId, niche: NicheDef): void 
         }
         return d.playPrereq.kind === 'none';
       });
+      let note = '';
       if (plantIdx !== -1) {
         const [defId] = player.hand.splice(plantIdx, 1);
         player.board.push(makeBoardUnit(state, winner, defId));
+        note = `Cultivated ${cardDef(defId).name} + Drew 1`;
         addLog(state, `${player.name} immediately cultivated ${cardDef(defId).name} from the Clearing Bounty!`);
       } else {
         player.board.push(makeBoardUnit(state, winner, 'barren_soil'));
+        note = `Gained Barren Soil + Drew 1`;
         addLog(state, `${player.name} gained a Barren Soil token from the Clearing Bounty.`);
       }
       drawCards(state, player, 1);
-      break;
+      return note;
     }
     case 'cleanse_2_refresh_1': {
       let cleansed = 0;
@@ -909,40 +1072,61 @@ function grantBounty(state: GameState, winner: PlayerId, niche: NicheDef): void 
       const exPlant = player.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed && u.exerted);
       if (exPlant) exPlant.exerted = false;
       addLog(state, `${player.name} cleansed ${cleansed} Organism(s) from The Tidal Pool.`);
-      break;
+      return `Cleansed ${cleansed} Organism(s)${exPlant ? ' + Refreshed 1 Plant' : ''}`;
     }
     case 'claim_alpine_refuge': {
       player.board.push(makeBoardUnit(state, winner, 'alpine_refuge'));
-      break;
+      return 'Claimed Alpine Refuge (3 Biomass Plant)';
     }
     case 'evolve_3_and_draw': {
       const target = player.board
         .filter(u => !u.stressed && cardDef(u.defId).kind !== 'Plant')
         .sort((a, b) => getOrganismBiomass(state, b) - getOrganismBiomass(state, a))[0];
+      let note = '';
       if (target) {
         target.bonusBiomass += 3;
+        note = `${cardDef(target.defId).name} gained +3 Biomass + Drew 1`;
         addLog(state, `${cardDef(target.defId).name} gained +3 permanent Biomass!`);
       } else {
         player.board.push(makeBoardUnit(state, winner, 'alpine_refuge'));
+        note = 'Gained Alpine Refuge + Drew 1';
       }
       drawCards(state, player, 1);
-      break;
+      return note;
     }
     case 'recruit_megafauna_6': {
       player.board.push(makeBoardUnit(state, winner, 'migrating_megafauna'));
-      break;
+      return 'Recruited Migrating Megafauna (6 Biomass)';
     }
     case 'recruit_leviathan_7': {
       player.board.push(makeBoardUnit(state, winner, 'ancient_leviathan'));
-      break;
+      return 'Recruited Ancient Leviathan (7 Biomass)';
     }
   }
 }
 
-function runCensusAndAdvanceDawn(state: GameState): void {
+function runCensusAndAdvanceDawn(state: GameState, report?: DuskReport): void {
   const b1 = getPlayerBiomass(state, 'p1');
   const b2 = getPlayerBiomass(state, 'p2');
   addLog(state, `Census (Gen ${state.generation}): ${state.players.p1.name} ${b1} Biomass vs. ${state.players.p2.name} ${b2} Biomass (Goal: ${state.biomassGoal}).`);
+
+  const duskReport: DuskReport = report ?? {
+    generation: state.generation,
+    reveals: [],
+    weatherEvents: [],
+    niches: [],
+    census: {
+      p1Biomass: b1,
+      p2Biomass: b2,
+      biomassGoal: state.biomassGoal,
+      winner: null,
+      winReason: null,
+    },
+    dawnFeedingEvents: [],
+  };
+  duskReport.census.p1Biomass = b1;
+  duskReport.census.p2Biomass = b2;
+  duskReport.census.biomassGoal = state.biomassGoal;
 
   const p1Wins = b1 >= state.biomassGoal;
   const p2Wins = b2 >= state.biomassGoal;
@@ -951,6 +1135,9 @@ function runCensusAndAdvanceDawn(state: GameState): void {
       state.winner = 'p1';
       state.winReason = `${state.players.p1.name} reached ${b1} Healthy Biomass at Census!`;
       state.phase = 'game_over';
+      duskReport.census.winner = 'p1';
+      duskReport.census.winReason = state.winReason;
+      state.lastDuskReport = duskReport;
       addLog(state, `🏆 ${state.winReason}`);
       return;
     }
@@ -958,9 +1145,13 @@ function runCensusAndAdvanceDawn(state: GameState): void {
       state.winner = 'p2';
       state.winReason = `${state.players.p2.name} reached ${b2} Healthy Biomass at Census!`;
       state.phase = 'game_over';
+      duskReport.census.winner = 'p2';
+      duskReport.census.winReason = state.winReason;
+      state.lastDuskReport = duskReport;
       addLog(state, `🏆 ${state.winReason}`);
       return;
     }
+    duskReport.census.tiedSuddenDeath = true;
     addLog(state, `Tied at ${b1} Biomass — Sudden Death Generation begins!`);
   }
 
@@ -996,7 +1187,9 @@ function runCensusAndAdvanceDawn(state: GameState): void {
 
   // Advance Generation -> Run Stateless Top-Down Feeding!
   state.generation += 1;
-  runDawnTopDownFeeding(state);
+  const feedingEvents = runDawnTopDownFeeding(state);
+  duskReport.dawnFeedingEvents = feedingEvents;
+  state.lastDuskReport = duskReport;
 
   // Deal central Niches for the new Generation (Gen 2–5 Value, Gen 6+ Biomass)
   dealNichesForGeneration(state);
@@ -1014,7 +1207,9 @@ function runCensusAndAdvanceDawn(state: GameState): void {
   }
 }
 
-export function runDawnTopDownFeeding(state: GameState): void {
+export function runDawnTopDownFeeding(state: GameState): DuskDawnFeedingEvent[] {
+  const events: DuskDawnFeedingEvent[] = [];
+
   // Snapshot healthy Prey for Invasive opponent feeding before Prey change state
   const healthyPreySnapshot: Record<PlayerId, number> = {
     p1: state.players.p1.board.filter(u => cardDef(u.defId).kind === 'Prey' && !u.stressed).length,
@@ -1035,11 +1230,17 @@ export function runDawnTopDownFeeding(state: GameState): void {
       const next = canSatisfyCreatureFood(preyPool, def.foodReq, false);
       if (next) {
         preyPool = next;
-        if (pred.stressed) addLog(state, `Dawn: ${def.name} fed and recovered.`);
+        if (pred.stressed) {
+          const txt = `${def.name} (${p.name}) fed and recovered`;
+          addLog(state, `Dawn: ${def.name} fed and recovered.`);
+          events.push({ owner: pid, defId: pred.defId, name: def.name, kind: 'recovered', text: txt });
+        }
         pred.stressed = false;
       } else {
         pred.stressed = true;
+        const txt = `${def.name} (${p.name}) starved — Stressed`;
         addLog(state, `Dawn: ${def.name} (${p.name}) starved — Stressed for Gen ${state.generation}!`);
+        events.push({ owner: pid, defId: pred.defId, name: def.name, kind: 'starved', text: txt });
       }
     }
 
@@ -1054,22 +1255,34 @@ export function runDawnTopDownFeeding(state: GameState): void {
       if (def.foodReq.kind === 'invasive_opponent_prey') {
         if (invasiveSlotsLeft > 0) {
           invasiveSlotsLeft -= 1;
-          if (prey.stressed) addLog(state, `Dawn: ${def.name} leeched off rival Prey and recovered.`);
+          if (prey.stressed) {
+            const txt = `${def.name} (${p.name}) leeched off rival Prey and recovered`;
+            addLog(state, `Dawn: ${def.name} leeched off rival Prey and recovered.`);
+            events.push({ owner: pid, defId: prey.defId, name: def.name, kind: 'recovered', text: txt });
+          }
           prey.stressed = false;
         } else {
           prey.stressed = true;
+          const txt = `${def.name} (${p.name}) had no Healthy rival Prey — Stressed`;
           addLog(state, `Dawn: ${def.name} (${p.name}) had no Healthy rival Prey — Stressed!`);
+          events.push({ owner: pid, defId: prey.defId, name: def.name, kind: 'starved', text: txt });
         }
         continue;
       }
       const next = canSatisfyCreatureFood(plantPool, def.foodReq, def.keywords.includes('Drought-Adapted'));
       if (next) {
         plantPool = next;
-        if (prey.stressed) addLog(state, `Dawn: ${def.name} fed and recovered.`);
+        if (prey.stressed) {
+          const txt = `${def.name} (${p.name}) fed and recovered`;
+          addLog(state, `Dawn: ${def.name} fed and recovered.`);
+          events.push({ owner: pid, defId: prey.defId, name: def.name, kind: 'recovered', text: txt });
+        }
         prey.stressed = false;
       } else {
         prey.stressed = true;
+        const txt = `${def.name} (${p.name}) starved — Stressed`;
         addLog(state, `Dawn: ${def.name} (${p.name}) starved — Stressed for Gen ${state.generation}!`);
+        events.push({ owner: pid, defId: prey.defId, name: def.name, kind: 'starved', text: txt });
       }
     }
 
@@ -1077,6 +1290,14 @@ export function runDawnTopDownFeeding(state: GameState): void {
     for (const plant of p.board.filter(u => cardDef(u.defId).kind === 'Plant')) {
       if (plant.stressed) {
         plant.stressed = false;
+        const def = cardDef(plant.defId);
+        events.push({
+          owner: pid,
+          defId: plant.defId,
+          name: def.name,
+          kind: 'recovered',
+          text: `${def.name} (${p.name}) regrew at Dawn`,
+        });
       }
     }
 
@@ -1085,6 +1306,8 @@ export function runDawnTopDownFeeding(state: GameState): void {
       if (!u.stressed) u.exerted = false;
     }
   }
+
+  return events;
 }
 
 function dealNichesForGeneration(state: GameState): void {
@@ -1157,23 +1380,37 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       const p = state.players[action.player];
       if (state.dawnConfirmed[action.player]) return state;
 
+      let title = `Held at Stage ${p.successionStage}`;
+      let subtitle = `Kept Pack ${p.successionStage === 1 ? 'I' : 'II'} tight`;
       if (action.advanceSuccession && p.successionStage < 3) {
         if (p.successionStage === 1) {
           p.successionStage = 2;
           p.drawPile.push(...p.pack2);
           p.pack2 = [];
           shuffleInPlace(p.drawPile, state);
+          title = 'Evolved to Pack II';
+          subtitle = `Unlocked ${BIOLOGISTS[p.biologistId].name} Stage II`;
           addLog(state, `${p.name} advanced to Succession Pack II (Unlocked ${BIOLOGISTS[p.biologistId].name} Stage II)!`);
         } else if (p.successionStage === 2) {
           p.successionStage = 3;
           p.drawPile.push(...p.pack3);
           p.pack3 = [];
           shuffleInPlace(p.drawPile, state);
+          title = 'Evolved to Pack III';
+          subtitle = `Unlocked ${BIOLOGISTS[p.biologistId].name} Stage III`;
           addLog(state, `${p.name} advanced to Succession Pack III (Unlocked ${BIOLOGISTS[p.biologistId].name} Stage III)!`);
         }
       } else {
         addLog(state, `${p.name} held at Succession Stage ${p.successionStage}.`);
       }
+
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'dawn_advance',
+        verb: action.advanceSuccession ? 'SUCCESSION EVOLVED' : 'HELD SUCCESSION',
+        title,
+        subtitle,
+      });
 
       state.dawnConfirmed[action.player] = true;
       if (state.dawnConfirmed.p1 && state.dawnConfirmed.p2) {
@@ -1189,10 +1426,20 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       if (!check.ok) throw new Error(check.reason);
       const p = state.players[action.player];
       const [defId] = p.hand.splice(action.handIndex, 1);
+      const def = cardDef(defId);
       const unit = makeBoardUnit(state, action.player, defId);
       p.board.push(unit);
       p.plantsPlayedThisGen += 1;
-      addLog(state, `${p.name} cultivated ${cardDef(defId).name}.`);
+      addLog(state, `${p.name} cultivated ${def.name}.`);
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'play_plant',
+        defId,
+        verb: def.tier === 3 ? 'CULTIVATED MEGAFLORA' : 'CULTIVATED FLORA',
+        title: def.name,
+        subtitle: `+${def.manaOutput ?? 1} Mana · Feeds ${def.supportCapacity ?? 1}${def.biomass ? ` · ${def.biomass} Bio` : ''}`,
+        affectedUids: [unit.uid],
+      });
       advanceTurn(state);
       return state;
     }
@@ -1201,9 +1448,19 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       if (state.phase !== 'daylight' || state.activePlayer !== action.player) throw new Error('Not your turn');
       const p = state.players[action.player];
       if (p.plantsPlayedThisGen >= p.maxPlantsThisGen) throw new Error('Already played a Plant this Generation');
-      p.board.push(makeBoardUnit(state, action.player, 'barren_soil'));
+      const unit = makeBoardUnit(state, action.player, 'barren_soil');
+      p.board.push(unit);
       p.plantsPlayedThisGen += 1;
       addLog(state, `${p.name} cultivated Barren Soil (+1 colorless Mana, 0 Food).`);
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'play_barren_soil',
+        defId: 'barren_soil',
+        verb: 'CULTIVATED FALLBACK',
+        title: 'Barren Soil',
+        subtitle: '+1 Colorless Mana · 0 Food Supply',
+        affectedUids: [unit.uid],
+      });
       advanceTurn(state);
       return state;
     }
@@ -1217,8 +1474,18 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       const payment = findManaPayment(p, def.manaCost, def.aspectPips, def.anyOfPip);
       if (!payment) throw new Error('Insufficient mana');
       spendManaPayment(p, payment);
-      p.board.push(makeBoardUnit(state, action.player, defId));
+      const unit = makeBoardUnit(state, action.player, defId);
+      p.board.push(unit);
       addLog(state, `${p.name} played ${def.name} (${def.biomass} Biomass).`);
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'play_creature',
+        defId,
+        verb: def.kind === 'Predator' ? 'SUMMONED PREDATOR' : 'PLAYED PREY',
+        title: def.name,
+        subtitle: `${def.biomass} Bio · ${def.kind === 'Prey' ? `Forage ${def.forage ?? 0}` : `Threat ${def.threat ?? 0}`}`,
+        affectedUids: [unit.uid],
+      });
       advanceTurn(state);
       return state;
     }
@@ -1256,15 +1523,23 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       if (!payment) throw new Error('Insufficient mana');
       spendManaPayment(p, payment);
 
+      const affectedUids: string[] = [];
+      const stressedUids: string[] = [];
+      let subtitle = def.rulesText;
+
       // Resolve Force Effects
       switch (def.id) {
         case 'flash_heat': {
           const targetPlant =
             p.board.find(u => u.uid === action.targetUid && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
             p.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
-          if (targetPlant) applyStress(state, targetPlant, 'Flash Heat', true);
+          if (targetPlant) {
+            affectedUids.push(targetPlant.uid);
+            if (applyStress(state, targetPlant, 'Flash Heat', true)) stressedUids.push(targetPlant.uid);
+          }
           p.bonusMana.A += 2;
           drawCards(state, p, 1);
+          subtitle = '+2 Arid Mana & drew 1 card';
           addLog(state, `${p.name} cast Flash Heat (+2 Arid Mana, drew 1 card)!`);
           break;
         }
@@ -1272,25 +1547,38 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
           const oppPlant =
             opp.board.find(u => u.uid === action.targetUid && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
             opp.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
-          if (oppPlant) applyStress(state, oppPlant, 'Scorching Drought', true);
+          if (oppPlant) {
+            affectedUids.push(oppPlant.uid);
+            if (applyStress(state, oppPlant, 'Scorching Drought', true)) stressedUids.push(oppPlant.uid);
+          }
           const ownPlant = p.board.find(u => u.uid === action.secondTargetUid && cardDef(u.defId).kind === 'Plant' && !u.stressed);
-          if (ownPlant) applyStress(state, ownPlant, 'Scorching Drought', true);
+          if (ownPlant) {
+            affectedUids.push(ownPlant.uid);
+            if (applyStress(state, ownPlant, 'Scorching Drought', true)) stressedUids.push(ownPlant.uid);
+          }
           state.activeWeather.push({ defId: def.id, owner: action.player, name: def.name });
+          subtitle = oppPlant ? `Stressed ${cardDef(oppPlant.defId).name} & Weather active` : 'Weather active';
           addLog(state, `${p.name} unleashed Scorching Drought (Weather)!`);
           break;
         }
         case 'sandstorm': {
           state.activeWeather.push({ defId: def.id, owner: action.player, name: def.name });
+          subtitle = 'Weather: weak non-Arid Prey Stress at Dusk';
           addLog(state, `${p.name} summoned Sandstorm (Weather — weak non-Arid Prey will Stress at Dusk)!`);
           break;
         }
         case 'sunbaked_frenzy': {
-          if (exertedAlly) exertedAlly.doubleThreatThisDusk = true;
+          if (exertedAlly) {
+            exertedAlly.doubleThreatThisDusk = true;
+            affectedUids.push(exertedAlly.uid);
+          }
           for (const u of p.board) {
             if (!u.stressed && cardDef(u.defId).kind !== 'Plant' && cardDef(u.defId).aspects.includes('A')) {
               u.tempBiomass += 1;
+              affectedUids.push(u.uid);
             }
           }
+          subtitle = '+1 Biomass to Arid Creatures & 2× Predator Threat';
           addLog(state, `${p.name} triggered Sunbaked Frenzy (+1 Biomass to Arid Creatures & 2× Predator Threat)!`);
           break;
         }
@@ -1300,6 +1588,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
           if (lurkingOpp) {
             p.duskPeekNote = `Sonar revealed: ${cardDef(lurkingOpp.defId).name} lurking!`;
           }
+          subtitle = 'Drew 1 card & scouted Lurking shadows';
           addLog(state, `${p.name} cast Sonar Pulse (drew 1 card & scouted).`);
           break;
         }
@@ -1308,17 +1597,21 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
             [...p.board, ...opp.board].find(u => u.uid === action.targetUid && u.location.zone === 'niche') ??
             opp.board.find(u => u.location.zone === 'niche');
           if (target && target.location.zone === 'niche') {
+            affectedUids.push(target.uid);
             const niche = NICHES[target.location.nicheId];
             const slot = niche.slots.find(s => s.id === (target.location as { slotId: string }).slotId);
             if (slot?.immuneToEvents) {
+              subtitle = `Blocked — ${cardDef(target.defId).name} is protected`;
               addLog(state, `Riptide Shift fizzled — ${cardDef(target.defId).name} is protected on ${slot.label}!`);
             } else if (target.owner === action.player) {
               target.location = { zone: 'home' };
               target.faceDown = false;
+              subtitle = `Retreated ${cardDef(target.defId).name} safely Home`;
               addLog(state, `${p.name} used Riptide Shift to retreat ${cardDef(target.defId).name} safely Home!`);
             } else {
               const openSlot = niche.slots.find(s => s.max > 1) ?? niche.slots[niche.slots.length - 1];
               target.location = { zone: 'niche', nicheId: niche.id, slotId: openSlot.id };
+              subtitle = `Displaced ${cardDef(target.defId).name} to ${openSlot.label}`;
               addLog(state, `${p.name} cast Riptide Shift — displaced ${cardDef(target.defId).name} into ${openSlot.label}!`);
             }
           }
@@ -1328,7 +1621,14 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
           const target =
             opp.board.find(u => u.uid === action.targetUid && !u.stressed && u.location.zone === 'home') ??
             opp.board.find(u => !u.stressed && u.location.zone === 'home');
-          if (target) applyStress(state, target, 'Crushing Depth', true);
+          if (target) {
+            affectedUids.push(target.uid);
+            const hit = applyStress(state, target, 'Crushing Depth', true);
+            if (hit) stressedUids.push(target.uid);
+            subtitle = hit
+              ? `Stressed Sheltered ${cardDef(target.defId).name}!`
+              : `${cardDef(target.defId).name} shrugged off with Hardy`;
+          }
           break;
         }
         case 'abyssal_surge': {
@@ -1337,6 +1637,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
             if (cardDef(pl.defId).kind === 'Plant' && !pl.stressed && pl.exerted && refreshed < 3) {
               pl.exerted = false;
               refreshed += 1;
+              affectedUids.push(pl.uid);
             }
           }
           for (const u of p.board) {
@@ -1344,8 +1645,10 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
               const ud = cardDef(u.defId);
               if (ud.kind === 'Prey') u.tempForage += 2;
               if (ud.kind === 'Predator') u.tempThreat += 2;
+              affectedUids.push(u.uid);
             }
           }
+          subtitle = `Refreshed ${refreshed} Plants & boosted Drift/Lurk +2`;
           addLog(state, `${p.name} cast Abyssal Surge (Refreshed ${refreshed} Plants & boosted Drift/Lurk +2)!`);
           break;
         }
@@ -1356,6 +1659,17 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       } else {
         p.discardPile.push(defId);
       }
+
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'cast_force',
+        defId,
+        verb: def.kind === 'Weather' ? 'UNLEASHED WEATHER' : 'CAST FORCE',
+        title: def.name,
+        subtitle,
+        affectedUids,
+        stressedUids,
+      });
 
       advanceTurn(state);
       return state;
@@ -1371,16 +1685,37 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       if (!def.canExertAbility) throw new Error('No exert ability');
 
       src.exerted = true;
+      const affectedUids = [src.uid];
+      const stressedUids: string[] = [];
+      let subtitle = def.exertAbilityLabel || 'Activated ability';
+
       if (src.defId === 'diamondback_matriarch') {
         const target =
           opp.board.find(u => u.uid === action.targetUid && !u.stressed && u.location.zone !== 'home') ??
           opp.board.find(u => !u.stressed && u.location.zone !== 'home');
         if (target) {
-          applyStress(state, target, 'Diamondback Venom Strike', true);
+          affectedUids.push(target.uid);
+          const hit = applyStress(state, target, 'Diamondback Venom Strike', true);
+          if (hit) stressedUids.push(target.uid);
+          subtitle = hit
+            ? `Venom Strike Stressed ${cardDef(target.defId).name}!`
+            : `${cardDef(target.defId).name} resisted Venom with Hardy`;
         } else {
           addLog(state, `${p.name} exerted Diamondback Matriarch (no Exposed target).`);
         }
       }
+
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'ability',
+        defId: src.defId,
+        verb: 'CREATURE ABILITY',
+        title: def.name,
+        subtitle,
+        affectedUids,
+        stressedUids,
+      });
+
       advanceTurn(state);
       return state;
     }
@@ -1395,10 +1730,18 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
           p.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
         if (!targetPlant) throw new Error('No Healthy Plant to Stress');
         p.biologistStage1UsedThisGen = true;
-        applyStress(state, targetPlant, 'Dr. Solis Burn-Botany', true);
+        const hit = applyStress(state, targetPlant, 'Dr. Solis Burn-Botany', true);
         p.bonusMana.A += 1;
         addLog(state, `Dr. Aris Solis burned ${cardDef(targetPlant.defId).name} for +1 Arid Mana!`);
-        // Free-feeling field action still takes your Daylight beat? Keep as 1 Turn Action for clean pacing
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'biologist',
+          verb: 'BIOLOGIST ABILITY',
+          title: 'Dr. Aris Solis · Burn-Botany',
+          subtitle: `Stressed ${cardDef(targetPlant.defId).name} for +1 Arid Mana`,
+          affectedUids: [targetPlant.uid],
+          stressedUids: hit ? [targetPlant.uid] : [],
+        });
         advanceTurn(state);
         return state;
       }
@@ -1408,19 +1751,33 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         if (p.biologistStage2UsedThisGen) throw new Error('Already used Dr. Vance Stage II this Gen');
         const target = p.board.find(u => u.uid === action.targetUid && !u.stressed && (u.location.zone === 'drift' || u.faceDown));
         if (!target) throw new Error('Select a Drifting or Lurking Creature');
+        const wasHidden = Boolean(target.faceDown);
         p.biologistStage2UsedThisGen = true;
+        let subtitle = 'Repositioned organism';
         if (!action.moveToNicheId) {
           target.location = { zone: 'home' };
           target.faceDown = false;
+          subtitle = `Recalled ${cardDef(target.defId).name} safely Home`;
           addLog(state, `Dr. Mara Vance pulled ${cardDef(target.defId).name} safely back to Sheltered.`);
         } else if (action.moveToNicheId === 'drift') {
           target.location = { zone: 'drift' };
           target.faceDown = false;
+          subtitle = `Shifted ${cardDef(target.defId).name} into Currents (Drift)`;
           addLog(state, `Dr. Mara Vance shifted ${cardDef(target.defId).name} into Currents (Drift).`);
         } else if (action.moveToSlotId) {
           target.location = { zone: 'niche', nicheId: action.moveToNicheId, slotId: action.moveToSlotId };
+          subtitle = `Repositioned shadow into ${NICHES[action.moveToNicheId].name}`;
           addLog(state, `Dr. Mara Vance repositioned a shadow into ${NICHES[action.moveToNicheId].name}.`);
         }
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'biologist',
+          isHiddenLurk: wasHidden && Boolean(target.faceDown),
+          verb: 'BIOLOGIST ABILITY',
+          title: 'Dr. Mara Vance · Abyssal Shift',
+          subtitle,
+          affectedUids: [target.uid],
+        });
         advanceTurn(state);
         return state;
       }
@@ -1443,6 +1800,15 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         creature.location = { zone: 'drift' };
         creature.faceDown = false;
         addLog(state, `${p.name} sent ${def.name} into the Currents (Drift — lands at Dusk)!`);
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'drift',
+          defId: creature.defId,
+          verb: 'SENT TO CURRENTS',
+          title: def.name,
+          subtitle: 'Drifting — chooses Niche at Dusk',
+          affectedUids: [creature.uid],
+        });
         advanceTurn(state);
         return state;
       }
@@ -1455,10 +1821,14 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       const check = canCommitToSlot(state, action.player, creature, niche, slot);
       if (!check.ok) throw new Error(check.reason);
 
+      const affectedUids = [creature.uid];
+      const stressedUids: string[] = [];
+
       // Handle Displacement on Apex Overlook / Dune Crest
       if (check.willDisplace) {
         const openSlot = niche.slots.find(s => s.max > 1) ?? niche.slots[niche.slots.length - 1];
         check.willDisplace.location = { zone: 'niche', nicheId: niche.id, slotId: openSlot.id };
+        affectedUids.push(check.willDisplace.uid);
         addLog(state, `${def.name} Displaced ${cardDef(check.willDisplace.defId).name} out of ${slot.label}!`);
       }
 
@@ -1470,12 +1840,25 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
 
       if (isLurking) {
         addLog(state, `${p.name} committed a Lurking Shadow (face-down) into ${niche.name} — ${slot.label}!`);
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'lurk',
+          isHiddenLurk: true,
+          verb: 'LURKED FACE-DOWN',
+          title: 'Lurking Shadow',
+          subtitle: `Hidden in ${niche.name} · ${slot.label}`,
+          nicheId: niche.id,
+          slotId: slot.id,
+          affectedUids,
+        });
       } else {
         addLog(state, `${p.name} committed ${def.name} to ${niche.name} (${slot.label}).`);
+        let extraNote = '';
 
         // Desert Ostrich: +1 Forage if first into an empty Named Slot
         if (creature.defId === 'desert_ostrich' && slot.max === 1 && slotWasEmpty) {
           creature.tempForage += 1;
+          extraNote = ' · Sprint +1F!';
           addLog(state, `Desert Ostrich sprinted into ${slot.label} first (+1 Forage)!`);
         }
 
@@ -1495,10 +1878,27 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
           if (weakPrey) {
             const wSlot = niche.slots.find(s => s.id === (weakPrey.location as { slotId: string }).slotId);
             if (!wSlot?.protected) {
-              applyStress(state, weakPrey, 'Emperor Scorpion Sting', true);
+              if (applyStress(state, weakPrey, 'Emperor Scorpion Sting', true)) {
+                stressedUids.push(weakPrey.uid);
+                affectedUids.push(weakPrey.uid);
+                extraNote = ` · Stung ${cardDef(weakPrey.defId).name}!`;
+              }
             }
           }
         }
+
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'contest_niche',
+          defId: creature.defId,
+          verb: 'CONTESTED NICHE',
+          title: def.name,
+          subtitle: `${niche.name} · ${slot.label}${extraNote}`,
+          nicheId: niche.id,
+          slotId: slot.id,
+          affectedUids,
+          stressedUids,
+        });
       }
 
       advanceTurn(state);
@@ -1509,12 +1909,20 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       if (state.phase !== 'daylight' || state.activePlayer !== action.player) throw new Error('Not your turn');
       const p = state.players[action.player];
       p.passed = true;
-      if (!state.firstPassedThisGen) {
+      const claimedInit = !state.firstPassedThisGen;
+      if (claimedInit) {
         state.firstPassedThisGen = action.player;
         addLog(state, `${p.name} passed first (claims Initiative & Niche tiebreaker!).`);
       } else {
         addLog(state, `${p.name} passed.`);
       }
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'hard_pass',
+        verb: 'HARD PASS',
+        title: claimedInit ? 'Claimed Initiative' : 'Passed Daylight',
+        subtitle: claimedInit ? 'Acts first next Gen & wins exact ties' : 'Both passed — advancing to Dusk!',
+      });
       advanceTurn(state);
       return state;
     }
@@ -1523,6 +1931,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       if (state.phase !== 'dusk_drift') throw new Error('Not in Dusk Drift phase');
       const p = state.players[action.player];
       const drifters = getDriftingUnits(state, action.player);
+      const affectedUids: string[] = [];
       for (const u of drifters) {
         const pick = action.assignments[u.uid];
         const fallbackNicheId = state.activeNiches[0];
@@ -1539,8 +1948,18 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         }
         u.location = { zone: 'niche', nicheId: niche.id, slotId: targetSlot.id };
         u.driftChosenNicheId = niche.id;
+        affectedUids.push(u.uid);
         addLog(state, `${cardDef(u.defId).name} dropped from Currents into ${niche.name} (${targetSlot.label})!`);
       }
+
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'assign_drift',
+        verb: 'DUSK DRIFT DROP',
+        title: `${drifters.length} Drifter(s) Landed`,
+        subtitle: 'Entering Dusk Resolution',
+        affectedUids,
+      });
 
       const opp = otherPlayer(action.player);
       if (getDriftingUnits(state, opp).length > 0) {

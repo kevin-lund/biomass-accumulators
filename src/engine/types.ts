@@ -150,6 +150,102 @@ export interface GameLogEntry {
   text: string;
 }
 
+export type ActionEventKind =
+  | 'play_plant'
+  | 'play_barren_soil'
+  | 'play_creature'
+  | 'cast_force'
+  | 'contest_niche'
+  | 'drift'
+  | 'lurk'
+  | 'ability'
+  | 'biologist'
+  | 'hard_pass'
+  | 'dawn_advance'
+  | 'assign_drift';
+
+export interface ActionEvent {
+  seq: number;
+  gen: number;
+  player: PlayerId;
+  kind: ActionEventKind;
+  defId?: string;
+  isHiddenLurk?: boolean;
+  verb: string;
+  title: string;
+  subtitle: string;
+  nicheId?: string;
+  slotId?: string;
+  affectedUids?: string[];
+  stressedUids?: string[];
+}
+
+export interface DuskRevealEvent {
+  owner: PlayerId;
+  defId: string;
+  kind: 'lurk_flip' | 'drift_drop';
+  nicheId: string;
+  nicheName: string;
+  slotLabel: string;
+  note?: string;
+}
+
+export interface DuskNicheUnitSummary {
+  uid: string;
+  defId: string;
+  name: string;
+  kind: 'Prey' | 'Predator';
+  slotLabel: string;
+  forage: number;
+  threat: number;
+  stressedAfter: boolean;
+  stressReason?: string;
+}
+
+export interface DuskNicheSideReport {
+  forage: number;
+  threat: number;
+  unshieldedThreat: number;
+  effectiveForage: number;
+  overwhelmed: boolean;
+  units: DuskNicheUnitSummary[];
+}
+
+export interface DuskNicheReport {
+  nicheId: string;
+  nicheName: string;
+  bountyLabel: string;
+  winner: PlayerId | null;
+  outcomeText: string;
+  bountySummary?: string;
+  p1: DuskNicheSideReport;
+  p2: DuskNicheSideReport;
+}
+
+export interface DuskDawnFeedingEvent {
+  owner: PlayerId;
+  defId: string;
+  name: string;
+  kind: 'starved' | 'recovered';
+  text: string;
+}
+
+export interface DuskReport {
+  generation: number;
+  reveals: DuskRevealEvent[];
+  weatherEvents: string[];
+  niches: DuskNicheReport[];
+  census: {
+    p1Biomass: number;
+    p2Biomass: number;
+    biomassGoal: number;
+    winner: PlayerId | null;
+    winReason: string | null;
+    tiedSuddenDeath?: boolean;
+  };
+  dawnFeedingEvents: DuskDawnFeedingEvent[];
+}
+
 export interface GameState {
   version: number;
   seed: number;
@@ -171,6 +267,9 @@ export interface GameState {
   winner: PlayerId | null;
   winReason: string | null;
   log: GameLogEntry[];
+  actionSeq?: number;
+  lastActionEvent?: ActionEvent;
+  lastDuskReport?: DuskReport;
 }
 
 export type GameAction =

@@ -24,6 +24,7 @@ interface CardFrameProps {
   selected?: boolean;
   targetable?: boolean;
   unfedWarning?: boolean;
+  animClass?: string;
   disabledReason?: string;
   compact?: boolean;
   variant?: 'full' | 'fauna' | 'flora';
@@ -41,6 +42,7 @@ export function CardFrame({
   selected,
   targetable,
   unfedWarning,
+  animClass,
   disabledReason,
   compact,
   variant,
@@ -128,6 +130,7 @@ export function CardFrame({
       targetable ? 'targetable' : '',
       selected ? 'selected' : '',
       stressed ? 'state-stressed' : exerted ? 'state-exerted' : 'state-ready',
+      animClass ?? '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -191,6 +194,7 @@ export function CardFrame({
       isDrifting ? 'state-drifting' : '',
       isLurking ? 'state-lurking' : '',
       isExposed ? 'state-exposed' : '',
+      animClass ?? '',
     ]
       .filter(Boolean)
       .join(' ');

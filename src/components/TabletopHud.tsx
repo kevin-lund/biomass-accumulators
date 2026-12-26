@@ -170,6 +170,7 @@ interface BiologistMedallionProps {
   biomass: number;
   biomassGoal: number;
   isActiveTurn: boolean;
+  isThinking?: boolean;
   hasInitiative: boolean;
   passed: boolean;
   manaTotal: number;
@@ -188,6 +189,7 @@ export function BiologistMedallion({
   biomass,
   biomassGoal,
   isActiveTurn,
+  isThinking,
   hasInitiative,
   passed,
   manaTotal,
@@ -272,6 +274,7 @@ export function BiologistMedallion({
             </span>
           )}
           {passed && <span className="passed-pill">PASSED</span>}
+          {!passed && isThinking && <span className="thinking-pill">ACTING…</span>}
         </div>
       </div>
 

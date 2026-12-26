@@ -23,10 +23,13 @@ interface CardFrameProps {
   playable?: boolean;
   selected?: boolean;
   targetable?: boolean;
+  unfedWarning?: boolean;
   disabledReason?: string;
   compact?: boolean;
+  variant?: 'full' | 'fauna' | 'flora';
   onClick?: () => void;
   onInspect?: () => void;
+  onHoverUnit?: (payload: { defId: string; boardUnit?: BoardOrganism } | null) => void;
   actionSlot?: React.ReactNode;
 }
 
@@ -37,13 +40,19 @@ export function CardFrame({
   playable,
   selected,
   targetable,
+  unfedWarning,
   disabledReason,
   compact,
+  variant,
   onClick,
   onInspect,
+  onHoverUnit,
   actionSlot,
 }: CardFrameProps) {
   const def: CardDefinition = cardDef(defId);
+  const resolvedVariant: 'full' | 'fauna' | 'flora' =
+    variant ?? (compact ? (def.kind === 'Plant' ? 'flora' : 'fauna') : 'full');
+
   const stressed = boardUnit?.stressed ?? false;
   const exerted = boardUnit?.exerted ?? false;
   const isDrifting = boardUnit?.location.zone === 'drift' && !stressed;
@@ -87,7 +96,7 @@ export function CardFrame({
       stateText = 'Lurking';
       stateCls = 'lurking';
     } else if (isExposed) {
-      stateText = 'Exposed';
+      stateText = 'In Niche';
       stateCls = 'exposed';
     } else if (exerted) {
       stateText = 'Exerted';
@@ -101,17 +110,87 @@ export function CardFrame({
     stateCls = 'muted';
   }
 
-  // ===== COMPACT ART-FIRST BOARD SPECIMEN TILE =====
-  if (compact) {
+  const hoverHandlers = onHoverUnit
+    ? {
+        onMouseEnter: () => onHoverUnit({ defId, boardUnit }),
+        onMouseLeave: () => onHoverUnit(null),
+      }
+    : {};
+
+  // ===== VARIANT 1: COMPACT FLORA BED BOTANICAL PLATE =====
+  if (resolvedVariant === 'flora') {
+    const cap = def.supportCapacity ?? 1;
+    const manaOut = def.manaOutput ?? 1;
+    const plateClasses = [
+      'flora-plate',
+      isMegaflora ? 'is-megaflora' : '',
+      `aspect-tint-${primaryAspect}`,
+      targetable ? 'targetable' : '',
+      selected ? 'selected' : '',
+      stressed ? 'state-stressed' : exerted ? 'state-exerted' : 'state-ready',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    return (
+      <div
+        className={plateClasses}
+        onClick={onClick ?? onInspect}
+        onContextMenu={e => {
+          if (onInspect) {
+            e.preventDefault();
+            onInspect();
+          }
+        }}
+        {...hoverHandlers}
+        title={`${def.name} · +${manaOut} Mana · Feeds ${cap} Prey · ${def.rulesText}`}
+      >
+        {isMegaflora && <div className="flora-crown-pip" aria-hidden="true" />}
+        <img src={artSrc} alt={def.name} className="flora-plate-img" loading="lazy" />
+        <div className="flora-plate-scrim" />
+
+        <div className="flora-plate-top">
+          <AspectCoinGroup aspects={def.aspects} size={15} />
+          <div className="flora-badges-right">
+            {liveBio > 0 && !stressed && (
+              <span className="flora-bio-chip" title={`${liveBio} Healthy Biomass`}>
+                {liveBio}B
+              </span>
+            )}
+            <span
+              className={`flora-mana-crystal ${stressed ? 'is-stressed' : exerted ? 'is-exerted' : 'is-ready'}`}
+              title={stressed ? 'Stressed (0 Mana, 0 Food)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Mana)`}
+            >
+              {stressed ? '✕' : exerted ? 'EX' : `+${manaOut}M`}
+            </span>
+          </div>
+        </div>
+
+        <div className="flora-plate-bottom">
+          <span className="flora-plate-name">{def.name}</span>
+          <span className="flora-cap-pips" title={`Food Supply Capacity: ${cap}`}>
+            {Array.from({ length: cap }).map((_, i) => (
+              <span key={i} className={`cap-dot ${stressed ? 'is-dead' : ''}`} />
+            ))}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // ===== VARIANT 2: COMPACT ART-FIRST FAUNA SPECIMEN TILE =====
+  if (resolvedVariant === 'fauna') {
     const tileClasses = [
-      'board-tile',
+      'fauna-tile',
       silhouetteClass,
       `aspect-tint-${primaryAspect}`,
       selected ? 'selected' : '',
       targetable ? 'targetable' : '',
+      unfedWarning && !stressed ? 'is-unfed' : '',
       stressed ? 'state-stressed' : exerted ? 'state-exerted' : '',
       isDrifting ? 'state-drifting' : '',
       isLurking ? 'state-lurking' : '',
+      isExposed ? 'state-exposed' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -120,21 +199,38 @@ export function CardFrame({
       <div
         className={tileClasses}
         onClick={onClick ?? onInspect}
+        onContextMenu={e => {
+          if (onInspect) {
+            e.preventDefault();
+            onInspect();
+          }
+        }}
+        {...hoverHandlers}
         title={`${def.name} (${def.kind}) — ${def.reqLabel}. ${def.rulesText}`}
       >
-        <div className="tile-art-wrap">
-          <img src={artSrc} alt={def.name} className="tile-art-img" loading="lazy" />
-          <div className="tile-art-vignette" />
+        <div className="fauna-art-wrap">
+          <img src={artSrc} alt={def.name} className="fauna-art-img" loading="lazy" />
+          <div className="fauna-art-scrim" />
 
-          {/* Top-left: Aspect coins + State pill */}
-          <div className="tile-top-left">
-            <AspectCoinGroup aspects={def.aspects} size={17} />
-            <span className={`tile-state-chip state-${stateCls}`}>{stateText}</span>
+          {/* Top-Left: Aspect Coins + State / Unfed Warning */}
+          <div className="fauna-top-left">
+            <AspectCoinGroup aspects={def.aspects} size={15} />
+            {stateCls !== 'ready' && (
+              <span className={`tile-state-chip state-${stateCls}`}>{stateText}</span>
+            )}
+            {unfedWarning && !stressed && (
+              <span
+                className="unfed-warning-pip"
+                title={`Food Chain Warning: currently lacks Dawn food support (${def.reqLabel})!`}
+              >
+                !
+              </span>
+            )}
           </div>
 
-          {/* Top-right: Hexagonal Biomass Seal (or Plant Mana) */}
+          {/* Top-Right: Hexagonal Biomass Seal */}
           {!isForce && (def.biomass > 0 || liveBio > 0) && (
-            <div className={`bio-hex-seal tile-bio-seal ${stressed ? 'is-stressed' : ''}`} title="Biomass">
+            <div className={`bio-hex-seal fauna-bio-seal ${stressed ? 'is-stressed' : ''}`} title="Biomass">
               {stressed ? (
                 <span className="bio-hex-val">
                   <s>{def.biomass}</s> 0
@@ -146,18 +242,18 @@ export function CardFrame({
             </div>
           )}
 
-          {/* Exerted tactile bronze stamp */}
           {exerted && !stressed && <div className="tile-exerted-stamp">EXERTED</div>}
+          {stressed && <div className="tile-stressed-stamp">STRESSED</div>}
 
-          {/* Stressed wilt overlay banner */}
-          {stressed && <div className="tile-stressed-stamp">STRESSED · 0 BIO</div>}
+          {/* Floating quick action buttons directly over card when playable */}
+          {actionSlot && <div className="fauna-action-overlay">{actionSlot}</div>}
 
-          {/* Bottom-over-art Nameplate + Stat badge */}
-          <div className="tile-bottom-bar">
-            <div className="tile-title-block">
-              <div className="tile-name">{def.name}</div>
+          {/* Bottom Nameplate + Forage / Threat Emblem */}
+          <div className="fauna-bottom-bar">
+            <div className="fauna-title-col">
+              <div className="fauna-name">{def.name}</div>
               {def.keywords.length > 0 && (
-                <div className="tile-keywords">
+                <div className="fauna-kws">
                   {def.keywords.slice(0, 2).map(kw => (
                     <span key={kw} className="kw-pill">
                       {kw}
@@ -168,56 +264,24 @@ export function CardFrame({
             </div>
 
             {isPrey && (
-              <span className="stat-emblem stat-forage" title={`Forage ${liveForage}`}>
-                <ForageIcon size={13} />
+              <span className="stat-emblem stat-forage stat-mini" title={`Forage ${liveForage}`}>
+                <ForageIcon size={11} />
                 <span>{liveForage}</span>
               </span>
             )}
             {isPredator && (
-              <span className="stat-emblem stat-threat" title={`Threat ${liveThreat}`}>
-                <ThreatIcon size={13} />
+              <span className="stat-emblem stat-threat stat-mini" title={`Threat ${liveThreat}`}>
+                <ThreatIcon size={11} />
                 <span>{liveThreat}</span>
               </span>
             )}
-            {isPlant && (
-              <span className="stat-emblem stat-plant" title={`+${def.manaOutput ?? 1} Mana · Feeds ${def.supportCapacity ?? 1}`}>
-                <SproutIcon size={12} />
-                <span>
-                  +{def.manaOutput ?? 1}M/{def.supportCapacity ?? 1}
-                </span>
-              </span>
-            )}
           </div>
-        </div>
-
-        {/* Bottom action / inspect footer strip */}
-        <div className="tile-footer">
-          <div className="tile-actions">
-            {actionSlot ? (
-              actionSlot
-            ) : (
-              <RequirementStrip def={def} />
-            )}
-          </div>
-          {onInspect && (
-            <button
-              type="button"
-              className="tile-inspect-btn"
-              title="Inspect full specimen card"
-              onClick={e => {
-                e.stopPropagation();
-                onInspect();
-              }}
-            >
-              i
-            </button>
-          )}
         </div>
       </div>
     );
   }
 
-  // ===== FULL FRAME 1 ANTIQUE BRASS & SPECIMEN PLAQUE CARD (HAND / FIELD GUIDE / INSPECT) =====
+  // ===== VARIANT 3: FULL FRAME 1 ANTIQUE BRASS & SPECIMEN PLAQUE CARD =====
   const classes = [
     'f1-card',
     silhouetteClass,
@@ -232,15 +296,14 @@ export function CardFrame({
 
   return (
     <div className={classes} onClick={onClick} title={disabledReason || def.rulesText}>
-      {/* Gilded Canopy Crown ornament on Pack III Megaflora */}
       {isMegaflora && <div className="megaflora-crown" aria-hidden="true" />}
 
-      {/* ZONE 1: Top Brass Header — Cost & Aspect Pips Left · Hex Biomass Seal / Force Ribbon Right */}
+      {/* ZONE 1: Top Brass Header */}
       <div className="f1-top-bar">
         <div className="f1-cost-cluster">
           {isPlant ? (
             <span className="f1-cost-coin f1-cost-plant" title="1 Plant play per Generation">
-              <SproutIcon size={12} />
+              <SproutIcon size={11} />
               <span>1/G</span>
             </span>
           ) : (
@@ -248,9 +311,9 @@ export function CardFrame({
               {def.manaCost}
             </span>
           )}
-          <AspectCoinGroup aspects={def.aspectPips} size={18} />
+          <AspectCoinGroup aspects={def.aspectPips} size={17} />
           {def.anyOfPip && def.anyOfPip.length > 0 && (
-            <DualChoiceCoin aspects={def.anyOfPip} size={18} />
+            <DualChoiceCoin aspects={def.anyOfPip} size={17} />
           )}
           <span className="f1-tier-numeral" title={`Succession Pack ${TIER_ROMAN[def.tier]}`}>
             {TIER_ROMAN[def.tier]}
@@ -292,12 +355,10 @@ export function CardFrame({
       <div className="f1-plaque-mid">
         <div className="f1-name-row">
           <span className="f1-card-name">{def.name}</span>
-          <AspectCoinGroup aspects={def.aspects} size={17} />
+          <AspectCoinGroup aspects={def.aspects} size={16} />
         </div>
         <div className="f1-type-req-row">
-          <span className="f1-kind-label">
-            {isMegaflora ? 'Megaflora' : def.kind}
-          </span>
+          <span className="f1-kind-label">{isMegaflora ? 'Megaflora' : def.kind}</span>
           <RequirementStrip def={def} />
         </div>
       </div>
@@ -307,7 +368,7 @@ export function CardFrame({
         <p className="f1-rules-text">{def.rulesText}</p>
       </div>
 
-      {/* ZONE 5: Footer — Status / Action Left · Forage / Threat / Plant Output Right */}
+      {/* ZONE 5: Footer */}
       <div className="f1-footer">
         <div className="f1-footer-left">
           {actionSlot ? (
@@ -319,13 +380,13 @@ export function CardFrame({
 
         {isPrey && (
           <span className="stat-emblem stat-forage" title={`Forage ${liveForage}`}>
-            <ForageIcon size={14} />
+            <ForageIcon size={13} />
             <span className="stat-num">{liveForage}</span>
           </span>
         )}
         {isPredator && (
           <span className="stat-emblem stat-threat" title={`Threat ${liveThreat}`}>
-            <ThreatIcon size={14} />
+            <ThreatIcon size={13} />
             <span className="stat-num">{liveThreat}</span>
           </span>
         )}
@@ -334,7 +395,7 @@ export function CardFrame({
             className="stat-emblem stat-plant"
             title={`Produces +${def.manaOutput ?? 1} Mana · Feeds ${def.supportCapacity ?? 1} Prey`}
           >
-            <SproutIcon size={13} />
+            <SproutIcon size={12} />
             <span className="stat-num">
               +{def.manaOutput ?? 1}M · Cap {def.supportCapacity ?? 1}
             </span>

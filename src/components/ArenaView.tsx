@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BIOLOGISTS, NICHES } from '../engine/cards';
 import {
   canCommitToSlot,
@@ -11,7 +11,14 @@ import {
   otherPlayer,
 } from '../engine/engine';
 import type { BoardOrganism, GameAction, GameState, PlayerId } from '../engine/types';
-import { AspectBadges, CardFrame } from './CardFrame';
+import { sfx } from '../services/sfx';
+import { CardFrame } from './CardFrame';
+import {
+  BiologistMedallion,
+  computeUnfedWarningUids,
+  DeckStackProp,
+  PhaseDial,
+} from './TabletopHud';
 
 interface ArenaViewProps {
   state: GameState;
@@ -22,6 +29,9 @@ interface ArenaViewProps {
   onSaveRecord?: () => Promise<void>;
   recordSaved?: boolean;
   onNewMatch: () => void;
+  onExitToMenu: () => void;
+  onOpenCompendium: () => void;
+  onSwitchSoloBiologist?: (bio: 'aris' | 'mara') => void;
 }
 
 type PendingIntent =
@@ -41,12 +51,21 @@ export function ArenaView({
   onSaveRecord,
   recordSaved,
   onNewMatch,
+  onExitToMenu,
+  onOpenCompendium,
+  onSwitchSoloBiologist,
 }: ArenaViewProps) {
   const [intent, setIntent] = useState<PendingIntent>(null);
   const [driftPicks, setDriftPicks] = useState<Record<string, { nicheId: string; slotId: string }>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [inspectedUnit, setInspectedUnit] = useState<{ defId: string; boardUnit?: BoardOrganism } | null>(null);
+  const [hoverPreview, setHoverPreview] = useState<{ defId: string; boardUnit?: BoardOrganism } | null>(null);
+  const [pinnedInspect, setPinnedInspect] = useState<{ defId: string; boardUnit?: BoardOrganism } | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
+  const [muted, setMuted] = useState(() => sfx.isMuted());
+  const [phaseBanner, setPhaseBanner] = useState<{ title: string; sub: string } | null>(null);
+
+  const prevBannerKeyRef = useRef<string>('');
 
   const oppId = otherPlayer(localPlayer);
   const me = state.players[localPlayer];
@@ -58,6 +77,15 @@ export function ArenaView({
   const myMana = getAvailableMana(me);
   const oppMana = getAvailableMana(opp);
 
+  // Split both ecosystems spatially into Flora Bed (Plants) vs Fauna Line (Prey & Predators)
+  const myPlants = useMemo(() => me.board.filter(u => cardDef(u.defId).kind === 'Plant'), [me.board]);
+  const myFauna = useMemo(() => me.board.filter(u => cardDef(u.defId).kind !== 'Plant'), [me.board]);
+  const oppPlants = useMemo(() => opp.board.filter(u => cardDef(u.defId).kind === 'Plant'), [opp.board]);
+  const oppFauna = useMemo(() => opp.board.filter(u => cardDef(u.defId).kind !== 'Plant'), [opp.board]);
+
+  const myUnfed = useMemo(() => computeUnfedWarningUids(state, localPlayer), [state, localPlayer]);
+  const oppUnfed = useMemo(() => computeUnfedWarningUids(state, oppId), [state, oppId]);
+
   const myDrifters = useMemo(
     () => me.board.filter(u => !u.stressed && u.location.zone === 'drift'),
     [me.board]
@@ -68,10 +96,70 @@ export function ArenaView({
     [me.board, opp.board]
   );
 
+  // Phase & Generation banner transitions + subtle chime
+  useEffect(() => {
+    const key = `${state.generation}:${state.phase}`;
+    if (prevBannerKeyRef.current === key) return;
+    const isInitial = prevBannerKeyRef.current === '';
+    prevBannerKeyRef.current = key;
+
+    if (state.phase === 'game_over') {
+      if (state.winner === localPlayer) sfx.victoryFanfare();
+      else sfx.phaseChime();
+      return;
+    }
+
+    if (!isInitial) {
+      sfx.phaseChime();
+      const title =
+        state.phase === 'dawn_choice'
+          ? `GENERATION ${state.generation} · DAWN`
+          : state.phase === 'dusk_drift'
+            ? `GENERATION ${state.generation} · DUSK CURRENTS`
+            : `GENERATION ${state.generation} · DAYLIGHT`;
+      const sub =
+        state.phase === 'dawn_choice'
+          ? 'Top-Down Feeding Complete · Choose Succession'
+          : state.phase === 'dusk_drift'
+            ? 'Drop Drifting Organisms Into Contested Niches'
+            : state.generation === 2
+              ? 'Value Niches Unlocked Across the Horizon'
+              : state.generation === 6
+                ? 'Apex Biomass Niches Unlocked · Race to 25!'
+                : `Initiative: ${state.players[state.initiative].name}`;
+      setPhaseBanner({ title, sub });
+      const timer = window.setTimeout(() => setPhaseBanner(null), 1800);
+      return () => window.clearTimeout(timer);
+    }
+  }, [state.generation, state.phase, state.winner, state.initiative, state.players, localPlayer]);
+
+  // Subtle weather tabletop tint
+  const weatherClass = useMemo(() => {
+    const ids = state.activeWeather.map(w => w.defId);
+    if (ids.includes('sandstorm')) return 'weather-sandstorm';
+    if (ids.includes('scorching_drought')) return 'weather-drought';
+    return '';
+  }, [state.activeWeather]);
+
+  function formatManaBreakdown(m: ReturnType<typeof getAvailableMana>): string {
+    const parts: string[] = [];
+    if (m.byAspect.V > 0) parts.push(`${m.byAspect.V}V`);
+    if (m.byAspect.A > 0) parts.push(`${m.byAspect.A}A`);
+    if (m.byAspect.Q > 0) parts.push(`${m.byAspect.Q}Q`);
+    if (m.byAspect.F > 0) parts.push(`${m.byAspect.F}F`);
+    if (m.byAspect.U > 0) parts.push(`${m.byAspect.U}U`);
+    return parts.join('');
+  }
+
   function runAction(action: GameAction) {
     try {
       setErrorMsg(null);
       setIntent(null);
+      if (action.type === 'PLAY_PLANT' || action.type === 'PLAY_BARREN_SOIL') sfx.woodThud();
+      else if (action.type === 'PLAY_CREATURE' || action.type === 'CAST_FORCE') sfx.cardSlide();
+      else if (action.type === 'CONTEST_NICHE') sfx.woodThud();
+      else if (action.type === 'HARD_PASS') sfx.brassClick();
+      else sfx.brassClick();
       onDispatch(action);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -97,13 +185,13 @@ export function ArenaView({
       return;
     }
 
-    // Forces that benefit from choosing a target on the board
     if (
       def.id === 'flash_heat' ||
       def.id === 'scorching_drought' ||
       def.id === 'riptide_shift' ||
       def.id === 'crushing_depth'
     ) {
+      sfx.brassClick();
       setErrorMsg(null);
       setIntent({ kind: 'force_target', handIndex, defId });
       return;
@@ -158,20 +246,9 @@ export function ArenaView({
         altExertUid: intent.altExertUid,
       });
     } else if (intent.kind === 'bio_mara_shift' && !intent.selectedUid) {
+      sfx.brassClick();
       setIntent({ kind: 'bio_mara_shift', selectedUid: unit.uid });
     }
-  }
-
-  function supplyLine(p: typeof me): string {
-    const healthyPlantCap = p.board
-      .filter(u => cardDef(u.defId).kind === 'Plant' && !u.stressed)
-      .reduce((s, u) => s + (cardDef(u.defId).supportCapacity ?? 1), 0);
-    const preyCount = p.board.filter(u => cardDef(u.defId).kind === 'Prey' && cardDef(u.defId).foodReq.kind === 'plant').length;
-    const healthyPreyCap = p.board
-      .filter(u => cardDef(u.defId).kind === 'Prey' && !u.stressed)
-      .reduce((s, u) => s + (cardDef(u.defId).supportCapacity ?? 1), 0);
-    const predCount = p.board.filter(u => cardDef(u.defId).kind === 'Predator' && cardDef(u.defId).foodReq.kind === 'prey').length;
-    return `Plant Cap ${healthyPlantCap}/${preyCount} · Prey Cap ${healthyPreyCap}/${predCount}`;
   }
 
   const contestCreature =
@@ -179,7 +256,6 @@ export function ArenaView({
   const contestDef = contestCreature ? cardDef(contestCreature.defId) : undefined;
 
   const myBioDef = BIOLOGISTS[me.biologistId];
-  const oppBioDef = BIOLOGISTS[opp.biologistId];
 
   const canArisBurn =
     isMyTurn &&
@@ -196,6 +272,34 @@ export function ArenaView({
     !me.biologistStage2UsedThisGen &&
     me.board.some(u => !u.stressed && (u.location.zone === 'drift' || Boolean(u.faceDown)));
 
+  const canPlayBarrenSoil =
+    isMyTurn && state.phase === 'daylight' && me.plantsPlayedThisGen < me.maxPlantsThisGen;
+
+  const hasPlayableHandCard = useMemo(
+    () =>
+      isMyTurn &&
+      state.phase === 'daylight' &&
+      me.hand.some((_, idx) => canPlayCard(state, localPlayer, idx).ok),
+    [isMyTurn, state, localPlayer, me.hand]
+  );
+
+  const hasReadyContestCreature = useMemo(
+    () =>
+      isMyTurn &&
+      state.phase === 'daylight' &&
+      state.activeNiches.length > 0 &&
+      myFauna.some(
+        u =>
+          !u.stressed &&
+          u.location.zone === 'home' &&
+          ((cardDef(u.defId).forage ?? 0) > 0 || (cardDef(u.defId).threat ?? 0) > 0)
+      ),
+    [isMyTurn, state.phase, state.activeNiches.length, myFauna]
+  );
+
+  const shouldSuggestPass =
+    isMyTurn && state.phase === 'daylight' && !hasPlayableHandCard && !hasReadyContestCreature && !canPlayBarrenSoil;
+
   const optionalCrushingPreds =
     intent?.kind === 'force_target' && intent.defId === 'crushing_depth'
       ? me.board.filter(
@@ -203,61 +307,947 @@ export function ArenaView({
         )
       : [];
 
-  return (
-    <div className="arena-layout">
-      <div className="arena-main">
-        {/* Top Phase & Match Status Bar */}
-        <div className="status-bar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span className="cost-pill" id="gen-indicator">
-              Gen {state.generation}
-            </span>
-            <div className="phase-strip">
-              <span className={`phase-step ${state.phase === 'dawn_choice' ? 'active' : ''}`}>1. Dawn</span>
-              <span className={`phase-step ${state.phase === 'daylight' ? 'active' : ''}`}>2. Daylight</span>
-              <span className={`phase-step ${state.phase === 'dusk_drift' ? 'active' : ''}`}>3. Dusk</span>
-              <span className={`phase-step ${state.phase === 'game_over' ? 'active' : ''}`}>4. Census</span>
-            </div>
-            <span className="stage-tag">
-              Initiative: {state.players[state.initiative].name}
-            </span>
-            {roomCode && (
-              <span className="cost-pill" id="room-code-badge">
-                Room: {roomCode}
-              </span>
-            )}
-          </div>
+  const latestLog = state.log.length > 0 ? state.log[state.log.length - 1] : null;
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {state.activeWeather.map((w, idx) => (
-              <span key={`${w.defId}-${idx}`} className="aspect-badge aspect-A" style={{ height: 'auto', padding: '2px 8px' }}>
-                Weather: {w.name}
-              </span>
-            ))}
-            <button id="btn-new-match" className="btn btn-sm" onClick={onNewMatch}>
-              New Match
+  return (
+    <div className={`tabletop-viewport ${weatherClass}`}>
+      {/* Walnut Desk Rim + Engraved Brass Corner Mounts */}
+      <div className="tabletop-frame">
+        <span className="brass-corner bc-tl" aria-hidden="true" />
+        <span className="brass-corner bc-tr" aria-hidden="true" />
+        <span className="brass-corner bc-bl" aria-hidden="true" />
+        <span className="brass-corner bc-br" aria-hidden="true" />
+
+        {/* Minimal Floating Corner Game Dock (Top-Left) */}
+        <div className="corner-dock">
+          <button
+            type="button"
+            id="btn-exit-menu"
+            className="dock-btn"
+            onClick={() => {
+              sfx.brassClick();
+              onExitToMenu();
+            }}
+            title="Return to Title Screen"
+          >
+            ← Menu
+          </button>
+          <button
+            type="button"
+            id="btn-open-compendium"
+            className="dock-btn"
+            onClick={() => {
+              sfx.brassClick();
+              onOpenCompendium();
+            }}
+            title="Open Field Compendium & Match Log"
+          >
+            Compendium
+          </button>
+          <button
+            type="button"
+            id="btn-toggle-sfx"
+            className="dock-btn"
+            onClick={() => setMuted(sfx.toggleMute())}
+            title={muted ? 'Unmute Tabletop SFX' : 'Mute Tabletop SFX'}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
+          {mode === 'solo' && onSwitchSoloBiologist && (
+            <button
+              type="button"
+              id="btn-swap-deck"
+              className="dock-btn"
+              onClick={() => {
+                sfx.brassClick();
+                onSwitchSoloBiologist(me.biologistId === 'aris' ? 'mara' : 'aris');
+              }}
+              title="Start a fresh match as the other Biologist"
+            >
+              Swap Deck
             </button>
-          </div>
+          )}
+          <button
+            type="button"
+            id="btn-new-match"
+            className="dock-btn"
+            onClick={() => {
+              sfx.brassClick();
+              onNewMatch();
+            }}
+            title="Restart Match"
+          >
+            ↻ Reset
+          </button>
+          {roomCode && (
+            <span className="dock-room-pill" id="room-code-badge">
+              ROOM {roomCode}
+            </span>
+          )}
         </div>
 
-        {/* Game Over Banner */}
-        {state.phase === 'game_over' && (
-          <div className="panel" style={{ borderColor: 'var(--brand-forest)', borderWidth: 2 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <div>
-                <h2 style={{ fontSize: '1.25rem', color: 'var(--brand-forest)' }}>
-                  {state.winner === localPlayer ? 'Ecosystem Climax — Victory!' : 'Census Complete — Defeat'}
-                </h2>
-                <p style={{ margin: '4px 0 0', color: 'var(--ink-secondary)' }}>
-                  {state.winReason} Final score: <strong>{myBiomass}</strong> to <strong>{oppBiomass}</strong> in Generation{' '}
-                  {state.generation}.
-                </p>
+        {/* ===== 3-COLUMN LOCKED GAME TABLE GRID ===== */}
+        <div className="tabletop-grid">
+          {/* LEFT RAIL: BIOLOGIST MEDALLIONS & RADIAL BIOMASS GAUGES */}
+          <aside className="table-rail rail-left">
+            <BiologistMedallion
+              playerName={opp.name}
+              isLocal={false}
+              biologistId={opp.biologistId}
+              successionStage={opp.successionStage}
+              biomass={oppBiomass}
+              biomassGoal={state.biomassGoal}
+              isActiveTurn={state.activePlayer === oppId && state.phase === 'daylight'}
+              hasInitiative={state.initiative === oppId}
+              passed={opp.passed}
+              manaTotal={oppMana.total}
+              manaBreakdown={formatManaBreakdown(oppMana)}
+              handCount={opp.hand.length}
+            />
+
+            {/* Center Left Status Medallions (Weather & Scout) */}
+            <div className="rail-mid-badges">
+              {state.activeWeather.map((w, idx) => (
+                <div key={`${w.defId}-${idx}`} className="weather-emblem" title={`Active Weather: ${w.name}`}>
+                  <span className="weather-icon">☀</span>
+                  <span>{w.name}</span>
+                </div>
+              ))}
+              {me.duskPeekNote && (
+                <div className="scout-emblem" title={me.duskPeekNote}>
+                  <span className="scout-eyebrow">SCOUTED</span>
+                  <span className="scout-text">{me.duskPeekNote.replace('Next Epoch Niche: ', '')}</span>
+                </div>
+              )}
+            </div>
+
+            <BiologistMedallion
+              playerName={me.name}
+              isLocal={true}
+              biologistId={me.biologistId}
+              successionStage={me.successionStage}
+              biomass={myBiomass}
+              biomassGoal={state.biomassGoal}
+              isActiveTurn={isMyTurn && state.phase === 'daylight'}
+              hasInitiative={state.initiative === localPlayer}
+              passed={me.passed}
+              manaTotal={myMana.total}
+              manaBreakdown={formatManaBreakdown(myMana)}
+              activeAbilityLabel={
+                me.biologistId === 'aris'
+                  ? 'Burn Plant (+1A)'
+                  : me.successionStage >= 2
+                    ? 'Shift Drift/Lurk'
+                    : undefined
+              }
+              canUseActiveAbility={me.biologistId === 'aris' ? canArisBurn : canMaraShift}
+              onUseActiveAbility={() => {
+                sfx.brassClick();
+                if (me.biologistId === 'aris') setIntent({ kind: 'bio_aris_burn' });
+                else setIntent({ kind: 'bio_mara_shift' });
+              }}
+            />
+          </aside>
+
+          {/* CENTER EXPEDITION PLAYMAT: MIRRORED TROPHIC FOOD-CHAIN + HORIZON NICHES + FANNED HAND */}
+          <main className="playmat-center">
+            {/* ROW 1: OPPONENT FLORA BED (Back Row) */}
+            <div className="trophic-zone zone-flora zone-opp-flora">
+              <span className="zone-watermark">RIVAL FLORA</span>
+              <div className="flora-row">
+                {oppPlants.length === 0 ? (
+                  <span className="zone-empty-hint">No plants cultivated</span>
+                ) : (
+                  oppPlants.map(u => {
+                    const targetable = isValidBoardTarget(u);
+                    return (
+                      <CardFrame
+                        key={u.uid}
+                        defId={u.defId}
+                        boardUnit={u}
+                        gameState={state}
+                        variant="flora"
+                        targetable={targetable}
+                        onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
+                        onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
+                        onHoverUnit={setHoverPreview}
+                      />
+                    );
+                  })
+                )}
               </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            </div>
+
+            {/* ROW 2: OPPONENT FAUNA LINE (Front Row) */}
+            <div className="trophic-zone zone-fauna zone-opp-fauna">
+              <span className="zone-watermark">RIVAL FAUNA</span>
+              <div className="fauna-row">
+                {oppFauna.length === 0 ? (
+                  <span className="zone-empty-hint">No rival creatures on board</span>
+                ) : (
+                  oppFauna.map(u => {
+                    if (u.faceDown) {
+                      return (
+                        <div
+                          key={u.uid}
+                          className="fauna-tile lurk-card-tile"
+                          title="Opponent's Lurking organism committed face-down in a Niche until Dusk."
+                        >
+                          <div className="fauna-art-wrap">
+                            <img src="/art/ui/lurk_card_back.webp" alt="Lurking Shadow" className="fauna-art-img" />
+                            <div className="fauna-art-scrim" />
+                            <div className="fauna-top-left">
+                              <span className="tile-state-chip state-lurking">Lurking</span>
+                            </div>
+                            <div className="fauna-bottom-bar">
+                              <div className="fauna-title-col">
+                                <div className="fauna-name">Lurking Shadow</div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+                    const targetable = isValidBoardTarget(u);
+                    return (
+                      <CardFrame
+                        key={u.uid}
+                        defId={u.defId}
+                        boardUnit={u}
+                        gameState={state}
+                        variant="fauna"
+                        targetable={targetable}
+                        unfedWarning={oppUnfed.has(u.uid)}
+                        onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
+                        onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
+                        onHoverUnit={setHoverPreview}
+                      />
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* ROW 3: HORIZON — CENTRAL CONTESTED NICHES BATTLEFIELD */}
+            <section className="horizon-band">
+              {/* Floating Targeting / Error Callout Bar */}
+              {errorMsg && (
+                <div className="horizon-toast toast-error" role="alert">
+                  <span>{errorMsg}</span>
+                  <button type="button" className="toast-btn" onClick={() => setErrorMsg(null)}>
+                    ✕
+                  </button>
+                </div>
+              )}
+
+              {intent && (
+                <div className="horizon-toast toast-intent">
+                  <span className="toast-msg">
+                    {intent.kind === 'contest' && contestDef && (
+                      <>
+                        Place <strong>{contestDef.name}</strong> into a glowing Niche slot
+                        {contestDef.keywords.includes('Lurk') && (
+                          <> ({intent.useLurk ? 'Face-Down Lurk' : 'Face-Up'})</>
+                        )}
+                      </>
+                    )}
+                    {intent.kind === 'force_target' && (
+                      <>
+                        Casting <strong>{cardDef(intent.defId).name}</strong> — click a pulsing target
+                      </>
+                    )}
+                    {intent.kind === 'ability_target' && <>Venom Strike — click an opponent&apos;s Exposed creature</>}
+                    {intent.kind === 'bio_aris_burn' && <>Burn-Botany — click one of your Healthy Plants (+1A Mana)</>}
+                    {intent.kind === 'bio_mara_shift' &&
+                      (!intent.selectedUid
+                        ? 'Click one of your Drifting or Lurking creatures to shift'
+                        : 'Choose destination for shifted creature:')}
+                  </span>
+
+                  <div className="toast-actions">
+                    {intent.kind === 'contest' && contestDef?.keywords.includes('Drift') && (
+                      <button
+                        type="button"
+                        className="toast-btn btn-accent"
+                        onClick={() =>
+                          runAction({
+                            type: 'CONTEST_NICHE',
+                            player: localPlayer,
+                            creatureUid: intent.creatureUid,
+                            nicheId: state.activeNiches[0],
+                            slotId: 'drift',
+                            useDrift: true,
+                          })
+                        }
+                      >
+                        Send to Currents (Drift)
+                      </button>
+                    )}
+                    {intent.kind === 'contest' && contestDef?.keywords.includes('Lurk') && (
+                      <button
+                        type="button"
+                        className="toast-btn"
+                        onClick={() => setIntent({ ...intent, useLurk: !intent.useLurk })}
+                      >
+                        {intent.useLurk ? 'Switch Face-Up' : 'Switch Lurk'}
+                      </button>
+                    )}
+                    {optionalCrushingPreds.length > 0 && intent.kind === 'force_target' && (
+                      <button
+                        type="button"
+                        className={`toast-btn ${intent.altExertUid ? 'btn-accent' : ''}`}
+                        onClick={() =>
+                          setIntent({
+                            ...intent,
+                            altExertUid: intent.altExertUid ? undefined : optionalCrushingPreds[0].uid,
+                          })
+                        }
+                      >
+                        {intent.altExertUid ? '✓ -1M Exert' : 'Exert U Pred (-1M)'}
+                      </button>
+                    )}
+                    {intent.kind === 'bio_mara_shift' && intent.selectedUid && (
+                      <>
+                        <button
+                          type="button"
+                          className="toast-btn btn-accent"
+                          onClick={() =>
+                            runAction({ type: 'BIOLOGIST_ACTION', player: localPlayer, targetUid: intent.selectedUid })
+                          }
+                        >
+                          Recall Home
+                        </button>
+                        <button
+                          type="button"
+                          className="toast-btn"
+                          onClick={() =>
+                            runAction({
+                              type: 'BIOLOGIST_ACTION',
+                              player: localPlayer,
+                              targetUid: intent.selectedUid,
+                              moveToNicheId: 'drift',
+                            })
+                          }
+                        >
+                          Move to Currents
+                        </button>
+                      </>
+                    )}
+                    <button type="button" className="toast-btn" onClick={() => setIntent(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Floating Currents (Drift) Ribbon */}
+              {allDrifters.length > 0 && (
+                <div className="currents-floating-strip">
+                  <span className="currents-label">CURRENTS · DRIFT</span>
+                  <div className="currents-chips">
+                    {allDrifters.map(u => {
+                      const d = cardDef(u.defId);
+                      return (
+                        <span
+                          key={u.uid}
+                          className={`drifter-chip ${u.owner === localPlayer ? 'mine' : 'theirs'}`}
+                          onMouseEnter={() => setHoverPreview({ defId: u.defId, boardUnit: u })}
+                          onMouseLeave={() => setHoverPreview(null)}
+                        >
+                          <img src={`/art/cards/${u.defId}.webp`} alt={d.name} className="slot-mini-art" />
+                          <span>
+                            {d.name} ({d.kind === 'Prey' ? `F${d.forage}` : `T${d.threat}`})
+                          </span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Gen 1 Setup Horizon vs Gen 2+ Panoramic Niches */}
+              {state.activeNiches.length === 0 ? (
+                <div className="horizon-setup-banner">
+                  <div className="setup-compass-line" />
+                  <div className="setup-banner-center">
+                    <span className="setup-eyebrow">GENERATION 1 · DAWN SETUP</span>
+                    <strong className="font-display setup-title">
+                      Cultivate Your Base — Central Contested Niches Open Next Generation
+                    </strong>
+                  </div>
+                  <div className="setup-compass-line" />
+                </div>
+              ) : (
+                <div className="horizon-niches-pair">
+                  {state.activeNiches.map(nid => {
+                    const niche = NICHES[nid];
+                    const ev = evaluateNiche(state, nid, false);
+                    const myScore = ev[localPlayer].effectiveForage;
+                    const oppScore = ev[oppId].effectiveForage;
+                    const totalScore = Math.max(1, myScore + oppScore);
+                    const myPct = myScore === 0 && oppScore === 0 ? 50 : Math.round((myScore / totalScore) * 100);
+                    const leaderText =
+                      ev.winner === localPlayer ? 'YOU LEAD' : ev.winner === oppId ? 'RIVAL LEADS' : 'CONTESTED';
+                    const leaderCls =
+                      ev.winner === localPlayer ? 'lead-me' : ev.winner === oppId ? 'lead-opp' : 'lead-tie';
+
+                    return (
+                      <div key={nid} className="niche-plaque">
+                        <img
+                          src={`/art/niches/${nid}.webp`}
+                          alt={niche.name}
+                          className="niche-plaque-bg"
+                          loading="lazy"
+                        />
+                        <div className="niche-plaque-scrim" />
+
+                        {/* Niche Header */}
+                        <div className="niche-plaque-top">
+                          <div className="niche-plaque-titles">
+                            <strong className="font-display niche-plaque-name">{niche.name}</strong>
+                            <span className="niche-plaque-bounty" title={niche.bountyLabel}>
+                              ★ {niche.bountyLabel}
+                            </span>
+                          </div>
+                          <span className={`niche-lead-pill ${leaderCls}`}>{leaderText}</span>
+                        </div>
+
+                        {/* Integrated Clickable Named Slots */}
+                        <div className="niche-slot-rail">
+                          {niche.slots.map(slot => {
+                            const occupants = getSlotOccupants(state, nid, slot.id);
+                            const canPlace =
+                              Boolean(contestCreature) &&
+                              canCommitToSlot(state, localPlayer, contestCreature!, niche, slot).ok;
+                            const isLocked = slot.max === 1 && occupants.length >= 1;
+
+                            const slotBonus = [
+                              slot.bonusForage ? `+${slot.bonusForage}F` : '',
+                              slot.bonusThreat ? `+${slot.bonusThreat}T` : '',
+                              slot.protected ? 'Safe' : '',
+                              slot.hazardLosersStress ? 'Hazard' : '',
+                              slot.immuneToScare ? 'Bold' : '',
+                              slot.threatCountsAsForage ? 'T=F' : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ');
+
+                            return (
+                              <button
+                                key={slot.id}
+                                type="button"
+                                disabled={!canPlace}
+                                className={`niche-slot-pill ${canPlace ? 'can-place' : ''} ${isLocked ? 'is-locked' : ''}`}
+                                title={`${slot.label} (${slot.role}${slotBonus ? ` · ${slotBonus}` : ''})`}
+                                onClick={() => {
+                                  if (!canPlace || !contestCreature) return;
+                                  runAction({
+                                    type: 'CONTEST_NICHE',
+                                    player: localPlayer,
+                                    creatureUid: contestCreature.uid,
+                                    nicheId: nid,
+                                    slotId: slot.id,
+                                    useLurk: intent?.kind === 'contest' ? intent.useLurk : false,
+                                  });
+                                }}
+                              >
+                                <div className="slot-pill-head">
+                                  <span className="slot-pill-label">{slot.label}</span>
+                                  {slotBonus && <span className="slot-pill-bonus">{slotBonus}</span>}
+                                </div>
+
+                                <div className="slot-pill-occ">
+                                  {occupants.length === 0 ? (
+                                    <span className="slot-pill-empty">
+                                      {canPlace ? '⊕ Place Here' : slot.role}
+                                    </span>
+                                  ) : (
+                                    occupants.map(u => {
+                                      const hide = Boolean(u.faceDown) && u.owner !== localPlayer;
+                                      const d = cardDef(u.defId);
+                                      return (
+                                        <span
+                                          key={u.uid}
+                                          className={`occ-token ${u.owner === localPlayer ? 'mine' : 'theirs'} ${u.faceDown ? 'lurk' : ''}`}
+                                          onMouseEnter={e => {
+                                            e.stopPropagation();
+                                            if (!hide) setHoverPreview({ defId: u.defId, boardUnit: u });
+                                          }}
+                                          onMouseLeave={() => setHoverPreview(null)}
+                                        >
+                                          <img
+                                            src={hide ? '/art/ui/lurk_card_back.webp' : `/art/cards/${u.defId}.webp`}
+                                            alt={hide ? 'Lurking' : d.name}
+                                            className="slot-mini-art"
+                                          />
+                                          <span>
+                                            {hide
+                                              ? 'Lurk'
+                                              : d.kind === 'Prey'
+                                                ? `F${(d.forage ?? 0) + u.tempForage}`
+                                                : `T${(d.threat ?? 0) + u.tempThreat}`}
+                                          </span>
+                                        </span>
+                                      );
+                                    })
+                                  )}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Live Forage vs Threat Tug-of-War Footer */}
+                        <div className="niche-tug-bar">
+                          <span className="tug-side tug-me">
+                            You <strong>{myScore}F</strong>
+                            {ev[localPlayer].threat > 0 ? ` · ${ev[localPlayer].threat}T` : ''}
+                            {ev[localPlayer].overwhelmed ? ' ⚠' : ''}
+                          </span>
+                          <div className="tug-track">
+                            <div className="tug-fill-me" style={{ width: `${myPct}%` }} />
+                          </div>
+                          <span className="tug-side tug-opp">
+                            {ev[oppId].overwhelmed ? '⚠ ' : ''}
+                            {ev[oppId].threat > 0 ? `${ev[oppId].threat}T · ` : ''}
+                            <strong>{oppScore}F</strong> Rival
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* ROW 4: YOUR FAUNA LINE (Front Row) */}
+            <div className="trophic-zone zone-fauna zone-my-fauna">
+              <span className="zone-watermark">YOUR FAUNA</span>
+              <div className="fauna-row">
+                {myFauna.length === 0 ? (
+                  <span className="zone-empty-hint">Play Prey &amp; Predators from your hand below</span>
+                ) : (
+                  myFauna.map(u => {
+                    const def = cardDef(u.defId);
+                    const targetable = isValidBoardTarget(u);
+                    const canContest =
+                      isMyTurn &&
+                      state.phase === 'daylight' &&
+                      state.activeNiches.length > 0 &&
+                      !u.stressed &&
+                      u.location.zone === 'home' &&
+                      (def.kind === 'Prey' || def.kind === 'Predator') &&
+                      ((def.forage ?? 0) > 0 || (def.threat ?? 0) > 0);
+                    const canUseAbility =
+                      isMyTurn &&
+                      state.phase === 'daylight' &&
+                      !u.stressed &&
+                      !u.exerted &&
+                      Boolean(def.canExertAbility);
+
+                    return (
+                      <CardFrame
+                        key={u.uid}
+                        defId={u.defId}
+                        boardUnit={u}
+                        gameState={state}
+                        variant="fauna"
+                        targetable={targetable}
+                        unfedWarning={myUnfed.has(u.uid)}
+                        selected={intent?.kind === 'contest' && intent.creatureUid === u.uid}
+                        onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
+                        onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
+                        onHoverUnit={setHoverPreview}
+                        actionSlot={
+                          canContest || canUseAbility ? (
+                            <>
+                              {canContest && (
+                                <button
+                                  type="button"
+                                  className="fauna-cta-btn cta-contest"
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    sfx.brassClick();
+                                    setErrorMsg(null);
+                                    setIntent({
+                                      kind: 'contest',
+                                      creatureUid: u.uid,
+                                      useLurk: def.keywords.includes('Lurk'),
+                                    });
+                                  }}
+                                >
+                                  Contest
+                                </button>
+                              )}
+                              {canUseAbility && (
+                                <button
+                                  type="button"
+                                  className="fauna-cta-btn cta-exert"
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    sfx.brassClick();
+                                    setIntent({ kind: 'ability_target', sourceUid: u.uid });
+                                  }}
+                                >
+                                  Venom
+                                </button>
+                              )}
+                            </>
+                          ) : undefined
+                        }
+                      />
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* ROW 5: YOUR FLORA BED (Back Row + Inline Barren Soil Token) */}
+            <div className="trophic-zone zone-flora zone-my-flora">
+              <span className="zone-watermark">YOUR FLORA</span>
+              <div className="flora-row">
+                {myPlants.map(u => {
+                  const targetable = isValidBoardTarget(u);
+                  return (
+                    <CardFrame
+                      key={u.uid}
+                      defId={u.defId}
+                      boardUnit={u}
+                      gameState={state}
+                      variant="flora"
+                      targetable={targetable}
+                      onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
+                      onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
+                      onHoverUnit={setHoverPreview}
+                    />
+                  );
+                })}
+
+                {/* Diegetic Barren Soil (+1M) Fallback Slot nestled right beside your Plants! */}
+                <button
+                  type="button"
+                  id="btn-barren-soil"
+                  className={`barren-soil-slot ${canPlayBarrenSoil ? 'is-available' : ''}`}
+                  disabled={!canPlayBarrenSoil}
+                  onClick={() => runAction({ type: 'PLAY_BARREN_SOIL', player: localPlayer })}
+                  title="Fallback 1/Gen Plant Play: Cultivate Barren Soil (+1 Colorless Mana, 0 Food Supply)"
+                >
+                  <span className="soil-plus">⊕</span>
+                  <span className="soil-title">Barren Soil</span>
+                  <span className="soil-sub">+1M Fallback</span>
+                </button>
+              </div>
+            </div>
+
+            {/* ROW 6: FANNED ARCED INTERACTIVE HAND */}
+            <div className="hand-fan-dock">
+              {me.hand.length === 0 ? (
+                <div className="hand-empty-pill">Hand Empty — Pass to advance to Dusk</div>
+              ) : (
+                <div className="hand-fan-arc">
+                  {me.hand.map((defId, idx) => {
+                    const check = canPlayCard(state, localPlayer, idx);
+                    const total = me.hand.length;
+                    const mid = (total - 1) / 2;
+                    const offset = idx - mid;
+                    const angle = offset * (total > 5 ? 2.8 : 3.6);
+                    const dropY = Math.abs(offset) * Math.abs(offset) * 2.5;
+
+                    return (
+                      <div
+                        key={`${defId}-${idx}`}
+                        className={`hand-fan-slot ${isMyTurn && state.phase === 'daylight' && check.ok ? 'is-playable' : ''}`}
+                        style={
+                          {
+                            '--fan-rot': `${angle}deg`,
+                            '--fan-y': `${dropY}px`,
+                            zIndex: idx + 1,
+                          } as React.CSSProperties
+                        }
+                      >
+                        <div className="hand-card-scaler">
+                          <CardFrame
+                            defId={defId}
+                            playable={isMyTurn && state.phase === 'daylight' && check.ok}
+                            disabledReason={!check.ok ? check.reason : undefined}
+                            onClick={() => handleHandCardClick(idx)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </main>
+
+          {/* RIGHT RAIL: PHASE DIAL, DECK STACKS, HEARTHSTONE-STYLE BRASS PASS LEVER, LOG TOGGLE */}
+          <aside className="table-rail rail-right">
+            <div className="rail-top-group">
+              <PhaseDial
+                generation={state.generation}
+                phase={state.phase}
+                activePlayerName={state.players[state.activePlayer].name}
+                isMyTurn={isMyTurn}
+              />
+              <DeckStackProp
+                label="Rival Deck"
+                drawCount={opp.drawPile.length}
+                discardCount={opp.discardPile.length}
+                stage={opp.successionStage}
+                compact
+              />
+            </div>
+
+            {/* HEARTHSTONE-STYLE MOUNTED BRASS END-TURN / HARD PASS LEVER */}
+            <div className="turn-lever-mount">
+              <button
+                type="button"
+                id="btn-hard-pass"
+                className={`brass-turn-lever ${isMyTurn && state.phase === 'daylight' ? 'is-my-turn' : ''} ${shouldSuggestPass ? 'is-suggested' : ''}`}
+                disabled={!isMyTurn || state.phase !== 'daylight'}
+                onClick={() => runAction({ type: 'HARD_PASS', player: localPlayer })}
+              >
+                <span className="lever-rivet" />
+                <span className="lever-main">
+                  {state.phase !== 'daylight'
+                    ? state.phase === 'game_over'
+                      ? 'CENSUS'
+                      : 'RESOLVING'
+                    : isMyTurn
+                      ? 'HARD PASS'
+                      : 'RIVAL TURN'}
+                </span>
+                <span className="lever-sub">
+                  {state.phase === 'daylight' && isMyTurn
+                    ? state.firstPassedThisGen === null
+                      ? '★ Claim Initiative'
+                      : 'End Daylight → Dusk'
+                    : 'Please wait...'}
+                </span>
+              </button>
+            </div>
+
+            <div className="rail-bottom-group">
+              <DeckStackProp
+                label="Your Deck"
+                drawCount={me.drawPile.length}
+                discardCount={me.discardPile.length}
+                stage={me.successionStage}
+              />
+
+              <button
+                type="button"
+                id="btn-toggle-log"
+                className="log-ticker-btn"
+                onClick={() => {
+                  sfx.brassClick();
+                  setLogOpen(v => !v);
+                }}
+                title="Open Ecosystem Field Log"
+              >
+                <span className="log-ticker-head">
+                  <span>FIELD LOG</span>
+                  <span>{logOpen ? '✕' : '▸'}</span>
+                </span>
+                <span className="log-ticker-line">
+                  {latestLog ? `G${latestLog.gen}: ${latestLog.text}` : 'No events yet'}
+                </span>
+              </button>
+            </div>
+          </aside>
+        </div>
+
+        {/* FLOATING HOVER CARD PREVIEW (suppressed during targeting so Niches stay clear) */}
+        {hoverPreview && !pinnedInspect && !intent && (
+          <div className="hover-preview-stage" aria-hidden="true">
+            <CardFrame
+              defId={hoverPreview.defId}
+              boardUnit={hoverPreview.boardUnit}
+              gameState={state}
+              variant="full"
+            />
+          </div>
+        )}
+
+        {/* PHASE TRANSITION BANNER */}
+        {phaseBanner && (
+          <div className="phase-banner-overlay" aria-live="polite">
+            <div className="phase-banner-plaque">
+              <div className="phase-banner-title">{phaseBanner.title}</div>
+              <div className="phase-banner-sub">{phaseBanner.sub}</div>
+            </div>
+          </div>
+        )}
+
+        {/* COLLAPSIBLE SLIDE-OUT FIELD LOG DRAWER */}
+        {logOpen && (
+          <div className="log-drawer">
+            <div className="log-drawer-header">
+              <strong className="font-display">Expedition Field Log</strong>
+              <button type="button" className="dock-btn" onClick={() => setLogOpen(false)}>
+                ✕ Close
+              </button>
+            </div>
+            <div className="log-drawer-body">
+              {[...state.log].reverse().map((entry, idx) => (
+                <div key={idx} className="log-drawer-entry">
+                  <span className="log-gen-tag">Gen {entry.gen}</span>
+                  <span>{entry.text}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* EXPEDITION FOLIO MODAL 1: DAWN SUCCESSION CHOICE */}
+        {state.phase === 'dawn_choice' && (
+          <div className="folio-backdrop" role="dialog" aria-modal="true">
+            <div className="folio-modal">
+              <div className="folio-header">
+                <img
+                  src={`/art/biologists/${me.biologistId}.webp`}
+                  alt={myBioDef.name}
+                  className="bio-portrait-frame bio-portrait-sm"
+                />
+                <div>
+                  <span className="folio-eyebrow">GENERATION {state.generation} · DAWN SUCCESSION</span>
+                  <h2 className="font-display folio-title">Evolve Your Ecosystem?</h2>
+                </div>
+              </div>
+
+              {!state.dawnConfirmed[localPlayer] ? (
+                <>
+                  <p className="folio-copy">
+                    Top-Down Feeding is complete. Before drawing 5 fresh cards, decide whether to shuffle{' '}
+                    <strong>Pack {me.successionStage === 1 ? 'II (Thriving)' : 'III (Apex)'}</strong> into your deck and
+                    unlock <strong>{myBioDef.name} Stage {me.successionStage === 1 ? 'II' : 'III'}</strong>:
+                  </p>
+                  <div className="folio-highlight">
+                    {myBioDef.stages[Math.min(2, me.successionStage)]}
+                  </div>
+                  <div className="folio-actions">
+                    <button
+                      type="button"
+                      id="btn-advance-succession"
+                      className="folio-btn folio-btn-primary"
+                      onClick={() => runAction({ type: 'DAWN_ADVANCE', player: localPlayer, advanceSuccession: true })}
+                    >
+                      Advance to Pack {me.successionStage === 1 ? 'II' : 'III'} (+10 Cards)
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-hold-succession"
+                      className="folio-btn"
+                      onClick={() => runAction({ type: 'DAWN_ADVANCE', player: localPlayer, advanceSuccession: false })}
+                    >
+                      Hold in Pack {me.successionStage === 1 ? 'I' : 'II'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="folio-copy">Waiting for {opp.name} to confirm their Dawn Succession choice...</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* EXPEDITION FOLIO MODAL 2: DUSK DRIFT ASSIGNMENT */}
+        {state.phase === 'dusk_drift' && (
+          <div className="folio-backdrop" role="dialog" aria-modal="true">
+            <div className="folio-modal">
+              <span className="folio-eyebrow">GENERATION {state.generation} · DUSK CURRENTS</span>
+              <h2 className="font-display folio-title">Drop Drifting Creatures</h2>
+              {isMyTurn && myDrifters.length > 0 ? (
+                <>
+                  <div className="drift-list">
+                    {myDrifters.map(u => {
+                      const def = cardDef(u.defId);
+                      const currentPick = driftPicks[u.uid] || {
+                        nicheId: state.activeNiches[0],
+                        slotId: NICHES[state.activeNiches[0]].slots[NICHES[state.activeNiches[0]].slots.length - 1].id,
+                      };
+                      return (
+                        <div key={u.uid} className="drift-row">
+                          <div className="drift-unit-info">
+                            <img src={`/art/cards/${u.defId}.webp`} alt={def.name} className="drift-thumb" />
+                            <div>
+                              <strong>{def.name}</strong>
+                              <div className="drift-stat">
+                                {def.kind === 'Prey' ? `Forage ${def.forage}` : `Threat ${def.threat}`}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="drift-niche-picks">
+                            {state.activeNiches.map(nid => {
+                              const niche = NICHES[nid];
+                              const openSlot = niche.slots.find(s => s.max > 1) ?? niche.slots[niche.slots.length - 1];
+                              const chosen = currentPick.nicheId === nid;
+                              return (
+                                <button
+                                  key={nid}
+                                  type="button"
+                                  className={`folio-btn btn-sm ${chosen ? 'folio-btn-primary' : ''}`}
+                                  onClick={() => {
+                                    sfx.brassClick();
+                                    setDriftPicks(prev => ({ ...prev, [u.uid]: { nicheId: nid, slotId: openSlot.id } }));
+                                  }}
+                                >
+                                  {niche.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="folio-actions">
+                    <button
+                      type="button"
+                      id="btn-confirm-drift"
+                      className="folio-btn folio-btn-primary"
+                      onClick={() => {
+                        const assignments: Record<string, { nicheId: string; slotId: string }> = {};
+                        for (const u of myDrifters) {
+                          const defaultNicheId = state.activeNiches[0];
+                          const defaultSlot =
+                            NICHES[defaultNicheId].slots.find(s => s.max > 1) ??
+                            NICHES[defaultNicheId].slots[NICHES[defaultNicheId].slots.length - 1];
+                          assignments[u.uid] = driftPicks[u.uid] || { nicheId: defaultNicheId, slotId: defaultSlot.id };
+                        }
+                        setDriftPicks({});
+                        runAction({ type: 'ASSIGN_DRIFT', player: localPlayer, assignments });
+                      }}
+                    >
+                      Resolve Dusk &amp; Census
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="folio-copy">Waiting for {opp.name} to drop Drifting organisms...</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* EXPEDITION FOLIO MODAL 3: GAME OVER CLIMAX */}
+        {state.phase === 'game_over' && (
+          <div className="folio-backdrop" role="dialog" aria-modal="true">
+            <div className="folio-modal folio-victory">
+              <span className="folio-eyebrow">GENERATION {state.generation} · FINAL CENSUS</span>
+              <h2 className="font-display folio-title">
+                {state.winner === localPlayer ? 'Ecosystem Climax — Victory!' : 'Census Complete — Defeat'}
+              </h2>
+              <p className="folio-copy">
+                {state.winReason} Final Biomass: <strong>{myBiomass}</strong> to <strong>{oppBiomass}</strong>.
+              </p>
+              <div className="folio-actions">
                 {onSaveRecord && (
                   <button
+                    type="button"
                     id="btn-save-record"
-                    className="btn btn-primary"
+                    className="folio-btn folio-btn-primary"
                     disabled={recordSaved || saving}
                     onClick={async () => {
                       setSaving(true);
@@ -268,751 +1258,42 @@ export function ArenaView({
                       }
                     }}
                   >
-                    {recordSaved ? 'Saved to Field Log' : saving ? 'Saving...' : 'Save Match Record'}
+                    {recordSaved ? '✓ Logged to Field Record' : saving ? 'Saving...' : 'Save Match Record'}
                   </button>
                 )}
-                <button className="btn" onClick={onNewMatch}>
+                <button type="button" className="folio-btn" onClick={onNewMatch}>
                   Play Again
                 </button>
+                <button type="button" className="folio-btn" onClick={onExitToMenu}>
+                  Title Screen
+                </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Dawn Succession Toggle Panel */}
-        {state.phase === 'dawn_choice' && (
-          <div className="panel" style={{ borderColor: 'var(--accent-ochre)', borderWidth: 2 }}>
-            <div className="bio-card-hero">
-              <img src={`/art/biologists/${me.biologistId}.webp`} alt={myBioDef.name} className="bio-portrait-frame bio-portrait-sm" />
-              <div className="bio-card-meta">
-                <h2 style={{ fontSize: '1.08rem' }}>Generation {state.generation} Dawn — Ecological Succession</h2>
-                {!state.dawnConfirmed[localPlayer] ? (
-                  <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-                      Your ecosystem just completed Top-Down Feeding. Before drawing 5 cards, choose whether to shuffle{' '}
-                      <strong>Pack {me.successionStage === 1 ? 'II (Thriving)' : 'III (Apex)'}</strong> into your draw pile and unlock{' '}
-                      <strong>
-                        {myBioDef.name} Stage {me.successionStage === 1 ? 'II' : 'III'}
-                      </strong>
-                      :
-                    </p>
-                    <div className="stage-item unlocked">{myBioDef.stages[Math.min(2, me.successionStage)]}</div>
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                      <button
-                        id="btn-advance-succession"
-                        className="btn btn-primary"
-                        onClick={() => runAction({ type: 'DAWN_ADVANCE', player: localPlayer, advanceSuccession: true })}
-                      >
-                        Advance to Pack {me.successionStage === 1 ? 'II' : 'III'} (+10 Cards &amp; Stage{' '}
-                        {me.successionStage === 1 ? 'II' : 'III'})
-                      </button>
-                      <button
-                        id="btn-hold-succession"
-                        className="btn"
-                        onClick={() => runAction({ type: 'DAWN_ADVANCE', player: localPlayer, advanceSuccession: false })}
-                      >
-                        Stay in Pack {me.successionStage === 1 ? 'I' : 'II'} (Cleaner Early Cycle)
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <p style={{ margin: '6px 0 0', color: 'var(--ink-secondary)' }}>
-                    Waiting for {opp.name} to confirm their Dawn Succession choice...
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Dusk Drift Assignment Panel */}
-        {state.phase === 'dusk_drift' && (
-          <div className="panel" style={{ borderColor: 'var(--accent-teal)', borderWidth: 2 }}>
-            <h2 style={{ fontSize: '1.08rem', color: 'var(--accent-teal)' }}>Dusk Currents — Drop Your Drifting Creatures</h2>
-            {isMyTurn && myDrifters.length > 0 ? (
-              <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {myDrifters.map(u => {
-                  const def = cardDef(u.defId);
-                  const currentPick = driftPicks[u.uid] || {
-                    nicheId: state.activeNiches[0],
-                    slotId: NICHES[state.activeNiches[0]].slots[NICHES[state.activeNiches[0]].slots.length - 1].id,
-                  };
-                  return (
-                    <div key={u.uid} className="panel-inset" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <div>
-                        <strong>{def.name}</strong> ({def.kind === 'Prey' ? `Forage ${def.forage}` : `Threat ${def.threat}`})
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        {state.activeNiches.map(nid => {
-                          const niche = NICHES[nid];
-                          const openSlot = niche.slots.find(s => s.max > 1) ?? niche.slots[niche.slots.length - 1];
-                          const selected = currentPick.nicheId === nid;
-                          return (
-                            <button
-                              key={nid}
-                              className={`btn btn-sm ${selected ? 'btn-primary' : ''}`}
-                              onClick={() =>
-                                setDriftPicks(prev => ({ ...prev, [u.uid]: { nicheId: nid, slotId: openSlot.id } }))
-                              }
-                            >
-                              Drop in {niche.name}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-                <div>
-                  <button
-                    id="btn-confirm-drift"
-                    className="btn btn-primary"
-                    onClick={() => {
-                      const assignments: Record<string, { nicheId: string; slotId: string }> = {};
-                      for (const u of myDrifters) {
-                        const defaultNicheId = state.activeNiches[0];
-                        const defaultSlot =
-                          NICHES[defaultNicheId].slots.find(s => s.max > 1) ??
-                          NICHES[defaultNicheId].slots[NICHES[defaultNicheId].slots.length - 1];
-                        assignments[u.uid] = driftPicks[u.uid] || { nicheId: defaultNicheId, slotId: defaultSlot.id };
-                      }
-                      setDriftPicks({});
-                      runAction({ type: 'ASSIGN_DRIFT', player: localPlayer, assignments });
-                    }}
-                  >
-                    Resolve Dusk &amp; Census
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p style={{ margin: '6px 0 0', color: 'var(--ink-secondary)' }}>
-                Waiting for {opp.name} to assign Drifting Creatures...
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Targeting / Error Prompt */}
-        {errorMsg && (
-          <div className="action-prompt alert-error" role="alert">
-            <span>{errorMsg}</span>
-            <button className="btn btn-sm" onClick={() => setErrorMsg(null)}>
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {intent && (
-          <div className="action-prompt alert-warn">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {intent.kind === 'contest' && contestDef && (
-                <span>
-                  Select an open Niche slot for <strong>{contestDef.name}</strong>
-                  {contestDef.keywords.includes('Lurk') && (
-                    <> — currently committing <strong>{intent.useLurk ? 'Face-Down (Lurk)' : 'Face-Up (Open)'}</strong></>
-                  )}
-                  .
-                </span>
-              )}
-              {intent.kind === 'force_target' && (
-                <span>
-                  Casting <strong>{cardDef(intent.defId).name}</strong>: click a highlighted valid target on the board.
-                </span>
-              )}
-              {intent.kind === 'ability_target' && <span>Venom Strike: click an opponent&apos;s Exposed Creature to Stress it.</span>}
-              {intent.kind === 'bio_aris_burn' && <span>Dr. Solis Burn-Botany: click one of your Healthy Plants to Stress for +1 Arid Mana.</span>}
-              {intent.kind === 'bio_mara_shift' && (
-                <span>
-                  {!intent.selectedUid
-                    ? 'Dr. Vance Stage II: click one of your Drifting or Lurking Creatures to shift.'
-                    : 'Choose where to shift your Creature:'}
-                </span>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {intent.kind === 'contest' && contestDef?.keywords.includes('Drift') && (
-                <button
-                  className="btn btn-sm btn-primary"
-                  onClick={() =>
-                    runAction({
-                      type: 'CONTEST_NICHE',
-                      player: localPlayer,
-                      creatureUid: intent.creatureUid,
-                      nicheId: state.activeNiches[0],
-                      slotId: 'drift',
-                      useDrift: true,
-                    })
-                  }
-                >
-                  Send to Currents (Drift)
-                </button>
-              )}
-              {intent.kind === 'contest' && contestDef?.keywords.includes('Lurk') && (
-                <button
-                  className="btn btn-sm"
-                  onClick={() => setIntent({ ...intent, useLurk: !intent.useLurk })}
-                >
-                  Toggle: {intent.useLurk ? 'Switch to Face-Up' : 'Switch to Lurk (Face-Down)'}
-                </button>
-              )}
-              {optionalCrushingPreds.length > 0 && intent.kind === 'force_target' && (
-                <button
-                  className={`btn btn-sm ${intent.altExertUid ? 'btn-primary' : ''}`}
-                  onClick={() =>
-                    setIntent({
-                      ...intent,
-                      altExertUid: intent.altExertUid ? undefined : optionalCrushingPreds[0].uid,
-                    })
-                  }
-                >
-                  {intent.altExertUid ? 'Using -1 Mana Predator Exert' : 'Optional: Exert U Predator (-1 Mana)'}
-                </button>
-              )}
-              {intent.kind === 'bio_mara_shift' && intent.selectedUid && (
-                <>
-                  <button
-                    className="btn btn-sm btn-primary"
-                    onClick={() =>
-                      runAction({ type: 'BIOLOGIST_ACTION', player: localPlayer, targetUid: intent.selectedUid })
-                    }
-                  >
-                    Recall Safely Home
-                  </button>
-                  <button
-                    className="btn btn-sm"
-                    onClick={() =>
-                      runAction({
-                        type: 'BIOLOGIST_ACTION',
-                        player: localPlayer,
-                        targetUid: intent.selectedUid,
-                        moveToNicheId: 'drift',
-                      })
-                    }
-                  >
-                    Move to Currents (Drift)
-                  </button>
-                </>
-              )}
-              <button className="btn btn-sm" onClick={() => setIntent(null)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* OPPONENT ECOSYSTEM */}
-        <section className={`board-section ${state.activePlayer === oppId && state.phase === 'daylight' ? 'active-turn' : ''}`}>
-          <div className="board-header">
-            <div className="bio-header-left">
-              <img src={`/art/biologists/${opp.biologistId}.webp`} alt={oppBioDef.name} className="bio-header-avatar" />
-              <span className="bio-name">{opp.name}</span>
-              <span className="brand-sub">{oppBioDef.name}</span>
-              <AspectBadges aspects={oppBioDef.aspects} />
-              <span className="stage-tag">Stage {['I', 'II', 'III'][opp.successionStage - 1]}</span>
-              {opp.passed && <span className="stage-tag">Passed</span>}
-            </div>
-            <div className="biomass-meter">
-              <div className="biomass-bar-track">
-                <div className="biomass-bar-fill" style={{ width: `${Math.min(100, (oppBiomass / state.biomassGoal) * 100)}%` }} />
-              </div>
-              <span className="biomass-num">
-                {oppBiomass} / {state.biomassGoal} Bio
-              </span>
-            </div>
-          </div>
-
-          <div className="resource-strip">
-            <span>
-              Plant Mana: <strong className="font-mono">{oppMana.total}</strong>
-            </span>
-            <span>{supplyLine(opp)}</span>
-            <span>Hand: {opp.hand.length} · Deck: {opp.drawPile.length}</span>
-          </div>
-
-          {opp.board.length === 0 ? (
-            <div className="empty-state">No organisms cultivated yet.</div>
-          ) : (
-            <div className="board-grid">
-              {opp.board.map(u => {
-                // Hide opponent's Lurking card identity until Dusk with custom painterly card back!
-                if (u.faceDown) {
-                  return (
-                    <div
-                      key={u.uid}
-                      className="board-tile lurk-card-tile"
-                      title="Opponent's Lurking organism committed face-down in a Niche until Dusk reveal."
-                    >
-                      <div className="tile-art-wrap">
-                        <img
-                          src="/art/ui/lurk_card_back.webp"
-                          alt="Lurking Shadow"
-                          className="tile-art-img"
-                          loading="lazy"
-                        />
-                        <div className="tile-art-vignette" />
-                        <div className="tile-top-left">
-                          <span className="tile-state-chip state-lurking">Lurking</span>
-                        </div>
-                        <div className="tile-bottom-bar">
-                          <div className="tile-title-block">
-                            <div className="tile-name">Lurking Shadow</div>
-                            <div className="tile-keywords">
-                              <span className="kw-pill">Hidden Until Dusk</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="tile-footer">
-                        <span className="f1-status-text state-lurking">Face-down in Niche</span>
-                      </div>
-                    </div>
-                  );
-                }
-                const targetable = isValidBoardTarget(u);
-                return (
-                  <CardFrame
-                    key={u.uid}
-                    defId={u.defId}
-                    boardUnit={u}
-                    gameState={state}
-                    compact
-                    targetable={targetable}
-                    onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
-                    onInspect={() => setInspectedUnit({ defId: u.defId, boardUnit: u })}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* CENTRAL CONTESTED NICHES */}
-        <section className="niches-arena">
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div>
-              <h2 style={{ fontSize: '1rem' }}>Central Contested Niches</h2>
-              <span className="brand-sub">
-                {state.activeNiches.length === 0
-                  ? 'Generation 1 Dawn Setup — Value Niches flip on Generation 2!'
-                  : state.generation <= 5
-                    ? 'Value Niches (Gen 2–5) · Locked Named Slots'
-                    : 'Apex Biomass Niches (Gen 6+) · Race to 25 Biomass!'}
-              </span>
-            </div>
-            {me.duskPeekNote && (
-              <span className="stage-tag" style={{ background: 'var(--accent-teal-soft)', color: 'var(--accent-teal)' }}>
-                Scout: {me.duskPeekNote}
-              </span>
-            )}
-          </div>
-
-          {state.activeNiches.length > 0 && (
-            <>
-              <div className="currents-bar">
-                <div>
-                  <strong style={{ color: 'var(--accent-teal)' }}>Currents (Drift):</strong>{' '}
-                  {allDrifters.length === 0 ? (
-                    <span style={{ color: 'var(--ink-secondary)' }}>No creatures hovering above Niches.</span>
-                  ) : (
-                    allDrifters.map(u => {
-                      const d = cardDef(u.defId);
-                      return (
-                        <span key={u.uid} className="slot-occupant" style={{ marginLeft: 6 }}>
-                          {d.name} ({d.kind === 'Prey' ? `F${d.forage}` : `T${d.threat}`}) · {state.players[u.owner].name}
-                        </span>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
-              <div className="niches-grid">
-                {state.activeNiches.map(nid => {
-                  const niche = NICHES[nid];
-                  const ev = evaluateNiche(state, nid, false);
-                  const leader =
-                    ev.winner === localPlayer
-                      ? 'You lead'
-                      : ev.winner === oppId
-                        ? `${opp.name} leads`
-                        : 'Contested';
-
-                  return (
-                    <div key={nid} className="niche-card">
-                      <div className="niche-banner">
-                        <img
-                          src={`/art/niches/${nid}.webp`}
-                          alt={niche.name}
-                          className="niche-banner-img"
-                          loading="lazy"
-                        />
-                        <div className="niche-banner-overlay">
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                            <strong className="font-display niche-banner-title">{niche.name}</strong>
-                            <span className="niche-epoch-pill">{leader}</span>
-                          </div>
-                          <div className="niche-banner-bounty">Bounty: {niche.bountyLabel}</div>
-                        </div>
-                      </div>
-
-                      <div className="niche-slots">
-                        {niche.slots.map(slot => {
-                          const occupants = getSlotOccupants(state, nid, slot.id);
-                          const canPlace =
-                            contestCreature &&
-                            canCommitToSlot(state, localPlayer, contestCreature, niche, slot).ok;
-
-                          return (
-                            <div key={slot.id} className={`niche-slot ${canPlace ? 'can-place' : ''}`}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                                <strong>
-                                  {slot.label}
-                                  {slot.max === 1 ? (occupants.length >= 1 ? ' (Locked)' : ' (Open)') : ''}
-                                </strong>
-                                {canPlace && (
-                                  <button
-                                    className="btn btn-sm btn-primary"
-                                    onClick={() =>
-                                      runAction({
-                                        type: 'CONTEST_NICHE',
-                                        player: localPlayer,
-                                        creatureUid: contestCreature!.uid,
-                                        nicheId: nid,
-                                        slotId: slot.id,
-                                        useLurk: intent?.kind === 'contest' ? intent.useLurk : false,
-                                      })
-                                    }
-                                  >
-                                    Place Here
-                                  </button>
-                                )}
-                              </div>
-
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                                {occupants.length === 0 ? (
-                                  <span style={{ color: 'var(--ink-muted)', fontStyle: 'italic' }}>
-                                    Empty ({slot.role}
-                                    {slot.bonusForage ? ` · +${slot.bonusForage}F` : ''}
-                                    {slot.bonusThreat ? ` · +${slot.bonusThreat}T` : ''}
-                                    {slot.protected ? ' · Protected' : ''}
-                                    {slot.immuneToScare ? ' · Scare-Immune' : ''}
-                                    {slot.threatCountsAsForage ? ' · Threat=Forage' : ''})
-                                  </span>
-                                ) : (
-                                  occupants.map(u => {
-                                    const hideFromMe = Boolean(u.faceDown) && u.owner !== localPlayer;
-                                    const d = cardDef(u.defId);
-                                    if (hideFromMe) {
-                                      return (
-                                        <span key={u.uid} className="slot-occupant lurking">
-                                          Lurking Shadow ({state.players[u.owner].name})
-                                        </span>
-                                      );
-                                    }
-                                    return (
-                                      <span
-                                        key={u.uid}
-                                        className={`slot-occupant ${u.faceDown ? 'lurking' : ''}`}
-                                      >
-                                        {d.name} {d.kind === 'Prey' ? `F${(d.forage ?? 0) + u.tempForage}` : `T${(d.threat ?? 0) + u.tempThreat}`}
-                                        {u.faceDown ? ' (Lurk)' : ''} · {u.owner === localPlayer ? 'You' : opp.name}
-                                      </span>
-                                    );
-                                  })
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="niche-scoreboard">
-                        <div className="score-cell">
-                          <strong>You</strong>
-                          <div>
-                            Eff. Forage: <strong className="font-mono">{ev[localPlayer].effectiveForage}</strong> (Raw {ev[localPlayer].forage})
-                          </div>
-                          <div style={{ color: 'var(--ink-secondary)' }}>
-                            Threat: {ev[localPlayer].threat}
-                            {ev[localPlayer].unshieldedThreat > 0 ? ` · -${ev[localPlayer].unshieldedThreat} Scared` : ''}
-                          </div>
-                          {ev[localPlayer].overwhelmed && (
-                            <div style={{ color: 'var(--accent-rust)', fontWeight: 700 }}>Overwhelmed!</div>
-                          )}
-                        </div>
-                        <div className="score-cell">
-                          <strong>{opp.name}</strong>
-                          <div>
-                            Eff. Forage: <strong className="font-mono">{ev[oppId].effectiveForage}</strong> (Raw {ev[oppId].forage})
-                          </div>
-                          <div style={{ color: 'var(--ink-secondary)' }}>
-                            Threat: {ev[oppId].threat}
-                            {ev[oppId].unshieldedThreat > 0 ? ` · -${ev[oppId].unshieldedThreat} Scared` : ''}
-                          </div>
-                          {ev[oppId].overwhelmed && (
-                            <div style={{ color: 'var(--accent-rust)', fontWeight: 700 }}>Overwhelmed!</div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
-        </section>
-
-        {/* PLAYER ECOSYSTEM */}
-        <section className={`board-section ${isMyTurn && state.phase === 'daylight' ? 'active-turn' : ''}`}>
-          <div className="board-header">
-            <div className="bio-header-left">
-              <img src={`/art/biologists/${me.biologistId}.webp`} alt={myBioDef.name} className="bio-header-avatar" />
-              <span className="bio-name">{me.name} (You)</span>
-              <span className="brand-sub">{myBioDef.name}</span>
-              <AspectBadges aspects={myBioDef.aspects} />
-              <span className="stage-tag">Stage {['I', 'II', 'III'][me.successionStage - 1]}</span>
-              {me.passed && <span className="stage-tag">Passed</span>}
-            </div>
-            <div className="biomass-meter">
-              <div className="biomass-bar-track">
-                <div className="biomass-bar-fill" style={{ width: `${Math.min(100, (myBiomass / state.biomassGoal) * 100)}%` }} />
-              </div>
-              <span className="biomass-num">
-                {myBiomass} / {state.biomassGoal} Bio
-              </span>
-            </div>
-          </div>
-
-          <div className="resource-strip" style={{ justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span>
-                Ready Plant Mana: <strong className="font-mono">{myMana.total}</strong>
-                {myMana.byAspect.A > 0 ? ` (${myMana.byAspect.A}A)` : ''}
-                {myMana.byAspect.Q > 0 ? ` (${myMana.byAspect.Q}Q)` : ''}
-                {myMana.byAspect.U > 0 ? ` (${myMana.byAspect.U}U)` : ''}
-              </span>
-              <span>{supplyLine(me)}</span>
-              <span>
-                Deck: {me.drawPile.length} · Discard: {me.discardPile.length}
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {canArisBurn && (
-                <button
-                  id="btn-aris-burn"
-                  className="btn btn-sm btn-warn"
-                  onClick={() => setIntent({ kind: 'bio_aris_burn' })}
-                >
-                  Dr. Solis: Burn Plant (+1A Mana)
-                </button>
-              )}
-              {canMaraShift && (
-                <button
-                  id="btn-mara-shift"
-                  className="btn btn-sm btn-primary"
-                  onClick={() => setIntent({ kind: 'bio_mara_shift' })}
-                >
-                  Dr. Vance: Shift Drift/Lurk
-                </button>
-              )}
-            </div>
-          </div>
-
-          {me.board.length === 0 ? (
-            <div className="empty-state">
-              Play a Plant from your hand below to start growing your ecosystem.
-            </div>
-          ) : (
-            <div className="board-grid">
-              {me.board.map(u => {
-                const def = cardDef(u.defId);
-                const targetable = isValidBoardTarget(u);
-                const canContest =
-                  isMyTurn &&
-                  state.phase === 'daylight' &&
-                  state.activeNiches.length > 0 &&
-                  !u.stressed &&
-                  u.location.zone === 'home' &&
-                  (def.kind === 'Prey' || def.kind === 'Predator') &&
-                  ((def.forage ?? 0) > 0 || (def.threat ?? 0) > 0);
-                const canUseAbility =
-                  isMyTurn && state.phase === 'daylight' && !u.stressed && !u.exerted && Boolean(def.canExertAbility);
-
-                return (
-                  <CardFrame
-                    key={u.uid}
-                    defId={u.defId}
-                    boardUnit={u}
-                    gameState={state}
-                    compact
-                    targetable={targetable}
-                    selected={intent?.kind === 'contest' && intent.creatureUid === u.uid}
-                    onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
-                    onInspect={() => setInspectedUnit({ defId: u.defId, boardUnit: u })}
-                    actionSlot={
-                      canContest || canUseAbility ? (
-                        <>
-                          {canContest && (
-                            <button
-                              className="btn btn-sm btn-primary"
-                              onClick={e => {
-                                e.stopPropagation();
-                                setErrorMsg(null);
-                                setIntent({
-                                  kind: 'contest',
-                                  creatureUid: u.uid,
-                                  useLurk: def.keywords.includes('Lurk'),
-                                });
-                              }}
-                            >
-                              Contest
-                            </button>
-                          )}
-                          {canUseAbility && (
-                            <button
-                              className="btn btn-sm btn-warn"
-                              onClick={e => {
-                                e.stopPropagation();
-                                setIntent({ kind: 'ability_target', sourceUid: u.uid });
-                              }}
-                            >
-                              Exert
-                            </button>
-                          )}
-                        </>
-                      ) : undefined
-                    }
-                  />
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* HAND TRAY */}
-        <section className="hand-tray">
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <div>
-              <h2 style={{ fontSize: '1rem' }}>
-                Your Hand ({me.hand.length}) —{' '}
-                <span style={{ color: isMyTurn && state.phase === 'daylight' ? 'var(--brand-forest)' : 'var(--ink-muted)' }}>
-                  {state.phase === 'daylight'
-                    ? isMyTurn
-                      ? 'Your Daylight Turn (Take 1 Action or Pass)'
-                      : `Waiting for ${opp.name}...`
-                    : state.phase === 'game_over'
-                      ? 'Match Complete'
-                      : 'Resolving Phase...'}
-                </span>
-              </h2>
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {/* PINNED SPECIMEN INSPECT MODAL (on right-click or board tile click) */}
+        {pinnedInspect && (
+          <div className="inspect-backdrop" onClick={() => setPinnedInspect(null)} role="dialog" aria-modal="true">
+            <div className="inspect-modal" onClick={e => e.stopPropagation()}>
+              <CardFrame
+                defId={pinnedInspect.defId}
+                boardUnit={pinnedInspect.boardUnit}
+                gameState={state}
+                variant="full"
+              />
               <button
-                id="btn-barren-soil"
-                className="btn btn-sm"
-                disabled={!isMyTurn || state.phase !== 'daylight' || me.plantsPlayedThisGen >= me.maxPlantsThisGen}
-                onClick={() => runAction({ type: 'PLAY_BARREN_SOIL', player: localPlayer })}
-                title="Fallback 1/Gen: +1 colorless Plant Mana, 0 Food Supply"
+                type="button"
+                className="folio-btn"
+                style={{ alignSelf: 'center', marginTop: 10 }}
+                onClick={() => setPinnedInspect(null)}
               >
-                Cultivate Barren Soil (+1M)
-              </button>
-              <button
-                id="btn-hard-pass"
-                className="btn btn-sm btn-danger"
-                disabled={!isMyTurn || state.phase !== 'daylight'}
-                onClick={() => runAction({ type: 'HARD_PASS', player: localPlayer })}
-              >
-                {state.firstPassedThisGen === null ? 'Hard Pass (Claim Initiative!)' : 'Hard Pass (End Daylight)'}
+                Close Specimen
               </button>
             </div>
           </div>
-
-          {me.hand.length === 0 ? (
-            <div className="empty-state">No cards remaining in hand this Generation.</div>
-          ) : (
-            <div className="hand-grid">
-              {me.hand.map((defId, idx) => {
-                const check = canPlayCard(state, localPlayer, idx);
-                return (
-                  <CardFrame
-                    key={`${defId}-${idx}`}
-                    defId={defId}
-                    playable={isMyTurn && state.phase === 'daylight' && check.ok}
-                    disabledReason={!check.ok ? check.reason : undefined}
-                    onClick={() => handleHandCardClick(idx)}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </section>
+        )}
       </div>
-
-      {/* RIGHT SIDEBAR: BIOLOGIST STAGES & LIVE FIELD LOG */}
-      <aside className="sidebar">
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="sidebar-bio-header">
-            <img
-              src={`/art/biologists/${me.biologistId}.webp`}
-              alt={myBioDef.name}
-              className="bio-portrait-frame bio-portrait-sidebar"
-            />
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
-                <h3 style={{ fontSize: '0.96rem', lineHeight: 1.2 }}>{myBioDef.name}</h3>
-                <AspectBadges aspects={myBioDef.aspects} size={17} />
-              </div>
-              <div className="brand-sub" style={{ marginTop: 2 }}>{myBioDef.title}</div>
-              <span className="stage-tag" style={{ display: 'inline-block', marginTop: 6 }}>
-                Stage {['I', 'II', 'III'][me.successionStage - 1]}
-              </span>
-            </div>
-          </div>
-          {myBioDef.stages.map((txt, idx) => (
-            <div key={idx} className={`stage-item ${me.successionStage >= idx + 1 ? 'unlocked' : ''}`}>
-              {me.successionStage >= idx + 1 ? 'Active · ' : 'Locked · '}
-              {txt}
-            </div>
-          ))}
-        </div>
-
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '0.95rem' }}>Ecosystem Log</h3>
-            <span className="stage-tag">{mode === 'online' ? 'Live 1v1' : 'Solo vs AI'}</span>
-          </div>
-          <div className="log-list">
-            {[...state.log].reverse().map((entry, idx) => (
-              <div key={idx} className="log-item">
-                <strong>Gen {entry.gen}:</strong> {entry.text}
-              </div>
-            ))}
-          </div>
-        </div>
-      </aside>
-
-      {/* SPECIMEN INSPECT MODAL (full Frame 1 card view from any board tile) */}
-      {inspectedUnit && (
-        <div className="inspect-backdrop" onClick={() => setInspectedUnit(null)} role="dialog" aria-modal="true">
-          <div className="inspect-modal" onClick={e => e.stopPropagation()}>
-            <CardFrame
-              defId={inspectedUnit.defId}
-              boardUnit={inspectedUnit.boardUnit}
-              gameState={state}
-            />
-            <button
-              type="button"
-              className="btn btn-sm"
-              style={{ alignSelf: 'center', marginTop: 8 }}
-              onClick={() => setInspectedUnit(null)}
-            >
-              Close Specimen
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

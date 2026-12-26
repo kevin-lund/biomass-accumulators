@@ -354,7 +354,7 @@ app.delete('/api/matches/:roomCode', async (req: Request, res: Response) => {
   }
 });
 
-app.use(express.static(distDir, { index: false }));
+app.use(express.static(distDir, { index: false, maxAge: '1h' }));
 
 app.get('/{*splat}', (_req: Request, res: Response) => {
   res.sendFile(path.join(distDir, 'index.html'));

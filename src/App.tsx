@@ -8,6 +8,7 @@ import { ArenaView } from './components/ArenaView';
 import { AspectBadges } from './components/CardFrame';
 import { FieldGuideView } from './components/FieldGuideView';
 import { auth, getStandaloneAuthUrl, signInWithGoogle, signOutUser } from './firebase';
+import { sfx } from './services/sfx';
 import {
   createOnlineMatch,
   deleteOnlineMatch,
@@ -21,15 +22,22 @@ import {
   type OnlineMatchDoc,
 } from './services/matchService';
 
-type NavTab = 'play' | 'online' | 'guide';
+type ScreenMode = 'title' | 'solo' | 'online';
+type LobbySubMode = 'solo' | 'online';
 
 export function App() {
-  const [tab, setTab] = useState<NavTab>('play');
+  const [screen, setScreen] = useState<ScreenMode>('title');
+  const [lobbyMode, setLobbyMode] = useState<LobbySubMode>('solo');
+  const [compendiumOpen, setCompendiumOpen] = useState(false);
+  const [muted, setMuted] = useState(() => sfx.isMuted());
+
   const [user, setUser] = useState<User | null>(null);
   const [authBanner, setAuthBanner] = useState<{ text: string; url?: string } | null>(null);
 
-  // Solo Match State (playable immediately with zero sign-in wall)
-  const [soloBiologist, setSoloBiologist] = useState<BiologistDef['id']>('aris');
+  // Selected Biologist for Title/Lobby
+  const [chosenBio, setChosenBio] = useState<BiologistDef['id']>('aris');
+
+  // Solo Match State
   const [soloState, setSoloState] = useState<GameState>(() =>
     createGame({
       p1Name: 'You',
@@ -42,7 +50,6 @@ export function App() {
   const [soloRecordSaved, setSoloRecordSaved] = useState(false);
 
   // Online 1v1 Room State
-  const [onlineBiologist, setOnlineBiologist] = useState<BiologistDef['id']>('aris');
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
   const [onlineMatch, setOnlineMatch] = useState<OnlineMatchDoc | null>(null);
@@ -55,7 +62,7 @@ export function App() {
 
   const aiTimerRef = useRef<number | null>(null);
 
-  // Firebase Auth & Scoped Firestore Listeners (strictly inside onAuthStateChanged)
+  // Firebase Auth & Scoped Firestore Listeners
   useEffect(() => {
     let unsubRecords: (() => void) | null = null;
     let unsubRooms: (() => void) | null = null;
@@ -92,7 +99,7 @@ export function App() {
     };
   }, []);
 
-  // Subscribe to Active Online Room Document (only when authenticated & room joined)
+  // Subscribe to Active Online Room Document
   useEffect(() => {
     if (!user || !activeRoomCode) {
       setOnlineMatch(null);
@@ -106,13 +113,13 @@ export function App() {
     return () => unsub();
   }, [user, activeRoomCode]);
 
-  // Automatic AI Turn Loop for Solo Matches
+  // Automatic AI Turn Loop for Solo Matches (only while in Solo screen!)
   useEffect(() => {
     if (aiTimerRef.current) {
       window.clearTimeout(aiTimerRef.current);
       aiTimerRef.current = null;
     }
-    if (soloState.phase === 'game_over') return;
+    if (screen !== 'solo' || soloState.phase === 'game_over') return;
 
     const aiNeedsToAct =
       (soloState.phase === 'dawn_choice' && !soloState.dawnConfirmed.p2) ||
@@ -126,13 +133,13 @@ export function App() {
           const act = chooseAiAction(prev, 'p2');
           return applyAction(prev, act);
         });
-      }, 420);
+      }, 460);
     }
 
     return () => {
       if (aiTimerRef.current) window.clearTimeout(aiTimerRef.current);
     };
-  }, [soloState]);
+  }, [screen, soloState]);
 
   async function ensureSignedIn(): Promise<boolean> {
     if (auth.currentUser) return true;
@@ -153,7 +160,8 @@ export function App() {
   }
 
   function startSoloMatch(bio: BiologistDef['id']) {
-    setSoloBiologist(bio);
+    sfx.phaseChime();
+    setChosenBio(bio);
     setSoloRecordSaved(false);
     setSoloState(
       createGame({
@@ -164,7 +172,7 @@ export function App() {
         seed: Math.floor(Date.now() % 1_000_000),
       })
     );
-    setTab('play');
+    setScreen('solo');
   }
 
   async function handleSaveSoloRecord() {
@@ -188,8 +196,10 @@ export function App() {
     if (!(await ensureSignedIn())) return;
     setOnlineBusy(true);
     try {
-      const created = await createOnlineMatch(onlineBiologist);
+      const created = await createOnlineMatch(chosenBio);
+      sfx.phaseChime();
       setActiveRoomCode(created.roomCode);
+      setScreen('online');
     } catch (err) {
       setOnlineError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -203,9 +213,11 @@ export function App() {
     const targetCode = (codeToJoin ?? joinCodeInput).trim().toUpperCase();
     setOnlineBusy(true);
     try {
-      const joined = await joinOnlineMatch(targetCode, onlineBiologist);
+      const joined = await joinOnlineMatch(targetCode, chosenBio);
+      sfx.phaseChime();
       setActiveRoomCode(joined.roomCode);
       setJoinCodeInput('');
+      setScreen('online');
     } catch (err) {
       setOnlineError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -241,267 +253,370 @@ export function App() {
           : null
       : null;
 
+  const isPlayingOnline =
+    screen === 'online' && activeRoomCode && onlineMatch && parsedOnlineState && onlineLocalPlayer;
+
   return (
-    <div className="app-shell">
-      <header className="top-nav">
-        <div className="brand-lockup">
-          <h1>Biomass Accumulators</h1>
-          <span className="brand-sub">1v1 Ecosystem Card Game · First to 25 Biomass</span>
-        </div>
+    <>
+      {/* ===== SCENE 1: SOLO FULL-VIEWPORT TABLETOP ===== */}
+      {screen === 'solo' && (
+        <ArenaView
+          state={soloState}
+          localPlayer="p1"
+          mode="solo"
+          onDispatch={action => setSoloState(prev => applyAction(prev, action))}
+          onSaveRecord={handleSaveSoloRecord}
+          recordSaved={soloRecordSaved}
+          onNewMatch={() => startSoloMatch(chosenBio)}
+          onExitToMenu={() => setScreen('title')}
+          onOpenCompendium={() => setCompendiumOpen(true)}
+          onSwitchSoloBiologist={bio => startSoloMatch(bio)}
+        />
+      )}
 
-        <nav className="nav-controls" aria-label="Main navigation">
-          <button
-            id="nav-play"
-            className={`btn ${tab === 'play' ? 'btn-tab-active' : ''}`}
-            onClick={() => setTab('play')}
-          >
-            Solo vs. AI
-          </button>
-          <button
-            id="nav-online"
-            className={`btn ${tab === 'online' ? 'btn-tab-active' : ''}`}
-            onClick={() => setTab('online')}
-          >
-            Online 1v1 Room{activeRoomCode ? ` (${activeRoomCode})` : ''}
-          </button>
-          <button
-            id="nav-guide"
-            className={`btn ${tab === 'guide' ? 'btn-tab-active' : ''}`}
-            onClick={() => setTab('guide')}
-          >
-            Field Guide &amp; Log
-          </button>
+      {/* ===== SCENE 2: ONLINE 1V1 FULL-VIEWPORT TABLETOP ===== */}
+      {isPlayingOnline && (
+        <ArenaView
+          state={parsedOnlineState!}
+          localPlayer={onlineLocalPlayer!}
+          mode="online"
+          roomCode={onlineMatch!.roomCode}
+          onDispatch={handleOnlineDispatch}
+          onNewMatch={() => {
+            setActiveRoomCode(null);
+            setScreen('title');
+            setLobbyMode('online');
+          }}
+          onExitToMenu={() => setScreen('title')}
+          onOpenCompendium={() => setCompendiumOpen(true)}
+        />
+      )}
 
-          {user ? (
-            <button id="btn-signout" className="btn btn-sm" onClick={() => signOutUser()}>
-              {user.displayName?.split(' ')[0] || 'Signed In'} · Sign Out
+      {/* ===== SCENE 3: ATMOSPHERIC GAME TITLE SCREEN & EXPEDITION LOBBY ===== */}
+      {(screen === 'title' || (screen === 'online' && !isPlayingOnline)) && (
+        <div className="title-screen">
+          {/* Painted atmospheric ecological backdrop */}
+          <div className="title-backdrop-art" aria-hidden="true" />
+          <div className="title-vignette" aria-hidden="true" />
+
+          {/* Minimal Top-Right Diegetic Game Utility Dock */}
+          <div className="title-top-dock">
+            <button
+              type="button"
+              id="nav-guide"
+              className="dock-btn"
+              onClick={() => {
+                sfx.brassClick();
+                setCompendiumOpen(true);
+              }}
+            >
+              📖 Field Compendium
             </button>
-          ) : (
-            <button id="btn-signin" className="btn btn-primary btn-sm" onClick={() => ensureSignedIn()}>
-              Sign in with Google
+            <button
+              type="button"
+              id="btn-title-sfx"
+              className="dock-btn"
+              onClick={() => setMuted(sfx.toggleMute())}
+              title={muted ? 'Unmute Sound' : 'Mute Sound'}
+            >
+              {muted ? '🔇 Muted' : '🔊 Sound'}
             </button>
-          )}
-        </nav>
-      </header>
-
-      {authBanner && (
-        <div className="action-prompt alert-warn" role="alert">
-          <span>{authBanner.text}</span>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {authBanner.url && (
-              <a
-                href={authBanner.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-sm btn-primary"
-                style={{ textDecoration: 'none' }}
+            {user ? (
+              <button
+                type="button"
+                id="btn-signout"
+                className="dock-btn"
+                onClick={() => signOutUser()}
               >
-                Open in Browser to Sign In
-              </a>
-            )}
-            <button className="btn btn-sm" onClick={() => setAuthBanner(null)}>
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 1: SOLO VS AI */}
-      {tab === 'play' && (
-        <main style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div className="panel-inset" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-              <strong>Choose Biologist:</strong> Switch decks anytime to test Arid Aggro vs. Aquatic+Umbral Drift/Lurk.
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {(['aris', 'mara'] as BiologistDef['id'][]).map(bid => (
-                <button
-                  key={bid}
-                  id={`btn-solo-${bid}`}
-                  className={`btn btn-sm bio-chip-btn ${soloBiologist === bid ? 'btn-primary' : ''}`}
-                  onClick={() => startSoloMatch(bid)}
-                >
-                  <img src={`/art/biologists/${bid}.webp`} alt={BIOLOGISTS[bid].name} className="bio-mini-avatar" />
-                  <span>Play {BIOLOGISTS[bid].name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <ArenaView
-            state={soloState}
-            localPlayer="p1"
-            mode="solo"
-            onDispatch={action => setSoloState(prev => applyAction(prev, action))}
-            onSaveRecord={handleSaveSoloRecord}
-            recordSaved={soloRecordSaved}
-            onNewMatch={() => startSoloMatch(soloBiologist)}
-          />
-        </main>
-      )}
-
-      {/* TAB 2: ONLINE 1V1 MULTIPLAYER */}
-      {tab === 'online' && (
-        <main style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {onlineError && (
-            <div className="action-prompt alert-error" role="alert">
-              <span>{onlineError}</span>
-              <button className="btn btn-sm" onClick={() => setOnlineError(null)}>
-                Dismiss
+                {user.displayName?.split(' ')[0] || 'Explorer'} · Sign Out
               </button>
-            </div>
-          )}
+            ) : (
+              <button
+                type="button"
+                id="btn-signin"
+                className="dock-btn dock-btn-gold"
+                onClick={() => ensureSignedIn()}
+              >
+                Sign in with Google
+              </button>
+            )}
+          </div>
 
-          {activeRoomCode && onlineMatch && onlineMatch.status === 'waiting' && (
-            <section className="panel">
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <div>
-                  <h2 style={{ fontSize: '1.2rem' }}>Room Ready — Share This Code With Your Opponent</h2>
-                  <p className="brand-sub" style={{ marginTop: 4 }}>
-                    Waiting for a challenger to join with code <strong className="font-mono">{onlineMatch.roomCode}</strong>.
-                  </p>
+          <div className="title-center-stage">
+            {/* Game Title Crest */}
+            <header className="title-crest">
+              <div className="title-emblem-svg" aria-hidden="true">
+                <svg viewBox="0 0 64 42" width="58" height="38">
+                  <path
+                    d="M32 4 36.5 15.5 48 20 36.5 24.5 32 36 27.5 24.5 16 20 27.5 15.5Z"
+                    fill="rgba(229,196,117,0.2)"
+                    stroke="#f5df9f"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="32" cy="20" r="4" fill="#34d399" stroke="#f5df9f" strokeWidth="1.4" />
+                  <path
+                    d="M8 20c5-6 10-8 16-8M56 20c-5-6-10-8-16-8M8 20c5 6 10 8 16 8M56 20c-5 6-10 8-16 8"
+                    fill="none"
+                    stroke="#c8a256"
+                    strokeWidth="1.3"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+              <span className="title-eyebrow">COMPETITIVE ECOSYSTEM CARD GAME</span>
+              <h1 className="font-display title-logo">Biomass Accumulators</h1>
+              <div className="title-brass-rule" aria-hidden="true">
+                <span className="rule-diamond">◆</span>
+              </div>
+              <p className="title-tagline">
+                Cultivate a three-tier food web · Contest Named-Slot Niches · First to 25 Healthy Biomass
+              </p>
+            </header>
+
+            {authBanner && (
+              <div className="title-alert">
+                <span>{authBanner.text}</span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {authBanner.url && (
+                    <a
+                      href={authBanner.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="folio-btn folio-btn-primary btn-sm"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      Open Browser to Sign In
+                    </a>
+                  )}
+                  <button type="button" className="folio-btn btn-sm" onClick={() => setAuthBanner(null)}>
+                    Dismiss
+                  </button>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span className="cost-pill" style={{ fontSize: '1.2rem', padding: '8px 16px', letterSpacing: '0.12em' }}>
-                    {onlineMatch.roomCode}
-                  </span>
+              </div>
+            )}
+
+            {onlineError && (
+              <div className="title-alert alert-danger" role="alert">
+                <span>{onlineError}</span>
+                <button type="button" className="folio-btn btn-sm" onClick={() => setOnlineError(null)}>
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {/* Waiting for Online Challenger Overlay */}
+            {screen === 'online' && activeRoomCode && onlineMatch && onlineMatch.status === 'waiting' ? (
+              <section className="expedition-folio waiting-folio">
+                <span className="folio-eyebrow">EXPEDITION ROOM OPEN</span>
+                <h2 className="font-display folio-title">Awaiting Rival Biologist</h2>
+                <p className="folio-copy">Share this 6-character code with your challenger to begin the live 1v1 duel:</p>
+                <div className="room-code-plaque" id="waiting-room-code">
+                  {onlineMatch.roomCode}
+                </div>
+                <div className="folio-actions">
                   <button
-                    className="btn btn-danger"
+                    type="button"
+                    className="folio-btn"
                     onClick={async () => {
                       await deleteOnlineMatch(onlineMatch.roomCode);
                       setActiveRoomCode(null);
+                      setScreen('title');
                     }}
                   >
                     Cancel Room
                   </button>
                 </div>
-              </div>
-            </section>
-          )}
-
-          {activeRoomCode && onlineMatch && parsedOnlineState && onlineLocalPlayer ? (
-            <ArenaView
-              state={parsedOnlineState}
-              localPlayer={onlineLocalPlayer}
-              mode="online"
-              roomCode={onlineMatch.roomCode}
-              onDispatch={handleOnlineDispatch}
-              onNewMatch={() => setActiveRoomCode(null)}
-            />
-          ) : (
-            <section className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <h2 style={{ fontSize: '1.15rem' }}>Online 1v1 Playtest Lobby</h2>
-                <p className="brand-sub" style={{ marginTop: 4 }}>
-                  Pick your Biologist, create a 6-character room code, and share the link with a friend to play live turn-by-turn. Completed online matches are automatically logged to your Field Research Log.
-                </p>
-              </div>
-
-              <div className="setup-grid">
-                {(['aris', 'mara'] as BiologistDef['id'][]).map(bid => {
-                  const b = BIOLOGISTS[bid];
-                  return (
-                    <div
-                      key={bid}
-                      className={`biologist-card ${onlineBiologist === bid ? 'chosen' : ''}`}
-                      onClick={() => setOnlineBiologist(bid)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <div className="bio-card-hero">
-                        <img
-                          src={`/art/biologists/${bid}.webp`}
-                          alt={b.name}
-                          className="bio-portrait-frame"
-                        />
-                        <div className="bio-card-meta">
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
-                            <div>
-                              <strong className="font-display" style={{ fontSize: '1.08rem' }}>
-                                {b.name}
-                              </strong>
-                              <div className="brand-sub">{b.title}</div>
-                            </div>
-                            <AspectBadges aspects={b.aspects} />
-                          </div>
-                          <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>{b.tagline}</p>
-                        </div>
-                      </div>
-                      <div className="stage-item unlocked">{b.stages[0]}</div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="setup-grid">
-                <div className="panel-inset" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <h3 style={{ fontSize: '0.98rem' }}>Host a New 1v1 Room</h3>
-                  <p className="brand-sub" style={{ margin: 0 }}>
-                    Generates a 6-character code for your opponent to enter.
-                  </p>
+              </section>
+            ) : (
+              /* Main Expedition Ledger Folio */
+              <section className="expedition-folio">
+                {/* Mode Toggle Tabs inside Folio */}
+                <div className="folio-mode-tabs">
                   <button
-                    id="btn-create-room"
-                    className="btn btn-primary"
-                    disabled={onlineBusy}
-                    onClick={handleCreateRoom}
+                    type="button"
+                    id="nav-play"
+                    className={`folio-tab ${lobbyMode === 'solo' ? 'active' : ''}`}
+                    onClick={() => {
+                      sfx.brassClick();
+                      setLobbyMode('solo');
+                    }}
                   >
-                    {onlineBusy ? 'Creating...' : `Create Room as ${BIOLOGISTS[onlineBiologist].name}`}
+                    Solo Expedition (vs. AI)
+                  </button>
+                  <button
+                    type="button"
+                    id="nav-online"
+                    className={`folio-tab ${lobbyMode === 'online' ? 'active' : ''}`}
+                    onClick={() => {
+                      sfx.brassClick();
+                      setLobbyMode('online');
+                    }}
+                  >
+                    Online 1v1 Duel{activeRoomCode ? ` (${activeRoomCode})` : ''}
                   </button>
                 </div>
 
-                <div className="panel-inset" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <h3 style={{ fontSize: '0.98rem' }}>Join an Existing Room</h3>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <input
-                      id="input-room-code"
-                      className="input-field"
-                      placeholder="Enter 6-char code (e.g. K7M2PX)"
-                      maxLength={6}
-                      value={joinCodeInput}
-                      onChange={e => setJoinCodeInput(e.target.value.toUpperCase())}
-                    />
+                {/* Biologist Selection Showcase */}
+                <div className="bio-select-grid">
+                  {(['aris', 'mara'] as BiologistDef['id'][]).map(bid => {
+                    const b = BIOLOGISTS[bid];
+                    const selected = chosenBio === bid;
+                    return (
+                      <div
+                        key={bid}
+                        id={`select-bio-${bid}`}
+                        className={`title-bio-card ${selected ? 'is-selected' : ''}`}
+                        onClick={() => {
+                          sfx.brassClick();
+                          setChosenBio(bid);
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setChosenBio(bid);
+                          }
+                        }}
+                      >
+                        <div className="title-bio-portrait-wrap">
+                          <img src={`/art/biologists/${bid}.webp`} alt={b.name} className="title-bio-portrait" />
+                          {selected && <span className="selected-seal">SELECTED</span>}
+                        </div>
+                        <div className="title-bio-info">
+                          <div className="title-bio-head">
+                            <div>
+                              <strong className="font-display title-bio-name">{b.name}</strong>
+                              <div className="title-bio-role">{b.title}</div>
+                            </div>
+                            <AspectBadges aspects={b.aspects} size={18} />
+                          </div>
+                          <p className="title-bio-tagline">{b.tagline}</p>
+                          <div className="title-bio-stage">{b.stages[0]}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Launch Controls */}
+                {lobbyMode === 'solo' ? (
+                  <div className="folio-launch-bar">
                     <button
-                      id="btn-join-room"
-                      className="btn btn-primary"
-                      disabled={onlineBusy || joinCodeInput.trim().length < 6}
-                      onClick={() => handleJoinRoom()}
+                      type="button"
+                      id="btn-launch-solo"
+                      className="brass-cta-primary"
+                      onClick={() => startSoloMatch(chosenBio)}
                     >
-                      Join
+                      Begin Solo Expedition as {BIOLOGISTS[chosenBio].name}
                     </button>
                   </div>
-                </div>
-              </div>
-
-              {user && myRooms.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <h3 style={{ fontSize: '0.96rem' }}>Your Active &amp; Recent Rooms</h3>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    {myRooms.slice(0, 6).map(r => (
+                ) : (
+                  <div className="online-launch-grid">
+                    <div className="online-pane">
+                      <span className="online-pane-title">Host a 1v1 Duel</span>
                       <button
-                        key={r.roomCode}
-                        className="btn btn-sm"
-                        onClick={() => setActiveRoomCode(r.roomCode)}
+                        type="button"
+                        id="btn-create-room"
+                        className="brass-cta-primary"
+                        disabled={onlineBusy}
+                        onClick={handleCreateRoom}
                       >
-                        <span className="font-mono">{r.roomCode}</span> · {r.status} · {r.hostName} vs {r.guestName || 'Open'}
+                        {onlineBusy ? 'Opening Table...' : `Create Room (${BIOLOGISTS[chosenBio].name})`}
                       </button>
-                    ))}
+                    </div>
+
+                    <div className="online-pane">
+                      <span className="online-pane-title">Join by Room Code</span>
+                      <div className="join-code-row">
+                        <input
+                          id="input-room-code"
+                          className="folio-input"
+                          placeholder="6-CHAR CODE"
+                          maxLength={6}
+                          value={joinCodeInput}
+                          onChange={e => setJoinCodeInput(e.target.value.toUpperCase())}
+                        />
+                        <button
+                          type="button"
+                          id="btn-join-room"
+                          className="folio-btn folio-btn-primary"
+                          disabled={onlineBusy || joinCodeInput.trim().length < 6}
+                          onClick={() => handleJoinRoom()}
+                        >
+                          Join Duel
+                        </button>
+                      </div>
+                    </div>
+
+                    {user && myRooms.length > 0 && (
+                      <div className="recent-rooms-bar">
+                        <span className="online-pane-title">Resume Active Rooms:</span>
+                        <div className="recent-rooms-list">
+                          {myRooms.slice(0, 5).map(r => (
+                            <button
+                              key={r.roomCode}
+                              type="button"
+                              className="folio-btn btn-sm"
+                              onClick={() => {
+                                setActiveRoomCode(r.roomCode);
+                                setScreen('online');
+                              }}
+                            >
+                              <span className="font-mono">{r.roomCode}</span> · {r.status} · {r.hostName} vs {r.guestName || 'Open'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              )}
-            </section>
-          )}
-        </main>
+                )}
+              </section>
+            )}
+          </div>
+        </div>
       )}
 
-      {/* TAB 3: FIELD GUIDE & HISTORY */}
-      {tab === 'guide' && (
-        <FieldGuideView
-          records={records}
-          isSignedIn={Boolean(user)}
-          onSignIn={() => {
-            void ensureSignedIn();
-          }}
-        />
+      {/* ===== SLIDE-OVER FIELD COMPENDIUM & MATCH LOG DRAWER ===== */}
+      {compendiumOpen && (
+        <div
+          className="compendium-backdrop"
+          onClick={() => setCompendiumOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Field Compendium"
+        >
+          <div className="compendium-drawer" onClick={e => e.stopPropagation()}>
+            <div className="compendium-header">
+              <div>
+                <span className="folio-eyebrow">NATURALIST ARCHIVE</span>
+                <h2 className="font-display compendium-title">Field Compendium &amp; Match Log</h2>
+              </div>
+              <button
+                type="button"
+                id="btn-close-compendium"
+                className="folio-btn btn-sm"
+                onClick={() => {
+                  sfx.brassClick();
+                  setCompendiumOpen(false);
+                }}
+              >
+                ✕ Return to Table
+              </button>
+            </div>
+            <div className="compendium-scroll">
+              <FieldGuideView
+                records={records}
+                isSignedIn={Boolean(user)}
+                onSignIn={() => {
+                  void ensureSignedIn();
+                }}
+              />
+            </div>
+          </div>
+        </div>
       )}
-    </div>
+    </>
   );
 }

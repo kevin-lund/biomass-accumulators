@@ -1,0 +1,111 @@
+# Biomass Accumulators — Expansion Art Vault Catalog
+
+A curated library of **36 ready-to-wire traditional oil-painted expansion illustrations** stored in [`public/art/vault/`](../public/art/vault/) (2.67 MiB total WebP, excluded from Cloud Run uploads via `.gcloudignore` so the live server stays lean while all expansion art is versioned in GitHub).
+
+All filenames follow the convention:
+```text
+<ASPECTS>_<TIER_OR_KIND>_<slug>.webp
+```
+- **Aspects:** `V` (Verdant), `A` (Arid), `Q` (Aquatic), `F` (Frigid), `U` (Umbral), plus all 10 Dual-Aspect Biomes (`VQ`, `VA`, `VF`, `VU`, `QA`, `QF`, `QU`, `AF`, `AU`, `FU`).
+- **Art Style:** Traditional hand-painted tabletop oil illustration (`640×480` 4:3 for cards, `480×640` 3:4 for Biologist portraits) following our **Scene-First Painterly Art Direction Protocol** (see [`docs/GDD.md`](./GDD.md#71-scene-first-painterly-art-direction-protocol-anti-cloned-backgrounds)).
+
+---
+
+## Pure Aspects (12 Assets)
+
+*(Note: Pure Arid `A` already has 15 full bespoke illustrations in `public/art/cards/`.)*
+
+| Filename | Aspects | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- | :--- |
+| `V_biologist_prof_bramble.webp` | `V` | Biologist (3:4) | **Prof. Bramble (Canopy Mycologist):** Suspended in a rope tree-climbing harness sketching an orchid with a brass loupe while a green tree frog rides on his hat brim. | Rockwell/Leyendecker traditional oil portrait; dappled emerald canopy light. |
+| `V_plant_strangler_fig_embrace.webp` | `V` | Plant / Megaflora (Pack III) | **Strangler Fig:** Braided lattice of aerial roots enveloping and overtaking a host rainforest trunk while toucans and spider monkeys feast on ripe canopy figs. | Monumental vertical cathedral framing in misty golden jungle sunbeams. |
+| `V_prey_leafcutter_ant_highway.webp` | `V` | Prey (Pack I) | **Leafcutter Ant Column:** Workers hoisting leaf sails far larger than themselves while a tiny *minim* hitchhiker ant rides atop a leaf fending off a parasitic phorid fly. | Low close-branch foreground perspective in dappled rainforest canopy light. |
+| `V_prey_beaver_dam_engineer.webp` | `V` | Prey (Pack II) | **Beaver Ecosystem Engineer:** Hauling a gnawed aspen branch through rapids into a timber dam while a colony mate slaps its broad flat tail to sound a warning. | Low rushing-waterline angle in sunlit temperate woodland stream. |
+| `V_force_wildfire_regrowth.webp` | `V` | Force / Event (Pack II) | **Serotinous Regrowth:** Heat-popped lodgepole pine cones spilling winged seeds across charred charcoal logs as neon-green fiddlehead ferns and fireweed sprout in misty dawn drizzle. | Intimate charcoal-floor low angle; stark ebony/ash vs. chartreuse palette. |
+| `Q_prey_octopus_coral_mimic.webp` | `Q` | Prey (Pack II) | **Mimic Octopus:** Mid-disguise on sandy reef floor morphing two undulating arms into banded sea-snake stripes to baffle a patrolling grey reef shark. | Wide sunlit reef floor with turquoise water caustics. |
+| `Q_predator_orca_wave_wash_seal.webp` | `Q` | Predator (Pack III) | **Pod Wave-Washing:** Three synchronized orcas pushing a precision foaming bow wave across a tilting pack-ice floe to wash a startled Weddell seal into the sea. | Surface-level choppy polar sea under brooding gold-rimmed storm clouds. |
+| `F_prey_musk_ox_defensive_ring.webp` | `F` | Prey (Pack II/III) | **Musk Ox Phalanx:** Herd locked shoulder-to-shoulder in an outward-facing circular horn wall shielding calves in the center from circling Arctic wolves. | Mid-wide snowy pass vantage in swirling low polar light. |
+| `F_predator_snowy_owl_silent_swoop.webp` | `F` | Predator (Pack II) | **Silent Tundra Ambush:** Snowy owl braking with splayed wings and furry talons inches above a twisting Arctic hare kicking up powder snow. | High-energy diagonal plunge against lavender-gold polar twilight. |
+| `F_force_polar_blizzard.webp` | `F` | Force / Weather (Pack III) | **Emperor Penguin Huddle Wave:** Hundreds of frost-crusted Emperor penguins slowly cycling clockwise in a living heat-sharing spiral amid horizontal Antarctic whiteout streaks. | High sweeping oblique aerial view over flat blue-white sea ice. |
+| `U_prey_dung_beetle_milkyway_roll.webp` | `U` | Prey (Pack I) | **Celestial Orientation Dance:** Scarab dung beetle perched atop its dung sphere orienting by the Milky Way starband while fending off a rival thief below. | Dramatic low moonless night vista against a glowing star-filled sky. |
+| `U_prey_naked_mole_rat_tunneling.webp` | `U` | Prey (Pack I/II) | **Eusocial Bucket-Brigade:** Lead digger chiseling hard red clay with protruding outer incisors while colony mates pass soil backward down a root-and-tuber burrow. | Warm subterranean earthen cross-section cutaway. |
+
+---
+
+## Dual-Aspect Biomes — All 10 Covered (24 Assets)
+
+### Verdant + Aquatic (`VQ` — Swamps, Marshes, Mangroves)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `VQ_plant_venus_flytrap_snap.webp` | Plant (Pack II) | **Snap-Trap Trigger:** Crimson-lined Venus flytrap clamping interlocking teeth shut around a metallic horsefly beside glistening sundews. | Misty golden wetland bog close foreground study. |
+| `VQ_prey_hippo_territorial_yawn.webp` | Prey (Pack III) | **150-Degree Threat Yawn:** Massive bull hippo lunging out of papyrus shallows displaying curving ivory tusks as startled oxpeckers burst off its back. | Water-level dynamic splash framing in warm river light. |
+| `VQ_predator_archerfish_water_jet.webp` | Predator (Pack II) | **Ballistic Water-Jet:** Banded archerfish compensating for water refraction to fire a pressurized stream blasting a jungle beetle off an overhanging fern. | Crisp half-above / half-below split-waterline mangrove pool. |
+| `VQ_force_monsoon_flood.webp` | Force / Weather (Pack II) | **Living Fire-Ant Raft:** Thousands of fire ants linked jaw-to-leg into a waterproof floating island carrying dry pearly larvae down rain-lashed muddy rapids. | Low churning-waterline angle in slashing monsoon rain. |
+
+### Verdant + Arid (`VA` — Savannas, Dry Steppes)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `VA_prey_giraffe_neck_duel.webp` | Prey (Pack III) | **Bull Necking Duel:** Two reticulated bull giraffes swinging 6-foot ossicone-crowned necks violently together above thorny acacia crowns. | Upward skyward composition against towering apricot storm clouds (no ground clutter). |
+| `VA_predator_honey_badger_cobra_clash.webp` | Predator (Pack II) | **Fearless Venom Brawler:** Silver-mantled honey badger charging straight into the flared hood of a striking cape cobra amid red clay and dry savanna grass. | Claustrophobic low grass-level tussle; zero distant hills. |
+| `VA_predator_secretary_bird_stomp.webp` | Predator (Pack II) | **15-Millisecond Stomp:** Quill-crested secretary bird flaring wings like a matador's cape while slamming a scaly foot straight down onto a coiling puff adder. | Clean diagonal silhouette against pale overcast morning sky. |
+
+### Verdant + Frigid (`VF` — Taiga, Boreal Forests)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `VF_plant_lichen_tundra_mat.webp` | Plant (Pack I/II) | **Freeze-Thaw Symbiosis:** Branching reindeer lichen, chartreuse map lichen, and scarlet-capped British soldier lichen carpeting dark frost-rimmed rock around a thawing wooly-bear caterpillar. | Straight-down bird's-eye botanical tapestry (zero sky). |
+| `VF_prey_moose_diving_lilypads.webp` | Prey (Pack III) | **Submerged Pondweed Diver:** Antlered bull moose diving head-down beneath floating autumn birch leaves, streaming silver bubbles as it yanks aquatic roots. | Split-waterline amber-tannin boreal kettle lake. |
+| `VF_predator_wolverine_carcass_standoff.webp` | Predator (Pack II/III) | **Apex Cache Defender:** Compact bristling wolverine standing atop an elk antler cache snarling down a huge grizzly bear hesitating in snowy spruce mist. | Closed-in misty winter spruce clearing with falling snow. |
+
+### Verdant + Umbral (`VU` — Night Forests, Fungus Beds)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `VU_plant_cordyceps_ant_stem.webp` | Plant / Megaflora (Pack II/III) | **Ophiocordyceps Death Grip:** Carpenter ant clamped upside-down to a mossy stem as glowing coral-amber fruiting stalks erupt upward releasing golden spore mist. | Shadowy twilight rainforest understory close study. |
+| `VU_prey_cuckoo_nest_usurper.webp` | Prey (Pack I/II) | **Brood Parasitism:** Oversized cuckoo chick shoving a smaller host egg toward the nest rim while the oblivious tiny reed-warbler returns with caterpillars. | Intimate mossy-branch twilight nest study. |
+| `VU_force_mycelial_bloom.webp` | Force / Adaptation (Pack II) | **Wood Wide Web:** Underground glowing golden-and-teal mycorrhizal network pulsing nutrients from an ancient oak's roots directly into a young sapling. | Split soil-surface subterranean cutaway at twilight. |
+
+### Aquatic + Arid (`QA` — Tidal Flats, Salt Lakes, Warm Reefs)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `QA_prey_pistol_shrimp_cavitation.webp` | Prey (Pack I/II) | **Cavitation Bubble Snap:** Snapping shrimp firing a white-orange acoustic shockwave hotter than the sun's surface to tumble a blue shore crab backward. | Bright sunlit white-coral sand burrow on shallow tidal flat. |
+| `QA_prey_flamingo_filter_dance.webp` | Prey (Pack II) | **Caustic Salt-Lake Stomp:** Synchronized lesser flamingos stomping spirals upside-down in steaming rose-and-turquoise volcanic alkali shallows to churn spirulina algae. | High oblique graphic overhead view (zero horizon). |
+
+### Aquatic + Frigid (`QF` — Polar Seas, Frozen Coasts)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `QF_prey_penguin_pebble_thief.webp` | Prey (Pack I) | **Nest Pebble Heist:** Shifty Adélie penguin crouching low tiptoeing off with a stolen smooth stone while an outraged neighbor flaps and squawks behind it. | Comedic low pebble-beach angle under flat overcast Antarctic mist. |
+| `QF_predator_polar_bear_ice_hole.webp` | Predator (Pack III) | **Aglu Breathing-Hole Pounce:** Massive polar bear slamming both forepaws through snow crust into a steaming black-water seal breathing hole. | Low twilight pack-ice sheet beneath pale emerald aurora borealis. |
+
+### Aquatic + Umbral (`QU` — Abyssal Trenches, Midnight Zone)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `QU_prey_vampire_squid_cloak.webp` | Prey (Pack II/III) | **Pineapple Posture & Glowing Mucus:** Velvet-crimson vampire squid turning its webbed spiny cloak inside-out while ejecting ribbons of electric-cyan bioluminescent mucus. | Centered pelagic pitch-black abyssal void (zero rocks/caves). |
+
+### Arid + Frigid (`AF` — High Alpine Peaks, Cold Deserts)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `AF_prey_mountain_goat_sheer_cliff.webp` | Prey (Pack II) | **Vertical Mineral Salt-Lick:** Shaggy billy goat and kid clinging to fingernail-wide vertical granite seams to lick white mineral salt seeping from rock fissures. | Radical flat-plane 90% vertical rock wall composition. |
+| `AF_predator_snow_leopard_cliff_leap.webp` | Predator (Pack III) | **Tail-Rudder Abyss Leap:** Spotted snow leopard launched fully airborne down a sheer Himalayan scree cliff with its meter-long tail whipping as an airborne gyroscope over fleeing blue sheep. | Dizzying steep downward plunging cliff perspective into valley mist. |
+
+### Arid + Umbral (`AU` — Desert Caves, Nocturnal Dunes)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `AU_prey_bombardier_beetle_spray.webp` | Prey (Pack I/II) | **212°F Chemical Turret:** Metallic bombardier beetle pivoting its abdomen forward to blast boiling chemical steam straight into a squinting desert toad's face. | Low dusk flagstone confrontation with warm-ember vs. indigo lighting. |
+| `AU_predator_trapdoor_spider_ambush.webp` | Predator (Pack II) | **Silk-Tripwire Hinged Lid:** Camouflaged earthen trapdoor lid flying open under crescent moonlight as a glossy spider rockets out to snatch a passing cricket. | Ground-skimming moonlit red-clay nocturnal ambush. |
+
+### Frigid + Umbral (`FU` — Polar Night, Subnivean Dens)
+| Filename | Suggested Kind / Tier | Wildlife Behavior & Biology Trivia Depicted | Scene-First Art Direction |
+| :--- | :--- | :--- | :--- |
+| `FU_prey_hibernating_bear_den.webp` | Prey / Keystone (Pack III) | **Dormant Winter Birth:** Massive sleeping mother bear curled deep in a snow-buried root den while tiny newborn cubs nuzzle her chest fur during hibernation. | Cozy Rembrandt-lit burrow interior with tiny icy-blue snow pinhole. |
+| `FU_predator_arctic_fox_snow_dive.webp` | Predator (Pack II) | **Magnetic "Mousing" Plunge:** Winter-white Arctic fox buried nose-first straight into deep snow with hind paws and bushy tail sticking upright as a lemming bolts through a tunnel below. | Playful split snow-surface cutaway during blue-hour Arctic dusk. |
+
+---
+
+## Next Wave Queue (Ready for Future Generation Pass)
+
+Once image generation quota refreshes, these 6 planned concepts are queued to round out the remaining Biologists and Epoch Niche Landscapes:
+1. `F_biologist_dr_linnea_frost.webp` (`3:4`) — Scandinavian polar glaciologist with frosted scarf, steaming enamel mug, brass ice-core tube, and an inquisitive Adélie penguin peeking at her clipboard.
+2. `VU_biologist_dr_vesper_nyx.webp` (`3:4`) — Nocturnal mycologist with askew brass headlamp, overflowing glowing-mushroom satchel, and acoustic bat-listening dish in a twilight fern hollow.
+3. `VA_biologist_dr_kwame_okafor.webp` (`3:4`) — Jovial savanna bio-acoustics ecologist listening to warm earth through a brass stethoscope while a curious meerkat stands lookout on his backpack.
+4. `VQ_niche_mangrove_labyrinth.webp` (`16:9`) — Cathedral of arching mangrove stilt roots over glassy estuarine water teeming with juvenile reef fish and mudskippers.
+5. `VU_niche_bioluminescent_understory.webp` (`16:9`) — Misty midnight rainforest floor glowing with foxfire mushrooms and drifting fireflies along a giant fallen nurse-log.
+6. `VA_niche_baobab_watering_hole.webp` (`16:9`) — Monumental sunset baobab tree mirroring across a savanna pan gathered with elephants, zebras, and crowned cranes.

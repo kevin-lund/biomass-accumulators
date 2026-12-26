@@ -347,6 +347,17 @@ button:disabled {
   color: var(--ink-secondary);
 }
 
+.cost-pill {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-primary);
+}
+
 .biomass-meter {
   display: flex;
   align-items: center;
@@ -386,186 +397,918 @@ button:disabled {
 /* Board Cards Grid */
 .board-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+  gap: 10px;
 }
 
-/* 4-Zone Card Frame */
-.card-frame {
-  position: relative;
-  background: #fffdf8;
-  border: 1.5px solid var(--border-hairline);
-  border-radius: var(--radius-md);
-  padding: 9px;
+/* Hand Tray */
+.hand-tray {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 7px;
-  box-shadow: var(--shadow-card);
-  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, filter 0.15s ease;
-  min-height: 152px;
+  gap: 10px;
 }
 
-.card-frame.playable {
-  border-color: var(--brand-forest);
+.hand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
+  gap: 12px;
+}
+
+/* ============================================================================
+   FRAME 1: ANTIQUE BRASS & FIELD-SPECIMEN PLAQUE DESIGN SYSTEM
+   ============================================================================ */
+
+/* Riveted Enamel Aspect Coins */
+.aspect-coin-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.aspect-coin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid #d4b472;
+  color: #fffdf8;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(26, 20, 12, 0.35);
+  flex-shrink: 0;
+}
+
+.aspect-coin-V { background: radial-gradient(circle at 35% 30%, #2a8a50, #134427); border-color: #9ed9ab; }
+.aspect-coin-A { background: radial-gradient(circle at 35% 30%, #df7a22, #873707); border-color: #f3c478; }
+.aspect-coin-Q { background: radial-gradient(circle at 35% 30%, #1594b5, #08485e); border-color: #8ce0f2; }
+.aspect-coin-F { background: radial-gradient(circle at 35% 30%, #688fb3, #29415c); border-color: #c2dcf2; }
+.aspect-coin-U { background: radial-gradient(circle at 35% 30%, #6152cc, #251c5e); border-color: #beb8f7; }
+
+.aspect-coin-dual {
+  border-color: #e6c989;
+}
+
+.dual-coin-letters {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+/* Tier-Shaped Aspect Coins (Icon-Only Requirement Strip) */
+.req-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e7dcc4, #d6c5a1);
+  border: 1px solid #a88d57;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  color: #3d2e16;
+  max-width: 100%;
+}
+
+.req-strip-feed {
+  background: linear-gradient(180deg, #ebe0c9, #d9c7a0);
+}
+
+.req-strip-prereq {
+  background: linear-gradient(180deg, #e0ddd3, #cbc5b4);
+  border-color: #8f846b;
+}
+
+.req-strip-self {
+  background: linear-gradient(180deg, #e5e8dc, #cfd6c2);
+  border-color: #7d8f6e;
+  color: #25402d;
+}
+
+.req-verb-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #5b4119;
+  flex-shrink: 0;
+}
+
+.req-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.req-op {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #5b4119;
+}
+
+.req-self-tag {
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.tier-coin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border: 1.5px solid #d4b472;
+  color: #fffdf8;
+  box-shadow: 0 1px 2px rgba(24, 18, 10, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
+}
+
+.tier-coin-plant {
+  border-radius: 50% 4px 50% 50%;
+}
+
+.tier-coin-prey {
+  border-radius: 50% 50% 4px 4px;
+}
+
+.tier-coin-predator {
+  border-radius: 3px;
+  clip-path: polygon(20% 0%, 80% 0%, 100% 25%, 100% 75%, 80% 100%, 20% 100%, 0% 75%, 0% 25%);
+}
+
+.tier-coin-invasive {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #dc2626, 0 1px 3px rgba(153, 27, 27, 0.55);
+}
+
+.tier-coin-any {
+  border-radius: 6px;
+}
+
+/* Hexagonal Emerald-Brass Biomass Seal */
+.bio-hex-seal {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 36px;
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  background: linear-gradient(160deg, #257a55, #12402d);
+  color: #fcf8eb;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(20, 16, 10, 0.45));
+  flex-shrink: 0;
+  position: relative;
+}
+
+.bio-hex-seal::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  border: 1.5px solid rgba(235, 206, 138, 0.72);
+  pointer-events: none;
+}
+
+.bio-hex-seal.is-stressed {
+  background: linear-gradient(160deg, #991b1b, #570e0e);
+}
+
+.bio-hex-val {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.bio-hex-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.88;
+  margin-top: 1px;
+}
+
+/* Bottom-Right Stat Emblems (Forage / Threat / Plant Output) */
+.stat-emblem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  border: 1.5px solid transparent;
+  box-shadow: 0 1px 2px rgba(24, 18, 10, 0.25);
+  white-space: nowrap;
+}
+
+.stat-forage {
+  background: linear-gradient(180deg, #fdf3d7, #e9cf8b);
+  border-color: #a87b2b;
+  color: #4a3109;
+}
+
+.stat-threat {
+  background: linear-gradient(180deg, #4b2c25, #2a1714);
+  border-color: #c78b4b;
+  color: #fce7d2;
+}
+
+.stat-plant {
+  background: linear-gradient(180deg, #e7f3e8, #c4dec7);
+  border-color: #3f7c4f;
+  color: #164023;
+}
+
+/* ============================================================================
+   FULL FRAME 1 CARD (HAND, FIELD GUIDE, INSPECT MODAL)
+   ============================================================================ */
+.f1-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: linear-gradient(165deg, #d7c08e 0%, #a98952 46%, #7d5f33 100%);
+  border: 1.5px solid #5c431f;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 220, 0.65),
+    inset 0 -1px 0 rgba(48, 33, 14, 0.55),
+    0 4px 10px rgba(28, 22, 14, 0.18);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  color: #1e1a14;
+}
+
+.f1-card.playable {
   cursor: pointer;
+  box-shadow:
+    0 0 0 2px rgba(30, 107, 69, 0.75),
+    inset 0 1px 0 rgba(255, 246, 220, 0.75),
+    0 6px 14px rgba(26, 46, 35, 0.22);
 }
 
-.card-frame.playable:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lift);
+.f1-card.playable:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 0 0 2.5px #1e5641,
+    0 12px 24px rgba(26, 36, 31, 0.24);
 }
 
-.card-frame.selected {
-  border-color: var(--accent-ochre);
-  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.25), var(--shadow-lift);
+.f1-card.selected {
+  box-shadow: 0 0 0 2.5px var(--accent-ochre), 0 10px 22px rgba(180, 83, 9, 0.28);
 }
 
-.card-frame.targetable {
-  border-color: var(--accent-rust);
-  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.22);
+.f1-card.targetable {
   cursor: pointer;
+  box-shadow: 0 0 0 2.5px var(--accent-rust), 0 0 16px rgba(185, 28, 28, 0.35);
 }
 
-.card-frame.exerted {
-  background: #f4eee0;
-  border-color: var(--accent-ochre);
+/* Aspect-Tinted Tarnished Brass Chassis */
+.f1-card.aspect-tint-A {
+  background: linear-gradient(165deg, #dec087 0%, #b47c3e 52%, #7d4c1d 100%);
+  border-color: #633912;
 }
 
-.card-frame.stressed {
-  background: repeating-linear-gradient(
-    -45deg,
-    #f1ece3,
-    #f1ece3 8px,
-    #e8e0d2 8px,
-    #e8e0d2 16px
-  );
-  border-style: dashed;
-  border-color: var(--accent-rust);
-  filter: saturate(0.35);
-  opacity: 0.85;
+.f1-card.aspect-tint-Q {
+  background: linear-gradient(165deg, #c2d4cd 0%, #6d928f 48%, #3c5d63 100%);
+  border-color: #26434a;
 }
 
-.card-top {
+.f1-card.aspect-tint-U {
+  background: linear-gradient(165deg, #b8b3cb 0%, #675e8a 48%, #3b335c 100%);
+  border-color: #272042;
+}
+
+.f1-card.aspect-tint-V {
+  background: linear-gradient(165deg, #c6d4b5 0%, #7d9664 48%, #486137 100%);
+  border-color: #2f4522;
+}
+
+/* 4 DISTINCT SLAY-THE-SPIRE CARD SILHOUETTES */
+
+/* 1. Plant / Megaflora: Flat grounded botanical plate + Pack III Gilded Crown */
+.f1-card.frame-plant {
+  border-radius: 6px 6px 12px 12px;
+}
+
+.f1-card.frame-plant .f1-art-window {
+  border-radius: 4px;
+  border: 2px solid #594423;
+  box-shadow: inset 0 0 0 1px rgba(244, 224, 168, 0.5);
+}
+
+.f1-card.frame-megaflora {
+  background: linear-gradient(165deg, #f3dc98 0%, #c99a3e 48%, #855e1a 100%);
+  border-color: #6b470c;
+  box-shadow:
+    0 0 0 1px rgba(255, 232, 160, 0.8),
+    0 6px 16px rgba(133, 94, 26, 0.3);
+}
+
+.megaflora-crown {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 11px;
+  background: linear-gradient(180deg, #fae39c, #b58024);
+  clip-path: polygon(0% 100%, 12% 20%, 32% 72%, 50% 0%, 68% 72%, 88% 20%, 100% 100%);
+  filter: drop-shadow(0 1px 2px rgba(60, 38, 8, 0.5));
+  pointer-events: none;
+}
+
+/* 2. Prey: Softly Dome-Arched Brass Art Window */
+.f1-card.frame-prey {
+  border-radius: 16px 16px 10px 10px;
+}
+
+.f1-card.frame-prey .f1-art-window {
+  border-radius: 48% 48% 6px 6px / 20% 20% 6px 6px;
+  border: 2.5px solid #6b4e24;
+  box-shadow: 0 2px 6px rgba(26, 18, 10, 0.3);
+}
+
+/* 3. Predator: Angular Notched Apex Corners */
+.f1-card.frame-predator {
+  border-radius: 4px;
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0% calc(100% - 10px), 0% 10px);
+}
+
+.f1-card.frame-predator .f1-art-window {
+  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 12px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0% calc(100% - 8px), 0% 12px);
+  border: 2px solid #3c2214;
+  background: #23140e;
+}
+
+/* 4. Force (Event / Weather / Adaptation): Circular Riveted Brass Bathysphere Porthole */
+.f1-card.frame-force {
+  border-radius: 14px;
+}
+
+.f1-card.frame-force .f1-art-stage {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+}
+
+.f1-card.frame-force .f1-art-window {
+  width: 132px;
+  height: 132px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 4px solid #6c5025;
+  box-shadow:
+    0 0 0 2px #e6cb8e,
+    0 0 0 3.5px #4f3918,
+    inset 0 2px 8px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+.porthole-rivet {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fff2c7, #8a6427);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+  z-index: 3;
+}
+
+.porthole-rivet.r-tl { top: 6px; left: 16px; }
+.porthole-rivet.r-tr { top: 6px; right: 16px; }
+.porthole-rivet.r-bl { bottom: 6px; left: 16px; }
+.porthole-rivet.r-br { bottom: 6px; right: 16px; }
+
+/* Card Top Header */
+.f1-top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 5px;
+  min-height: 30px;
 }
 
-.card-cost-group {
+.f1-cost-cluster {
   display: flex;
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
 }
 
-.cost-pill {
+.f1-cost-coin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #faf3e1, #dfd0af);
+  border: 1.5px solid #634822;
+  color: #21190d;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--bg-inset);
-  color: var(--ink-primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 1px 2px rgba(24, 16, 8, 0.35);
 }
 
-.tier-pill {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--ink-muted);
+.f1-cost-plant {
+  background: linear-gradient(180deg, #ebf5e9, #c4d9be);
+  border-color: #2e5d38;
+  color: #163b21;
+  font-size: 0.68rem;
 }
 
-.biomass-pill {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
+.f1-tier-numeral {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 2px 7px;
+  color: #fff8e8;
+  text-shadow: 0 1px 2px rgba(24, 16, 8, 0.75);
+  padding: 0 2px;
+}
+
+.f1-force-ribbon {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1.5px solid #ebd296;
+  color: #fff9eb;
+  box-shadow: 0 1px 3px rgba(20, 14, 8, 0.35);
+}
+
+.ribbon-event { background: linear-gradient(180deg, #8b3b18, #57210c); }
+.ribbon-weather { background: linear-gradient(180deg, #215b75, #12374a); }
+.ribbon-adaptation { background: linear-gradient(180deg, #4b387a, #2c1f4d); }
+
+/* Art Window */
+.f1-art-stage {
+  width: 100%;
+}
+
+.f1-art-window {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #231f19;
+  position: relative;
+}
+
+.f1-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Engraved Specimen Nameplate + Requirement Strip */
+.f1-plaque-mid {
+  background: linear-gradient(180deg, #faf4e6, #eee3cb);
+  border: 1px solid #967b4b;
   border-radius: 6px;
-  background: var(--brand-forest-soft);
-  color: var(--brand-forest);
-}
-
-.biomass-pill.zero-stressed {
-  background: var(--accent-rust-soft);
-  color: var(--accent-rust);
-}
-
-.card-mid {
   padding: 5px 7px;
-  border-radius: 7px;
-  background: var(--bg-panel);
-  border: 1px solid rgba(214, 204, 186, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
-.card-title-row {
+.f1-name-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
 }
 
-.card-name {
+.f1-card-name {
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.82rem;
-  color: var(--ink-primary);
+  font-size: 0.86rem;
+  color: #1c1811;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.card-meta {
-  font-size: 0.72rem;
-  color: var(--ink-secondary);
-  margin-top: 2px;
-}
-
-.card-req {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--ink-primary);
-  margin-top: 3px;
-  padding-top: 3px;
-  border-top: 1px solid rgba(214, 204, 186, 0.65);
-}
-
-.card-text {
-  font-size: 0.73rem;
-  color: var(--ink-secondary);
-  line-height: 1.35;
-}
-
-.card-footer {
+.f1-type-req-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding-top: 5px;
-  border-top: 1px solid rgba(214, 204, 186, 0.6);
+  flex-wrap: wrap;
 }
 
-.state-label {
-  font-size: 0.71rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-
-.state-label.exerted { color: var(--accent-ochre); }
-.state-label.stressed { color: var(--accent-rust); }
-.state-label.exposed { color: var(--accent-teal); }
-
-.contest-stat {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
+.f1-kind-label {
+  font-size: 0.68rem;
   font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--bg-inset);
-  color: var(--ink-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #5c4b2f;
 }
 
-/* Central Niches Arena */
+/* Field-Journal Rules Parchment */
+.f1-rules-box {
+  background: #fbf7ed;
+  border: 1px solid #b8a37b;
+  border-radius: 6px;
+  padding: 6px 8px;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  min-height: 52px;
+}
+
+.f1-rules-text {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #302a20;
+}
+
+/* Card Footer */
+.f1-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.f1-footer-left {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.f1-status-text {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #fff6e0;
+  text-shadow: 0 1px 2px rgba(22, 16, 8, 0.75);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f1-status-text.state-muted { opacity: 0.85; }
+.f1-status-text.state-lurking { color: #d5d1ff; }
+.f1-status-text.state-stressed { color: #fecaca; }
+
+/* ============================================================================
+   COMPACT ART-FIRST BOARD SPECIMEN TILES
+   ============================================================================ */
+.board-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #2b2419;
+  border: 2px solid #8a6c3a;
+  box-shadow: 0 3px 8px rgba(24, 18, 10, 0.16);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+  cursor: pointer;
+}
+
+.board-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(24, 18, 10, 0.22);
+}
+
+.board-tile.frame-predator {
+  border-color: #6d3c23;
+  clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 8px, 100% 100%, 0% 100%, 0% 8px);
+}
+
+.board-tile.frame-megaflora {
+  border-color: #d9a73e;
+  box-shadow: 0 0 0 1px rgba(247, 215, 128, 0.6), 0 4px 12px rgba(154, 108, 24, 0.28);
+}
+
+.board-tile.selected {
+  border-color: var(--accent-ochre);
+  box-shadow: 0 0 0 2.5px rgba(180, 83, 9, 0.45), 0 8px 18px rgba(180, 83, 9, 0.2);
+}
+
+.board-tile.targetable {
+  border-color: var(--accent-rust);
+  box-shadow: 0 0 0 2.5px rgba(185, 28, 28, 0.48), 0 0 14px rgba(185, 28, 28, 0.35);
+}
+
+/* Tactile State Distinctions */
+.board-tile.state-exerted {
+  transform: rotate(-1.4deg);
+  border-color: #d97706;
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.35), 0 3px 8px rgba(24, 18, 10, 0.18);
+}
+
+.board-tile.state-exerted:hover {
+  transform: rotate(-0.5deg) translateY(-2px);
+}
+
+.board-tile.state-stressed {
+  border-style: dashed;
+  border-color: #dc2626;
+  box-shadow: 0 0 0 1.5px rgba(220, 38, 38, 0.3);
+}
+
+.board-tile.state-stressed .tile-art-img {
+  filter: grayscale(0.88) brightness(0.78) contrast(1.05);
+}
+
+.board-tile.state-drifting {
+  border-color: #0ea5e9;
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.35), 0 6px 14px rgba(3, 105, 161, 0.25);
+}
+
+.board-tile.state-lurking,
+.board-tile.lurk-card-tile {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35), 0 6px 14px rgba(55, 48, 163, 0.28);
+}
+
+.tile-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #1c1812;
+}
+
+.tile-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tile-art-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 13, 9, 0.52) 0%,
+    rgba(16, 13, 9, 0.04) 36%,
+    rgba(16, 13, 9, 0.18) 62%,
+    rgba(16, 13, 9, 0.88) 100%
+  );
+  pointer-events: none;
+}
+
+.tile-top-left {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 2;
+}
+
+.tile-state-chip {
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(20, 17, 12, 0.78);
+  color: #f6efe0;
+  border: 1px solid rgba(226, 200, 142, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.tile-state-chip.state-exerted { background: rgba(180, 83, 9, 0.9); border-color: #fcd34d; color: #fffbeb; }
+.tile-state-chip.state-stressed { background: rgba(185, 28, 28, 0.92); border-color: #fca5a5; color: #fef2f2; }
+.tile-state-chip.state-drifting { background: rgba(3, 105, 161, 0.9); border-color: #7dd3fc; color: #f0f9ff; }
+.tile-state-chip.state-lurking { background: rgba(55, 48, 163, 0.92); border-color: #a5b4fc; color: #eef2ff; }
+.tile-state-chip.state-exposed { background: rgba(15, 118, 110, 0.9); border-color: #5eead4; color: #f0fdfa; }
+
+.tile-bio-seal {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+}
+
+.tile-exerted-stamp {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 2px 10px;
+  border-radius: 4px;
+  background: rgba(146, 64, 14, 0.86);
+  border: 1.5px solid #fcd34d;
+  color: #fef3c7;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tile-stressed-stamp {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: rgba(153, 27, 27, 0.92);
+  border: 1.5px solid #fca5a5;
+  color: #fff5f5;
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  z-index: 2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tile-bottom-bar {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 5px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 5px;
+  z-index: 2;
+}
+
+.tile-title-block {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tile-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #fffaf0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-keywords {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.kw-pill {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 248, 232, 0.18);
+  border: 1px solid rgba(255, 240, 200, 0.35);
+  color: #f8eed7;
+  backdrop-filter: blur(2px);
+}
+
+.tile-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  background: linear-gradient(180deg, #f5ecda, #e8dac0);
+  border-top: 1px solid #a88c59;
+  min-height: 32px;
+}
+
+.tile-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.tile-inspect-btn {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1px solid #8f7446;
+  background: #fbf7ed;
+  color: #4f3a18;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.tile-inspect-btn:hover {
+  background: #4f3a18;
+  color: #fff8eb;
+}
+
+/* ============================================================================
+   BIOLOGIST OIL PORTRAITS & WIDESCREEN NICHE BANNERS
+   ============================================================================ */
+.bio-chip-btn {
+  padding: 3px 10px 3px 4px;
+}
+
+.bio-mini-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 1.5px solid #d4b472;
+}
+
+.bio-header-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 2px solid #9e7e46;
+  box-shadow: 0 1px 4px rgba(26, 20, 12, 0.25);
+  flex-shrink: 0;
+}
+
+.bio-card-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.bio-card-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.bio-portrait-frame {
+  width: 78px;
+  height: 104px;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: top center;
+  border: 2.5px solid #8a6c3a;
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 200, 0.5), 0 3px 8px rgba(26, 20, 12, 0.22);
+  flex-shrink: 0;
+}
+
+.bio-portrait-lg {
+  width: 104px;
+  height: 138px;
+}
+
+.bio-portrait-sm {
+  width: 68px;
+  height: 90px;
+}
+
+.bio-portrait-sidebar {
+  width: 64px;
+  height: 85px;
+}
+
+.sidebar-bio-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* Central Niches Arena & Widescreen Landscape Banners */
 .niches-arena {
   background: var(--bg-panel);
   border: 1.5px solid var(--border-strong);
@@ -599,23 +1342,87 @@ button:disabled {
   .niches-grid {
     grid-template-columns: 1fr;
   }
+  .bio-card-hero {
+    flex-direction: column;
+  }
 }
 
 .niche-card {
   background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
+  border: 1.5px solid #bda87f;
   border-radius: var(--radius-md);
-  padding: 10px 12px;
+  padding: 0 0 10px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
+  box-shadow: var(--shadow-card);
+}
+
+.niche-banner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  min-height: 98px;
+  overflow: hidden;
+  background: #23201a;
+  border-bottom: 2px solid #967741;
+}
+
+.niche-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.niche-banner-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 15, 11, 0.15) 0%,
+    rgba(18, 15, 11, 0.45) 45%,
+    rgba(18, 15, 11, 0.88) 100%
+  );
+}
+
+.niche-banner-title {
+  font-size: 1rem;
+  color: #fffaf0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.niche-epoch-pill {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(24, 20, 14, 0.8);
+  border: 1px solid #d9b974;
+  color: #f9ebc6;
+  white-space: nowrap;
+}
+
+.niche-banner-bounty {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #c8f5d6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
 }
 
 .niche-slots {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 0 10px;
 }
 
 .niche-slot {
@@ -656,6 +1463,7 @@ button:disabled {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+  margin: 0 10px;
   padding-top: 7px;
   border-top: 1px solid var(--border-hairline);
   font-size: 0.74rem;
@@ -668,22 +1476,23 @@ button:disabled {
   border: 1px solid var(--border-hairline);
 }
 
-/* Hand Tray */
-.hand-tray {
-  background: var(--bg-surface);
-  border: 1.5px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  padding: 12px 14px;
-  box-shadow: var(--shadow-card);
+/* Specimen Inspect Modal */
+.inspect-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 15, 11, 0.68);
+  backdrop-filter: blur(3px);
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 100;
 }
 
-.hand-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-  gap: 10px;
+.inspect-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(310px, 92vw);
 }
 
 /* Sidebar */
@@ -796,3 +1605,4 @@ button:disabled {
   border-radius: var(--radius-md);
   border: 1px dashed var(--border-strong);
 }
+

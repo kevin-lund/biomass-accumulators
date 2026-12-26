@@ -263,3 +263,18 @@ Every main-deck card uses a unified, low-clutter 4-zone layout (max 3 numbers on
 4. **Pass-Stalling Fine-Tuning:** Exact reward for passing first (Initiative next Gen, Niche tiebreaker, or small bonus) + testing whether locked Named Slots alone curb stalling.
 5. **Early-Game Scare-Overwhelm Edge Case:** Whether a lone Prey (with no Predator above it and not yet near Census win) needs a minor extra penalty when spooked during Dusk, since it otherwise recovers on its Healthy Plant at Dawn.
 6. **Niche Start Generation:** Confirming **Gen 1 Setup → Gen 2–5 Value → Gen 6+ Biomass** vs. **Gen 1–2 Setup → Gen 3–5 Value**.
+
+---
+
+## 7. Visual Identity & Art Direction
+
+- **Card Art Style:** **Style B — Lush Painterly Traditional Oil Illustration** (rich visible brushwork, dramatic atmospheric ecology, high-craft digital TCG quality matching our approved *Diamondback Matriarch* and *Abyssal Anglerfish* anchors).
+- **Biologist Portraits:** **Quirky, zany field scientists painted in gritty traditional oil-on-canvas** (Rockwell / Leyendecker painterly brushwork, realistic human features, eccentric field gear and mischievous personality—matching our oil-painted *Dr. Mara Vance* anchor; strictly **never** glossy AI-cartoon/Pixar).
+- **Behavioral Storytelling Mandate (No Stoic Standing Portraits!):** Every organism illustration should depict a **distinct real-world animal behavior, ecological niche action, or fun trivia**—eating, hunting, stalking, yawning, leaping, defending, stealing nest pebbles, squirting defensive blood, snapping shockwaves, or interacting with its habitat—avoiding generic static poses. Supporting/other animals may appear in the scene when natural to the action (e.g., prey, rivals, symbionts, nestmates), as long as the **main subject remains the unmistakable focal point**.
+- **Card Frame System — Frame 1 (Antique Brass & Field-Specimen Plaque) with 4 Distinct Card Silhouettes:**
+  - **Plant / Megaflora:** Grounded flat botanical-plate window with brass leaf filigree *(ornate gilded canopy crown on Pack III Megaflora)*.
+  - **Prey:** Softly dome-arched brass art window + wheat-sheaf **`FORAGE`** badge bottom-right.
+  - **Predator:** Angular notched-corner apex brass window + bone/fang **`THREAT`** badge bottom-right.
+  - **Force (`Event` / `Weather` / `Adaptation`):** Circular riveted brass porthole window + top-right subtype ribbon.
+- **Icon-Only Requirement Strip:** Replace textual `"Feeds on:"` / `"Requires:"` with engraved brass symbols: upward trophic chevron (`^`) for feeding and lock/key for prerequisites, paired with **Tier-shaped Aspect Coins** (with plain-English hover/tap tooltips for accessibility).
+- **Board vs. Hand Density:** Full illustrated cards with rules text in Hand/Inspect; compact art-first tiles on the Board with clear visual channels for `Ready`, `Exerted` (recessed amber seal, full color), `Stressed` (desaturated wilt/crackle, `0 Bio`), `Drifting` (floating Currents aura), and `Lurking` (custom Umbral Shadow Card Back).

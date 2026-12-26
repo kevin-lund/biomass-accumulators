@@ -318,10 +318,11 @@ export function App() {
                 <button
                   key={bid}
                   id={`btn-solo-${bid}`}
-                  className={`btn btn-sm ${soloBiologist === bid ? 'btn-primary' : ''}`}
+                  className={`btn btn-sm bio-chip-btn ${soloBiologist === bid ? 'btn-primary' : ''}`}
                   onClick={() => startSoloMatch(bid)}
                 >
-                  Play {BIOLOGISTS[bid].name}
+                  <img src={`/art/biologists/${bid}.webp`} alt={BIOLOGISTS[bid].name} className="bio-mini-avatar" />
+                  <span>Play {BIOLOGISTS[bid].name}</span>
                 </button>
               ))}
             </div>
@@ -406,16 +407,25 @@ export function App() {
                       onClick={() => setOnlineBiologist(bid)}
                       style={{ cursor: 'pointer' }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div>
-                          <strong className="font-display" style={{ fontSize: '1.05rem' }}>
-                            {b.name}
-                          </strong>
-                          <div className="brand-sub">{b.title}</div>
+                      <div className="bio-card-hero">
+                        <img
+                          src={`/art/biologists/${bid}.webp`}
+                          alt={b.name}
+                          className="bio-portrait-frame"
+                        />
+                        <div className="bio-card-meta">
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+                            <div>
+                              <strong className="font-display" style={{ fontSize: '1.08rem' }}>
+                                {b.name}
+                              </strong>
+                              <div className="brand-sub">{b.title}</div>
+                            </div>
+                            <AspectBadges aspects={b.aspects} />
+                          </div>
+                          <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>{b.tagline}</p>
                         </div>
-                        <AspectBadges aspects={b.aspects} />
                       </div>
-                      <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>{b.tagline}</p>
                       <div className="stage-item unlocked">{b.stages[0]}</div>
                     </div>
                   );

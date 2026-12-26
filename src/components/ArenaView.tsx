@@ -46,6 +46,7 @@ export function ArenaView({
   const [driftPicks, setDriftPicks] = useState<Record<string, { nicheId: string; slotId: string }>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [inspectedUnit, setInspectedUnit] = useState<{ defId: string; boardUnit?: BoardOrganism } | null>(null);
 
   const oppId = otherPlayer(localPlayer);
   const me = state.players[localPlayer];
@@ -281,41 +282,46 @@ export function ArenaView({
         {/* Dawn Succession Toggle Panel */}
         {state.phase === 'dawn_choice' && (
           <div className="panel" style={{ borderColor: 'var(--accent-ochre)', borderWidth: 2 }}>
-            <h2 style={{ fontSize: '1.08rem' }}>Generation {state.generation} Dawn — Ecological Succession</h2>
-            {!state.dawnConfirmed[localPlayer] ? (
-              <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-                  Your ecosystem just completed Top-Down Feeding. Before drawing 5 cards, choose whether to shuffle{' '}
-                  <strong>Pack {me.successionStage === 1 ? 'II (Thriving)' : 'III (Apex)'}</strong> into your draw pile and unlock{' '}
-                  <strong>
-                    {myBioDef.name} Stage {me.successionStage === 1 ? 'II' : 'III'}
-                  </strong>
-                  :
-                </p>
-                <div className="stage-item unlocked">{myBioDef.stages[Math.min(2, me.successionStage)]}</div>
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <button
-                    id="btn-advance-succession"
-                    className="btn btn-primary"
-                    onClick={() => runAction({ type: 'DAWN_ADVANCE', player: localPlayer, advanceSuccession: true })}
-                  >
-                    Advance to Pack {me.successionStage === 1 ? 'II' : 'III'} (+10 Cards &amp; Stage{' '}
-                    {me.successionStage === 1 ? 'II' : 'III'})
-                  </button>
-                  <button
-                    id="btn-hold-succession"
-                    className="btn"
-                    onClick={() => runAction({ type: 'DAWN_ADVANCE', player: localPlayer, advanceSuccession: false })}
-                  >
-                    Stay in Pack {me.successionStage === 1 ? 'I' : 'II'} (Cleaner Early Cycle)
-                  </button>
-                </div>
+            <div className="bio-card-hero">
+              <img src={`/art/biologists/${me.biologistId}.webp`} alt={myBioDef.name} className="bio-portrait-frame bio-portrait-sm" />
+              <div className="bio-card-meta">
+                <h2 style={{ fontSize: '1.08rem' }}>Generation {state.generation} Dawn — Ecological Succession</h2>
+                {!state.dawnConfirmed[localPlayer] ? (
+                  <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+                      Your ecosystem just completed Top-Down Feeding. Before drawing 5 cards, choose whether to shuffle{' '}
+                      <strong>Pack {me.successionStage === 1 ? 'II (Thriving)' : 'III (Apex)'}</strong> into your draw pile and unlock{' '}
+                      <strong>
+                        {myBioDef.name} Stage {me.successionStage === 1 ? 'II' : 'III'}
+                      </strong>
+                      :
+                    </p>
+                    <div className="stage-item unlocked">{myBioDef.stages[Math.min(2, me.successionStage)]}</div>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                      <button
+                        id="btn-advance-succession"
+                        className="btn btn-primary"
+                        onClick={() => runAction({ type: 'DAWN_ADVANCE', player: localPlayer, advanceSuccession: true })}
+                      >
+                        Advance to Pack {me.successionStage === 1 ? 'II' : 'III'} (+10 Cards &amp; Stage{' '}
+                        {me.successionStage === 1 ? 'II' : 'III'})
+                      </button>
+                      <button
+                        id="btn-hold-succession"
+                        className="btn"
+                        onClick={() => runAction({ type: 'DAWN_ADVANCE', player: localPlayer, advanceSuccession: false })}
+                      >
+                        Stay in Pack {me.successionStage === 1 ? 'I' : 'II'} (Cleaner Early Cycle)
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p style={{ margin: '6px 0 0', color: 'var(--ink-secondary)' }}>
+                    Waiting for {opp.name} to confirm their Dawn Succession choice...
+                  </p>
+                )}
               </div>
-            ) : (
-              <p style={{ margin: '6px 0 0', color: 'var(--ink-secondary)' }}>
-                Waiting for {opp.name} to confirm their Dawn Succession choice...
-              </p>
-            )}
+            </div>
           </div>
         )}
 
@@ -499,6 +505,7 @@ export function ArenaView({
         <section className={`board-section ${state.activePlayer === oppId && state.phase === 'daylight' ? 'active-turn' : ''}`}>
           <div className="board-header">
             <div className="bio-header-left">
+              <img src={`/art/biologists/${opp.biologistId}.webp`} alt={oppBioDef.name} className="bio-header-avatar" />
               <span className="bio-name">{opp.name}</span>
               <span className="brand-sub">{oppBioDef.name}</span>
               <AspectBadges aspects={oppBioDef.aspects} />
@@ -528,22 +535,37 @@ export function ArenaView({
           ) : (
             <div className="board-grid">
               {opp.board.map(u => {
-                // Hide opponent's Lurking card identity until Dusk!
+                // Hide opponent's Lurking card identity until Dusk with custom painterly card back!
                 if (u.faceDown) {
                   return (
                     <div
                       key={u.uid}
-                      className="card-frame"
-                      style={{
-                        background: 'var(--accent-slate-soft)',
-                        borderColor: 'rgba(55, 48, 163, 0.45)',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        textAlign: 'center',
-                      }}
+                      className="board-tile lurk-card-tile"
+                      title="Opponent's Lurking organism committed face-down in a Niche until Dusk reveal."
                     >
-                      <strong className="font-display">Lurking Shadow</strong>
-                      <span className="card-text">Committed face-down in a Niche until Dusk reveal.</span>
+                      <div className="tile-art-wrap">
+                        <img
+                          src="/art/ui/lurk_card_back.webp"
+                          alt="Lurking Shadow"
+                          className="tile-art-img"
+                          loading="lazy"
+                        />
+                        <div className="tile-art-vignette" />
+                        <div className="tile-top-left">
+                          <span className="tile-state-chip state-lurking">Lurking</span>
+                        </div>
+                        <div className="tile-bottom-bar">
+                          <div className="tile-title-block">
+                            <div className="tile-name">Lurking Shadow</div>
+                            <div className="tile-keywords">
+                              <span className="kw-pill">Hidden Until Dusk</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="tile-footer">
+                        <span className="f1-status-text state-lurking">Face-down in Niche</span>
+                      </div>
                     </div>
                   );
                 }
@@ -557,6 +579,7 @@ export function ArenaView({
                     compact
                     targetable={targetable}
                     onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
+                    onInspect={() => setInspectedUnit({ defId: u.defId, boardUnit: u })}
                   />
                 );
               })}
@@ -617,15 +640,19 @@ export function ArenaView({
 
                   return (
                     <div key={nid} className="niche-card">
-                      <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                          <strong className="font-display" style={{ fontSize: '0.98rem' }}>
-                            {niche.name}
-                          </strong>
-                          <span className="stage-tag">{leader}</span>
-                        </div>
-                        <div style={{ fontSize: '0.76rem', color: 'var(--brand-forest)', fontWeight: 600, marginTop: 3 }}>
-                          Bounty: {niche.bountyLabel}
+                      <div className="niche-banner">
+                        <img
+                          src={`/art/niches/${nid}.webp`}
+                          alt={niche.name}
+                          className="niche-banner-img"
+                          loading="lazy"
+                        />
+                        <div className="niche-banner-overlay">
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                            <strong className="font-display niche-banner-title">{niche.name}</strong>
+                            <span className="niche-epoch-pill">{leader}</span>
+                          </div>
+                          <div className="niche-banner-bounty">Bounty: {niche.bountyLabel}</div>
                         </div>
                       </div>
 
@@ -740,6 +767,7 @@ export function ArenaView({
         <section className={`board-section ${isMyTurn && state.phase === 'daylight' ? 'active-turn' : ''}`}>
           <div className="board-header">
             <div className="bio-header-left">
+              <img src={`/art/biologists/${me.biologistId}.webp`} alt={myBioDef.name} className="bio-header-avatar" />
               <span className="bio-name">{me.name} (You)</span>
               <span className="brand-sub">{myBioDef.name}</span>
               <AspectBadges aspects={myBioDef.aspects} />
@@ -821,6 +849,7 @@ export function ArenaView({
                     targetable={targetable}
                     selected={intent?.kind === 'contest' && intent.creatureUid === u.uid}
                     onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
+                    onInspect={() => setInspectedUnit({ defId: u.defId, boardUnit: u })}
                     actionSlot={
                       canContest || canUseAbility ? (
                         <>
@@ -923,10 +952,23 @@ export function ArenaView({
 
       {/* RIGHT SIDEBAR: BIOLOGIST STAGES & LIVE FIELD LOG */}
       <aside className="sidebar">
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '0.95rem' }}>{myBioDef.name}</h3>
-            <AspectBadges aspects={myBioDef.aspects} />
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="sidebar-bio-header">
+            <img
+              src={`/art/biologists/${me.biologistId}.webp`}
+              alt={myBioDef.name}
+              className="bio-portrait-frame bio-portrait-sidebar"
+            />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+                <h3 style={{ fontSize: '0.96rem', lineHeight: 1.2 }}>{myBioDef.name}</h3>
+                <AspectBadges aspects={myBioDef.aspects} size={17} />
+              </div>
+              <div className="brand-sub" style={{ marginTop: 2 }}>{myBioDef.title}</div>
+              <span className="stage-tag" style={{ display: 'inline-block', marginTop: 6 }}>
+                Stage {['I', 'II', 'III'][me.successionStage - 1]}
+              </span>
+            </div>
           </div>
           {myBioDef.stages.map((txt, idx) => (
             <div key={idx} className={`stage-item ${me.successionStage >= idx + 1 ? 'unlocked' : ''}`}>
@@ -950,6 +992,27 @@ export function ArenaView({
           </div>
         </div>
       </aside>
+
+      {/* SPECIMEN INSPECT MODAL (full Frame 1 card view from any board tile) */}
+      {inspectedUnit && (
+        <div className="inspect-backdrop" onClick={() => setInspectedUnit(null)} role="dialog" aria-modal="true">
+          <div className="inspect-modal" onClick={e => e.stopPropagation()}>
+            <CardFrame
+              defId={inspectedUnit.defId}
+              boardUnit={inspectedUnit.boardUnit}
+              gameState={state}
+            />
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ alignSelf: 'center', marginTop: 8 }}
+              onClick={() => setInspectedUnit(null)}
+            >
+              Close Specimen
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

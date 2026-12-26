@@ -105,21 +105,33 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
         </div>
 
         <div className="panel-inset" style={{ marginTop: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <div>
-              <strong className="font-display" style={{ fontSize: '1rem' }}>
-                {BIOLOGISTS[selectedBio].name}
-              </strong>{' '}
-              <span className="brand-sub">— {BIOLOGISTS[selectedBio].title}</span>
-            </div>
-            <AspectBadges aspects={BIOLOGISTS[selectedBio].aspects} />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, marginTop: 10 }}>
-            {BIOLOGISTS[selectedBio].stages.map((st, idx) => (
-              <div key={idx} className="stage-item unlocked">
-                {st}
+          <div className="bio-card-hero">
+            <img
+              src={`/art/biologists/${selectedBio}.webp`}
+              alt={BIOLOGISTS[selectedBio].name}
+              className="bio-portrait-frame bio-portrait-lg"
+            />
+            <div className="bio-card-meta">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                <div>
+                  <strong className="font-display" style={{ fontSize: '1.12rem' }}>
+                    {BIOLOGISTS[selectedBio].name}
+                  </strong>{' '}
+                  <span className="brand-sub">— {BIOLOGISTS[selectedBio].title}</span>
+                </div>
+                <AspectBadges aspects={BIOLOGISTS[selectedBio].aspects} />
               </div>
-            ))}
+              <p style={{ margin: '4px 0 8px', fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
+                {BIOLOGISTS[selectedBio].tagline}
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
+                {BIOLOGISTS[selectedBio].stages.map((st, idx) => (
+                  <div key={idx} className="stage-item unlocked">
+                    {st}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -139,7 +151,7 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
           {uniquePackIds.map(id => {
             const count = packIds.filter(x => x === id).length;
             return (
-              <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <span className="font-mono" style={{ fontSize: '0.73rem', color: 'var(--ink-secondary)' }}>
                   {count}× in Pack {['I', 'II', 'III'][packFilter - 1]}
                 </span>
@@ -163,14 +175,15 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
         <div className="setup-grid" style={{ marginTop: 12 }}>
           {Object.values(NICHES).map(n => (
             <div key={n.id} className="niche-card">
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <strong className="font-display">{n.name}</strong>
-                  <span className="stage-tag">Epoch {['I', 'II', 'III'][n.epoch - 1]}</span>
+              <div className="niche-banner">
+                <img src={`/art/niches/${n.id}.webp`} alt={n.name} className="niche-banner-img" loading="lazy" />
+                <div className="niche-banner-overlay">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <strong className="font-display niche-banner-title">{n.name}</strong>
+                    <span className="niche-epoch-pill">Epoch {['I', 'II', 'III'][n.epoch - 1]}</span>
+                  </div>
+                  <div className="niche-banner-bounty">Bounty: {n.bountyLabel}</div>
                 </div>
-                <p style={{ fontSize: '0.78rem', color: 'var(--brand-forest)', fontWeight: 600, margin: '4px 0 8px' }}>
-                  Bounty: {n.bountyLabel}
-                </p>
               </div>
               <div className="niche-slots">
                 {n.slots.map(s => (

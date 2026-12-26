@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "fast-fabric-7tpdm",
+    "production": "fast-fabric-7tpdm"
+  }
+}

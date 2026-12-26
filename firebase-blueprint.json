@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "OnlineMatch": {
+      "title": "Online Match (Server-Authoritative)",
+      "description": "Live 1v1 online Biomass Accumulators match keyed by 6-character roomCode; written exclusively by backend Admin SDK",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "description": "6-character uppercase room code matching the document ID",
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "hostId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the match host (Player 1)",
+          "maxLength": 128
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Display name of the match host",
+          "maxLength": 60
+        },
+        "hostBiologist": {
+          "type": "string",
+          "description": "Biologist ID chosen by the host (aris or mara)",
+          "maxLength": 20,
+          "pattern": "^(aris|mara)$"
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the joining opponent (Player 2), or empty string while waiting",
+          "maxLength": 128
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Display name of the guest player, or empty string while waiting",
+          "maxLength": 60
+        },
+        "guestBiologist": {
+          "type": "string",
+          "description": "Biologist ID chosen by the guest (aris, mara, or empty while waiting)",
+          "maxLength": 20,
+          "pattern": "^(|aris|mara)$"
+        },
+        "participantIds": {
+          "type": "array",
+          "description": "List of 1-2 unique participant UIDs"
+        },
+        "status": {
+          "type": "string",
+          "description": "Match lifecycle status",
+          "maxLength": 20,
+          "pattern": "^(waiting|active|finished)$"
+        },
+        "revision": {
+          "type": "integer",
+          "description": "Monotonically increasing server revision number"
+        },
+        "activeTurnUid": {
+          "type": "string",
+          "description": "UID of the player expected to act next (or empty while waiting/finished)",
+          "maxLength": 128
+        },
+        "stateJson": {
+          "type": "string",
+          "description": "Serialized JSON GameState adjudicated by the server",
+          "maxLength": 200000
+        },
+        "winnerUid": {
+          "type": "string",
+          "description": "UID of the match winner once finished, or empty string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore serverTimestamp when the room was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore serverTimestamp of the latest authoritative update"
+        }
+      },
+      "required": [
+        "roomCode",
+        "hostId",
+        "hostName",
+        "hostBiologist",
+        "guestId",
+        "guestName",
+        "guestBiologist",
+        "participantIds",
+        "status",
+        "revision",
+        "activeTurnUid",
+        "stateJson",
+        "winnerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "Match Record",
+      "description": "Completed match history record; solo records created by owner, online records created exclusively by server",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the record owner",
+          "maxLength": 128
+        },
+        "mode": {
+          "type": "string",
+          "description": "Match mode (solo or online)",
+          "maxLength": 16,
+          "pattern": "^(solo|online)$"
+        },
+        "playerBiologist": {
+          "type": "string",
+          "description": "Biologist played by the user",
+          "maxLength": 20,
+          "pattern": "^(aris|mara)$"
+        },
+        "opponentBiologist": {
+          "type": "string",
+          "description": "Biologist played by the opponent",
+          "maxLength": 20,
+          "pattern": "^(aris|mara)$"
+        },
+        "opponentName": {
+          "type": "string",
+          "description": "Opponent display name",
+          "maxLength": 60
+        },
+        "result": {
+          "type": "string",
+          "description": "Outcome from owner perspective",
+          "maxLength": 10,
+          "pattern": "^(win|loss)$"
+        },
+        "generations": {
+          "type": "integer",
+          "description": "Final integer Generation number when match ended"
+        },
+        "finalBiomass": {
+          "type": "integer",
+          "description": "Owner final integer Healthy Biomass"
+        },
+        "opponentBiomass": {
+          "type": "integer",
+          "description": "Opponent final integer Healthy Biomass"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore serverTimestamp when recorded"
+        }
+      },
+      "required": [
+        "ownerId",
+        "mode",
+        "playerBiologist",
+        "opponentBiologist",
+        "opponentName",
+        "result",
+        "generations",
+        "finalBiomass",
+        "opponentBiomass",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/matches/{roomCode}": {
+      "schema": "OnlineMatch",
+      "description": "Server-authoritative 1v1 online rooms keyed by 6-char roomCode (read-only for authorized clients, server writes only)"
+    },
+    "/matchRecords/{recordId}": {
+      "schema": "MatchRecord",
+      "description": "Personal match history records (solo created by owner; verified online records written by server)"
+    }
+  }
+}

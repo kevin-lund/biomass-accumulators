@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection /matches/{roomCode} (ID: 6-char uppercase alphanumeric roomCode; SERVER-OWNED via Admin SDK) ->
+//     roomCode: string (required, immutable, matches doc ID, ^[A-Z0-9]{6}$),
+//     hostId: string (required, immutable, 1..128),
+//     hostName: string (required, immutable, 1..60),
+//     hostBiologist: string (required, immutable, 'aris' | 'mara'),
+//     guestId: string (required, 0..128),
+//     guestName: string (required, 0..60),
+//     guestBiologist: string (required, '' | 'aris' | 'mara'),
+//     participantIds: list<string> (required, 1..2 unique UIDs),
+//     status: string (required, 'waiting' | 'active' | 'finished'),
+//     revision: int (required, >= 0),
+//     activeTurnUid: string (required, 0..128),
+//     stateJson: string (required, 0..200000),
+//     winnerUid: string (required, 0..128),
+//     createdAt: timestamp (required, serverTimestamp),
+//     updatedAt: timestamp (required, serverTimestamp)
+//   Collection /matchRecords/{recordId} (ID: auto-generated) ->
+//     ownerId: string (required, immutable, 1..128),
+//     mode: string (required, 'solo' | 'online'; clients may only create/delete 'solo'; 'online' is server-written via Admin SDK),
+//     playerBiologist: string (required, 'aris' | 'mara'),
+//     opponentBiologist: string (required, 'aris' | 'mara'),
+//     opponentName: string (required, 1..60),
+//     result: string (required, 'win' | 'loss'),
+//     generations: int (required, 1..200),
+//     finalBiomass: int (required, 0..500),
+//     opponentBiomass: int (required, 0..500),
+//     createdAt: timestamp (required, immutable, == request.time)
+//
+// Access Matrix:
+//   /matches/{roomCode} ->
+//     get: authenticated user when doc is missing (resource == null, so room lookup returns !exists cleanly),
+//          or room is 'waiting', or caller is hostId/guestId;
+//     list: authenticated user where caller UID is in participantIds;
+//     create, update, delete: denied to clients (written exclusively by trusted Express backend via Firebase Admin SDK).
+//   /matchRecords/{recordId} ->
+//     get, list: authenticated ownerId == request.auth.uid;
+//     create: authenticated ownerId == request.auth.uid with mode == 'solo' and strict schema + request.time validation;
+//     update: denied (immutable match records);
+//     delete: authenticated ownerId == request.auth.uid for mode == 'solo' only (verified online records are immutable).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidBiologist(val) {
+      return val is string && (val == 'aris' || val == 'mara');
+    }
+
+    function isValidSoloMatchRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'mode', 'playerBiologist', 'opponentBiologist',
+          'opponentName', 'result', 'generations', 'finalBiomass',
+          'opponentBiomass', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'mode', 'playerBiologist', 'opponentBiologist',
+          'opponentName', 'result', 'generations', 'finalBiomass',
+          'opponentBiomass', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.mode is string && data.mode == 'solo'
+        && isValidBiologist(data.playerBiologist)
+        && isValidBiologist(data.opponentBiologist)
+        && data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 60
+        && data.result is string && (data.result == 'win' || data.result == 'loss')
+        && data.generations is int && data.generations >= 1 && data.generations <= 200
+        && data.finalBiomass is int && data.finalBiomass >= 0 && data.finalBiomass <= 500
+        && data.opponentBiomass is int && data.opponentBiomass >= 0 && data.opponentBiomass <= 500
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    match /matches/{roomCode} {
+      allow get: if isAuthenticated()
+        && (
+          resource == null
+          || resource.data.status == 'waiting'
+          || request.auth.uid == resource.data.hostId
+          || request.auth.uid == resource.data.guestId
+        );
+
+      allow list: if isAuthenticated()
+        && (request.auth.uid in resource.data.participantIds);
+
+      // All multiplayer match creation, joins, turn adjudication, and deletions are server-authoritative via Admin SDK.
+      allow create, update, delete: if false;
+    }
+
+    match /matchRecords/{recordId} {
+      allow get, list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+
+      // Clients may only create personal 'solo' records; verified 'online' records are written by the backend Admin SDK.
+      allow create: if isAuthenticated()
+        && isValidSoloMatchRecord(request.resource.data);
+
+      allow update: if false;
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.mode == 'solo';
+    }
+  }
+}

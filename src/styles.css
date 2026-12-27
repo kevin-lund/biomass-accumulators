@@ -6757,3 +6757,288 @@ img {
   color: #fde68a;
 }
 
+
+/* ============================================================================
+   v0.3 EXPANSION: 4-BIOLOGIST LOBBY, ACCLIMATING, ADAPTATIONS, CONSTRUCTED NICHE & FROST LOCKS
+   ============================================================================ */
+
+/* 4-Biologist 2x2 Title Screen Grid (fits 1280x720 & 1440x900 with zero page scroll) */
+.expedition-folio:has(.bio-select-grid-4) {
+  max-width: 1020px;
+  padding: 14px 18px 16px;
+}
+
+.bio-select-grid-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bio-select-grid-4 .title-bio-card {
+  padding: 9px 11px;
+  gap: 10px;
+}
+
+.bio-select-grid-4 .title-bio-portrait-wrap {
+  width: 72px;
+  height: 94px;
+  flex-shrink: 0;
+}
+
+.bio-select-grid-4 .title-bio-name {
+  font-size: 0.94rem;
+}
+
+.bio-select-grid-4 .title-bio-role {
+  font-size: 0.67rem;
+}
+
+.bio-select-grid-4 .title-bio-tagline {
+  font-size: 0.71rem;
+  line-height: 1.28;
+  margin: 3px 0 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bio-select-grid-4 .title-bio-stage {
+  font-size: 0.67rem;
+  line-height: 1.26;
+  padding: 4px 7px;
+}
+
+/* Solo Rival Picker Strip */
+.folio-launch-stack {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rival-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rival-picker-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #d6c39e;
+  margin-right: 2px;
+}
+
+.rival-chip {
+  border: 1px solid rgba(200, 162, 86, 0.35);
+  background: rgba(24, 18, 12, 0.72);
+  color: #e2d2b5;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.71rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.rival-chip:hover {
+  border-color: rgba(245, 223, 159, 0.7);
+  color: #fff8e7;
+}
+
+.rival-chip.is-active {
+  background: linear-gradient(135deg, rgba(212, 168, 72, 0.35), rgba(146, 102, 28, 0.45));
+  border-color: #f5df9f;
+  color: #fff9e6;
+  box-shadow: 0 0 8px rgba(229, 196, 117, 0.25);
+}
+
+@media (max-height: 760px) {
+  .title-crest {
+    margin-bottom: 8px;
+  }
+  .title-logo {
+    font-size: 1.85rem;
+  }
+  .title-emblem-svg {
+    display: none;
+  }
+  .bio-select-grid-4 .title-bio-portrait-wrap {
+    width: 64px;
+    height: 82px;
+  }
+  .bio-select-grid-4 .title-bio-tagline {
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* Acclimating & Temp Hardy Board States */
+.fauna-tile.state-acclimating {
+  filter: saturate(0.84) brightness(0.95);
+}
+
+.tile-state-chip.state-acclimating {
+  background: rgba(30, 58, 95, 0.92);
+  border: 1px solid rgba(125, 211, 252, 0.6);
+  color: #e0f2fe;
+}
+
+.tile-state-chip.state-hardy {
+  background: rgba(14, 72, 105, 0.92);
+  border: 1px solid rgba(147, 197, 253, 0.8);
+  color: #eff6ff;
+}
+
+.f1-status-text.state-acclimating {
+  color: #7dd3fc;
+}
+
+/* Flora Active Ability Overlay (Venus Flytrap Snap-Trap) */
+.flora-action-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.flora-action-overlay .fauna-cta-btn {
+  pointer-events: auto;
+  padding: 2px 7px;
+  font-size: 0.62rem;
+}
+
+/* Active Permanent Adaptations Rail inside Biologist Medallion */
+.bio-adaptations-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(200, 162, 86, 0.25);
+}
+
+.adaptation-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(24, 58, 42, 0.88), rgba(18, 32, 46, 0.88));
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: help;
+}
+
+.adaptation-chip-art {
+  width: 22px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid rgba(245, 223, 159, 0.5);
+  flex-shrink: 0;
+}
+
+.adaptation-chip-name {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #d1fae5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3-Niche Horizon Layout (when Beaver Dam Engineer constructs The Timber Pond!) */
+.horizon-niches-pair.has-3-niches {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.horizon-niches-pair.has-3-niches .niche-plaque {
+  padding: 6px 8px;
+}
+
+.horizon-niches-pair.has-3-niches .niche-plaque-name {
+  font-size: 0.8rem;
+}
+
+.horizon-niches-pair.has-3-niches .niche-plaque-bounty {
+  font-size: 0.62rem;
+}
+
+.niche-plaque.is-constructed {
+  border-color: rgba(110, 231, 183, 0.72);
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.24), inset 0 0 0 1px rgba(167, 243, 208, 0.25);
+}
+
+.niche-constructed-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(16, 120, 72, 0.88);
+  border: 1px solid rgba(110, 231, 183, 0.65);
+  color: #ecfdf5;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.05em;
+  vertical-align: middle;
+}
+
+/* Glacier Seal & Snap Freeze Visual Overlays */
+.niche-plaque.is-sealed {
+  border-color: rgba(125, 211, 252, 0.85);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.35), inset 0 0 28px rgba(14, 116, 144, 0.4);
+}
+
+.niche-plaque.can-seal-target {
+  cursor: pointer;
+  border-color: #7dd3fc;
+  box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.8), 0 0 20px rgba(56, 189, 248, 0.55);
+  animation: pulseTarget 1.1s ease-in-out infinite;
+}
+
+.niche-lead-pill.lead-sealed {
+  background: rgba(12, 74, 110, 0.92);
+  border-color: rgba(125, 211, 252, 0.8);
+  color: #e0f2fe;
+}
+
+.niche-lead-pill.lead-seal-cta {
+  background: rgba(2, 132, 199, 0.95);
+  border-color: #bae6fd;
+  color: #ffffff;
+}
+
+.niche-slot-pill.is-frozen-slot {
+  background: rgba(12, 74, 110, 0.68);
+  border-color: rgba(125, 211, 252, 0.72);
+}
+
+.niche-slot-pill.can-freeze {
+  border-color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.55);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+}
+
+.slot-pill-frozen {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #bae6fd;
+  letter-spacing: 0.05em;
+}
+
+/* Weather Atmosphere Overlays (Polar Blizzard & Monsoon Flood) */
+.tabletop-viewport.weather-blizzard .tabletop-frame {
+  box-shadow: inset 0 0 80px rgba(125, 211, 252, 0.24), 0 18px 46px rgba(0, 0, 0, 0.75);
+}
+
+.tabletop-viewport.weather-monsoon .tabletop-frame {
+  box-shadow: inset 0 0 80px rgba(16, 185, 129, 0.22), 0 18px 46px rgba(0, 0, 0, 0.75);
+}

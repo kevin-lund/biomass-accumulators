@@ -54,8 +54,16 @@ export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authBanner, setAuthBanner] = useState<{ text: string; url?: string } | null>(null);
 
-  // Selected Biologist for Title/Lobby
+  // Selected Biologist + optional Solo Rival Biologist for Title/Lobby
   const [chosenBio, setChosenBio] = useState<BiologistDef['id']>('aris');
+  const [rivalBio, setRivalBio] = useState<'auto' | BiologistDef['id']>('auto');
+
+  const ALL_BIOS: BiologistDef['id'][] = ['aris', 'mara', 'bramble', 'linnea'];
+
+  function pickAutoRival(bio: BiologistDef['id']): BiologistDef['id'] {
+    const others = ALL_BIOS.filter(b => b !== bio);
+    return others[Math.floor(Math.random() * others.length)] ?? 'mara';
+  }
 
   // Solo Match State
   const [soloState, setSoloState] = useState<GameState>(() =>
@@ -180,17 +188,18 @@ export function App() {
     return true;
   }
 
-  function startSoloMatch(bio: BiologistDef['id']) {
+  function startSoloMatch(bio: BiologistDef['id'], explicitRival?: BiologistDef['id']) {
     sfx.phaseChime();
     setChosenBio(bio);
     setSoloRecordSaved(false);
     setDuskRecapOpen(false);
+    const p2Bio = explicitRival ?? (rivalBio === 'auto' ? pickAutoRival(bio) : rivalBio);
     setSoloState(
       createGame({
         p1Name: user?.displayName?.split(' ')[0] || 'You',
-        p2Name: 'Bot Rival',
+        p2Name: `${BIOLOGISTS[p2Bio].name.split(' ')[1] || 'Bot'} (AI)`,
         p1Biologist: bio,
-        p2Biologist: bio === 'aris' ? 'mara' : 'aris',
+        p2Biologist: p2Bio,
         seed: Math.floor(Date.now() % 1_000_000),
       })
     );
@@ -497,9 +506,9 @@ export function App() {
                   </button>
                 </div>
 
-                {/* Biologist Selection Showcase */}
-                <div className="bio-select-grid">
-                  {(['aris', 'mara'] as BiologistDef['id'][]).map(bid => {
+                {/* Biologist Selection Showcase (All 4 v0.3 Biologists across all 5 Aspects!) */}
+                <div className="bio-select-grid bio-select-grid-4">
+                  {ALL_BIOS.map(bid => {
                     const b = BIOLOGISTS[bid];
                     const selected = chosenBio === bid;
                     return (
@@ -530,7 +539,7 @@ export function App() {
                               <strong className="font-display title-bio-name">{b.name}</strong>
                               <div className="title-bio-role">{b.title}</div>
                             </div>
-                            <AspectBadges aspects={b.aspects} size={18} />
+                            <AspectBadges aspects={b.aspects} size={16} />
                           </div>
                           <p className="title-bio-tagline">{b.tagline}</p>
                           <div className="title-bio-stage">
@@ -544,7 +553,34 @@ export function App() {
 
                 {/* Launch Controls */}
                 {lobbyMode === 'solo' ? (
-                  <div className="folio-launch-bar">
+                  <div className="folio-launch-bar folio-launch-stack">
+                    <div className="rival-picker-row">
+                      <span className="rival-picker-lbl">Rival AI:</span>
+                      <button
+                        type="button"
+                        className={`rival-chip ${rivalBio === 'auto' ? 'is-active' : ''}`}
+                        onClick={() => {
+                          sfx.brassClick();
+                          setRivalBio('auto');
+                        }}
+                      >
+                        Auto
+                      </button>
+                      {ALL_BIOS.map(bid => (
+                        <button
+                          key={bid}
+                          type="button"
+                          id={`select-rival-${bid}`}
+                          className={`rival-chip ${rivalBio === bid ? 'is-active' : ''}`}
+                          onClick={() => {
+                            sfx.brassClick();
+                            setRivalBio(bid);
+                          }}
+                        >
+                          {BIOLOGISTS[bid].name.replace(/^(Dr\.|Prof\.)\s*/, '')}
+                        </button>
+                      ))}
+                    </div>
                     <button
                       type="button"
                       id="btn-launch-solo"

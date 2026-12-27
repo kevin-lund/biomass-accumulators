@@ -64,6 +64,8 @@ export function CardFrame({
   const isWasteland = Boolean(boardUnit?.isWasteland);
   const stressed = boardUnit?.stressed ?? false;
   const exerted = boardUnit?.exerted ?? false;
+  const acclimating = Boolean(boardUnit?.acclimating) && !stressed;
+  const tempHardy = Boolean(boardUnit?.tempHardy) && !stressed;
   const dormant =
     Boolean(forceDormant && !stressed) ||
     Boolean(boardUnit && gameState && !stressed && isOrganismDormant(gameState, boardUnit));
@@ -120,6 +122,9 @@ export function CardFrame({
     } else if (exerted) {
       stateText = 'Exerted';
       stateCls = 'exerted';
+    } else if (acclimating) {
+      stateText = 'Acclimating';
+      stateCls = 'acclimating';
     } else {
       stateText = isPlant ? 'Ready' : 'Sheltered';
       stateCls = 'ready';
@@ -196,6 +201,8 @@ export function CardFrame({
           </div>
         </div>
 
+        {actionSlot && <div className="flora-action-overlay">{actionSlot}</div>}
+
         <div className="flora-plate-bottom">
           <span className="flora-plate-name">{isWasteland ? 'Wasteland' : def.name}</span>
           {socketTotal > 0 && (
@@ -223,6 +230,7 @@ export function CardFrame({
       targetable ? 'targetable' : '',
       highlightSocket ? 'is-socket-glow' : '',
       dormant ? 'state-dormant' : '',
+      acclimating ? 'state-acclimating' : '',
       stressed ? 'state-stressed' : exerted ? 'state-exerted' : '',
       isDrifting ? 'state-drifting' : '',
       isAmbushing ? 'state-lurking' : '',
@@ -250,11 +258,16 @@ export function CardFrame({
           <img src={artSrc} alt={def.name} className="fauna-art-img" loading="lazy" />
           <div className="fauna-art-scrim" />
 
-          {/* Top-Left: Aspect Coins + Live State */}
+          {/* Top-Left: Aspect Coins + Live State + Temp Hardy */}
           <div className="fauna-top-left">
             <AspectCoinGroup aspects={def.aspects} size={15} />
             {stateCls !== 'ready' && (
               <span className={`tile-state-chip state-${stateCls}`}>{stateText}</span>
+            )}
+            {tempHardy && (
+              <span className="tile-state-chip state-hardy" title="Fortified with Hardy this Generation">
+                ❄ Hardy
+              </span>
             )}
           </div>
 
@@ -298,9 +311,9 @@ export function CardFrame({
             </div>
 
             {isPrey && (
-              <span className="stat-emblem stat-forage stat-mini" title={`Forage ${liveForage}`}>
+              <span className="stat-emblem stat-forage stat-mini" title={`Forage ${liveForage}${def.defensiveThreat ? ` · +${def.defensiveThreat} Defensive Threat` : ''}`}>
                 <ForageIcon size={11} />
-                <span>{liveForage}</span>
+                <span>{liveForage}{def.defensiveThreat ? `·${def.defensiveThreat}🛡` : ''}</span>
               </span>
             )}
             {isPredator && (

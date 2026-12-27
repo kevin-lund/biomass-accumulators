@@ -224,13 +224,15 @@ test('Dusk Niche combatSteps emits deterministic ordering and exact Forage/Threa
   const nr = report.niches[0];
   const types = nr.combatSteps.map(s => s.type);
 
-  // Expected exact sequence:
+  // Expected exact sequence (v0.3: Abyssal Anglerfish tuned to 3T):
   // 1. ambush_flip (Anglerfish hits Jerboa -2F)
   // 2. prey_forage (Jerboa 2-2+1 = 1F, Krill 2F)
-  // 3. predator_threat (Sidewinder 3+2=5T, Anglerfish 4T)
-  // 4. predator_clash (5T vs 4T -> 4 canceled, P1 breaks through with 1 unshielded Threat)
-  // 5. scare_strike (P1 1 unshielded hits P2 Krill: 2F -> 1F, not overwhelmed)
-  // 6. niche_verdict (1F vs 1F -> tiebreaker to firstPassed p1 -> P1 harvests +2 Bio!)
+  // 3. predator_threat (Sidewinder 3+2=5T, Anglerfish 3T)
+  // 4. predator_clash (5T vs 3T -> 3 canceled, P1 breaks through with 2 unshielded Threat)
+  // 5. scare_strike (P1 2 unshielded hits P2 Krill: 2F -> 0F, overwhelmed!)
+  // 6. prey_hunted (Krill Stressed!)
+  // 7. hunt_bounty (P1 Sidewinder Fierce -> +2 Bio!)
+  // 8. niche_verdict (1F vs 0F -> P1 harvests +2 Bio!)
   assert.deepEqual(types, [
     'ambush_flip',
     'prey_forage',
@@ -239,6 +241,8 @@ test('Dusk Niche combatSteps emits deterministic ordering and exact Forage/Threa
     'predator_threat',
     'predator_clash',
     'scare_strike',
+    'prey_hunted',
+    'hunt_bounty',
     'niche_verdict',
   ]);
 
@@ -260,9 +264,9 @@ test('Dusk Niche combatSteps emits deterministic ordering and exact Forage/Threa
   const clash = nr.combatSteps[5];
   assert.equal(clash.type, 'predator_clash');
   assert.equal(clash.p1Threat, 5);
-  assert.equal(clash.p2Threat, 4);
-  assert.equal(clash.canceledThreat, 4);
-  assert.equal(clash.p1Unshielded, 1);
+  assert.equal(clash.p2Threat, 3);
+  assert.equal(clash.canceledThreat, 3);
+  assert.equal(clash.p1Unshielded, 2);
   assert.equal(clash.p2Unshielded, 0);
 
   const scare = nr.combatSteps[6];
@@ -270,13 +274,13 @@ test('Dusk Niche combatSteps emits deterministic ordering and exact Forage/Threa
   assert.equal(scare.attacker, 'p1');
   assert.equal(scare.defender, 'p2');
   assert.equal(scare.forageBefore, 2);
-  assert.equal(scare.forageAfter, 1);
-  assert.equal(scare.overwhelmed, false);
+  assert.equal(scare.forageAfter, 0);
+  assert.equal(scare.overwhelmed, true);
 
-  const verdict = nr.combatSteps[7];
+  const verdict = nr.combatSteps[9];
   assert.equal(verdict.type, 'niche_verdict');
   assert.equal(verdict.winner, 'p1');
-  assert.equal(verdict.tiebreakerUsed, true);
+  assert.equal(verdict.tiebreakerUsed, false);
   assert.equal(verdict.biomassAwarded, 2);
 
   // Also test Predator overwhelm -> prey_hunted + hunt_bounty (Sidewinder +1 bonus)
@@ -336,4 +340,203 @@ test('Dusk Niche combatSteps emits deterministic ordering and exact Forage/Threa
   assert.equal(bounty.owner, 'p1');
   assert.equal(bounty.amount, 2); // 1 overwhelmed Prey + 1 Sidewinder Fierce bonus
   assert.equal(bounty.sidewinderBonus, 1);
+});
+
+test('v0.3 Acclimating blocks immediate Niche commits while Swift bypasses Acclimating', () => {
+  let state = createGame({
+    p1Name: 'Bramble',
+    p2Name: 'Linnea',
+    p1Biologist: 'bramble',
+    p2Biologist: 'linnea',
+    seed: 555,
+  });
+  state.generation = 2;
+  state.activeNiches = ['sunlit_clearing'];
+  state.players.p1.board = [
+    {
+      uid: 'f1', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'f2', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'f3', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+  ];
+  state.players.p1.hand = ['leafcutter_ant', 'secretary_bird'];
+
+  // Play Leafcutter (non-Swift) -> enters Acclimating, CANNOT contest, CAN host Secretary Bird!
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0 });
+  const ant = state.players.p1.board.find(u => u.defId === 'leafcutter_ant')!;
+  assert.equal(ant.acclimating, true, 'Non-Swift creature should enter Acclimating');
+
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+  assert.throws(
+    () =>
+      applyAction(state, {
+        type: 'CONTEST_NICHE',
+        player: 'p1',
+        creatureUid: ant.uid,
+        nicheId: 'sunlit_clearing',
+        slotId: 'lush_patch',
+      }),
+    /Acclimating/
+  );
+
+  // Play Secretary Bird (Swift!) onto the Acclimating Leafcutter -> enters NOT Acclimating and CAN contest immediately!
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0 });
+  const bird = state.players.p1.board.find(u => u.defId === 'secretary_bird')!;
+  assert.equal(bird.acclimating, false, 'Swift creature should bypass Acclimating');
+  state = applyAction(state, {
+    type: 'CONTEST_NICHE',
+    player: 'p1',
+    creatureUid: bird.uid,
+    nicheId: 'sunlit_clearing',
+    slotId: 'tree_line',
+  });
+  const movedBird = state.players.p1.board.find(u => u.uid === bird.uid)!;
+  assert.equal(movedBird.location.zone, 'niche');
+});
+
+test('v0.3 Prof. Bramble Reclaim Soil transforms Wasteland into Canopy Sprout & Beaver Dam constructs/collapses Timber Pond', () => {
+  let state = createGame({
+    p1Name: 'Bramble',
+    p2Name: 'Linnea',
+    p1Biologist: 'bramble',
+    p2Biologist: 'linnea',
+    seed: 808,
+  });
+  state.generation = 2;
+  state.activeNiches = ['sunlit_clearing', 'tidal_pool'];
+  state.players.p1.board = [
+    {
+      uid: 'w1', defId: 'barren_soil', owner: 'p1', hostUids: [], isWasteland: true,
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'f1', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'f2', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'f3', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+  ];
+  state.players.p1.hand = ['beaver_dam_engineer'];
+
+  // Reclaim Soil: pays 1M, transforms w1 Wasteland into Verdant Canopy Sprout!
+  state = applyAction(state, { type: 'BIOLOGIST_ACTION', player: 'p1', targetUid: 'w1' });
+  const sprout = state.players.p1.board.find(u => u.uid === 'w1')!;
+  assert.equal(sprout.isWasteland, false);
+  assert.equal(sprout.defId, 'canopy_sprout');
+
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+
+  // Play Beaver Dam Engineer -> immediately spawns The Timber Pond as 3rd Niche!
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0 });
+  assert.ok(state.activeNiches.includes('timber_pond'), 'Beaver Dam Engineer should construct The Timber Pond');
+  assert.equal(state.activeNiches.length, 3);
+});
+
+test('v0.3 permanent Adaptations (Mycelial Bloom) stay on board and prevent Prey Dormancy', () => {
+  let state = createGame({
+    p1Name: 'Bramble',
+    p2Name: 'Aris',
+    p1Biologist: 'bramble',
+    p2Biologist: 'aris',
+    seed: 909,
+  });
+  state.players.p1.board = [
+    {
+      uid: 'f1', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'f2', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'f3', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'ant1', defId: 'leafcutter_ant', owner: 'p1', hostUids: ['f1'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+  ];
+  state.players.p1.hand = ['mycelial_bloom'];
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p1', handIndex: 0 });
+  assert.equal(state.activeAdaptations.length, 1);
+  assert.equal(state.activeAdaptations[0].defId, 'mycelial_bloom');
+  assert.equal(state.players.p1.discardPile.includes('mycelial_bloom'), false, 'Adaptation stays on board, not discard');
+
+  // Stress f1 -> ant1 stays NOT Dormant because f2 is still a Healthy Plant!
+  state.players.p1.board[0].stressed = true;
+  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), false, 'Mycelial Bloom prevents Prey Dormancy');
+});
+
+test('v0.3 6-matchup AI-vs-AI round-robin across all 4 Biologists completes cleanly with healthy pacing', () => {
+  const bios = ['aris', 'mara', 'bramble', 'linnea'] as const;
+  const pairs: Array<[typeof bios[number], typeof bios[number]]> = [];
+  for (let i = 0; i < bios.length; i++) {
+    for (let j = i + 1; j < bios.length; j++) {
+      pairs.push([bios[i], bios[j]]);
+    }
+  }
+  assert.equal(pairs.length, 6);
+
+  const wins: Record<string, number> = { aris: 0, mara: 0, bramble: 0, linnea: 0 };
+  let totalGens = 0;
+  let totalGames = 0;
+
+  for (const [b1, b2] of pairs) {
+    for (let run = 0; run < 2; run++) {
+      const p1Bio = run === 0 ? b1 : b2;
+      const p2Bio = run === 0 ? b2 : b1;
+      let state = createGame({
+        p1Name: p1Bio,
+        p2Name: p2Bio,
+        p1Biologist: p1Bio,
+        p2Biologist: p2Bio,
+        seed: 1000 + totalGames * 37,
+      });
+      let steps = 0;
+      while (state.phase !== 'game_over' && steps < 600) {
+        const action = chooseAiAction(state, state.activePlayer);
+        state = applyAction(state, action);
+        steps += 1;
+      }
+      assert.equal(
+        state.phase,
+        'game_over',
+        `Match ${p1Bio} vs ${p2Bio} (seed ${1000 + totalGames * 37}) stalled at Gen ${state.generation} (${state.players.p1.biomass} vs ${state.players.p2.biomass})`
+      );
+      assert.ok(state.generation >= 4 && state.generation <= 14, `Match ${p1Bio} vs ${p2Bio} finished at Gen ${state.generation}`);
+      const winBio = state.players[state.winner!].biologistId;
+      wins[winBio] += 1;
+      totalGens += state.generation;
+      totalGames += 1;
+    }
+  }
+  const avgGen = +(totalGens / totalGames).toFixed(2);
+  console.log(`v0.3 Round-Robin (${totalGames} games): avgGen=${avgGen}, wins=${JSON.stringify(wins)}`);
+  assert.ok(avgGen >= 5 && avgGen <= 11, `Expected avg pacing 5–11 Gens, got ${avgGen}`);
 });

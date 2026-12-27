@@ -23,7 +23,7 @@ const adminAuth = getAuth(adminApp);
 const adminDb = getFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
 
 const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const VALID_BIOS = new Set<BiologistDef['id']>(['aris', 'mara']);
+const VALID_BIOS = new Set<BiologistDef['id']>(['aris', 'mara', 'bramble', 'linnea']);
 
 function generateRoomCode(): string {
   let code = '';

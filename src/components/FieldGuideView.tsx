@@ -53,7 +53,7 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
         <div className="compendium-section">
           <div className="compendium-toolbar">
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {(['aris', 'mara'] as BiologistDef['id'][]).map(bid => (
+              {(['aris', 'mara', 'bramble', 'linnea'] as BiologistDef['id'][]).map(bid => (
                 <button
                   key={bid}
                   type="button"
@@ -134,7 +134,9 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
                   <div className="niche-banner-overlay">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                       <strong className="font-display niche-banner-title">{n.name}</strong>
-                      <span className="niche-epoch-pill">Epoch {['I', 'II', 'III'][n.epoch - 1]}</span>
+                      <span className="niche-epoch-pill">
+                        {n.isConstructed ? 'Constructed' : `Epoch ${['I', 'II', 'III'][n.epoch - 1]}`}
+                      </span>
                     </div>
                     <div className="niche-banner-bounty">★ {n.bountyLabel}</div>
                   </div>
@@ -149,6 +151,9 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
                       <span>
                         {[
                           s.bonusForage ? `+${s.bonusForage} Forage` : '',
+                          s.aspectBonusForage
+                            ? `+${s.aspectBonusForage.bonus}F (${s.aspectBonusForage.aspects.join('/')})`
+                            : '',
                           s.bonusThreat ? `+${s.bonusThreat} Threat` : '',
                           s.protected ? 'Protected' : '',
                           s.hazardLosersStress ? 'Losers Stress' : '',

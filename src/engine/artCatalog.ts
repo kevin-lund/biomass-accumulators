@@ -45,6 +45,12 @@ export const PLAYABLE_ART_ASSETS: ArtAssetEntry[] = [
   { id: 'ancient_leviathan', label: 'Ancient Leviathan', src: '/art/cards/ancient_leviathan.webp', source: 'playable', aspects: ['Q'], kindHint: 'Predator', behaviorNote: 'Colossal deep-ocean sovereign breaching sunlit swells.' },
   { id: 'migrating_megafauna', label: 'Migrating Megafauna', src: '/art/cards/migrating_megafauna.webp', source: 'playable', aspects: ['V', 'A'], kindHint: 'Prey', behaviorNote: 'Thundering herd crossing dusty seasonal floodplains.' },
   { id: 'barren_soil', label: 'Wasteland / Barren Soil', src: '/art/cards/barren_soil.webp', source: 'playable', aspects: [], kindHint: 'Plant', behaviorNote: 'Sun-bleached mineral crust yielding colorless energy.' },
+  { id: 'canopy_fern', label: 'Canopy Fern', src: '/art/cards/canopy_fern.webp', source: 'playable', aspects: ['V'], kindHint: 'Plant', behaviorNote: 'Unfurling sunlit forest fern fronds misted by morning dew.' },
+  { id: 'canopy_sprout', label: 'Canopy Sprout', src: '/art/cards/canopy_sprout.webp', source: 'playable', aspects: ['V'], kindHint: 'Plant', behaviorNote: 'Reclaimed emerald shoot breaking through barren crust.' },
+  { id: 'mossy_nurse_log', label: 'Mossy Nurse-Log', src: '/art/cards/mossy_nurse_log.webp', source: 'playable', aspects: ['V'], kindHint: 'Plant', behaviorNote: 'Fallen cedar log nurturing double rows of ferns and moss.' },
+  { id: 'glacier_shelf', label: 'Glacier Shelf', src: '/art/cards/glacier_shelf.webp', source: 'playable', aspects: ['F'], kindHint: 'Plant', behaviorNote: 'Crystalline sea-ice shelf glowing turquoise over cold water.' },
+  { id: 'snap_freeze', label: 'Snap Freeze', src: '/art/cards/snap_freeze.webp', source: 'playable', aspects: ['F'], kindHint: 'Event', behaviorNote: 'Instant hoarfrost wave encasing foliage and terrain in glass ice.' },
+  { id: 'glacier_seal', label: 'Glacier Seal', src: '/art/cards/glacier_seal.webp', source: 'playable', aspects: ['F'], kindHint: 'Event', behaviorNote: 'Colossal wall of cerulean glacier ice sealing off a valley niche.' },
 ];
 
 export const VAULT_ART_ASSETS: ArtAssetEntry[] = [

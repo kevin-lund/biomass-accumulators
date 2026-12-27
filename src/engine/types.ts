@@ -21,11 +21,13 @@ export type FoodRequirement =
   | { kind: 'none' }
   | { kind: 'plant'; count: number; aspectChoices: Aspect[]; eachAspect?: Aspect[] }
   | { kind: 'prey'; count: number; aspectChoices: Aspect[]; eachAspect?: Aspect[] }
-  | { kind: 'invasive_opponent_prey' };
+  | { kind: 'invasive_opponent_prey' }
+  | { kind: 'invasive_opponent_plant' };
 
 export type PlayPrereq =
   | { kind: 'none' }
   | { kind: 'min_healthy_plants'; count: number }
+  | { kind: 'min_healthy_prey'; count: number }
   | { kind: 'healthy_creature'; creatureKind: 'Prey' | 'Predator' | 'Any'; aspects: Aspect[] };
 
 export interface CardDefinition {
@@ -41,8 +43,11 @@ export interface CardDefinition {
   biomass: number;
   forage?: number;
   threat?: number;
-  supportCapacity?: number; // Default 1 Food Socket for Plants & Prey
+  /** Defensive Threat contributed by special Prey (e.g. Territorial Hippo) against rival Scare */
+  defensiveThreat?: number;
+  supportCapacity?: number; // 1 standard, 2 for binary Abundant
   manaOutput?: number; // Default 1 for Plants
+  entersExerted?: boolean; // Tempo cost on Megaflora / Abundant Nurse-Log
   foodReq: FoodRequirement;
   playPrereq: PlayPrereq;
   keywords: Keyword[];
@@ -64,6 +69,10 @@ export interface BoardOrganism {
   isWasteland?: boolean;
   /** True when an Ambush card was played face-down straight from hand into a Niche */
   ambushedFromHand?: boolean;
+  /** v0.3 Summoning Sickness: Creature cannot Contest, Drift, or use Exert abilities until next Dawn (bypassed by Swift / Ambush) */
+  acclimating?: boolean;
+  /** Temporary Hardy granted for this Generation (e.g. Dr. Linnea Frost Epoch I) */
+  tempHardy?: boolean;
   stressed: boolean;
   exerted: boolean;
   hardyUsedThisGen: boolean;
@@ -87,6 +96,8 @@ export interface NicheSlotDef {
   max: number;
   bonusForage?: number;
   bonusThreat?: number;
+  /** Home-field bonus Forage for matching Aspects (e.g. The Timber Pond Dam Crest) */
+  aspectBonusForage?: { aspects: Aspect[]; bonus: number };
   protected?: boolean;
   hazardLosersStress?: boolean;
   immuneToScare?: boolean;
@@ -103,12 +114,16 @@ export interface NicheDef {
     | 'cleanse_1_refresh_1'
     | 'bonus_draw_2'
     | 'cleanse_2_refresh_1'
+    | 'refresh_1_plant'
     | 'biomass_only';
+  isConstructed?: boolean;
   slots: NicheSlotDef[];
 }
 
+export type BiologistId = 'aris' | 'mara' | 'bramble' | 'linnea';
+
 export interface BiologistDef {
-  id: 'aris' | 'mara';
+  id: BiologistId;
   name: string;
   title: string;
   aspects: Aspect[];
@@ -154,6 +169,19 @@ export interface ActiveWeather {
   defId: string;
   owner: PlayerId;
   name: string;
+}
+
+export interface ActiveAdaptation {
+  uid: string;
+  defId: string;
+  owner: PlayerId;
+  name: string;
+}
+
+export interface ConstructedNicheLink {
+  nicheId: string;
+  owner: PlayerId;
+  sourceUid: string;
 }
 
 export interface GameLogEntry {
@@ -336,6 +364,7 @@ export type NicheCombatStep =
       overwhelmedCount: number;
       sidewinderBonus: number;
       arisEpoch3Bonus: number;
+      polarBearBonus?: number;
       sourceUids: string[];
       reason: string;
     }
@@ -429,6 +458,14 @@ export interface GameState {
   };
   activeNiches: string[];
   activeWeather: ActiveWeather[];
+  /** Permanent global/board Adaptations (arbitrary count allowed, balanced around cost!) */
+  activeAdaptations: ActiveAdaptation[];
+  /** Ecosystem-engineered Constructed Niches (e.g. Beaver Dam Engineer -> The Timber Pond) */
+  constructedNiches: ConstructedNicheLink[];
+  /** Niches sealed against further commits this Gen (e.g. Glacier Seal) */
+  lockedNiches: string[];
+  /** Individual Named Slots sealed this Gen ("nicheId:slotId", e.g. Snap Freeze) */
+  lockedSlots: string[];
   winner: PlayerId | null;
   winReason: string | null;
   log: GameLogEntry[];
@@ -449,6 +486,8 @@ export type GameAction =
       handIndex: number;
       targetUid?: string;
       secondTargetUid?: string;
+      targetNicheId?: string;
+      targetSlotId?: string;
       altExertUid?: string;
     }
   | { type: 'ACTIVATE_ABILITY'; player: PlayerId; sourceUid: string; targetUid?: string }

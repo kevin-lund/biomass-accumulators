@@ -12,16 +12,21 @@ import {
   getCandidateHostUidsForCard,
   getPlayerBiomass,
   getSlotOccupants,
+  isNicheLocked,
   isOrganismActive,
   isOrganismDormant,
+  isPolarBlizzardActive,
+  isSlotLocked,
   otherPlayer,
 } from '../engine/engine';
-import type { ActionEvent, BoardOrganism, DuskReport, GameAction, GameState, PlayerId } from '../engine/types';
+import type { ActionEvent, BiologistId, BoardOrganism, DuskReport, GameAction, GameState, PlayerId } from '../engine/types';
 import { sfx } from '../services/sfx';
 import { CardFrame } from './CardFrame';
 import { DuskTheatre } from './DuskTheatre';
 import { FoodChainTethers } from './FoodChainTethers';
 import { BiologistMedallion, DeckStackProp, PhaseDial } from './TabletopHud';
+
+const BIO_CYCLE_ORDER: BiologistId[] = ['aris', 'mara', 'bramble', 'linnea'];
 
 interface ArenaViewProps {
   state: GameState;
@@ -34,7 +39,7 @@ interface ArenaViewProps {
   onNewMatch: () => void;
   onExitToMenu: () => void;
   onOpenCompendium: () => void;
-  onSwitchSoloBiologist?: (bio: 'aris' | 'mara') => void;
+  onSwitchSoloBiologist?: (bio: BiologistId) => void;
   onRecapActiveChange?: (active: boolean) => void;
 }
 
@@ -45,8 +50,10 @@ type PendingIntent =
   | { kind: 'wasteland_pitch' }
   | { kind: 'bio_mara_cycle' }
   | { kind: 'force_target'; handIndex: number; defId: string; altExertUid?: string }
-  | { kind: 'ability_target'; sourceUid: string }
+  | { kind: 'ability_target'; sourceUid: string; sourceDefId: string }
   | { kind: 'bio_aris_burn' }
+  | { kind: 'bio_bramble_reclaim' }
+  | { kind: 'bio_linnea_hardy' }
   | { kind: 'bio_mara_shift'; selectedUid?: string };
 
 interface BoardSnap {
@@ -105,11 +112,10 @@ export function ArenaView({
 
   const myBiomass = getPlayerBiomass(state, localPlayer);
   const oppBiomass = getPlayerBiomass(state, oppId);
-  const myMana = getAvailableMana(me);
-  const oppMana = getAvailableMana(opp);
+  const myMana = getAvailableMana(me, state);
+  const oppMana = getAvailableMana(opp, state);
 
   // 3-tier spatial split: Flora (+ Wastelands), Prey, Predators
-  // Note: Ambush creatures played straight from hand stay hidden in Niche until Dusk (not shown on opponent's board rows!)
   const myPlants = useMemo(
     () => me.board.filter(u => u.isWasteland || cardDef(u.defId).kind === 'Plant'),
     [me.board]
@@ -297,6 +303,8 @@ export function ArenaView({
 
   const weatherClass = useMemo(() => {
     const ids = state.activeWeather.map(w => w.defId);
+    if (ids.includes('polar_blizzard')) return 'weather-blizzard';
+    if (ids.includes('monsoon_flood')) return 'weather-monsoon';
     if (ids.includes('sandstorm')) return 'weather-sandstorm';
     if (ids.includes('scorching_drought')) return 'weather-drought';
     return '';
@@ -343,7 +351,6 @@ export function ArenaView({
     const def = cardDef(defId);
     const check = canPlayCard(state, localPlayer, handIndex);
     if (!check.ok) {
-      // If card has Ambush and can Ambush straight into a Niche even without a free board socket right now!
       if (def.keywords.includes('Ambush') && canAmbushFromHand(state, localPlayer, handIndex).ok) {
         sfx.brassClick();
         setErrorMsg(null);
@@ -365,9 +372,12 @@ export function ArenaView({
 
     if (
       def.id === 'flash_heat' ||
+      def.id === 'wildfire_regrowth' ||
       def.id === 'scorching_drought' ||
       def.id === 'riptide_shift' ||
-      def.id === 'crushing_depth'
+      def.id === 'crushing_depth' ||
+      def.id === 'snap_freeze' ||
+      def.id === 'glacier_seal'
     ) {
       sfx.brassClick();
       setErrorMsg(null);
@@ -384,14 +394,34 @@ export function ArenaView({
     if (intent.kind === 'bio_aris_burn') {
       return unit.owner === localPlayer && !unit.isWasteland && def.kind === 'Plant' && !unit.stressed;
     }
+    if (intent.kind === 'bio_bramble_reclaim') {
+      return unit.owner === localPlayer && Boolean(unit.isWasteland);
+    }
+    if (intent.kind === 'bio_linnea_hardy') {
+      return (
+        unit.owner === localPlayer &&
+        !unit.isWasteland &&
+        isOrganismActive(state, unit) &&
+        (def.kind === 'Prey' || def.kind === 'Predator')
+      );
+    }
     if (intent.kind === 'ability_target') {
+      if (intent.sourceDefId === 'venus_flytrap') {
+        return (
+          unit.owner === oppId &&
+          !unit.stressed &&
+          !unit.faceDown &&
+          unit.location.zone === 'niche' &&
+          def.kind === 'Prey'
+        );
+      }
       return unit.owner === oppId && !unit.stressed && unit.location.zone !== 'home';
     }
     if (intent.kind === 'force_target') {
-      if (intent.defId === 'flash_heat') {
+      if (intent.defId === 'flash_heat' || intent.defId === 'wildfire_regrowth') {
         return unit.owner === localPlayer && !unit.isWasteland && def.kind === 'Plant' && !unit.stressed;
       }
-      if (intent.defId === 'scorching_drought') {
+      if (intent.defId === 'scorching_drought' || intent.defId === 'snap_freeze') {
         return unit.owner === oppId && !unit.isWasteland && def.kind === 'Plant' && !unit.stressed;
       }
       if (intent.defId === 'riptide_shift') {
@@ -409,7 +439,11 @@ export function ArenaView({
 
   function handleBoardUnitClick(unit: BoardOrganism) {
     if (!intent || !isValidBoardTarget(unit)) return;
-    if (intent.kind === 'bio_aris_burn') {
+    if (
+      intent.kind === 'bio_aris_burn' ||
+      intent.kind === 'bio_bramble_reclaim' ||
+      intent.kind === 'bio_linnea_hardy'
+    ) {
       runAction({ type: 'BIOLOGIST_ACTION', player: localPlayer, targetUid: unit.uid });
     } else if (intent.kind === 'ability_target') {
       runAction({ type: 'ACTIVATE_ABILITY', player: localPlayer, sourceUid: intent.sourceUid, targetUid: unit.uid });
@@ -431,7 +465,7 @@ export function ArenaView({
     intent?.kind === 'contest' ? me.board.find(u => u.uid === intent.creatureUid) : undefined;
   const contestDef = contestCreature ? cardDef(contestCreature.defId) : undefined;
 
-  // Single Active Epoch Biologist Button Readiness
+  // Single Active Epoch Biologist Button Readiness (all 4 Biologists!)
   const canUseBiologistButton = useMemo(() => {
     if (!isMyTurn || state.phase !== 'daylight' || me.epochAbilityUsedThisGen) return false;
     if (me.biologistId === 'aris' && me.epoch === 1) {
@@ -443,8 +477,19 @@ export function ArenaView({
     if (me.biologistId === 'mara' && me.epoch === 2) {
       return me.board.some(u => !u.stressed && (u.location.zone === 'drift' || Boolean(u.faceDown)));
     }
+    if (me.biologistId === 'bramble' && me.epoch === 1) {
+      return me.board.some(u => Boolean(u.isWasteland));
+    }
+    if (me.biologistId === 'linnea' && me.epoch === 1) {
+      return me.board.some(
+        u =>
+          !u.isWasteland &&
+          isOrganismActive(state, u) &&
+          (cardDef(u.defId).kind === 'Prey' || cardDef(u.defId).kind === 'Predator')
+      );
+    }
     return false;
-  }, [isMyTurn, state.phase, me]);
+  }, [isMyTurn, state, me]);
 
   const canPlayWasteland =
     isMyTurn && state.phase === 'daylight' && me.plantsPlayedThisGen < me.maxPlantsThisGen && me.hand.length > 0;
@@ -465,6 +510,7 @@ export function ArenaView({
       myFauna.some(
         u =>
           isOrganismActive(state, u) &&
+          !u.acclimating &&
           u.location.zone === 'home' &&
           ((cardDef(u.defId).forage ?? 0) > 0 || (cardDef(u.defId).threat ?? 0) > 0)
       ),
@@ -477,9 +523,23 @@ export function ArenaView({
   const optionalCrushingPreds =
     intent?.kind === 'force_target' && intent.defId === 'crushing_depth'
       ? me.board.filter(
-          u => !u.isWasteland && isOrganismActive(state, u) && !u.exerted && cardDef(u.defId).kind === 'Predator' && cardDef(u.defId).aspects.includes('U')
+          u =>
+            !u.isWasteland &&
+            isOrganismActive(state, u) &&
+            !u.exerted &&
+            !u.acclimating &&
+            cardDef(u.defId).kind === 'Predator' &&
+            cardDef(u.defId).aspects.includes('U')
         )
       : [];
+
+  const oppHasExposedPrey = useMemo(
+    () =>
+      opp.board.some(
+        u => !u.stressed && !u.faceDown && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Prey'
+      ),
+    [opp.board]
+  );
 
   const latestLog = state.log.length > 0 ? state.log[state.log.length - 1] : null;
 
@@ -499,6 +559,7 @@ export function ArenaView({
       state.phase === 'daylight' &&
       state.activeNiches.length > 0 &&
       active &&
+      !u.acclimating &&
       u.location.zone === 'home' &&
       ((def.forage ?? 0) > 0 || (def.threat ?? 0) > 0);
     const canUseAbility =
@@ -506,6 +567,7 @@ export function ArenaView({
       state.phase === 'daylight' &&
       active &&
       !u.exerted &&
+      !u.acclimating &&
       Boolean(def.canExertAbility);
 
     return (
@@ -558,10 +620,10 @@ export function ArenaView({
                   onClick={e => {
                     e.stopPropagation();
                     sfx.brassClick();
-                    setIntent({ kind: 'ability_target', sourceUid: u.uid });
+                    setIntent({ kind: 'ability_target', sourceUid: u.uid, sourceDefId: u.defId });
                   }}
                 >
-                  Venom
+                  {def.exertAbilityLabel || 'Ability'}
                 </button>
               )}
             </>
@@ -619,10 +681,12 @@ export function ArenaView({
               className="dock-btn"
               onClick={() => {
                 sfx.brassClick();
-                onSwitchSoloBiologist(me.biologistId === 'aris' ? 'mara' : 'aris');
+                const idx = BIO_CYCLE_ORDER.indexOf(me.biologistId);
+                const nextBio = BIO_CYCLE_ORDER[(idx + 1) % BIO_CYCLE_ORDER.length];
+                onSwitchSoloBiologist(nextBio);
               }}
             >
-              Swap Deck
+              Next Biologist
             </button>
           )}
           <button
@@ -674,12 +738,16 @@ export function ArenaView({
               manaTotal={oppMana.total}
               manaBreakdown={formatManaBreakdown(oppMana)}
               handCount={opp.hand.length}
+              adaptations={(state.activeAdaptations ?? []).filter(a => a.owner === oppId)}
+              onHoverAdaptation={defId => setHoverPreview(defId ? { defId } : null)}
             />
 
             <div className="rail-mid-badges">
               {state.activeWeather.map((w, idx) => (
                 <div key={`${w.defId}-${idx}`} className="weather-emblem" title={`Active Weather: ${w.name}`}>
-                  <span className="weather-icon">☀</span>
+                  <span className="weather-icon">
+                    {w.defId === 'polar_blizzard' ? '❄' : w.defId === 'monsoon_flood' ? '🌧' : '☀'}
+                  </span>
                   <span>{w.name}</span>
                 </div>
               ))}
@@ -703,12 +771,16 @@ export function ArenaView({
               passed={me.passed}
               manaTotal={myMana.total}
               manaBreakdown={formatManaBreakdown(myMana)}
+              adaptations={(state.activeAdaptations ?? []).filter(a => a.owner === localPlayer)}
+              onHoverAdaptation={defId => setHoverPreview(defId ? { defId } : null)}
               canUseActiveAbility={canUseBiologistButton}
               onUseActiveAbility={() => {
                 sfx.brassClick();
                 if (me.biologistId === 'aris' && me.epoch === 1) setIntent({ kind: 'bio_aris_burn' });
                 else if (me.biologistId === 'mara' && me.epoch === 1) setIntent({ kind: 'bio_mara_cycle' });
                 else if (me.biologistId === 'mara' && me.epoch === 2) setIntent({ kind: 'bio_mara_shift' });
+                else if (me.biologistId === 'bramble' && me.epoch === 1) setIntent({ kind: 'bio_bramble_reclaim' });
+                else if (me.biologistId === 'linnea' && me.epoch === 1) setIntent({ kind: 'bio_linnea_hardy' });
               }}
             />
           </aside>
@@ -739,6 +811,7 @@ export function ArenaView({
                         gameState={state}
                         variant="flora"
                         targetable={targetable}
+                        highlightSocket={candidateHostUids.has(u.uid)}
                         animClass={animMap[u.uid]}
                         onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
                         onInspect={() => !u.isWasteland && setPinnedInspect({ defId: u.defId, boardUnit: u })}
@@ -839,11 +912,23 @@ export function ArenaView({
                     )}
                     {intent.kind === 'force_target' && (
                       <>
-                        Casting <strong>{cardDef(intent.defId).name}</strong> — click a pulsing target
+                        {intent.defId === 'snap_freeze' ? (
+                          <><strong>Snap Freeze</strong> — click a rival Healthy Plant OR an empty Named Slot to freeze!</>
+                        ) : intent.defId === 'glacier_seal' ? (
+                          <><strong>Glacier Seal</strong> — click an active Niche to seal it for this Generation!</>
+                        ) : (
+                          <>Casting <strong>{cardDef(intent.defId).name}</strong> — click a pulsing target</>
+                        )}
                       </>
                     )}
-                    {intent.kind === 'ability_target' && <>Venom Strike (+1 Bio) — click an opponent&apos;s Exposed creature</>}
+                    {intent.kind === 'ability_target' && (
+                      intent.sourceDefId === 'venus_flytrap'
+                        ? <>Snap-Trap (-2F; Stress if ≤1F) — click an Exposed rival Prey in a Niche</>
+                        : <>Venom Strike (+1 Bio) — click an opponent&apos;s Exposed creature</>
+                    )}
                     {intent.kind === 'bio_aris_burn' && <>Burn-Botany — click one of your Healthy Plants (+1A Mana)</>}
+                    {intent.kind === 'bio_bramble_reclaim' && <>Reclaim Soil — click one of your face-down Wastelands to sprout a Verdant Plant!</>}
+                    {intent.kind === 'bio_linnea_hardy' && <>Frost-Hardy Stock — click one of your Healthy Creatures to grant Hardy this Gen!</>}
                     {intent.kind === 'bio_mara_shift' &&
                       (!intent.selectedUid
                         ? 'Click one of your Drifting or Ambushing creatures to shift'
@@ -851,7 +936,7 @@ export function ArenaView({
                   </span>
 
                   <div className="toast-actions">
-                    {intent.kind === 'contest' && contestDef?.keywords.includes('Drift') && (
+                    {intent.kind === 'contest' && contestDef?.keywords.includes('Drift') && !isPolarBlizzardActive(state) && (
                       <button
                         type="button"
                         className="toast-btn btn-accent"
@@ -954,10 +1039,13 @@ export function ArenaView({
                   <div className="setup-compass-line" />
                 </div>
               ) : (
-                <div className="horizon-niches-pair">
+                <div className={`horizon-niches-pair ${state.activeNiches.length >= 3 ? 'has-3-niches' : ''}`}>
                   {state.activeNiches.map(nid => {
                     const niche = NICHES[nid];
                     const ev = evaluateNiche(state, nid, false);
+                    const nicheSealed = isNicheLocked(state, nid);
+                    const canTargetGlacierSeal =
+                      intent?.kind === 'force_target' && intent.defId === 'glacier_seal' && !nicheSealed;
                     const myScore = ev[localPlayer].effectiveForage;
                     const oppScore = ev[oppId].effectiveForage;
                     const totalScore = Math.max(1, myScore + oppScore);
@@ -968,7 +1056,21 @@ export function ArenaView({
                       ev.winner === localPlayer ? 'lead-me' : ev.winner === oppId ? 'lead-opp' : 'lead-tie';
 
                     return (
-                      <div key={nid} className="niche-plaque">
+                      <div
+                        key={nid}
+                        className={`niche-plaque ${niche.isConstructed ? 'is-constructed' : ''} ${nicheSealed ? 'is-sealed' : ''} ${canTargetGlacierSeal ? 'can-seal-target' : ''}`}
+                        onClick={
+                          canTargetGlacierSeal && intent?.kind === 'force_target'
+                            ? () =>
+                                runAction({
+                                  type: 'CAST_FORCE',
+                                  player: localPlayer,
+                                  handIndex: intent.handIndex,
+                                  targetNicheId: nid,
+                                })
+                            : undefined
+                        }
+                      >
                         <img
                           src={`/art/niches/${nid}.webp`}
                           alt={niche.name}
@@ -979,29 +1081,49 @@ export function ArenaView({
 
                         <div className="niche-plaque-top">
                           <div className="niche-plaque-titles">
-                            <strong className="font-display niche-plaque-name">{niche.name}</strong>
+                            <strong className="font-display niche-plaque-name">
+                              {niche.name}
+                              {niche.isConstructed && <span className="niche-constructed-tag">BEAVER DAM</span>}
+                            </strong>
                             <span className="niche-plaque-bounty" title={niche.bountyLabel}>
                               ★ {niche.bountyLabel}
                             </span>
                           </div>
-                          <span className={`niche-lead-pill ${leaderCls}`}>{leaderText}</span>
+                          {nicheSealed ? (
+                            <span className="niche-lead-pill lead-sealed">❄ SEALED</span>
+                          ) : canTargetGlacierSeal ? (
+                            <span className="niche-lead-pill lead-seal-cta">❄ CLICK TO SEAL</span>
+                          ) : (
+                            <span className={`niche-lead-pill ${leaderCls}`}>{leaderText}</span>
+                          )}
                         </div>
 
                         <div className="niche-slot-rail">
                           {niche.slots.map(slot => {
                             const occupants = getSlotOccupants(state, nid, slot.id);
+                            const slotFrozen = isSlotLocked(state, nid, slot.id);
                             const canPlaceContest =
                               Boolean(contestCreature) &&
                               canCommitToSlot(state, localPlayer, contestCreature!, niche, slot).ok;
                             const canPlaceAmbush =
                               intent?.kind === 'ambush_from_hand' &&
                               canAmbushIntoSlot(state, intent.defId, niche, slot).ok;
-                            const canPlace = canPlaceContest || canPlaceAmbush;
-                            const isLocked = slot.max === 1 && occupants.length >= 1;
+                            const canFreezeSlot =
+                              intent?.kind === 'force_target' &&
+                              intent.defId === 'snap_freeze' &&
+                              !nicheSealed &&
+                              !slotFrozen &&
+                              slot.max === 1 &&
+                              occupants.length === 0;
+                            const canPlace = canPlaceContest || canPlaceAmbush || canFreezeSlot;
+                            const isLocked = slotFrozen || nicheSealed || (slot.max === 1 && occupants.length >= 1);
                             const isRecentClaim = pulsingSlotKey === `${nid}:${slot.id}`;
 
                             const slotBonus = [
                               slot.bonusForage ? `+${slot.bonusForage}F` : '',
+                              slot.aspectBonusForage
+                                ? `+${slot.aspectBonusForage.bonus}F ${slot.aspectBonusForage.aspects.join('/')}`
+                                : '',
                               slot.bonusThreat ? `+${slot.bonusThreat}T` : '',
                               slot.protected ? 'Safe' : '',
                               slot.hazardLosersStress ? 'Hazard' : '',
@@ -1015,10 +1137,22 @@ export function ArenaView({
                                 key={slot.id}
                                 type="button"
                                 disabled={!canPlace}
-                                className={`niche-slot-pill ${canPlace ? 'can-place' : ''} ${canPlaceAmbush ? 'can-ambush' : ''} ${isLocked ? 'is-locked' : ''} ${isRecentClaim ? 'is-recent-claim' : ''}`}
+                                className={`niche-slot-pill ${canPlace ? 'can-place' : ''} ${canPlaceAmbush ? 'can-ambush' : ''} ${canFreezeSlot ? 'can-freeze' : ''} ${isLocked ? 'is-locked' : ''} ${slotFrozen ? 'is-frozen-slot' : ''} ${isRecentClaim ? 'is-recent-claim' : ''}`}
                                 title={`${slot.label} (${slot.role}${slotBonus ? ` · ${slotBonus}` : ''})`}
-                                onClick={() => {
+                                onClick={e => {
+                                  if (canFreezeSlot && intent?.kind === 'force_target') {
+                                    e.stopPropagation();
+                                    runAction({
+                                      type: 'CAST_FORCE',
+                                      player: localPlayer,
+                                      handIndex: intent.handIndex,
+                                      targetNicheId: nid,
+                                      targetSlotId: slot.id,
+                                    });
+                                    return;
+                                  }
                                   if (canPlaceAmbush && intent?.kind === 'ambush_from_hand') {
+                                    e.stopPropagation();
                                     runAction({
                                       type: 'AMBUSH_FROM_HAND',
                                       player: localPlayer,
@@ -1029,6 +1163,7 @@ export function ArenaView({
                                     return;
                                   }
                                   if (!canPlaceContest || !contestCreature) return;
+                                  e.stopPropagation();
                                   runAction({
                                     type: 'CONTEST_NICHE',
                                     player: localPlayer,
@@ -1044,9 +1179,17 @@ export function ArenaView({
                                 </div>
 
                                 <div className="slot-pill-occ">
-                                  {occupants.length === 0 ? (
+                                  {slotFrozen ? (
+                                    <span className="slot-pill-frozen">❄ FROZEN</span>
+                                  ) : occupants.length === 0 ? (
                                     <span className="slot-pill-empty">
-                                      {canPlaceAmbush ? '☾ Ambush Here' : canPlace ? '⊕ Place Here' : slot.role}
+                                      {canFreezeSlot
+                                        ? '❄ Freeze Slot'
+                                        : canPlaceAmbush
+                                          ? '☾ Ambush Here'
+                                          : canPlace
+                                            ? '⊕ Place Here'
+                                            : slot.role}
                                     </span>
                                   ) : (
                                     occupants.map(u => {
@@ -1130,12 +1273,20 @@ export function ArenaView({
               </div>
             </div>
 
-            {/* ROW 7: YOUR FLORA BED (+ Face-Down Wasteland Pitch Trigger) */}
+            {/* ROW 7: YOUR FLORA BED (+ Face-Down Wasteland Pitch Trigger & Venus Flytrap Snap-Trap!) */}
             <div className="trophic-zone zone-flora zone-my-flora">
               <span className="zone-watermark">YOUR FLORA</span>
               <div className="flora-row">
                 {myPlants.map(u => {
                   const targetable = isValidBoardTarget(u);
+                  const canSnapTrap =
+                    !u.isWasteland &&
+                    u.defId === 'venus_flytrap' &&
+                    isMyTurn &&
+                    state.phase === 'daylight' &&
+                    !u.stressed &&
+                    !u.exerted &&
+                    oppHasExposedPrey;
                   return (
                     <CardFrame
                       key={u.uid}
@@ -1149,6 +1300,21 @@ export function ArenaView({
                       onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
                       onInspect={() => !u.isWasteland && setPinnedInspect({ defId: u.defId, boardUnit: u })}
                       onHoverUnit={u.isWasteland ? undefined : setHoverPreview}
+                      actionSlot={
+                        canSnapTrap ? (
+                          <button
+                            type="button"
+                            className="fauna-cta-btn cta-exert"
+                            onClick={e => {
+                              e.stopPropagation();
+                              sfx.brassClick();
+                              setIntent({ kind: 'ability_target', sourceUid: u.uid, sourceDefId: u.defId });
+                            }}
+                          >
+                            Snap-Trap
+                          </button>
+                        ) : undefined
+                      }
                     />
                   );
                 })}
@@ -1417,9 +1583,11 @@ export function ArenaView({
                   <div className="drift-list">
                     {myDrifters.map(u => {
                       const def = cardDef(u.defId);
+                      const unlockedNiches = state.activeNiches.filter(id => !isNicheLocked(state, id));
+                      const defaultNid = unlockedNiches[0] ?? state.activeNiches[0];
                       const currentPick = driftPicks[u.uid] || {
-                        nicheId: state.activeNiches[0],
-                        slotId: NICHES[state.activeNiches[0]].slots[NICHES[state.activeNiches[0]].slots.length - 1].id,
+                        nicheId: defaultNid,
+                        slotId: NICHES[defaultNid].slots[NICHES[defaultNid].slots.length - 1].id,
                       };
                       return (
                         <div key={u.uid} className="drift-row">
@@ -1435,19 +1603,21 @@ export function ArenaView({
                           <div className="drift-niche-picks">
                             {state.activeNiches.map(nid => {
                               const niche = NICHES[nid];
+                              const locked = isNicheLocked(state, nid);
                               const openSlot = niche.slots.find(s => s.max > 1) ?? niche.slots[niche.slots.length - 1];
                               const chosen = currentPick.nicheId === nid;
                               return (
                                 <button
                                   key={nid}
                                   type="button"
+                                  disabled={locked}
                                   className={`folio-btn btn-sm ${chosen ? 'folio-btn-primary' : ''}`}
                                   onClick={() => {
                                     sfx.brassClick();
                                     setDriftPicks(prev => ({ ...prev, [u.uid]: { nicheId: nid, slotId: openSlot.id } }));
                                   }}
                                 >
-                                  {niche.name}
+                                  {locked ? `❄ ${niche.name} (Sealed)` : niche.name}
                                 </button>
                               );
                             })}
@@ -1462,9 +1632,10 @@ export function ArenaView({
                       id="btn-confirm-drift"
                       className="folio-btn folio-btn-primary"
                       onClick={() => {
+                        const unlockedNiches = state.activeNiches.filter(id => !isNicheLocked(state, id));
                         const assignments: Record<string, { nicheId: string; slotId: string }> = {};
                         for (const u of myDrifters) {
-                          const defaultNicheId = state.activeNiches[0];
+                          const defaultNicheId = unlockedNiches[0] ?? state.activeNiches[0];
                           const defaultSlot =
                             NICHES[defaultNicheId].slots.find(s => s.max > 1) ??
                             NICHES[defaultNicheId].slots[NICHES[defaultNicheId].slots.length - 1];

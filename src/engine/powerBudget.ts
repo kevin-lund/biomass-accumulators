@@ -48,11 +48,13 @@ export const POWER_BUDGET_CONFIG = {
       prey2: 2.6, // Heavy apex 2-tier link!
       eachAspectExtra: 0.3,
       invasiveOpponentPrey: 0.7,
+      invasiveOpponentPlant: 0.45,
     },
 
     /** Board prerequisites (Forces & Megaflora) */
     playPrereq: {
       perHealthyPlant: 0.35,
+      perHealthyPrey: 0.6,
       healthyPrey: 0.85,
       healthyPredator: 1.5,
       healthyAnyCreature: 0.65,
@@ -86,12 +88,13 @@ export const POWER_BUDGET_CONFIG = {
   value: {
     foragePoint: 1.0,
     threatPoint: 1.05, // Threat both shields Forage AND enables Hunt Bounties
+    defensiveThreatPoint: 0.6, // Shield-only Threat (e.g. Territorial Hippo)
 
     /** Creature sockets (Prey hosting Predators) */
     creatureBaseSocket: 0.35,
     /** Binary Abundant: upgrading from 1 socket -> 2 sockets (non-stacking) */
     abundantSecondSocket: 1.1,
-    /** Legacy 3rd socket penalty note (we are migrating to binary Abundant max 2) */
+    /** Legacy 3rd socket penalty note (v0.3 uses strictly binary Abundant max 2) */
     legacyThirdSocket: 0.95,
 
     /** Plant output values */
@@ -134,6 +137,7 @@ export const POWER_BUDGET_CONFIG = {
     refresh_plant_1: 0.9,
     refresh_plants_2: 1.7,
     refresh_plants_3: 2.45,
+    refresh_all_other_plants: 2.65,
 
     // Biomass Levers (interactive scoring is the win condition!)
     direct_bio_1: 2.15,
@@ -141,6 +145,7 @@ export const POWER_BUDGET_CONFIG = {
     conditional_win_bio_1: 1.7, // e.g., Axolotl +1 Bio when winning Niche
     conditional_siphon_win_bio_1: 2.3, // e.g., Sea Lamprey Siphon on Niche win
     hunt_bonus_bio_1: 1.45, // e.g., Sidewinder +1 Hunt Bio when overwhelming Prey
+    hunt_bonus_bio_2: 2.6, // e.g., Polar Bear +2 Hunt Bio when overwhelming Prey
     climax_symbiosis_bio_1: 1.85, // Recurring +1 Bio at Dusk if feeding >=2 Prey
     fierce_first_slot_bio_1_and_1f: 2.1, // Desert Ostrich first into empty slot (+1F & +1 Bio)
 
@@ -148,23 +153,34 @@ export const POWER_BUDGET_CONFIG = {
     immune_hazard_stress: 0.45,
     immune_scare_stress: 1.2,
     shield_allies_scare_stress: 1.1,
+    reduce_incoming_scare_2: 1.25, // Musk Ox Phalanx Defensive Ring
+    symbiosis_pair_plus_1f: 0.75, // Leafcutter Column +1F with allied Prey
+    steal_forage_1_on_contest: 1.1, // Adélie Pebble Thief
+    cancel_rival_slot_bonus: 1.35, // Archerfish Marksman
+    pierce_protected_slots: 0.7, // Arctic Fox
+    wave_wash_drag_prey: 2.3, // Orca Pod drags Sheltered rival Prey into open floor
+    snap_trap_minus_2f_or_stress: 1.4, // Venus Flytrap Exert ability
+    cuckoo_stress_draw: 0.85, // Cuckoo Usurper +1 Dawn Draw if host Plant Stressed
     stress_rival_plant: 2.1, // Snaps food-chain tether + cuts mana!
     stress_rival_exposed_small_prey: 1.55, // Emperor Scorpion ETB (Forage <= 2)
     stress_rival_exposed_any: 2.35, // Diamondback active Venom Strike
     stress_rival_sheltered_any: 2.65, // Crushing Depth snaps any Sheltered organism
     weather_arid_prey_plus_1f: 1.3,
     weather_sandstorm_sweep: 3.25, // Stresses all unprotected non-Arid Prey <= 3F
+    weather_monsoon_flood: 3.6, // Shield >=3F Prey + +1 Dawn Draw on Niche win
+    weather_polar_blizzard: 4.5, // Global slot bonus disable + Drift/Ambush block
     ambush_minus_2f_prey: 1.5, // Anglerfish flip trigger
     ambush_or_drift_stress_predator: 2.4, // Giant Squid Dusk trigger (Threat < 6)
     displace_slot_or_retreat: 2.0, // Riptide Shift
     double_predator_threat_dusk: 2.45, // Sunbaked Frenzy x2 Threat
     buff_drift_ambush_plus_2: 3.2, // Abyssal Surge teamwide +2F/+2T
 
-    // Future v0.3 Mechanics (ready for Deck #3 Verdant & Deck #4 Frigid!)
-    construct_special_niche: 2.8,
-    lock_niche_slots_gen: 2.5,
-    global_adaptation_minor: 2.8,
-    global_adaptation_major: 4.4,
+    // v0.3 Parity-Break Mechanics
+    construct_special_niche: 2.8, // Beaver Dam Engineer -> The Timber Pond
+    lock_single_slot_modal: 1.0, // Modal bonus on Snap Freeze (Plant Stress OR Slot Freeze)
+    lock_niche_slots_gen: 3.8, // Glacier Seal locks entire Niche for Gen
+    global_adaptation_minor: 4.4, // Permanent Adaptation (e.g., Mycelial Bloom, Hibernation Den)
+    global_adaptation_major: 5.8, // High-impact Pack III Adaptation (e.g., Cordyceps Bloom)
     early_evolution_1_gen: 3.5,
   } as const,
 };
@@ -188,9 +204,11 @@ export type PowerBudgetConfig = {
       prey2: number;
       eachAspectExtra: number;
       invasiveOpponentPrey: number;
+      invasiveOpponentPlant: number;
     };
     playPrereq: {
       perHealthyPlant: number;
+      perHealthyPrey: number;
       healthyPrey: number;
       healthyPredator: number;
       healthyAnyCreature: number;
@@ -208,6 +226,7 @@ export type PowerBudgetConfig = {
   value: {
     foragePoint: number;
     threatPoint: number;
+    defensiveThreatPoint: number;
     creatureBaseSocket: number;
     abundantSecondSocket: number;
     legacyThirdSocket: number;
@@ -235,31 +254,44 @@ export const EFFECT_TAG_LABELS: Record<EffectTag, string> = {
   refresh_plant_1: 'Refresh 1 Plant',
   refresh_plants_2: 'Refresh 2 Plants',
   refresh_plants_3: 'Refresh 3 Plants',
+  refresh_all_other_plants: 'Refresh ALL Other Plants',
   direct_bio_1: '+1 Direct Biomass',
   siphon_bio_1: '+1 Siphon Biomass (Steal 1)',
   conditional_win_bio_1: '+1 Bonus Bio on Niche Win',
   conditional_siphon_win_bio_1: '+1 Siphon Bio on Niche Win',
   hunt_bonus_bio_1: '+1 Bonus Hunt Bounty Bio',
+  hunt_bonus_bio_2: '+2 Bonus Hunt Bounty Bio',
   climax_symbiosis_bio_1: '+1 Dusk Symbiosis Climax Bio',
   fierce_first_slot_bio_1_and_1f: 'First into Empty Slot (+1F & +1 Bio)',
   immune_hazard_stress: 'Immune to Niche Hazard Stress',
   immune_scare_stress: 'Immune to Scare Stress',
   shield_allies_scare_stress: 'Shield Allied Prey from Scare Stress',
+  reduce_incoming_scare_2: 'Reduce Incoming Scare by 2',
+  symbiosis_pair_plus_1f: '+1F with Allied Prey in Niche',
+  steal_forage_1_on_contest: 'Steal +1F from Rival Prey on Contest',
+  cancel_rival_slot_bonus: 'Cancel Rival Named Slot Forage Bonus',
+  pierce_protected_slots: 'Hunts Pierce Protected Slots',
+  wave_wash_drag_prey: 'Drag Sheltered Rival Prey into Niche',
+  snap_trap_minus_2f_or_stress: 'Exert: -2F Rival Prey (Stress if ≤1F)',
+  cuckoo_stress_draw: '+1 Dawn Draw if Host Plant Stressed',
   stress_rival_plant: 'Stress Rival Plant (Snap Tether)',
   stress_rival_exposed_small_prey: 'Stress Exposed Rival Prey (≤2F)',
   stress_rival_exposed_any: 'Stress Exposed Rival Creature',
   stress_rival_sheltered_any: 'Stress Sheltered Rival Organism',
   weather_arid_prey_plus_1f: 'Weather: Friendly Prey +1F',
   weather_sandstorm_sweep: 'Weather: Stress Weak Exposed Prey',
+  weather_monsoon_flood: 'Weather: Shield ≥3F Prey & +1 Draw on Win',
+  weather_polar_blizzard: 'Weather: No Slot Bonuses & No Drift/Ambush',
   ambush_minus_2f_prey: 'Ambush Flip: -2F to Rival Prey',
   ambush_or_drift_stress_predator: 'Ambush/Drift: Stress Rival Predator',
   displace_slot_or_retreat: 'Displace Named Slot / Retreat Home',
   double_predator_threat_dusk: 'Double Predator Threat at Dusk',
   buff_drift_ambush_plus_2: 'Teamwide +2F/+2T to Drift/Ambush',
   construct_special_niche: 'Construct Special Niche on Horizon',
-  lock_niche_slots_gen: 'Lock Remaining Niche Slots (1 Gen)',
-  global_adaptation_minor: 'Permanent Adaptation (Minor Rule)',
-  global_adaptation_major: 'Permanent Adaptation (Major Rule)',
+  lock_single_slot_modal: 'Modal: Or Freeze Empty Named Slot',
+  lock_niche_slots_gen: 'Seal Entire Niche for Generation',
+  global_adaptation_minor: 'Permanent Adaptation (Mid-Game Rule)',
+  global_adaptation_major: 'Permanent Adaptation (Apex Engine)',
   early_evolution_1_gen: 'Evolve 1 Generation Early',
 };
 
@@ -286,7 +318,7 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   horned_lizard: { effectTags: [] },
   sidewinder: { effectTags: ['hunt_bonus_bio_1'] },
   flash_heat: {
-    effectTags: ['temp_mana_2', 'draw_1'],
+    effectTags: ['temp_mana_2'],
     extraCostTags: ['stressOwnPlant'],
   },
   dromedary_camel: { effectTags: ['immune_hazard_stress'] },
@@ -294,14 +326,11 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   emperor_scorpion: { effectTags: ['stress_rival_exposed_small_prey'] },
   scorching_drought: { effectTags: ['stress_rival_plant', 'weather_arid_prey_plus_1f'] },
   sandstorm: { effectTags: ['weather_sandstorm_sweep'] },
-  saguaro_sanctuary: {
-    effectTags: ['climax_symbiosis_bio_1'],
-    notes: 'Currently Abundant 3 -> migrate to binary Abundant (2 sockets)',
-  },
+  saguaro_sanctuary: { effectTags: ['climax_symbiosis_bio_1'] },
   bactrian_bull: { effectTags: [] },
   diamondback_matriarch: {
     effectTags: ['stress_rival_exposed_any', 'direct_bio_1'],
-    exertAbilityDiscount: 0.75, // Must Exert (forgoes contesting Niche that Gen)
+    exertAbilityDiscount: 0.75,
   },
   sunbaked_frenzy: {
     effectTags: ['double_predator_threat_dusk', 'direct_bio_1'],
@@ -319,16 +348,52 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   sea_lamprey: { effectTags: ['conditional_siphon_win_bio_1'] },
   abyssal_anglerfish: { effectTags: ['ambush_minus_2f_prey'] },
   riptide_shift: { effectTags: ['displace_slot_or_retreat'] },
-  hydrothermal_vent: {
-    effectTags: ['climax_symbiosis_bio_1'],
-    notes: 'Currently Abundant 3 -> migrate to binary Abundant (2 sockets)',
-  },
+  hydrothermal_vent: { effectTags: ['climax_symbiosis_bio_1'] },
   axolotl_matriarch: {
     effectTags: ['immune_scare_stress', 'conditional_win_bio_1', 'refresh_plants_2'],
   },
   giant_squid: { effectTags: ['ambush_or_drift_stress_predator'] },
   crushing_depth: { effectTags: ['stress_rival_sheltered_any', 'siphon_bio_1'] },
   abyssal_surge: { effectTags: ['refresh_plants_3', 'buff_drift_ambush_plus_2'] },
+
+  // === DECK C: PROF. BRAMBLE (VERDANT + VQ/VU) ===
+  canopy_fern: { effectTags: [] },
+  mossy_nurse_log: { effectTags: [] },
+  leafcutter_ant: { effectTags: ['symbiosis_pair_plus_1f'] },
+  cuckoo_usurper: { effectTags: ['cuckoo_stress_draw'] },
+  secretary_bird: { effectTags: [] },
+  venus_flytrap: {
+    effectTags: ['snap_trap_minus_2f_or_stress'],
+    exertAbilityDiscount: 0.6,
+  },
+  beaver_dam_engineer: { effectTags: ['construct_special_niche'] },
+  archerfish: { effectTags: ['cancel_rival_slot_bonus'] },
+  mycelial_bloom: { effectTags: ['global_adaptation_minor'] },
+  wildfire_regrowth: {
+    effectTags: ['refresh_all_other_plants', 'draw_1'],
+    extraCostTags: ['stressOwnPlant'],
+  },
+  monsoon_flood: { effectTags: ['weather_monsoon_flood'] },
+  strangler_fig: { effectTags: ['climax_symbiosis_bio_1'] },
+  territorial_hippo: { effectTags: [] },
+  cordyceps_bloom: { effectTags: ['global_adaptation_major'] },
+
+  // === DECK D: DR. LINNEA FROST (FRIGID + QF/VF) ===
+  glacier_shelf: { effectTags: [] },
+  lichen_tundra: { effectTags: [] },
+  adelie_thief: { effectTags: ['steal_forage_1_on_contest'] },
+  mountain_goat: { effectTags: ['immune_hazard_stress'] },
+  snap_freeze: { effectTags: ['stress_rival_plant', 'lock_single_slot_modal'] },
+  musk_ox_phalanx: { effectTags: ['reduce_incoming_scare_2', 'shield_allies_scare_stress'] },
+  snowy_owl: { effectTags: [] },
+  arctic_fox: { effectTags: ['pierce_protected_slots'] },
+  hibernation_den: { effectTags: ['global_adaptation_minor'] },
+  glacier_seal: { effectTags: ['lock_niche_slots_gen'] },
+  alpine_refuge: { effectTags: [] },
+  polar_blizzard: { effectTags: ['weather_polar_blizzard'] },
+  snow_leopard: { effectTags: [] },
+  polar_bear: { effectTags: ['hunt_bonus_bio_2'] },
+  orca_pod: { effectTags: ['wave_wash_drag_prey'] },
 };
 
 export interface BudgetBreakdownLine {
@@ -423,6 +488,8 @@ export function evaluateCardBudget(
     }
   } else if (def.foodReq.kind === 'invasive_opponent_prey') {
     costLines.push({ label: 'Requires rival Prey host', bp: cfg.cost.foodReq.invasiveOpponentPrey });
+  } else if (def.foodReq.kind === 'invasive_opponent_plant') {
+    costLines.push({ label: 'Requires rival Plant Socket', bp: cfg.cost.foodReq.invasiveOpponentPlant });
   }
 
   // Board prerequisites
@@ -430,6 +497,11 @@ export function evaluateCardBudget(
     costLines.push({
       label: `Prereq: ≥${def.playPrereq.count} Plants`,
       bp: round2(def.playPrereq.count * cfg.cost.playPrereq.perHealthyPlant),
+    });
+  } else if (def.playPrereq.kind === 'min_healthy_prey') {
+    costLines.push({
+      label: `Prereq: ≥${def.playPrereq.count} Healthy Prey`,
+      bp: round2(def.playPrereq.count * cfg.cost.playPrereq.perHealthyPrey),
     });
   } else if (def.playPrereq.kind === 'healthy_creature') {
     const bp =
@@ -439,6 +511,11 @@ export function evaluateCardBudget(
           ? cfg.cost.playPrereq.healthyPrey
           : cfg.cost.playPrereq.healthyAnyCreature;
     costLines.push({ label: `Prereq: Healthy ${def.playPrereq.creatureKind}`, bp });
+  }
+
+  // Enters Exerted tempo cost (automatically derived from CardDefinition!)
+  if (def.entersExerted && !(annotation.extraCostTags ?? []).includes('entersExerted')) {
+    costLines.push({ label: 'Cost: entersExerted', bp: cfg.cost.extraCosts.entersExerted });
   }
 
   // Extra mandatory costs
@@ -489,6 +566,12 @@ export function evaluateCardBudget(
         bp: round2((def.threat ?? 0) * cfg.value.threatPoint),
       });
     }
+    if ((def.defensiveThreat ?? 0) > 0) {
+      valueLines.push({
+        label: `${def.defensiveThreat} Defensive Threat`,
+        bp: round2((def.defensiveThreat ?? 0) * cfg.value.defensiveThreatPoint),
+      });
+    }
     if (def.kind === 'Prey') {
       const cap = def.supportCapacity ?? 1;
       if (cap >= 1) valueLines.push({ label: '1 Predator Socket', bp: cfg.value.creatureBaseSocket });
@@ -534,7 +617,7 @@ export function evaluateCardBudget(
 
   if (annotation.exertAbilityDiscount && annotation.exertAbilityDiscount > 0) {
     valueLines.push({
-      label: 'Requires Exert (forgoes Niche)',
+      label: 'Requires Exert (forgoes Niche/Mana)',
       bp: -annotation.exertAbilityDiscount,
     });
   }
@@ -550,11 +633,8 @@ export function evaluateCardBudget(
   else if (deltaPct < -cfg.bands.outlierPct) verdict = 'UNDER';
   else if (deltaPct < -cfg.bands.healthyMaxPct) verdict = 'LOW';
 
-  if (def.tier === 3 && !isPlant && def.manaCost <= 4 && def.playPrereq.kind === 'none') {
+  if (def.tier === 3 && !isPlant && def.manaCost <= 3 && def.playPrereq.kind === 'none') {
     flags.push('CHEAP_EPOCH3_CURVE');
-  }
-  if (def.keywords.includes('Ambush') && ((def.forage ?? 0) >= 3 || (def.threat ?? 0) >= 4)) {
-    flags.push('TUNE_FOR_ACCLIMATING');
   }
   if (annotation.notes) flags.push(annotation.notes);
 

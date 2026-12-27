@@ -1,15 +1,22 @@
 import React, { useState } from 'react';
 import { BIOLOGISTS } from '../engine/cards';
-import { getHandRefillTarget } from '../engine/engine';
-import type { GameState } from '../engine/types';
+import { cardDef, getHandRefillTarget } from '../engine/engine';
+import type { ActiveAdaptation, BiologistId, GameState } from '../engine/types';
 import { AspectCoinGroup } from './Icons';
 
 const EPOCH_ROMAN = ['I', 'II', 'III'] as const;
 
+const BIO_SIGIL: Record<BiologistId, string> = {
+  aris: '🔥',
+  mara: '🌊',
+  bramble: '🌱',
+  linnea: '❄️',
+};
+
 interface BiologistMedallionProps {
   playerName: string;
   isLocal: boolean;
-  biologistId: 'aris' | 'mara';
+  biologistId: BiologistId;
   epoch: 1 | 2 | 3;
   biomass: number;
   biomassGoal: number;
@@ -20,8 +27,10 @@ interface BiologistMedallionProps {
   manaTotal: number;
   manaBreakdown: string;
   handCount?: number;
+  adaptations?: ActiveAdaptation[];
   canUseActiveAbility?: boolean;
   onUseActiveAbility?: () => void;
+  onHoverAdaptation?: (defId: string | null) => void;
 }
 
 export function BiologistMedallion({
@@ -38,8 +47,10 @@ export function BiologistMedallion({
   manaTotal,
   manaBreakdown,
   handCount,
+  adaptations,
   canUseActiveAbility,
   onUseActiveAbility,
+  onHoverAdaptation,
 }: BiologistMedallionProps) {
   const [showEpochs, setShowEpochs] = useState(false);
   const bio = BIOLOGISTS[biologistId];
@@ -137,12 +148,33 @@ export function BiologistMedallion({
           onClick={onUseActiveAbility}
           title={`${activeAbility.name}: ${activeAbility.text}`}
         >
-          <span className="coin-sigil">{biologistId === 'aris' ? '🔥' : '🌊'}</span>
+          <span className="coin-sigil">{BIO_SIGIL[biologistId]}</span>
           <span className="coin-label">{activeAbility.buttonLabel}</span>
         </button>
       ) : (
         <div className="bio-active-passive-chip" title={`${activeAbility.name}: ${activeAbility.text}`}>
-          <span className="passive-ep-name">{activeAbility.name}</span>
+          <span className="passive-ep-name">{activeAbility.name.replace(/\s*\(Epoch [IVX]+\)$/i, '')}</span>
+        </div>
+      )}
+
+      {/* Permanent Active Adaptations Strip */}
+      {adaptations && adaptations.length > 0 && (
+        <div className="bio-adaptations-strip">
+          {adaptations.map(ad => {
+            const adDef = cardDef(ad.defId);
+            return (
+              <div
+                key={ad.uid}
+                className="adaptation-chip"
+                title={`${adDef.name}: ${adDef.rulesText}`}
+                onMouseEnter={() => onHoverAdaptation?.(ad.defId)}
+                onMouseLeave={() => onHoverAdaptation?.(null)}
+              >
+                <img src={`/art/cards/${ad.defId}.webp`} alt={ad.name} className="adaptation-chip-art" />
+                <span className="adaptation-chip-name">{ad.name}</span>
+              </div>
+            );
+          })}
         </div>
       )}
 

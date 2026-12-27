@@ -301,6 +301,12 @@ export function RequirementStrip({ def }: { def: CardDefinition }) {
       coins.push(
         <TierAspectCoin key="inv" tier="Invasive" title="Invasive: Docks onto an opponent's Healthy Prey!" />
       );
+    } else if (foodReq.kind === 'invasive_opponent_plant') {
+      litTier = 'Plant';
+      litColor = '#dc2626';
+      coins.push(
+        <TierAspectCoin key="inv-pl" tier="Invasive" title="Invasive: Docks onto an opponent's Healthy Plant!" />
+      );
     } else {
       const targetTier: CoinTier = foodReq.kind === 'plant' ? 'Plant' : 'Prey';
       litTier = targetTier;
@@ -347,7 +353,7 @@ export function RequirementStrip({ def }: { def: CardDefinition }) {
     );
   }
 
-  // 2. Ecosystem Prerequisite Strip (Forces & Megaflora requiring healthy tier presence)
+  // 2. Ecosystem Prerequisite Strip (Forces, Adaptations & Megaflora requiring healthy tier presence)
   if (playPrereq.kind !== 'none') {
     const coins: React.ReactNode[] = [];
     let litTier: 'Plant' | 'Prey' | 'Predator' | 'Any' = 'Plant';
@@ -358,6 +364,12 @@ export function RequirementStrip({ def }: { def: CardDefinition }) {
       litColor = def.aspects[0] ? ASPECT_META[def.aspects[0]].color : '#2c7a4b';
       for (let i = 0; i < playPrereq.count; i++) {
         coins.push(<TierAspectCoin key={`hp-${i}`} tier="Plant" title="Healthy Plant" />);
+      }
+    } else if (playPrereq.kind === 'min_healthy_prey') {
+      litTier = 'Prey';
+      litColor = def.aspects[0] ? ASPECT_META[def.aspects[0]].color : '#1b6b3a';
+      for (let i = 0; i < playPrereq.count; i++) {
+        coins.push(<TierAspectCoin key={`hpr-${i}`} tier="Prey" title="Healthy Prey" />);
       }
     } else if (playPrereq.kind === 'healthy_creature') {
       litTier = playPrereq.creatureKind;

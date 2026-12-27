@@ -91,6 +91,7 @@ function slugifyId(name: string): string {
 
 function buildAutoReqLabel(def: CardDefinition): string {
   if (def.foodReq.kind === 'invasive_opponent_prey') return 'Invasive: Docks on Rival Prey!';
+  if (def.foodReq.kind === 'invasive_opponent_plant') return 'Invasive: Docks on Rival Plant!';
   if (def.foodReq.kind === 'plant') {
     const asp = def.foodReq.aspectChoices.length > 0 ? def.foodReq.aspectChoices.join('/') : 'Any';
     return `Docks on: ${def.foodReq.count}${asp} Plant${def.foodReq.count > 1 ? 's' : ''}`;
@@ -101,6 +102,9 @@ function buildAutoReqLabel(def: CardDefinition): string {
   }
   if (def.playPrereq.kind === 'min_healthy_plants') {
     return `Requires: ≥${def.playPrereq.count} Healthy Plants`;
+  }
+  if (def.playPrereq.kind === 'min_healthy_prey') {
+    return `Requires: ≥${def.playPrereq.count} Healthy Prey`;
   }
   if (def.playPrereq.kind === 'healthy_creature') {
     const asp = def.playPrereq.aspects.length > 0 ? `${def.playPrereq.aspects.join('/')} ` : '';
@@ -158,6 +162,36 @@ function createBlankCard(existingIds: Set<string>): {
   };
 }
 
+function deepMergeRecords<T extends Record<string, unknown>>(base: T, override: Record<string, unknown>): T {
+  const out: Record<string, unknown> = { ...base };
+  for (const key of Object.keys(base)) {
+    const baseVal = base[key];
+    const ovVal = override[key];
+    if (ovVal === undefined || ovVal === null) continue;
+    if (
+      typeof baseVal === 'object' &&
+      baseVal !== null &&
+      !Array.isArray(baseVal) &&
+      typeof ovVal === 'object' &&
+      !Array.isArray(ovVal)
+    ) {
+      out[key] = deepMergeRecords(baseVal as Record<string, unknown>, ovVal as Record<string, unknown>);
+    } else if (typeof ovVal === typeof baseVal) {
+      out[key] = ovVal;
+    }
+  }
+  return out as T;
+}
+
+function mergeBudgetConfig(saved?: Partial<PowerBudgetConfig>): PowerBudgetConfig {
+  const base = cloneDefaultBudgetConfig();
+  if (!saved || typeof saved !== 'object') return base;
+  return deepMergeRecords(
+    base as unknown as Record<string, unknown>,
+    saved as unknown as Record<string, unknown>
+  ) as unknown as PowerBudgetConfig;
+}
+
 export function CardForgeView({ onBack }: CardForgeViewProps) {
   const initial = useMemo(() => loadForgeState(), []);
 
@@ -167,7 +201,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
   );
   const [draftArtSrc, setDraftArtSrc] = useState<Record<string, string>>(initial.draftArtSrc);
   const [formulaConfig, setFormulaConfig] = useState<PowerBudgetConfig>(() =>
-    initial.formulaConfig ? { ...cloneDefaultBudgetConfig(), ...initial.formulaConfig } : cloneDefaultBudgetConfig()
+    mergeBudgetConfig(initial.formulaConfig)
   );
 
   const [selectedId, setSelectedId] = useState<string>('blind_cave_fish');
@@ -494,7 +528,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
       if (parsed.draftCards) setDraftCards(prev => ({ ...prev, ...parsed.draftCards }));
       if (parsed.draftAnnotations) setDraftAnnotations(prev => ({ ...prev, ...parsed.draftAnnotations }));
       if (parsed.draftArtSrc) setDraftArtSrc(prev => ({ ...prev, ...parsed.draftArtSrc }));
-      if (parsed.formulaConfig) setFormulaConfig(parsed.formulaConfig);
+      if (parsed.formulaConfig) setFormulaConfig(mergeBudgetConfig(parsed.formulaConfig));
       sfx.phaseChime();
       setImportStatus('Imported draft bundle cleanly!');
       setImportText('');
@@ -752,7 +786,15 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
             {deckSummaries.map(d => (
               <div key={d.biologistId} className="forge-deck-row">
                 <div className="forge-deck-head">
-                  <strong>{d.biologistId === 'aris' ? 'Dr. Solis (A)' : 'Dr. Vance (QU)'}</strong>
+                  <strong>
+                    {d.biologistId === 'aris'
+                      ? 'Dr. Solis (A)'
+                      : d.biologistId === 'mara'
+                        ? 'Dr. Vance (QU)'
+                        : d.biologistId === 'bramble'
+                          ? 'Prof. Bramble (V)'
+                          : 'Dr. Frost (F)'}
+                  </strong>
                   <span className={`forge-deck-delta ${d.avgDeltaPct > 15 ? 'is-high' : 'is-ok'}`}>
                     Avg {d.avgDeltaPct >= 0 ? '+' : ''}
                     {d.avgDeltaPct}%
@@ -1289,7 +1331,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                           updateAnnotation({ extraCostTags: next });
                         }}
                       >
-                        {ec.label} (+{formulaConfig.cost.extraCosts[ec.key].toFixed(2)})
+                        {ec.label} (+{(formulaConfig.cost.extraCosts[ec.key] ?? 0).toFixed(2)})
                       </button>
                     );
                   })}
@@ -1446,6 +1488,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                           const k = e.target.value as FoodRequirement['kind'];
                           if (k === 'none') updateFoodReq({ kind: 'none' });
                           else if (k === 'invasive_opponent_prey') updateFoodReq({ kind: 'invasive_opponent_prey' });
+                          else if (k === 'invasive_opponent_plant') updateFoodReq({ kind: 'invasive_opponent_plant' });
                           else {
                             updateFoodReq({
                               kind: k,
@@ -1459,6 +1502,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                         <option value="plant">Docks on Plant(s)</option>
                         <option value="prey">Docks on Prey</option>
                         <option value="invasive_opponent_prey">Invasive (Rival Prey)</option>
+                        <option value="invasive_opponent_plant">Invasive (Rival Plant)</option>
                       </select>
                     </label>
                     {(activeCard.foodReq.kind === 'plant' || activeCard.foodReq.kind === 'prey') && (
@@ -1469,7 +1513,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                             <button
                               key={cnt}
                               type="button"
-                              className={`forge-chip-btn ${activeCard.foodReq.kind !== 'none' && activeCard.foodReq.kind !== 'invasive_opponent_prey' && activeCard.foodReq.count === cnt ? 'is-on' : ''}`}
+                              className={`forge-chip-btn ${(activeCard.foodReq.kind === 'plant' || activeCard.foodReq.kind === 'prey') && activeCard.foodReq.count === cnt ? 'is-on' : ''}`}
                               onClick={() => {
                                 if (activeCard.foodReq.kind === 'plant' || activeCard.foodReq.kind === 'prey') {
                                   updateFoodReq({ ...activeCard.foodReq, count: cnt });
@@ -1537,6 +1581,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                         const k = e.target.value as PlayPrereq['kind'];
                         if (k === 'none') updatePlayPrereq({ kind: 'none' });
                         else if (k === 'min_healthy_plants') updatePlayPrereq({ kind: 'min_healthy_plants', count: 2 });
+                        else if (k === 'min_healthy_prey') updatePlayPrereq({ kind: 'min_healthy_prey', count: 2 });
                         else {
                           updatePlayPrereq({
                             kind: 'healthy_creature',
@@ -1548,20 +1593,28 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                     >
                       <option value="none">None</option>
                       <option value="min_healthy_plants">Min Healthy Plants</option>
+                      <option value="min_healthy_prey">Min Healthy Prey</option>
                       <option value="healthy_creature">Healthy Creature</option>
                     </select>
                   </label>
 
-                  {activeCard.playPrereq.kind === 'min_healthy_plants' && (
+                  {(activeCard.playPrereq.kind === 'min_healthy_plants' ||
+                    activeCard.playPrereq.kind === 'min_healthy_prey') && (
                     <div className="forge-label">
-                      <span>Plant Count</span>
+                      <span>{activeCard.playPrereq.kind === 'min_healthy_plants' ? 'Plant Count' : 'Prey Count'}</span>
                       <div className="forge-seg-row">
                         {[1, 2, 3, 4].map(cnt => (
                           <button
                             key={cnt}
                             type="button"
-                            className={`forge-chip-btn ${activeCard.playPrereq.kind === 'min_healthy_plants' && activeCard.playPrereq.count === cnt ? 'is-on' : ''}`}
-                            onClick={() => updatePlayPrereq({ kind: 'min_healthy_plants', count: cnt })}
+                            className={`forge-chip-btn ${(activeCard.playPrereq.kind === 'min_healthy_plants' || activeCard.playPrereq.kind === 'min_healthy_prey') && activeCard.playPrereq.count === cnt ? 'is-on' : ''}`}
+                            onClick={() => {
+                              if (activeCard.playPrereq.kind === 'min_healthy_plants') {
+                                updatePlayPrereq({ kind: 'min_healthy_plants', count: cnt });
+                              } else if (activeCard.playPrereq.kind === 'min_healthy_prey') {
+                                updatePlayPrereq({ kind: 'min_healthy_prey', count: cnt });
+                              }
+                            }}
                           >
                             ≥{cnt}
                           </button>

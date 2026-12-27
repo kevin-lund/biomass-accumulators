@@ -207,12 +207,153 @@ export interface DuskNicheUnitSummary {
   defId: string;
   name: string;
   kind: 'Prey' | 'Predator';
+  slotId: string;
   slotLabel: string;
   forage: number;
   threat: number;
+  initialForage: number;
+  initialThreat: number;
+  wasFaceDown?: boolean;
+  wasDrifting?: boolean;
+  immuneToScare?: boolean;
+  protectedSlot?: boolean;
+  stressedBeforeEval?: boolean;
   stressedAfter: boolean;
   stressReason?: string;
 }
+
+export type NicheCombatStep =
+  | {
+      type: 'ambush_flip';
+      owner: PlayerId;
+      uid: string;
+      defId: string;
+      name: string;
+      slotLabel: string;
+      targetUid?: string;
+      targetDefId?: string;
+      targetOwner?: PlayerId;
+      forageDelta?: number;
+      stressedTarget?: boolean;
+      hardyBlocked?: boolean;
+      bonusDawnDraw?: number;
+      note?: string;
+    }
+  | {
+      type: 'drift_drop';
+      owner: PlayerId;
+      uid: string;
+      defId: string;
+      name: string;
+      slotLabel: string;
+      targetUid?: string;
+      targetDefId?: string;
+      targetOwner?: PlayerId;
+      stressedTarget?: boolean;
+      hardyBlocked?: boolean;
+      note?: string;
+    }
+  | {
+      type: 'weather_hit';
+      weatherDefId: string;
+      weatherName: string;
+      weatherOwner: PlayerId;
+      targetUid: string;
+      targetDefId: string;
+      targetOwner: PlayerId;
+      stressed: boolean;
+      hardyBlocked?: boolean;
+      note: string;
+    }
+  | {
+      type: 'prey_forage';
+      owner: PlayerId;
+      uid: string;
+      defId: string;
+      name: string;
+      slotLabel: string;
+      baseForage: number;
+      tempForage: number;
+      slotBonus: number;
+      weatherBonus: number;
+      totalForageAdded: number;
+      newSideForage: number;
+      immuneToScare: boolean;
+    }
+  | {
+      type: 'predator_threat';
+      owner: PlayerId;
+      uid: string;
+      defId: string;
+      name: string;
+      slotLabel: string;
+      baseThreat: number;
+      tempThreat: number;
+      slotBonus: number;
+      doubled: boolean;
+      totalThreatAdded: number;
+      newSideThreat: number;
+    }
+  | {
+      type: 'predator_clash';
+      p1Threat: number;
+      p2Threat: number;
+      canceledThreat: number;
+      /** P1's unshielded Threat breaking through against P2's Forage */
+      p1Unshielded: number;
+      /** P2's unshielded Threat breaking through against P1's Forage */
+      p2Unshielded: number;
+    }
+  | {
+      type: 'scare_strike';
+      attacker: PlayerId;
+      defender: PlayerId;
+      scareAmount: number;
+      forageBefore: number;
+      forageAfter: number;
+      immuneForage: number;
+      overwhelmed: boolean;
+    }
+  | {
+      type: 'prey_hunted';
+      owner: PlayerId;
+      hunter: PlayerId;
+      uid: string;
+      defId: string;
+      name: string;
+      stressed: boolean;
+      hardyBlocked?: boolean;
+      jellyShielded?: boolean;
+      isHazard?: boolean;
+      reason: string;
+    }
+  | {
+      type: 'hunt_bounty';
+      owner: PlayerId;
+      amount: number;
+      overwhelmedCount: number;
+      sidewinderBonus: number;
+      arisEpoch3Bonus: number;
+      sourceUids: string[];
+      reason: string;
+    }
+  | {
+      type: 'niche_verdict';
+      winner: PlayerId | null;
+      p1EffectiveForage: number;
+      p2EffectiveForage: number;
+      tiebreakerUsed: boolean;
+      biomassAwarded: number;
+      utilityNote?: string;
+      bonusPayouts: Array<{
+        label: string;
+        amount: number;
+        isSiphon?: boolean;
+        sourceUid?: string;
+        sourceDefId?: string;
+      }>;
+      outcomeText: string;
+    };
 
 export interface DuskNicheSideReport {
   forage: number;
@@ -234,6 +375,7 @@ export interface DuskNicheReport {
   bountySummary?: string;
   p1: DuskNicheSideReport;
   p2: DuskNicheSideReport;
+  combatSteps: NicheCombatStep[];
 }
 
 export interface DuskBiomassGain {

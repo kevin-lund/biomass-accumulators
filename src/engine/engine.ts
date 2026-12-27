@@ -13,6 +13,7 @@ import type {
   DuskRevealEvent,
   GameAction,
   GameState,
+  NicheCombatStep,
   NicheDef,
   NicheEvaluation,
   NicheSlotDef,
@@ -902,6 +903,55 @@ function resolveDuskAndCensus(state: GameState): void {
   const nicheReports: DuskNicheReport[] = [];
   const biomassGains: DuskBiomassGain[] = [];
 
+  const droughtActiveBy: Record<PlayerId, boolean> = {
+    p1: state.activeWeather.some(w => w.defId === 'scorching_drought' && w.owner === 'p1'),
+    p2: state.activeWeather.some(w => w.defId === 'scorching_drought' && w.owner === 'p2'),
+  };
+
+  // Snapshot all creatures entering each active Niche BEFORE Ambush/Weather Stress alters them
+  const nichePreSteps: Record<string, NicheCombatStep[]> = {};
+  const nicheUnitsMap: Record<string, Record<PlayerId, DuskNicheUnitSummary[]>> = {};
+  for (const nicheId of state.activeNiches) {
+    const niche = NICHES[nicheId];
+    nichePreSteps[nicheId] = [];
+    nicheUnitsMap[nicheId] = { p1: [], p2: [] };
+    for (const pid of ['p1', 'p2'] as PlayerId[]) {
+      for (const u of state.players[pid].board) {
+        if (u.stressed || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
+        const def = cardDef(u.defId);
+        if (def.kind !== 'Prey' && def.kind !== 'Predator') continue;
+        const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
+        const weatherF = droughtActiveBy[pid] && def.kind === 'Prey' && def.aspects.includes('A') ? 1 : 0;
+        const initF =
+          def.kind === 'Prey'
+            ? Math.max(0, (def.forage ?? 0) + u.tempForage + (slot?.bonusForage ?? 0) + weatherF)
+            : 0;
+        const initT =
+          def.kind === 'Predator'
+            ? Math.max(0, ((def.threat ?? 0) + u.tempThreat + (slot?.bonusThreat ?? 0)) * (u.doubleThreatThisDusk ? 2 : 1))
+            : 0;
+        nicheUnitsMap[nicheId][pid].push({
+          uid: u.uid,
+          defId: u.defId,
+          name: def.name,
+          kind: def.kind,
+          slotId: slot?.id ?? 'open',
+          slotLabel: slot?.label ?? 'Open',
+          forage: initF,
+          threat: initT,
+          initialForage: initF,
+          initialThreat: initT,
+          wasFaceDown: Boolean(u.faceDown),
+          wasDrifting: u.driftChosenNicheId === nicheId,
+          immuneToScare: Boolean(slot?.immuneToScare || u.defId === 'axolotl_matriarch'),
+          protectedSlot: Boolean(slot?.protected),
+          stressedBeforeEval: false,
+          stressedAfter: false,
+        });
+      }
+    }
+  }
+
   // 1. Flip Ambush creatures (played from hand!) & record Drift drops
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const opp = otherPlayer(pid);
@@ -914,6 +964,13 @@ function resolveDuskAndCensus(state: GameState): void {
       const wasAmbush = Boolean(u.faceDown);
       const wasDrifting = u.driftChosenNicheId === nicheId;
       let revealNote: string | undefined;
+      let targetUid: string | undefined;
+      let targetDefId: string | undefined;
+      let targetOwner: PlayerId | undefined;
+      let forageDelta: number | undefined;
+      let stressedTarget: boolean | undefined;
+      let hardyBlocked: boolean | undefined;
+      let bonusDawnDraw: number | undefined;
 
       if (wasAmbush) {
         u.faceDown = false;
@@ -922,6 +979,7 @@ function resolveDuskAndCensus(state: GameState): void {
 
       if (wasAmbush && u.defId === 'blind_cave_fish') {
         state.players[pid].pendingBonusDawnDraw += 1;
+        bonusDawnDraw = 1;
         revealNote = '+1 Bonus Dawn Draw!';
         addLog(state, `Blind Cave Fish ambushed & granted +1 Bonus Dawn Draw!`);
       }
@@ -932,6 +990,10 @@ function resolveDuskAndCensus(state: GameState): void {
           .sort((a, b) => (cardDef(b.defId).forage ?? 0) - (cardDef(a.defId).forage ?? 0));
         if (oppPrey[0]) {
           oppPrey[0].tempForage -= 2;
+          targetUid = oppPrey[0].uid;
+          targetDefId = oppPrey[0].defId;
+          targetOwner = opp;
+          forageDelta = -2;
           revealNote = `Ambushed ${cardDef(oppPrey[0].defId).name} (-2 Forage)`;
           addLog(state, `Abyssal Anglerfish ambushed ${cardDef(oppPrey[0].defId).name} (-2 Forage)!`);
         }
@@ -947,8 +1009,23 @@ function resolveDuskAndCensus(state: GameState): void {
             (cardDef(x.defId).threat ?? 0) + x.tempThreat < 6
         );
         if (oppPreds[0]) {
+          targetUid = oppPreds[0].uid;
+          targetDefId = oppPreds[0].defId;
+          targetOwner = opp;
           if (applyStress(state, oppPreds[0], 'Giant Squid Dusk Ambush', false)) {
+            stressedTarget = true;
             revealNote = `Ambushed & Stressed ${cardDef(oppPreds[0].defId).name}!`;
+            const targetSummary = nicheUnitsMap[nicheId]?.[opp].find(s => s.uid === oppPreds[0].uid);
+            if (targetSummary) {
+              targetSummary.stressedBeforeEval = true;
+              targetSummary.stressedAfter = true;
+              targetSummary.stressReason = 'Giant Squid Ambush!';
+              targetSummary.forage = 0;
+              targetSummary.threat = 0;
+            }
+          } else {
+            hardyBlocked = true;
+            revealNote = `${cardDef(oppPreds[0].defId).name} shrugged off Giant Squid with Hardy!`;
           }
         }
       }
@@ -963,6 +1040,22 @@ function resolveDuskAndCensus(state: GameState): void {
           slotLabel,
           note: revealNote,
         });
+        nichePreSteps[nicheId]?.push({
+          type: 'ambush_flip',
+          owner: pid,
+          uid: u.uid,
+          defId: u.defId,
+          name: cardDef(u.defId).name,
+          slotLabel,
+          targetUid,
+          targetDefId,
+          targetOwner,
+          forageDelta,
+          stressedTarget,
+          hardyBlocked,
+          bonusDawnDraw,
+          note: revealNote,
+        });
       } else if (wasDrifting) {
         reveals.push({
           owner: pid,
@@ -971,6 +1064,20 @@ function resolveDuskAndCensus(state: GameState): void {
           nicheId,
           nicheName: niche.name,
           slotLabel,
+          note: revealNote,
+        });
+        nichePreSteps[nicheId]?.push({
+          type: 'drift_drop',
+          owner: pid,
+          uid: u.uid,
+          defId: u.defId,
+          name: cardDef(u.defId).name,
+          slotLabel,
+          targetUid,
+          targetDefId,
+          targetOwner,
+          stressedTarget,
+          hardyBlocked,
           note: revealNote,
         });
       }
@@ -985,11 +1092,44 @@ function resolveDuskAndCensus(state: GameState): void {
           if (u.stressed || u.location.zone !== 'niche') continue;
           const def = cardDef(u.defId);
           if (def.kind !== 'Prey' || def.aspects.includes('A')) continue;
-          const slot = NICHES[u.location.nicheId].slots.find(s => s.id === (u.location as { slotId: string }).slotId);
+          const nicheId = u.location.nicheId;
+          const slot = NICHES[nicheId].slots.find(s => s.id === (u.location as { slotId: string }).slotId);
           if (slot?.protected) continue;
           if ((def.forage ?? 0) + u.tempForage <= 3) {
             if (applyStress(state, u, 'Sandstorm', false)) {
-              weatherEvents.push(`Sandstorm Stressed ${def.name} (${state.players[pid].name}) in ${NICHES[u.location.nicheId].name}.`);
+              const note = `Sandstorm Stressed ${def.name} (${state.players[pid].name}) in ${NICHES[nicheId].name}.`;
+              weatherEvents.push(note);
+              const targetSummary = nicheUnitsMap[nicheId]?.[pid].find(s => s.uid === u.uid);
+              if (targetSummary) {
+                targetSummary.stressedBeforeEval = true;
+                targetSummary.stressedAfter = true;
+                targetSummary.stressReason = 'Sandstorm!';
+                targetSummary.forage = 0;
+              }
+              nichePreSteps[nicheId]?.push({
+                type: 'weather_hit',
+                weatherDefId: w.defId,
+                weatherName: w.name,
+                weatherOwner: w.owner,
+                targetUid: u.uid,
+                targetDefId: u.defId,
+                targetOwner: pid,
+                stressed: true,
+                note,
+              });
+            } else {
+              nichePreSteps[nicheId]?.push({
+                type: 'weather_hit',
+                weatherDefId: w.defId,
+                weatherName: w.name,
+                weatherOwner: w.owner,
+                targetUid: u.uid,
+                targetDefId: u.defId,
+                targetOwner: pid,
+                stressed: false,
+                hardyBlocked: true,
+                note: `${def.name} shrugged off Sandstorm with Hardy!`,
+              });
             }
           }
         }
@@ -997,38 +1137,247 @@ function resolveDuskAndCensus(state: GameState): void {
     }
   }
 
-  // 3. Evaluate every active Niche -> Harvest Biomass Pool + Predator Hunt Bounties + Exposure Stress!
+  // 3. Evaluate every active Niche -> Deterministic Combat Script, Hunt Bounties, Harvest Payout & Hazard Stress!
+  const turnOrder: [PlayerId, PlayerId] = [state.initiative, otherPlayer(state.initiative)];
+
   for (const nicheId of state.activeNiches) {
     const niche = NICHES[nicheId];
     const evalRes = evaluateNiche(state, nicheId, true);
+    const combatSteps: NicheCombatStep[] = [...(nichePreSteps[nicheId] ?? [])];
+    const sideUnits: Record<PlayerId, DuskNicheUnitSummary[]> = nicheUnitsMap[nicheId] ?? { p1: [], p2: [] };
 
-    const sideUnits: Record<PlayerId, DuskNicheUnitSummary[]> = { p1: [], p2: [] };
+    // Refresh final surviving unit stats & collect active Prey/Predators in slot order
+    const activePreyBySide: Record<PlayerId, BoardOrganism[]> = { p1: [], p2: [] };
+    const activePredsBySide: Record<PlayerId, BoardOrganism[]> = { p1: [], p2: [] };
+    const immuneForageBySide: Record<PlayerId, number> = { p1: 0, p2: 0 };
+
     for (const pid of ['p1', 'p2'] as PlayerId[]) {
       for (const u of state.players[pid].board) {
         if (u.stressed || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
         const def = cardDef(u.defId);
         if (def.kind !== 'Prey' && def.kind !== 'Predator') continue;
         const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
-        const f = def.kind === 'Prey' ? Math.max(0, (def.forage ?? 0) + u.tempForage + (slot?.bonusForage ?? 0)) : 0;
+        const weatherF = droughtActiveBy[pid] && def.kind === 'Prey' && def.aspects.includes('A') ? 1 : 0;
+        const f =
+          def.kind === 'Prey'
+            ? Math.max(0, (def.forage ?? 0) + u.tempForage + (slot?.bonusForage ?? 0) + weatherF)
+            : 0;
         const t =
           def.kind === 'Predator'
             ? Math.max(0, ((def.threat ?? 0) + u.tempThreat + (slot?.bonusThreat ?? 0)) * (u.doubleThreatThisDusk ? 2 : 1))
             : 0;
-        sideUnits[pid].push({
+
+        const existing = sideUnits[pid].find(s => s.uid === u.uid);
+        if (existing) {
+          existing.forage = f;
+          existing.threat = t;
+        }
+        if (def.kind === 'Prey') {
+          activePreyBySide[pid].push(u);
+          if (slot?.immuneToScare || u.defId === 'axolotl_matriarch') {
+            immuneForageBySide[pid] += f;
+          }
+        } else {
+          activePredsBySide[pid].push(u);
+        }
+      }
+    }
+
+    // BEAT 2: Prey Harvest Activations (interleaved starting with initiative so tug-of-war swings dynamically!)
+    const runningForage: Record<PlayerId, number> = { p1: 0, p2: 0 };
+    const maxPrey = Math.max(activePreyBySide.p1.length, activePreyBySide.p2.length);
+    for (let i = 0; i < maxPrey; i++) {
+      for (const pid of turnOrder) {
+        const u = activePreyBySide[pid][i];
+        if (!u) continue;
+        const def = cardDef(u.defId);
+        const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
+        const baseForage = def.forage ?? 0;
+        const slotBonus = slot?.bonusForage ?? 0;
+        const weatherBonus = droughtActiveBy[pid] && def.aspects.includes('A') ? 1 : 0;
+        const totalForageAdded = Math.max(0, baseForage + u.tempForage + slotBonus + weatherBonus);
+        runningForage[pid] += totalForageAdded;
+        combatSteps.push({
+          type: 'prey_forage',
+          owner: pid,
           uid: u.uid,
           defId: u.defId,
           name: def.name,
-          kind: def.kind,
           slotLabel: slot?.label ?? 'Open',
-          forage: f,
-          threat: t,
-          stressedAfter: false,
+          baseForage,
+          tempForage: u.tempForage,
+          slotBonus,
+          weatherBonus,
+          totalForageAdded,
+          newSideForage: runningForage[pid],
+          immuneToScare: Boolean(slot?.immuneToScare || u.defId === 'axolotl_matriarch'),
         });
       }
     }
 
-    let outcomeText = `${niche.name} went unharvested.`;
+    // BEAT 3: Predator Threat Lunges + Predator vs. Predator Clash
+    const runningThreat: Record<PlayerId, number> = { p1: 0, p2: 0 };
+    const maxPreds = Math.max(activePredsBySide.p1.length, activePredsBySide.p2.length);
+    for (let i = 0; i < maxPreds; i++) {
+      for (const pid of turnOrder) {
+        const u = activePredsBySide[pid][i];
+        if (!u) continue;
+        const def = cardDef(u.defId);
+        const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
+        const baseThreat = def.threat ?? 0;
+        const slotBonus = slot?.bonusThreat ?? 0;
+        const rawT = baseThreat + u.tempThreat + slotBonus;
+        const doubled = Boolean(u.doubleThreatThisDusk);
+        const totalThreatAdded = Math.max(0, doubled ? rawT * 2 : rawT);
+        runningThreat[pid] += totalThreatAdded;
+        combatSteps.push({
+          type: 'predator_threat',
+          owner: pid,
+          uid: u.uid,
+          defId: u.defId,
+          name: def.name,
+          slotLabel: slot?.label ?? 'Open',
+          baseThreat,
+          tempThreat: u.tempThreat,
+          slotBonus,
+          doubled,
+          totalThreatAdded,
+          newSideThreat: runningThreat[pid],
+        });
+      }
+    }
+
+    if (evalRes.p1.threat > 0 || evalRes.p2.threat > 0) {
+      combatSteps.push({
+        type: 'predator_clash',
+        p1Threat: evalRes.p1.threat,
+        p2Threat: evalRes.p2.threat,
+        canceledThreat: Math.min(evalRes.p1.threat, evalRes.p2.threat),
+        p1Unshielded: evalRes.p2.unshieldedThreat,
+        p2Unshielded: evalRes.p1.unshieldedThreat,
+      });
+    }
+
+    // BEAT 4: Scare Strikes, Prey Hunted & Predator Hunt Bounties
     const bountyNotes: string[] = [];
+    const huntBioEarned: Record<PlayerId, number> = { p1: 0, p2: 0 };
+
+    for (const attacker of turnOrder) {
+      const defender = otherPlayer(attacker);
+      const scareAmount = evalRes[defender].unshieldedThreat;
+      if (scareAmount > 0 && evalRes[defender].forage > 0) {
+        combatSteps.push({
+          type: 'scare_strike',
+          attacker,
+          defender,
+          scareAmount,
+          forageBefore: evalRes[defender].forage,
+          forageAfter: evalRes[defender].effectiveForage,
+          immuneForage: immuneForageBySide[defender],
+          overwhelmed: evalRes[defender].overwhelmed,
+        });
+      }
+
+      const hasJellyShield = state.players[defender].board.some(
+        u => !u.stressed && u.defId === 'bioluminescent_jelly' && u.location.zone === 'niche' && u.location.nicheId === nicheId
+      );
+
+      let overwhelmedCount = 0;
+      if (evalRes[defender].overwhelmed) {
+        for (const u of state.players[defender].board) {
+          if (u.stressed || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
+          const def = cardDef(u.defId);
+          if (def.kind !== 'Prey') continue;
+          const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
+          if (slot?.protected || slot?.immuneToScare || u.defId === 'axolotl_matriarch') continue;
+
+          if (hasJellyShield && u.defId !== 'bioluminescent_jelly') {
+            combatSteps.push({
+              type: 'prey_hunted',
+              owner: defender,
+              hunter: attacker,
+              uid: u.uid,
+              defId: u.defId,
+              name: def.name,
+              stressed: false,
+              jellyShielded: true,
+              reason: 'Shielded by Bioluminescent Jelly!',
+            });
+            continue;
+          }
+
+          overwhelmedCount += 1;
+          if (applyStress(state, u, `Hunted in ${niche.name}`, false)) {
+            const summary = sideUnits[defender].find(s => s.uid === u.uid);
+            if (summary) {
+              summary.stressedAfter = true;
+              summary.stressReason = 'Hunted!';
+            }
+            combatSteps.push({
+              type: 'prey_hunted',
+              owner: defender,
+              hunter: attacker,
+              uid: u.uid,
+              defId: u.defId,
+              name: def.name,
+              stressed: true,
+              reason: 'Hunted!',
+            });
+          } else {
+            combatSteps.push({
+              type: 'prey_hunted',
+              owner: defender,
+              hunter: attacker,
+              uid: u.uid,
+              defId: u.defId,
+              name: def.name,
+              stressed: false,
+              hardyBlocked: true,
+              reason: 'Shrugged off Hunt (Hardy)!',
+            });
+          }
+        }
+      }
+
+      if (overwhelmedCount > 0 && evalRes[attacker].threat > 0) {
+        const hunter = state.players[attacker];
+        const hasSidewinder = hunter.board.some(
+          x => !x.stressed && x.defId === 'sidewinder' && x.location.zone === 'niche' && x.location.nicheId === nicheId
+        );
+        const sidewinderBonus = hasSidewinder ? 1 : 0;
+        const arisEpoch3Bonus = hunter.biologistId === 'aris' && hunter.epoch === 3 ? 1 : 0;
+        const huntTotal = overwhelmedCount + sidewinderBonus + arisEpoch3Bonus;
+
+        huntBioEarned[attacker] += huntTotal;
+        awardBiomass(state, attacker, huntTotal, `Predator Hunt in ${niche.name}`, biomassGains);
+        const parts = [`${overwhelmedCount} Prey Hunted`];
+        if (sidewinderBonus > 0) parts.push('+1 Sidewinder');
+        if (arisEpoch3Bonus > 0) parts.push('+1 Apex Trophy');
+        const reason = parts.join(' · ');
+        bountyNotes.push(`${hunter.name} Hunt Bounty: +${huntTotal} Bio!`);
+        combatSteps.push({
+          type: 'hunt_bounty',
+          owner: attacker,
+          amount: huntTotal,
+          overwhelmedCount,
+          sidewinderBonus,
+          arisEpoch3Bonus,
+          sourceUids: activePredsBySide[attacker].map(p => p.uid),
+          reason,
+        });
+      }
+    }
+
+    // BEAT 5: Verdict, Harvest Payout & Niche Hazard Stress
+    let outcomeText = `${niche.name} went unharvested.`;
+    let utilityNote: string | undefined;
+    const bonusPayouts: Array<{
+      label: string;
+      amount: number;
+      isSiphon?: boolean;
+      sourceUid?: string;
+      sourceDefId?: string;
+    }> = [];
 
     if (evalRes.winner) {
       const wPid = evalRes.winner;
@@ -1036,16 +1385,19 @@ function resolveDuskAndCensus(state: GameState): void {
       const winnerPlayer = state.players[wPid];
       outcomeText = `${winnerPlayer.name} harvested ${niche.name} (${evalRes[wPid].effectiveForage}F vs ${evalRes[lPid].effectiveForage}F)!`;
       awardBiomass(state, wPid, niche.biomassPool, `${niche.name} Harvest`, biomassGains);
-      bountyNotes.push(`+${niche.biomassPool} Biomass`);
+      bountyNotes.unshift(`+${niche.biomassPool} Biomass`);
 
       const utilNote = grantNicheUtility(state, wPid, niche);
-      if (utilNote) bountyNotes.push(utilNote);
+      if (utilNote) {
+        utilityNote = utilNote;
+        bountyNotes.push(utilNote);
+      }
 
       // Axolotl Matriarch: +1 bonus Biomass & Refresh 2 Plants!
-      const hadAxolotl = winnerPlayer.board.some(
+      const axolotlUnit = winnerPlayer.board.find(
         u => !u.stressed && u.defId === 'axolotl_matriarch' && u.location.zone === 'niche' && u.location.nicheId === nicheId
       );
-      if (hadAxolotl) {
+      if (axolotlUnit) {
         awardBiomass(state, wPid, 1, 'Axolotl Matriarch Multiplier', biomassGains);
         let refreshed = 0;
         for (const p of winnerPlayer.board) {
@@ -1054,97 +1406,102 @@ function resolveDuskAndCensus(state: GameState): void {
             refreshed += 1;
           }
         }
-        bountyNotes.push(`Axolotl: +1 Bio${refreshed > 0 ? ` & Refreshed ${refreshed} Plants` : ''}`);
+        const axLabel = `Axolotl: +1 Bio${refreshed > 0 ? ` & Refreshed ${refreshed} Plants` : ''}`;
+        bountyNotes.push(axLabel);
+        bonusPayouts.push({
+          label: axLabel,
+          amount: 1,
+          sourceUid: axolotlUnit.uid,
+          sourceDefId: axolotlUnit.defId,
+        });
       }
 
       // Sea Lamprey (Invasive): +1 Siphon Biomass!
-      const hadLamprey = winnerPlayer.board.some(
+      const lampreyUnit = winnerPlayer.board.find(
         u => !u.stressed && u.defId === 'sea_lamprey' && u.location.zone === 'niche' && u.location.nicheId === nicheId
       );
-      if (hadLamprey) {
+      if (lampreyUnit) {
         siphonBiomass(state, wPid, 1, 'Sea Lamprey Siphon', biomassGains);
         bountyNotes.push('Lamprey Siphon +1 Bio');
+        bonusPayouts.push({
+          label: 'Lamprey Siphon +1 Bio',
+          amount: 1,
+          isSiphon: true,
+          sourceUid: lampreyUnit.uid,
+          sourceDefId: lampreyUnit.defId,
+        });
       }
 
       // Dr. Mara Vance Epoch III (Twilight Siphon): +1 Siphon Biomass when Ambush or Drift creature wins!
       if (winnerPlayer.biologistId === 'mara' && winnerPlayer.epoch === 3) {
-        const hadSneakWin = winnerPlayer.board.some(
+        const sneakUnit = winnerPlayer.board.find(
           u =>
             !u.stressed &&
             u.location.zone === 'niche' &&
             u.location.nicheId === nicheId &&
             (u.ambushedFromHand || u.driftChosenNicheId === nicheId)
         );
-        if (hadSneakWin) {
+        if (sneakUnit) {
           siphonBiomass(state, wPid, 1, 'Dr. Vance Twilight Siphon', biomassGains);
           bountyNotes.push('Twilight Siphon +1 Bio');
+          bonusPayouts.push({
+            label: 'Twilight Siphon +1 Bio',
+            amount: 1,
+            isSiphon: true,
+            sourceUid: sneakUnit.uid,
+            sourceDefId: sneakUnit.defId,
+          });
         }
       }
     } else {
       addLog(state, `Dusk — ${niche.name} went unharvested.`);
     }
 
-    // Scare-Overwhelm, Predator Hunt Bounties, & Hazard Stress
-    const huntBioEarned: Record<PlayerId, number> = { p1: 0, p2: 0 };
-    for (const pid of ['p1', 'p2'] as PlayerId[]) {
-      const oppPid = otherPlayer(pid);
-      const hasJellyShield = state.players[pid].board.some(
-        u => !u.stressed && u.defId === 'bioluminescent_jelly' && u.location.zone === 'niche' && u.location.nicheId === nicheId
-      );
-
-      let overwhelmedCount = 0;
-      for (const u of state.players[pid].board) {
+    // Hazard Slot Stress (e.g. Frozen Pass Losers)
+    if (evalRes.winner) {
+      const loserPid = otherPlayer(evalRes.winner);
+      for (const u of state.players[loserPid].board) {
         if (u.stressed || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
-        const def = cardDef(u.defId);
         const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
-        if (slot?.protected) continue;
-
-        if (
-          evalRes[pid].overwhelmed &&
-          def.kind === 'Prey' &&
-          !slot?.immuneToScare &&
-          u.defId !== 'axolotl_matriarch' &&
-          !(hasJellyShield && u.defId !== 'bioluminescent_jelly')
-        ) {
-          overwhelmedCount += 1;
-          if (applyStress(state, u, `Hunted in ${niche.name}`, false)) {
-            const summary = sideUnits[pid].find(s => s.uid === u.uid);
-            if (summary) {
-              summary.stressedAfter = true;
-              summary.stressReason = 'Hunted!';
-            }
+        if (slot?.protected || !slot?.hazardLosersStress || u.defId === 'dromedary_camel') continue;
+        const def = cardDef(u.defId);
+        if (applyStress(state, u, `Frozen Pass Hazard`, false)) {
+          const summary = sideUnits[loserPid].find(s => s.uid === u.uid);
+          if (summary) {
+            summary.stressedAfter = true;
+            summary.stressReason = 'Hazard';
           }
-        } else if (
-          slot?.hazardLosersStress &&
-          evalRes.winner &&
-          evalRes.winner !== pid &&
-          u.defId !== 'dromedary_camel'
-        ) {
-          if (applyStress(state, u, `Frozen Pass Hazard`, false)) {
-            const summary = sideUnits[pid].find(s => s.uid === u.uid);
-            if (summary) {
-              summary.stressedAfter = true;
-              summary.stressReason = 'Hazard';
-            }
-          }
+          combatSteps.push({
+            type: 'prey_hunted',
+            owner: loserPid,
+            hunter: evalRes.winner,
+            uid: u.uid,
+            defId: u.defId,
+            name: def.name,
+            stressed: true,
+            isHazard: true,
+            reason: 'Frozen Pass Hazard',
+          });
         }
       }
-
-      // Award Predator Hunt Bounty Biomass to `oppPid` for hunting & overwhelming `pid`'s Prey!
-      if (overwhelmedCount > 0 && evalRes[oppPid].threat > 0) {
-        let huntTotal = overwhelmedCount;
-        const hunter = state.players[oppPid];
-        const hasSidewinder = hunter.board.some(
-          x => !x.stressed && x.defId === 'sidewinder' && x.location.zone === 'niche' && x.location.nicheId === nicheId
-        );
-        if (hasSidewinder) huntTotal += 1;
-        if (hunter.biologistId === 'aris' && hunter.epoch === 3) huntTotal += 1;
-
-        huntBioEarned[oppPid] += huntTotal;
-        awardBiomass(state, oppPid, huntTotal, `Predator Hunt in ${niche.name}`, biomassGains);
-        bountyNotes.push(`${hunter.name} Hunt Bounty: +${huntTotal} Bio!`);
-      }
     }
+
+    const tiebreakerUsed =
+      evalRes.winner !== null &&
+      evalRes.p1.effectiveForage > 0 &&
+      evalRes.p1.effectiveForage === evalRes.p2.effectiveForage;
+
+    combatSteps.push({
+      type: 'niche_verdict',
+      winner: evalRes.winner,
+      p1EffectiveForage: evalRes.p1.effectiveForage,
+      p2EffectiveForage: evalRes.p2.effectiveForage,
+      tiebreakerUsed,
+      biomassAwarded: evalRes.winner ? niche.biomassPool : 0,
+      utilityNote,
+      bonusPayouts,
+      outcomeText,
+    });
 
     nicheReports.push({
       nicheId,
@@ -1172,6 +1529,7 @@ function resolveDuskAndCensus(state: GameState): void {
         huntBountyBio: huntBioEarned.p2,
         units: sideUnits.p2,
       },
+      combatSteps,
     });
   }
 

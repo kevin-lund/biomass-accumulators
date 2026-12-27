@@ -161,3 +161,179 @@ test('full v0.2 AI vs AI 1v1 match plays cleanly to 15 Biomass in the 5-10 Gener
   assert.ok(state.generation >= 4 && state.generation <= 12, `Expected healthy match pacing (4–12 Gens), finished at Gen ${state.generation}`);
   assert.ok(state.lastDuskReport, 'Expected lastDuskReport populated at final Census');
 });
+
+test('Dusk Niche combatSteps emits deterministic ordering and exact Forage/Threat/Scare/Hunt/Verdict math', () => {
+  let state = createGame({
+    p1Name: 'Aris',
+    p2Name: 'Mara',
+    p1Biologist: 'aris',
+    p2Biologist: 'mara',
+    seed: 314,
+  });
+  state.generation = 2;
+  state.activeNiches = ['sunlit_clearing'];
+  state.initiative = 'p1';
+  state.activePlayer = 'p1';
+
+  // Setup Sunlit Clearing:
+  // P1 has Jerboa (2F, +1F in lush_patch = 3F) + Sidewinder (3T, +2T in tree_line = 5T, Fierce +1 Hunt Bio)
+  // P2 has Krill Swarm (2F in open_meadow) + face-down Ambush Abyssal Anglerfish (4T in open_meadow, -2F to rival Prey!)
+  state.players.p1.board = [
+    {
+      uid: 'p1-scrub', defId: 'desert_scrub', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'p1-jerboa', defId: 'jerboa', owner: 'p1', hostUids: ['p1-scrub'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'lush_patch' },
+    },
+    {
+      uid: 'p1-sidewinder', defId: 'sidewinder', owner: 'p1', hostUids: ['p1-jerboa'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'tree_line' },
+    },
+  ];
+  state.players.p2.board = [
+    {
+      uid: 'p2-kelp', defId: 'kelp_bed', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'p2-krill', defId: 'krill_swarm', owner: 'p2', hostUids: ['p2-kelp'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
+    },
+    {
+      uid: 'p2-angler', defId: 'abyssal_anglerfish', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      faceDown: true, ambushedFromHand: true,
+      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
+    },
+  ];
+
+  // Both pass -> Dusk resolves!
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+
+  const report = state.lastDuskReport;
+  assert.ok(report, 'Expected lastDuskReport');
+  assert.equal(report.niches.length, 1);
+  const nr = report.niches[0];
+  const types = nr.combatSteps.map(s => s.type);
+
+  // Expected exact sequence:
+  // 1. ambush_flip (Anglerfish hits Jerboa -2F)
+  // 2. prey_forage (Jerboa 2-2+1 = 1F, Krill 2F)
+  // 3. predator_threat (Sidewinder 3+2=5T, Anglerfish 4T)
+  // 4. predator_clash (5T vs 4T -> 4 canceled, P1 breaks through with 1 unshielded Threat)
+  // 5. scare_strike (P1 1 unshielded hits P2 Krill: 2F -> 1F, not overwhelmed)
+  // 6. niche_verdict (1F vs 1F -> tiebreaker to firstPassed p1 -> P1 harvests +2 Bio!)
+  assert.deepEqual(types, [
+    'ambush_flip',
+    'prey_forage',
+    'prey_forage',
+    'predator_threat',
+    'predator_threat',
+    'predator_clash',
+    'scare_strike',
+    'niche_verdict',
+  ]);
+
+  const ambush = nr.combatSteps[0];
+  assert.equal(ambush.type, 'ambush_flip');
+  assert.equal(ambush.targetUid, 'p1-jerboa');
+  assert.equal(ambush.forageDelta, -2);
+
+  const p1ForageStep = nr.combatSteps[1];
+  assert.equal(p1ForageStep.type, 'prey_forage');
+  assert.equal(p1ForageStep.totalForageAdded, 1);
+  assert.equal(p1ForageStep.newSideForage, nr.p1.forage);
+
+  const p2ForageStep = nr.combatSteps[2];
+  assert.equal(p2ForageStep.type, 'prey_forage');
+  assert.equal(p2ForageStep.totalForageAdded, 2);
+  assert.equal(p2ForageStep.newSideForage, nr.p2.forage);
+
+  const clash = nr.combatSteps[5];
+  assert.equal(clash.type, 'predator_clash');
+  assert.equal(clash.p1Threat, 5);
+  assert.equal(clash.p2Threat, 4);
+  assert.equal(clash.canceledThreat, 4);
+  assert.equal(clash.p1Unshielded, 1);
+  assert.equal(clash.p2Unshielded, 0);
+
+  const scare = nr.combatSteps[6];
+  assert.equal(scare.type, 'scare_strike');
+  assert.equal(scare.attacker, 'p1');
+  assert.equal(scare.defender, 'p2');
+  assert.equal(scare.forageBefore, 2);
+  assert.equal(scare.forageAfter, 1);
+  assert.equal(scare.overwhelmed, false);
+
+  const verdict = nr.combatSteps[7];
+  assert.equal(verdict.type, 'niche_verdict');
+  assert.equal(verdict.winner, 'p1');
+  assert.equal(verdict.tiebreakerUsed, true);
+  assert.equal(verdict.biomassAwarded, 2);
+
+  // Also test Predator overwhelm -> prey_hunted + hunt_bounty (Sidewinder +1 bonus)
+  let state2 = createGame({
+    p1Name: 'Aris',
+    p2Name: 'Mara',
+    p1Biologist: 'aris',
+    p2Biologist: 'mara',
+    seed: 315,
+  });
+  state2.generation = 2;
+  state2.activeNiches = ['sunlit_clearing'];
+  state2.initiative = 'p1';
+  state2.activePlayer = 'p1';
+  state2.players.p1.board = [
+    {
+      uid: 's1', defId: 'desert_scrub', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'j1', defId: 'jerboa', owner: 'p1', hostUids: ['s1'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'sw1', defId: 'sidewinder', owner: 'p1', hostUids: ['j1'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'tree_line' },
+    },
+  ];
+  state2.players.p2.board = [
+    {
+      uid: 'k1', defId: 'kelp_bed', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'kr1', defId: 'krill_swarm', owner: 'p2', hostUids: ['k1'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
+    },
+  ];
+  state2 = applyAction(state2, { type: 'HARD_PASS', player: 'p1' });
+  state2 = applyAction(state2, { type: 'HARD_PASS', player: 'p2' });
+  const nr2 = state2.lastDuskReport!.niches[0];
+  assert.deepEqual(
+    nr2.combatSteps.map(s => s.type),
+    ['prey_forage', 'predator_threat', 'predator_clash', 'scare_strike', 'prey_hunted', 'hunt_bounty', 'niche_verdict']
+  );
+  const hunted = nr2.combatSteps[4];
+  assert.equal(hunted.type, 'prey_hunted');
+  assert.equal(hunted.uid, 'kr1');
+  assert.equal(hunted.stressed, true);
+  const bounty = nr2.combatSteps[5];
+  assert.equal(bounty.type, 'hunt_bounty');
+  assert.equal(bounty.owner, 'p1');
+  assert.equal(bounty.amount, 2); // 1 overwhelmed Prey + 1 Sidewinder Fierce bonus
+  assert.equal(bounty.sidewinderBonus, 1);
+});

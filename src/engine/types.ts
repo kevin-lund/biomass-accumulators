@@ -12,6 +12,7 @@ export type Keyword =
   | 'Swift'
   | 'Ambush'
   | 'Pack'
+  | 'Nomadic'
   | 'Abundant'
   | 'Abundant 2'
   | 'Abundant 3'
@@ -46,7 +47,7 @@ export interface CardDefinition {
   threat?: number;
   /** Defensive Threat contributed by special Prey (e.g. Territorial Hippo) against rival Scare */
   defensiveThreat?: number;
-  supportCapacity?: number; // 1 standard, 2 for binary Abundant
+  supportCapacity?: number; // 1 standard, 2 for Abundant
   manaOutput?: number; // Default 1 for Plants
   entersExerted?: boolean; // Tempo cost on Megaflora / Abundant Nurse-Log
   foodReq: FoodRequirement;
@@ -74,6 +75,14 @@ export interface BoardOrganism {
   acclimating?: boolean;
   /** Temporary Hardy granted for this Generation (e.g. Dr. Linnea Frost Epoch I) */
   tempHardy?: boolean;
+  /** v0.5 Plant Trap: Parched Plant becomes Stressed immediately if Exerted this Generation! */
+  parched?: boolean;
+  /** v0.5 Dusk Stress Persistence: skips the immediate Dawn so Creature stays Stressed for 1 full Generation! */
+  duskStressedSkipNextDawn?: boolean;
+  /** v0.5 On-Board Invasive Parasite: sits on `owner`'s board clogging a host socket, while curse/drain pays out to `parasiteFor`! */
+  parasiteFor?: PlayerId;
+  /** v0.5 Cuckoo Usurper 1/Gen guard when its host Plant is Exerted */
+  cuckooTriggeredThisGen?: boolean;
   stressed: boolean;
   exerted: boolean;
   hardyUsedThisGen: boolean;
@@ -497,11 +506,30 @@ export interface GameState {
   lastDuskReport?: DuskReport;
 }
 
+export interface ExplicitManaPayment {
+  plantUids: string[];
+  bonusAspects: Array<Aspect | 'C'>;
+}
+
 export type GameAction =
   | { type: 'PLAY_PLANT'; player: PlayerId; handIndex: number }
   | { type: 'PLAY_WASTELAND'; player: PlayerId; handIndex: number }
-  | { type: 'PLAY_CREATURE'; player: PlayerId; handIndex: number; hostUids?: string[] }
-  | { type: 'AMBUSH_FROM_HAND'; player: PlayerId; handIndex: number; nicheId: string; slotId: string }
+  | {
+      type: 'PLAY_CREATURE';
+      player: PlayerId;
+      handIndex: number;
+      hostUids?: string[];
+      outcompeteUid?: string;
+      manaPayment?: ExplicitManaPayment;
+    }
+  | {
+      type: 'AMBUSH_FROM_HAND';
+      player: PlayerId;
+      handIndex: number;
+      nicheId: string;
+      slotId: string;
+      manaPayment?: ExplicitManaPayment;
+    }
   | { type: 'MIGRATE_CREATURE'; player: PlayerId; creatureUid: string; hostUids?: string[] }
   | {
       type: 'CAST_FORCE';
@@ -512,6 +540,8 @@ export type GameAction =
       targetNicheId?: string;
       targetSlotId?: string;
       altExertUid?: string;
+      decomposeUid?: string;
+      manaPayment?: ExplicitManaPayment;
     }
   | { type: 'ACTIVATE_ABILITY'; player: PlayerId; sourceUid: string; targetUid?: string }
   | { type: 'BIOLOGIST_ACTION'; player: PlayerId; targetUid?: string; discardHandIndex?: number; moveToNicheId?: string; moveToSlotId?: string }

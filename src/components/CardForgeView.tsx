@@ -39,6 +39,7 @@ const ALL_KEYWORDS: Keyword[] = [
   'Ambush',
   'Drift',
   'Hardy',
+  'Nomadic',
   'Pack',
   'Drought-Hardy',
   'Invasive',
@@ -415,7 +416,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
     updateCard({ aspects: next });
   }
 
-  function toggleBinaryAbundant() {
+  function toggleAbundant() {
     sfx.brassClick();
     const currentlyAbundant =
       (activeCard.supportCapacity ?? 1) >= 2 ||
@@ -434,7 +435,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
 
   function toggleKeyword(kw: Keyword) {
     if (kw === 'Abundant') {
-      toggleBinaryAbundant();
+      toggleAbundant();
       return;
     }
     sfx.brassClick();
@@ -555,7 +556,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
           location: { zone: 'home' },
         };
 
-  const isAbundantBinary =
+  const isAbundant =
     (activeCard.supportCapacity ?? 1) >= 2 ||
     activeCard.keywords.includes('Abundant') ||
     activeCard.keywords.includes('Abundant 2') ||
@@ -896,7 +897,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                     <span>Sockets</span>
                     <strong>
                       {activeCard.kind === 'Plant' || activeCard.kind === 'Prey'
-                        ? `${activeCard.supportCapacity ?? 1} ${isAbundantBinary ? '(Abundant)' : '(Standard)'}`
+                        ? `${activeCard.supportCapacity ?? 1} ${isAbundant ? '(Abundant)' : '(Standard)'}`
                         : '0'}
                     </strong>
                   </div>
@@ -1340,9 +1341,9 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
               </div>
             </fieldset>
 
-            {/* 3. STATS & BINARY ABUNDANT */}
+            {/* 3. STATS & ABUNDANT */}
             <fieldset className="forge-fieldset">
-              <legend>3 · Stats &amp; Binary Abundant</legend>
+              <legend>3 · Stats &amp; Abundant</legend>
               {activeCard.kind === 'Prey' && (
                 <>
                   <div className="forge-stepper-row">
@@ -1439,15 +1440,15 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
               {(activeCard.kind === 'Plant' || activeCard.kind === 'Prey') && (
                 <div className="forge-stepper-row">
                   <span>
-                    Binary Abundant (+{formulaConfig.value.abundantSecondSocket.toFixed(2)} BP)
+                    Abundant (+{formulaConfig.value.abundantSecondSocket.toFixed(2)} BP)
                   </span>
                   <button
                     type="button"
                     id="btn-toggle-abundant"
-                    className={`forge-chip-btn ${isAbundantBinary ? 'is-on' : ''}`}
-                    onClick={toggleBinaryAbundant}
+                    className={`forge-chip-btn ${isAbundant ? 'is-on' : ''}`}
+                    onClick={toggleAbundant}
                   >
-                    {isAbundantBinary ? '✦ Abundant (2 Sockets)' : 'Standard (1 Socket)'}
+                    {isAbundant ? '✦ Abundant (2 Sockets)' : 'Standard (1 Socket)'}
                   </button>
                 </div>
               )}
@@ -1681,7 +1682,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 {ALL_KEYWORDS.map(kw => {
                   const on =
                     kw === 'Abundant'
-                      ? isAbundantBinary
+                      ? isAbundant
                       : activeCard.keywords.includes(kw);
                   const bp =
                     kw === 'Abundant'
@@ -2149,7 +2150,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 }
               />
               <FormulaSlider
-                label="Binary Abundant (2nd Socket)"
+                label="Abundant (2nd Socket)"
                 value={formulaConfig.value.abundantSecondSocket}
                 min={0.3}
                 max={2.5}

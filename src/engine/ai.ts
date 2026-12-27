@@ -3,12 +3,11 @@ import {
   canAmbushFromHand,
   canAmbushIntoSlot,
   canCommitToSlot,
+  canMigrateCreature,
   canPlayCard,
   cardDef,
   countDependentsOnHost,
   evaluateNiche,
-  findValidHostUids,
-  getAvailableMana,
   getSlotOccupants,
   hasPredatorInNiche,
   isNicheLocked,
@@ -27,7 +26,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
 
   // 1. Dusk Drift assignments (respects Glacier Seal, Snap Freeze & 1-Predator-per-Niche cap!)
   if (state.phase === 'dusk_drift') {
-    const drifters = me.board.filter(u => !u.stressed && u.location.zone === 'drift');
+    const drifters = me.board.filter(u => !u.stressed && !u.parasiteFor && u.location.zone === 'drift');
     const unlockedNiches = state.activeNiches.filter(id => !isNicheLocked(state, id));
     const assignments: Record<string, { nicheId: string; slotId: string }> = {};
     const assignedPredNiches = new Set<string>();
@@ -83,7 +82,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
       return { type: 'PLAY_PLANT', player: pid, handIndex: plantCandidates[0].idx };
     }
     // Fallback: play an unplayable/excess card face-down as a Wasteland if we have < 5 Mana sources
-    const totalPlants = me.board.filter(u => u.isWasteland || cardDef(u.defId).kind === 'Plant').length;
+    const totalPlants = me.board.filter(u => !u.parasiteFor && (u.isWasteland || cardDef(u.defId).kind === 'Plant')).length;
     if (me.hand.length >= 2 && totalPlants < 5) {
       const pitchIdx = me.hand.findIndex((_, idx) => !canPlayCard(state, pid, idx).ok);
       if (pitchIdx !== -1) {
@@ -100,9 +99,14 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
   }
 
-  // 3. Migrate a Dormant Creature if a spare Healthy socket is available!
+  // 3. Migrate a Nomadic (or unanchored Ambush) Dormant Creature if a spare Healthy socket is available!
   const dormantUnit = me.board.find(
-    u => !u.stressed && u.location.zone === 'home' && isOrganismDormant(state, u) && findValidHostUids(state, pid, u.defId, u.uid)
+    u =>
+      !u.stressed &&
+      !u.parasiteFor &&
+      u.location.zone === 'home' &&
+      isOrganismDormant(state, u) &&
+      canMigrateCreature(state, pid, u).ok
   );
   if (dormantUnit) {
     return { type: 'MIGRATE_CREATURE', player: pid, creatureUid: dormantUnit.uid };
@@ -131,7 +135,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
   }
 
-  // 5. Cast Adaptations & high-impact Forces (targeted at plants with dependents, locking winning Niches, etc.)
+  // 5. Cast Adaptations & high-impact Forces (preferring Exerted rival Plants for Parched traps!)
   const forceCandidates = me.hand
     .map((defId, idx) => ({ defId, idx, def: cardDef(defId) }))
     .filter(
@@ -139,6 +143,15 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
         (x.def.kind === 'Event' || x.def.kind === 'Weather' || x.def.kind === 'Adaptation') &&
         canPlayCard(state, pid, x.idx).ok
     );
+
+  const pickBestParchPlant = () =>
+    opp.board
+      .filter(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed && !u.parched)
+      .sort(
+        (a, b) =>
+          (Number(b.exerted) * 10 + countDependentsOnHost(state, b.uid) * 3) -
+          (Number(a.exerted) * 10 + countDependentsOnHost(state, a.uid) * 3)
+      )[0];
 
   for (const fc of forceCandidates) {
     // Permanent Adaptations are high priority early/mid-game!
@@ -152,18 +165,14 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
       return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
     }
     if (fc.defId === 'scorching_drought') {
-      const oppPlant = opp.board
-        .filter(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed)
-        .sort((a, b) => countDependentsOnHost(state, b.uid) - countDependentsOnHost(state, a.uid))[0];
+      const oppPlant = pickBestParchPlant();
       if (oppPlant) {
         return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: oppPlant.uid };
       }
     }
     if (fc.defId === 'snap_freeze') {
-      const oppPlant = opp.board
-        .filter(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed)
-        .sort((a, b) => countDependentsOnHost(state, b.uid) - countDependentsOnHost(state, a.uid))[0];
-      if (oppPlant && countDependentsOnHost(state, oppPlant.uid) > 0) {
+      const oppPlant = pickBestParchPlant();
+      if (oppPlant && (oppPlant.exerted || countDependentsOnHost(state, oppPlant.uid) > 0)) {
         return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: oppPlant.uid };
       }
       // Or freeze an empty Named Slot on a high-value Niche!
@@ -194,7 +203,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
     if (fc.defId === 'crushing_depth') {
       const oppTarget = opp.board
-        .filter(u => !u.isWasteland && !u.stressed && u.location.zone === 'home')
+        .filter(u => !u.isWasteland && !u.parasiteFor && !u.stressed && u.location.zone === 'home')
         .sort((a, b) => countDependentsOnHost(state, b.uid) - countDependentsOnHost(state, a.uid))[0];
       if (oppTarget) {
         return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: oppTarget.uid };
@@ -212,33 +221,55 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     if (fc.defId === 'sunbaked_frenzy' && state.activeNiches.length > 0) {
       return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
     }
-    if (fc.defId === 'abyssal_surge' && me.board.some(u => u.location.zone === 'drift' || u.faceDown)) {
+    if (fc.defId === 'abyssal_surge' && me.board.some(u => !u.parasiteFor && (u.location.zone === 'drift' || u.faceDown))) {
       return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
     }
     if (fc.defId === 'flash_heat') {
+      // Ecological counterplay: prioritize stressing a Cuckoo-infested plant or Prickly Pear!
+      const infested = me.board.find(
+        u =>
+          !u.isWasteland &&
+          !u.parasiteFor &&
+          cardDef(u.defId).kind === 'Plant' &&
+          !u.stressed &&
+          me.board.some(p => Boolean(p.parasiteFor) && p.hostUids.includes(u.uid))
+      );
       const pear = me.board.find(u => u.defId === 'prickly_pear' && !u.stressed);
-      const anyPlant = me.board.find(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed && countDependentsOnHost(state, u.uid) === 0);
-      if (pear || anyPlant) {
-        return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: (pear ?? anyPlant)!.uid };
+      const anyPlant = me.board.find(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed && countDependentsOnHost(state, u.uid) === 0);
+      if (infested || pear || anyPlant) {
+        return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: (infested ?? pear ?? anyPlant)!.uid };
       }
     }
     if (fc.defId === 'wildfire_regrowth') {
-      const exertedPlants = me.board.filter(u => !u.stressed && u.exerted && (u.isWasteland || cardDef(u.defId).kind === 'Plant')).length;
-      const sacPlant = me.board.find(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed && countDependentsOnHost(state, u.uid) === 0);
+      const exertedPlants = me.board.filter(u => !u.stressed && !u.parasiteFor && u.exerted && (u.isWasteland || cardDef(u.defId).kind === 'Plant')).length;
+      const infested = me.board.find(
+        u =>
+          !u.isWasteland &&
+          !u.parasiteFor &&
+          cardDef(u.defId).kind === 'Plant' &&
+          !u.stressed &&
+          me.board.some(p => Boolean(p.parasiteFor) && p.hostUids.includes(u.uid))
+      );
+      const sacPlant =
+        infested ??
+        me.board.find(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed && countDependentsOnHost(state, u.uid) === 0);
       if (exertedPlants >= 2 && sacPlant) {
         return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: sacPlant.uid };
       }
     }
   }
 
-  // 6. Play & Dock Creatures onto physical Food Sockets (prefer highest Forage / AoE Threat, or Beaver Dam Engineer!)
+  // 6. Play & Dock Creatures onto physical Food Sockets (including On-Board Invasive Parasites!)
   const creatureCandidates = me.hand
     .map((defId, idx) => ({ defId, idx, def: cardDef(defId) }))
     .filter(x => (x.def.kind === 'Prey' || x.def.kind === 'Predator') && canPlayCard(state, pid, x.idx).ok)
     .sort((a, b) => {
-      const aScore = (a.def.forage ?? 0) + (a.def.threat ?? 0) * 2 + (a.defId === 'beaver_dam_engineer' ? 4 : 0);
-      const bScore = (b.def.forage ?? 0) + (b.def.threat ?? 0) * 2 + (b.defId === 'beaver_dam_engineer' ? 4 : 0);
-      return bScore - aScore;
+      const scoreDef = (d: typeof a.def) => {
+        if (d.id === 'sea_lamprey') return 6.5;
+        if (d.id === 'cuckoo_usurper') return 4.2;
+        return (d.forage ?? 0) + (d.threat ?? 0) * 2 + (d.id === 'beaver_dam_engineer' ? 4 : 0);
+      };
+      return scoreDef(b.def) - scoreDef(a.def);
     });
 
   if (creatureCandidates[0]) {
@@ -250,18 +281,18 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     u => u.defId === 'diamondback_matriarch' && isOrganismActive(state, u) && !u.exerted && !u.acclimating
   );
   if (matriarch) {
-    const oppExposed = opp.board.find(u => !u.stressed && u.location.zone !== 'home');
+    const oppExposed = opp.board.find(u => !u.stressed && !u.parasiteFor && u.location.zone !== 'home');
     if (oppExposed) {
       return { type: 'ACTIVATE_ABILITY', player: pid, sourceUid: matriarch.uid, targetUid: oppExposed.uid };
     }
   }
 
   const flytrap = me.board.find(
-    u => u.defId === 'venus_flytrap' && isOrganismActive(state, u) && !u.exerted
+    u => u.defId === 'venus_flytrap' && isOrganismActive(state, u) && !u.exerted && !u.parched
   );
   if (flytrap) {
     const oppPreyExposed = opp.board.find(
-      u => !u.stressed && !u.faceDown && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Prey'
+      u => !u.stressed && !u.parasiteFor && !u.faceDown && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Prey'
     );
     if (oppPreyExposed) {
       return { type: 'ACTIVATE_ABILITY', player: pid, sourceUid: flytrap.uid, targetUid: oppPreyExposed.uid };
@@ -273,6 +304,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     const target = me.board.find(
       u =>
         !u.isWasteland &&
+        !u.parasiteFor &&
         isOrganismActive(state, u) &&
         (cardDef(u.defId).kind === 'Prey' || cardDef(u.defId).kind === 'Predator') &&
         !cardDef(u.defId).keywords.includes('Hardy') &&
@@ -283,12 +315,28 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
   }
 
-  // 8. Contest Active Niches (skipping Acclimating creatures, Sealed Niches & obeying 1-Predator cap!)
+  // 8. Contest Active Niches (respecting Predator Rest & Feed sheltering, Acclimating, Sealed Niches & 1-Predator cap!)
   if (state.activeNiches.length > 0) {
+    // Identify 1 linked Prey per Stressed Predator that should stay Sheltered at Home to nurse that Predator back to health!
+    const nursePreyUids = new Set<string>();
+    for (const pred of me.board) {
+      if (pred.stressed && !pred.parasiteFor && cardDef(pred.defId).kind === 'Predator' && !pred.duskStressedSkipNextDawn) {
+        const linkedHealthyPrey = pred.hostUids
+          .map(id => me.board.find(u => u.uid === id))
+          .filter((h): h is NonNullable<typeof h> => Boolean(h && !h.stressed && !h.parasiteFor && h.location.zone === 'home'))
+          .sort((a, b) => (cardDef(a.defId).forage ?? 0) - (cardDef(b.defId).forage ?? 0));
+        if (linkedHealthyPrey[0]) {
+          nursePreyUids.add(linkedHealthyPrey[0].uid);
+        }
+      }
+    }
+
     const readyCreatures = me.board
       .filter(
         u =>
           !u.isWasteland &&
+          !u.parasiteFor &&
+          !nursePreyUids.has(u.uid) &&
           isOrganismActive(state, u) &&
           !u.acclimating &&
           u.location.zone === 'home' &&
@@ -372,7 +420,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
   );
   if (sidewinderHome) {
     const allyContestingPred = me.board.find(
-      u => u.uid !== sidewinderHome.uid && !u.stressed && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Predator'
+      u => u.uid !== sidewinderHome.uid && !u.stressed && !u.parasiteFor && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Predator'
     );
     if (allyContestingPred) {
       return {
@@ -394,7 +442,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
   );
   if (snipePredHome) {
     const oppExposedPrey = opp.board.find(
-      u => !u.stressed && !u.faceDown && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Prey'
+      u => !u.stressed && !u.parasiteFor && !u.faceDown && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Prey'
     );
     if (oppExposedPrey) {
       return {

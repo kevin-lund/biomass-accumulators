@@ -124,7 +124,10 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
       {section === 'niches' && (
         <div className="compendium-section">
           <p className="folio-copy" style={{ marginTop: 0 }}>
-            Gen 1 is Foundation Setup (no Niches). Starting Gen 2, each player may send 1 Territorial Predator per Niche (unless Pack): Predators clash 1v1 first (loser stays unscathed unless defeated by a Clash ability), then leftover Breakthrough Threat sweeps across every opposing Prey individually (−Threat to each Prey; any reduced to 0F is Hunted &amp; Stressed, earning the Predator a flat +1 Hunt Bounty Biomass). Surviving Prey then sum their remaining Forage to harvest the Niche Biomass Pool!
+            <strong>Niches &amp; Territorial Combat:</strong> Gen 1 is Foundation Setup (no Niches). Starting Gen 2, each player may send 1 Territorial Predator per Niche (unless Pack): Predators clash 1v1 first, then leftover Breakthrough Threat sweeps across every opposing Prey (−Threat to each Prey; any reduced to 0F is Hunted &amp; Stressed, earning the Predator a flat +1 Hunt Bounty Biomass). Surviving Prey sum remaining Forage to harvest the Niche Biomass Pool.
+          </p>
+          <p className="folio-copy" style={{ marginTop: 0 }}>
+            <strong>3-Tier Stress &amp; Food Chains:</strong> Rival Plant disruption <em>Parches</em> a Plant (Stresses immediately if Exerted; otherwise Stresses the moment you Exert it) — dependents go <strong>Dormant</strong>, not Stressed, and Plants always regrow next Dawn. Dusk-Hunted Prey stay Stressed for 1 full Generation before auto-recovering. Stressed Predators only recover at Dawn if ≥1 linked Prey stayed <strong>Sheltered at Home</strong>. Food sockets stay locked unless a Creature is <strong>Nomadic</strong> (or replaced via Aspect Succession), and <strong>Invasive Parasites</strong> occupy rival sockets until their host is Stressed or Cleansed!
           </p>
           <div className="compendium-niche-grid">
             {Object.values(NICHES).map(n => (

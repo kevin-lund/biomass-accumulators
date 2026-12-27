@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { NICHES } from '../engine/cards';
+import { ASPECT_META, NICHES } from '../engine/cards';
 import {
   canAmbushFromHand,
   canAmbushIntoSlot,
   canCommitToSlot,
+  canMigrateCreature,
   canPlayCard,
   cardDef,
   evaluateNiche,
+  findOutcompeteCandidates,
   findValidHostUids,
   getAvailableMana,
   getCandidateHostUidsForCard,
@@ -14,12 +16,23 @@ import {
   getSlotOccupants,
   isNicheLocked,
   isOrganismActive,
-  isOrganismDormant,
   isPolarBlizzardActive,
   isSlotLocked,
   otherPlayer,
+  previewSmartManaPayment,
+  validateExplicitManaPayment,
 } from '../engine/engine';
-import type { ActionEvent, BiologistId, BoardOrganism, DuskReport, GameAction, GameState, PlayerId } from '../engine/types';
+import type {
+  ActionEvent,
+  Aspect,
+  BiologistId,
+  BoardOrganism,
+  DuskReport,
+  ExplicitManaPayment,
+  GameAction,
+  GameState,
+  PlayerId,
+} from '../engine/types';
 import { sfx } from '../services/sfx';
 import { CardFrame } from './CardFrame';
 import { DuskTheatre } from './DuskTheatre';
@@ -45,11 +58,29 @@ interface ArenaViewProps {
 
 type PendingIntent =
   | null
+  | {
+      kind: 'pay_mana';
+      handIndex: number;
+      defId: string;
+      mode: 'creature' | 'ambush' | 'force';
+      plantUids: string[];
+      bonusAspects: Array<Aspect | 'C'>;
+      altExertUid?: string;
+      decomposeUid?: string;
+      outcompeteUid?: string;
+    }
   | { kind: 'contest'; creatureUid: string }
-  | { kind: 'ambush_from_hand'; handIndex: number; defId: string }
+  | { kind: 'ambush_from_hand'; handIndex: number; defId: string; manaPayment?: ExplicitManaPayment }
   | { kind: 'wasteland_pitch' }
   | { kind: 'bio_mara_cycle' }
-  | { kind: 'force_target'; handIndex: number; defId: string; altExertUid?: string }
+  | {
+      kind: 'force_target';
+      handIndex: number;
+      defId: string;
+      altExertUid?: string;
+      decomposeUid?: string;
+      manaPayment?: ExplicitManaPayment;
+    }
   | { kind: 'ability_target'; sourceUid: string; sourceDefId: string }
   | { kind: 'bio_aris_burn' }
   | { kind: 'bio_bramble_reclaim' }
@@ -334,6 +365,266 @@ export function ArenaView({
     }
   }
 
+  const TARGETED_FORCE_IDS = new Set([
+    'flash_heat',
+    'wildfire_regrowth',
+    'scorching_drought',
+    'riptide_shift',
+    'crushing_depth',
+    'snap_freeze',
+    'glacier_seal',
+  ]);
+
+  const optionalCrushingPreds = useMemo(
+    () =>
+      me.board.filter(
+        u =>
+          !u.isWasteland &&
+          !u.parasiteFor &&
+          isOrganismActive(state, u) &&
+          !u.exerted &&
+          !u.acclimating &&
+          cardDef(u.defId).kind === 'Predator' &&
+          cardDef(u.defId).aspects.includes('U')
+      ),
+    [me.board, state]
+  );
+
+  const optionalCrushingDecompose = useMemo(
+    () =>
+      me.board.filter(
+        u =>
+          !u.isWasteland &&
+          !u.parasiteFor &&
+          (cardDef(u.defId).kind === 'Prey' || cardDef(u.defId).kind === 'Predator')
+      ),
+    [me.board]
+  );
+
+  const payManaDef = intent?.kind === 'pay_mana' ? cardDef(intent.defId) : undefined;
+  const payManaDiscount =
+    intent?.kind === 'pay_mana'
+      ? intent.decomposeUid
+        ? 2
+        : intent.altExertUid
+          ? 1
+          : 0
+      : 0;
+  const payManaEffectiveCost = payManaDef ? Math.max(0, payManaDef.manaCost - payManaDiscount) : 0;
+
+  const payManaValidation = useMemo(() => {
+    if (intent?.kind !== 'pay_mana' || !payManaDef) return null;
+    return validateExplicitManaPayment(
+      state,
+      localPlayer,
+      payManaEffectiveCost,
+      payManaDef.aspectPips,
+      payManaDef.anyOfPip,
+      { plantUids: intent.plantUids, bonusAspects: intent.bonusAspects }
+    );
+  }, [intent, payManaDef, payManaEffectiveCost, state, localPlayer]);
+
+  const payManaOutcompeteCandidates = useMemo(() => {
+    if (intent?.kind !== 'pay_mana' || intent.mode !== 'creature') return [];
+    return findOutcompeteCandidates(state, localPlayer, intent.defId);
+  }, [intent, state, localPlayer]);
+
+  const payManaHasNormalSocket = useMemo(() => {
+    if (intent?.kind !== 'pay_mana' || intent.mode !== 'creature') return true;
+    return Boolean(findValidHostUids(state, localPlayer, intent.defId));
+  }, [intent, state, localPlayer]);
+
+  function openPayManaIntent(handIndex: number, modeKind: 'creature' | 'ambush' | 'force') {
+    const defId = me.hand[handIndex];
+    if (!defId) return;
+    const def = cardDef(defId);
+    let altExertUid: string | undefined;
+    let decomposeUid: string | undefined;
+    let outcompeteUid: string | undefined;
+
+    if (modeKind === 'creature' && def.id === 'diamondback_matriarch') {
+      const hasNormal = Boolean(findValidHostUids(state, localPlayer, def.id));
+      if (!hasNormal) {
+        const cands = findOutcompeteCandidates(state, localPlayer, def.id);
+        if (cands.length > 0) outcompeteUid = cands[0].uid;
+      }
+    }
+
+    let preview = previewSmartManaPayment(state, localPlayer, def.manaCost, def.aspectPips, def.anyOfPip);
+
+    // If Crushing Depth needs a discount to be affordable right now, auto-pick the cheapest eligible discount!
+    if (!preview && def.id === 'crushing_depth') {
+      if (optionalCrushingPreds.length > 0) {
+        const p1 = previewSmartManaPayment(
+          state,
+          localPlayer,
+          Math.max(0, def.manaCost - 1),
+          def.aspectPips,
+          def.anyOfPip
+        );
+        if (p1) {
+          altExertUid = optionalCrushingPreds[0].uid;
+          preview = p1;
+        }
+      }
+      if (!preview && optionalCrushingDecompose.length > 0) {
+        const p2 = previewSmartManaPayment(
+          state,
+          localPlayer,
+          Math.max(0, def.manaCost - 2),
+          def.aspectPips,
+          def.anyOfPip
+        );
+        if (p2) {
+          decomposeUid = optionalCrushingDecompose[0].uid;
+          preview = p2;
+        }
+      }
+    }
+
+    sfx.brassClick();
+    setErrorMsg(null);
+    setIntent({
+      kind: 'pay_mana',
+      handIndex,
+      defId,
+      mode: modeKind,
+      plantUids: preview ? preview.plantUids : [],
+      bonusAspects: preview ? preview.bonusAspects : [],
+      altExertUid,
+      decomposeUid,
+      outcompeteUid,
+    });
+  }
+
+  function togglePlantInMana(uid: string) {
+    if (intent?.kind !== 'pay_mana') return;
+    const unit = me.board.find(u => u.uid === uid);
+    if (!unit || unit.stressed || unit.exerted || unit.parasiteFor) return;
+    if (!unit.isWasteland && cardDef(unit.defId).kind !== 'Plant') return;
+    sfx.brassClick();
+    setIntent(prev => {
+      if (!prev || prev.kind !== 'pay_mana') return prev;
+      const exists = prev.plantUids.includes(uid);
+      return {
+        ...prev,
+        plantUids: exists ? prev.plantUids.filter(id => id !== uid) : [...prev.plantUids, uid],
+      };
+    });
+  }
+
+  function toggleBonusInMana(aspect: Aspect | 'C', isSelected: boolean) {
+    if (intent?.kind !== 'pay_mana') return;
+    sfx.brassClick();
+    setIntent(prev => {
+      if (!prev || prev.kind !== 'pay_mana') return prev;
+      const next = [...prev.bonusAspects];
+      if (isSelected) {
+        const idx = next.indexOf(aspect);
+        if (idx >= 0) next.splice(idx, 1);
+      } else {
+        const avail = me.bonusMana[aspect] || 0;
+        const already = next.filter(a => a === aspect).length;
+        if (already < avail) next.push(aspect);
+      }
+      return { ...prev, bonusAspects: next };
+    });
+  }
+
+  function updatePayManaCostModifier(nextAltExertUid?: string, nextDecomposeUid?: string) {
+    if (intent?.kind !== 'pay_mana') return;
+    const def = cardDef(intent.defId);
+    const disc = nextDecomposeUid ? 2 : nextAltExertUid ? 1 : 0;
+    const preview = previewSmartManaPayment(
+      state,
+      localPlayer,
+      Math.max(0, def.manaCost - disc),
+      def.aspectPips,
+      def.anyOfPip
+    );
+    sfx.brassClick();
+    setIntent({
+      ...intent,
+      altExertUid: nextAltExertUid,
+      decomposeUid: nextDecomposeUid,
+      plantUids: preview ? preview.plantUids : intent.plantUids,
+      bonusAspects: preview ? preview.bonusAspects : intent.bonusAspects,
+    });
+  }
+
+  function confirmPayMana() {
+    if (intent?.kind !== 'pay_mana') return;
+    if (!payManaValidation?.ok) {
+      setErrorMsg(payManaValidation?.reason || 'Select enough Mana to pay for this card.');
+      return;
+    }
+    const manaPayment: ExplicitManaPayment = {
+      plantUids: intent.plantUids,
+      bonusAspects: intent.bonusAspects,
+    };
+
+    if (intent.mode === 'creature') {
+      runAction({
+        type: 'PLAY_CREATURE',
+        player: localPlayer,
+        handIndex: intent.handIndex,
+        manaPayment,
+        outcompeteUid: intent.outcompeteUid,
+      });
+      return;
+    }
+
+    if (intent.mode === 'ambush') {
+      sfx.brassClick();
+      setErrorMsg(null);
+      setIntent({
+        kind: 'ambush_from_hand',
+        handIndex: intent.handIndex,
+        defId: intent.defId,
+        manaPayment,
+      });
+      return;
+    }
+
+    if (TARGETED_FORCE_IDS.has(intent.defId)) {
+      sfx.brassClick();
+      setErrorMsg(null);
+      setIntent({
+        kind: 'force_target',
+        handIndex: intent.handIndex,
+        defId: intent.defId,
+        altExertUid: intent.altExertUid,
+        decomposeUid: intent.decomposeUid,
+        manaPayment,
+      });
+      return;
+    }
+
+    runAction({
+      type: 'CAST_FORCE',
+      player: localPlayer,
+      handIndex: intent.handIndex,
+      manaPayment,
+    });
+  }
+
+  // Keyboard shortcuts: Escape cancels active intent; Enter confirms Option 2 Mana Payment
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (activeDuskReport || pinnedInspect) return;
+      if (e.key === 'Escape' && intent) {
+        e.preventDefault();
+        setIntent(null);
+        setErrorMsg(null);
+      } else if (e.key === 'Enter' && intent?.kind === 'pay_mana' && payManaValidation?.ok) {
+        e.preventDefault();
+        confirmPayMana();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   function handleHandCardClick(handIndex: number) {
     if (!isMyTurn || state.phase !== 'daylight') return;
 
@@ -347,14 +638,19 @@ export function ArenaView({
       return;
     }
 
+    // Option 2 Speed Shortcut: clicking the already-selected card in pay_mana immediately confirms!
+    if (intent?.kind === 'pay_mana' && intent.handIndex === handIndex) {
+      if (payManaValidation?.ok) confirmPayMana();
+      else setErrorMsg(payManaValidation?.reason || 'Select enough Mana to pay for this card.');
+      return;
+    }
+
     const defId = me.hand[handIndex];
     const def = cardDef(defId);
     const check = canPlayCard(state, localPlayer, handIndex);
     if (!check.ok) {
       if (def.keywords.includes('Ambush') && canAmbushFromHand(state, localPlayer, handIndex).ok) {
-        sfx.brassClick();
-        setErrorMsg(null);
-        setIntent({ kind: 'ambush_from_hand', handIndex, defId });
+        openPayManaIntent(handIndex, 'ambush');
         return;
       }
       setErrorMsg(check.reason || 'Cannot play this card right now.');
@@ -365,20 +661,23 @@ export function ArenaView({
       runAction({ type: 'PLAY_PLANT', player: localPlayer, handIndex });
       return;
     }
+
     if (def.kind === 'Prey' || def.kind === 'Predator') {
-      runAction({ type: 'PLAY_CREATURE', player: localPlayer, handIndex });
+      if (def.manaCost > 0) {
+        openPayManaIntent(handIndex, 'creature');
+      } else {
+        runAction({ type: 'PLAY_CREATURE', player: localPlayer, handIndex });
+      }
       return;
     }
 
-    if (
-      def.id === 'flash_heat' ||
-      def.id === 'wildfire_regrowth' ||
-      def.id === 'scorching_drought' ||
-      def.id === 'riptide_shift' ||
-      def.id === 'crushing_depth' ||
-      def.id === 'snap_freeze' ||
-      def.id === 'glacier_seal'
-    ) {
+    // Forces (Event / Weather / Adaptation)
+    if (def.manaCost > 0) {
+      openPayManaIntent(handIndex, 'force');
+      return;
+    }
+
+    if (TARGETED_FORCE_IDS.has(def.id)) {
       sfx.brassClick();
       setErrorMsg(null);
       setIntent({ kind: 'force_target', handIndex, defId });
@@ -401,6 +700,7 @@ export function ArenaView({
       return (
         unit.owner === localPlayer &&
         !unit.isWasteland &&
+        !unit.parasiteFor &&
         isOrganismActive(state, unit) &&
         (def.kind === 'Prey' || def.kind === 'Predator')
       );
@@ -411,6 +711,7 @@ export function ArenaView({
           unit.owner === localPlayer &&
           unit.uid !== intent.sourceUid &&
           !unit.stressed &&
+          !unit.parasiteFor &&
           def.kind === 'Predator'
         );
       }
@@ -422,12 +723,13 @@ export function ArenaView({
         return (
           unit.owner === oppId &&
           !unit.stressed &&
+          !unit.parasiteFor &&
           !unit.faceDown &&
           unit.location.zone === 'niche' &&
           def.kind === 'Prey'
         );
       }
-      return unit.owner === oppId && !unit.stressed && unit.location.zone !== 'home';
+      return unit.owner === oppId && !unit.stressed && !unit.parasiteFor && unit.location.zone !== 'home';
     }
     if (intent.kind === 'force_target') {
       if (intent.defId === 'flash_heat' || intent.defId === 'wildfire_regrowth') {
@@ -437,14 +739,29 @@ export function ArenaView({
         return unit.owner === oppId && !unit.isWasteland && def.kind === 'Plant' && !unit.stressed;
       }
       if (intent.defId === 'riptide_shift') {
-        return !unit.stressed && unit.location.zone === 'niche';
+        // v0.5 Aquatic Succession modal: Recall ANY contesting creature in a Niche OR Bounce a Sheltered friendly Creature to hand!
+        if (unit.stressed || unit.parasiteFor || unit.isWasteland) return false;
+        if (def.kind !== 'Prey' && def.kind !== 'Predator') return false;
+        if (unit.location.zone === 'niche') return true;
+        return unit.owner === localPlayer && unit.location.zone === 'home';
       }
       if (intent.defId === 'crushing_depth') {
-        return unit.owner === oppId && !unit.isWasteland && !unit.stressed && unit.location.zone === 'home';
+        return (
+          unit.owner === oppId &&
+          !unit.isWasteland &&
+          !unit.parasiteFor &&
+          !unit.stressed &&
+          unit.location.zone === 'home'
+        );
       }
     }
     if (intent.kind === 'bio_mara_shift' && !intent.selectedUid) {
-      return unit.owner === localPlayer && !unit.stressed && (unit.location.zone === 'drift' || Boolean(unit.faceDown));
+      return (
+        unit.owner === localPlayer &&
+        !unit.stressed &&
+        !unit.parasiteFor &&
+        (unit.location.zone === 'drift' || Boolean(unit.faceDown))
+      );
     }
     return false;
   }
@@ -466,6 +783,8 @@ export function ArenaView({
         handIndex: intent.handIndex,
         targetUid: unit.uid,
         altExertUid: intent.altExertUid,
+        decomposeUid: intent.decomposeUid,
+        manaPayment: intent.manaPayment,
       });
     } else if (intent.kind === 'bio_mara_shift' && !intent.selectedUid) {
       sfx.brassClick();
@@ -487,7 +806,9 @@ export function ArenaView({
       return me.hand.length > 0;
     }
     if (me.biologistId === 'mara' && me.epoch === 2) {
-      return me.board.some(u => !u.stressed && (u.location.zone === 'drift' || Boolean(u.faceDown)));
+      return me.board.some(
+        u => !u.stressed && !u.parasiteFor && (u.location.zone === 'drift' || Boolean(u.faceDown))
+      );
     }
     if (me.biologistId === 'bramble' && me.epoch === 1) {
       return me.board.some(u => Boolean(u.isWasteland));
@@ -496,6 +817,7 @@ export function ArenaView({
       return me.board.some(
         u =>
           !u.isWasteland &&
+          !u.parasiteFor &&
           isOrganismActive(state, u) &&
           (cardDef(u.defId).kind === 'Prey' || cardDef(u.defId).kind === 'Predator')
       );
@@ -521,6 +843,7 @@ export function ArenaView({
       state.activeNiches.length > 0 &&
       myFauna.some(
         u =>
+          !u.parasiteFor &&
           isOrganismActive(state, u) &&
           !u.acclimating &&
           u.location.zone === 'home' &&
@@ -532,61 +855,71 @@ export function ArenaView({
   const shouldSuggestPass =
     isMyTurn && state.phase === 'daylight' && !hasPlayableHandCard && !hasReadyContestCreature && !canPlayWasteland;
 
-  const optionalCrushingPreds =
-    intent?.kind === 'force_target' && intent.defId === 'crushing_depth'
-      ? me.board.filter(
-          u =>
-            !u.isWasteland &&
-            isOrganismActive(state, u) &&
-            !u.exerted &&
-            !u.acclimating &&
-            cardDef(u.defId).kind === 'Predator' &&
-            cardDef(u.defId).aspects.includes('U')
-        )
-      : [];
-
   const oppHasExposedPrey = useMemo(
     () =>
       opp.board.some(
-        u => !u.stressed && !u.faceDown && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Prey'
+        u =>
+          !u.stressed &&
+          !u.parasiteFor &&
+          !u.faceDown &&
+          u.location.zone === 'niche' &&
+          cardDef(u.defId).kind === 'Prey'
       ),
     [opp.board]
   );
 
   const latestLog = state.log.length > 0 ? state.log[state.log.length - 1] : null;
 
+  // Flatten floating bonus mana into renderable individual crystals right beside the Flora row
+  const floatingCrystals = useMemo(() => {
+    const out: Array<{ key: string; aspect: Aspect | 'C'; ordinal: number }> = [];
+    for (const aspect of ['V', 'A', 'Q', 'F', 'U', 'C'] as Array<Aspect | 'C'>) {
+      const qty = me.bonusMana[aspect] || 0;
+      for (let i = 0; i < qty; i++) {
+        out.push({ key: `${aspect}-${i}`, aspect, ordinal: i });
+      }
+    }
+    return out;
+  }, [me.bonusMana]);
+
   function renderMyFaunaCard(u: BoardOrganism) {
     const def = cardDef(u.defId);
     const targetable = isValidBoardTarget(u);
+    const isParasite = Boolean(u.parasiteFor);
     const active = isOrganismActive(state, u);
-    const dormant = !u.stressed && isOrganismDormant(state, u);
     const canMigrate =
       isMyTurn &&
       state.phase === 'daylight' &&
-      dormant &&
-      u.location.zone === 'home' &&
-      Boolean(findValidHostUids(state, localPlayer, u.defId, u.uid));
+      !isParasite &&
+      canMigrateCreature(state, localPlayer, u).ok;
     const canContest =
       isMyTurn &&
       state.phase === 'daylight' &&
       state.activeNiches.length > 0 &&
+      !isParasite &&
       active &&
       !u.acclimating &&
       u.location.zone === 'home' &&
       ((def.forage ?? 0) > 0 || (def.threat ?? 0) > 0);
     const hasAbilityTarget =
       u.defId === 'sidewinder'
-        ? me.board.some(x => x.uid !== u.uid && !x.stressed && cardDef(x.defId).kind === 'Predator')
+        ? me.board.some(x => x.uid !== u.uid && !x.stressed && !x.parasiteFor && cardDef(x.defId).kind === 'Predator')
         : u.defId === 'secretary_bird' || u.defId === 'archerfish'
           ? opp.board.some(
-              x => !x.stressed && !x.faceDown && x.location.zone === 'niche' && cardDef(x.defId).kind === 'Prey'
+              x =>
+                !x.stressed &&
+                !x.parasiteFor &&
+                !x.faceDown &&
+                x.location.zone === 'niche' &&
+                cardDef(x.defId).kind === 'Prey'
             )
           : u.defId === 'diamondback_matriarch'
-            ? opp.board.some(x => !x.stressed && x.location.zone !== 'home')
+            ? opp.board.some(x => !x.stressed && !x.parasiteFor && x.location.zone !== 'home')
             : true;
     const canUseAbility =
       isMyTurn &&
       state.phase === 'daylight' &&
+      !isParasite &&
       active &&
       u.location.zone === 'home' &&
       !u.exerted &&
@@ -615,6 +948,7 @@ export function ArenaView({
                 <button
                   type="button"
                   className="fauna-cta-btn cta-migrate"
+                  title="Nomadic: move to another open Healthy Food Socket"
                   onClick={e => {
                     e.stopPropagation();
                     runAction({ type: 'MIGRATE_CREATURE', player: localPlayer, creatureUid: u.uid });
@@ -915,7 +1249,7 @@ export function ArenaView({
                 </div>
               )}
 
-              {intent && (
+              {intent && intent.kind !== 'pay_mana' && (
                 <div className="horizon-toast toast-intent">
                   <span className="toast-msg">
                     {intent.kind === 'contest' && contestDef && (
@@ -936,8 +1270,12 @@ export function ArenaView({
                     )}
                     {intent.kind === 'force_target' && (
                       <>
-                        {intent.defId === 'snap_freeze' ? (
-                          <><strong>Snap Freeze</strong> — click a rival Healthy Plant OR an empty Named Slot to freeze!</>
+                        {intent.defId === 'scorching_drought' ? (
+                          <><strong>Scorching Drought</strong> — click a rival Plant to Parch (Stresses immediately if Exerted)!</>
+                        ) : intent.defId === 'snap_freeze' ? (
+                          <><strong>Snap Freeze</strong> — click a rival Plant to Parch OR an empty Named Slot to freeze!</>
+                        ) : intent.defId === 'riptide_shift' ? (
+                          <><strong>Riptide Shift</strong> — click a contesting Creature to Recall Home OR your Sheltered Creature to Bounce to Hand!</>
                         ) : intent.defId === 'glacier_seal' ? (
                           <><strong>Glacier Seal</strong> — click an active Niche to seal it for this Generation!</>
                         ) : (
@@ -982,20 +1320,6 @@ export function ArenaView({
                         }
                       >
                         Send to Currents (Drift)
-                      </button>
-                    )}
-                    {optionalCrushingPreds.length > 0 && intent.kind === 'force_target' && (
-                      <button
-                        type="button"
-                        className={`toast-btn ${intent.altExertUid ? 'btn-accent' : ''}`}
-                        onClick={() =>
-                          setIntent({
-                            ...intent,
-                            altExertUid: intent.altExertUid ? undefined : optionalCrushingPreds[0].uid,
-                          })
-                        }
-                      >
-                        {intent.altExertUid ? '✓ -1M Exert' : 'Exert U Pred (-1M)'}
                       </button>
                     )}
                     {intent.kind === 'bio_mara_shift' && intent.selectedUid && (
@@ -1097,6 +1421,7 @@ export function ArenaView({
                                   player: localPlayer,
                                   handIndex: intent.handIndex,
                                   targetNicheId: nid,
+                                  manaPayment: intent.manaPayment,
                                 })
                             : undefined
                         }
@@ -1178,6 +1503,7 @@ export function ArenaView({
                                       handIndex: intent.handIndex,
                                       targetNicheId: nid,
                                       targetSlotId: slot.id,
+                                      manaPayment: intent.manaPayment,
                                     });
                                     return;
                                   }
@@ -1189,6 +1515,7 @@ export function ArenaView({
                                       handIndex: intent.handIndex,
                                       nicheId: nid,
                                       slotId: slot.id,
+                                      manaPayment: intent.manaPayment,
                                     });
                                     return;
                                   }
@@ -1319,13 +1646,128 @@ export function ArenaView({
               </div>
             </div>
 
-            {/* ROW 7: YOUR FLORA BED (+ Face-Down Wasteland Pitch Trigger & Venus Flytrap Snap-Trap!) */}
-            <div className="trophic-zone zone-flora zone-my-flora">
+            {/* ROW 7: YOUR FLORA BED (+ Option 2 Pay Mana Ribbon, Floating Mana Crystals, Wasteland & Venus Flytrap) */}
+            <div className={`trophic-zone zone-flora zone-my-flora ${intent?.kind === 'pay_mana' ? 'is-mana-selecting' : ''}`}>
+              {intent?.kind === 'pay_mana' && payManaDef && payManaValidation && (
+                <div className="flora-pay-mana-bar" role="region" aria-label="Mana Payment Controls">
+                  <span className="toast-msg">
+                    <strong>
+                      {intent.mode === 'ambush' ? `☾ Ambush ${payManaDef.name}` : payManaDef.name}
+                    </strong>
+                    {' · '}
+                    <span className={`mana-pay-counter ${payManaValidation.ok ? 'is-ok' : 'is-short'}`}>
+                      ⚡ {payManaValidation.totalPaid}/{payManaEffectiveCost}M
+                    </span>
+                    {payManaValidation.leftoverChange > 0 && (
+                      <span className="mana-pay-chip chip-change">
+                        ✨ +{payManaValidation.leftoverChange}M Floats
+                      </span>
+                    )}
+                    {payManaValidation.triggersParched && (
+                      <span className="mana-pay-chip chip-warn">⚠ Parched Stress!</span>
+                    )}
+                    {payManaValidation.triggersCuckoo && (
+                      <span className="mana-pay-chip chip-warn">🦠 Cuckoo Tax!</span>
+                    )}
+                    {!payManaValidation.ok &&
+                      payManaValidation.totalPaid >= payManaEffectiveCost &&
+                      payManaValidation.reason && (
+                        <span className="mana-pay-chip chip-err">{payManaValidation.reason}</span>
+                      )}
+                    <span className="mana-pay-hint">
+                      Click Flora{floatingCrystals.length > 0 ? '/Crystals' : ''} to swap
+                    </span>
+                  </span>
+
+                  <div className="toast-actions">
+                    {intent.defId === 'crushing_depth' && optionalCrushingPreds.length > 0 && (
+                      <button
+                        type="button"
+                        className={`toast-btn ${intent.altExertUid ? 'btn-accent' : ''}`}
+                        onClick={() =>
+                          updatePayManaCostModifier(
+                            intent.altExertUid ? undefined : optionalCrushingPreds[0].uid,
+                            undefined
+                          )
+                        }
+                        title={`Exert ${cardDef(optionalCrushingPreds[0].defId).name} to reduce Mana cost by 1`}
+                      >
+                        {intent.altExertUid ? '✓ Exert U Pred (-1M)' : 'Exert U Pred (-1M)'}
+                      </button>
+                    )}
+                    {intent.defId === 'crushing_depth' && optionalCrushingDecompose.length > 0 && (
+                      <button
+                        type="button"
+                        className={`toast-btn ${intent.decomposeUid ? 'btn-accent' : ''}`}
+                        onClick={() => {
+                          if (!intent.decomposeUid) {
+                            updatePayManaCostModifier(undefined, optionalCrushingDecompose[0].uid);
+                          } else {
+                            const curIdx = optionalCrushingDecompose.findIndex(u => u.uid === intent.decomposeUid);
+                            const next = optionalCrushingDecompose[curIdx + 1];
+                            updatePayManaCostModifier(undefined, next ? next.uid : undefined);
+                          }
+                        }}
+                        title="Aristocrats: Decompose a friendly Creature to free its socket and reduce Mana cost by 2"
+                      >
+                        {intent.decomposeUid
+                          ? `✓ Decompose ${cardDef(me.board.find(u => u.uid === intent.decomposeUid)?.defId ?? optionalCrushingDecompose[0].defId).name} (-2M)`
+                          : `Decompose ${cardDef(optionalCrushingDecompose[0].defId).name} (-2M)`}
+                      </button>
+                    )}
+                    {intent.mode === 'creature' && payManaOutcompeteCandidates.length > 0 && (
+                      <button
+                        type="button"
+                        className={`toast-btn ${intent.outcompeteUid ? 'btn-accent' : ''}`}
+                        onClick={() => {
+                          sfx.brassClick();
+                          if (!intent.outcompeteUid) {
+                            setIntent({ ...intent, outcompeteUid: payManaOutcompeteCandidates[0].uid });
+                          } else {
+                            const curIdx = payManaOutcompeteCandidates.findIndex(u => u.uid === intent.outcompeteUid);
+                            const next = payManaOutcompeteCandidates[curIdx + 1];
+                            if (next) setIntent({ ...intent, outcompeteUid: next.uid });
+                            else if (payManaHasNormalSocket) setIntent({ ...intent, outcompeteUid: undefined });
+                            else setIntent({ ...intent, outcompeteUid: payManaOutcompeteCandidates[0].uid });
+                          }
+                        }}
+                        title="Outcompete: Decompose an earlier Predator to claim its Arid Prey socket & gain +1 Threat this Dusk"
+                      >
+                        {intent.outcompeteUid
+                          ? `✓ Outcompete ${cardDef(me.board.find(u => u.uid === intent.outcompeteUid)?.defId ?? payManaOutcompeteCandidates[0].defId).name} (+1T)`
+                          : `Outcompete ${cardDef(payManaOutcompeteCandidates[0].defId).name} (+1T)`}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      id="btn-confirm-mana"
+                      className="toast-btn btn-accent"
+                      disabled={!payManaValidation.ok}
+                      onClick={confirmPayMana}
+                    >
+                      {intent.mode === 'ambush'
+                        ? 'Next: Pick Slot →'
+                        : intent.mode === 'force' && TARGETED_FORCE_IDS.has(intent.defId)
+                          ? 'Next: Pick Target →'
+                          : intent.mode === 'creature'
+                            ? '✓ Play Creature'
+                            : '✓ Cast Force'}
+                    </button>
+                    <button type="button" className="toast-btn" onClick={() => setIntent(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
               <span className="zone-watermark">YOUR FLORA</span>
               <div className="flora-row">
                 {myPlants.map(u => {
                   const targetable = isValidBoardTarget(u);
+                  const isPayMode = intent?.kind === 'pay_mana';
+                  const manaToggleable = isPayMode && !u.stressed && !u.exerted && !u.parasiteFor;
+                  const manaSelected = isPayMode && intent.plantUids.includes(u.uid);
                   const canSnapTrap =
+                    !isPayMode &&
                     !u.isWasteland &&
                     u.defId === 'venus_flytrap' &&
                     isMyTurn &&
@@ -1341,9 +1783,17 @@ export function ArenaView({
                       gameState={state}
                       variant="flora"
                       targetable={targetable}
+                      manaSelected={manaSelected}
+                      manaToggleable={manaToggleable}
                       highlightSocket={candidateHostUids.has(u.uid)}
                       animClass={animMap[u.uid]}
-                      onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
+                      onClick={
+                        manaToggleable
+                          ? () => togglePlantInMana(u.uid)
+                          : targetable
+                            ? () => handleBoardUnitClick(u)
+                            : undefined
+                      }
                       onInspect={() => !u.isWasteland && setPinnedInspect({ defId: u.defId, boardUnit: u })}
                       onHoverUnit={u.isWasteland ? undefined : setHoverPreview}
                       actionSlot={
@@ -1364,6 +1814,41 @@ export function ArenaView({
                     />
                   );
                 })}
+
+                {floatingCrystals.length > 0 && (
+                  <div className="floating-mana-tray" title="Floating Bonus Mana (persists until Dusk)">
+                    <span className="floating-mana-label">FLOAT</span>
+                    <div className="floating-mana-chips">
+                      {floatingCrystals.map(c => {
+                        const selectedCount =
+                          intent?.kind === 'pay_mana'
+                            ? intent.bonusAspects.filter(a => a === c.aspect).length
+                            : 0;
+                        const isSelected = c.ordinal < selectedCount;
+                        const isToggleable = intent?.kind === 'pay_mana';
+                        const meta = c.aspect === 'C' ? null : ASPECT_META[c.aspect];
+                        return (
+                          <button
+                            key={c.key}
+                            type="button"
+                            disabled={!isToggleable}
+                            className={`floating-crystal-chip ${isSelected ? 'is-selected' : ''} ${isToggleable ? 'is-toggleable' : ''}`}
+                            style={{ '--crystal-accent': meta ? meta.color : '#b8b0a0' } as React.CSSProperties}
+                            onClick={() => isToggleable && toggleBonusInMana(c.aspect, isSelected)}
+                            title={
+                              isToggleable
+                                ? `Click to ${isSelected ? 'unselect' : 'spend'} floating +1${c.aspect} Mana`
+                                : `Floating +1${c.aspect} Mana (available until Dusk)`
+                            }
+                          >
+                            <span className="crystal-gem">◆</span>
+                            <span>+{c.aspect}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -1386,7 +1871,7 @@ export function ArenaView({
             </div>
 
             {/* ROW 8: FANNED ARCED INTERACTIVE HAND */}
-            <div className="hand-fan-dock">
+            <div className={`hand-fan-dock ${intent?.kind === 'pay_mana' ? 'is-pay-mana-active' : ''}`}>
               {me.hand.length === 0 ? (
                 <div className="hand-empty-pill">Hand Empty — Pass to resolve Dusk &amp; refill next Dawn</div>
               ) : (
@@ -1396,6 +1881,7 @@ export function ArenaView({
                     const check = canPlayCard(state, localPlayer, idx);
                     const canAmbush = def.keywords.includes('Ambush') && canAmbushFromHand(state, localPlayer, idx).ok;
                     const isPitchTarget = intent?.kind === 'wasteland_pitch' || intent?.kind === 'bio_mara_cycle';
+                    const isManaSelectedCard = intent?.kind === 'pay_mana' && intent.handIndex === idx;
                     const isPlayableNow = isMyTurn && state.phase === 'daylight' && (check.ok || canAmbush || isPitchTarget);
                     const total = me.hand.length;
                     const mid = (total - 1) / 2;
@@ -1406,12 +1892,12 @@ export function ArenaView({
                     return (
                       <div
                         key={`${defId}-${idx}`}
-                        className={`hand-fan-slot ${isPlayableNow ? 'is-playable' : ''} ${isPitchTarget ? 'is-pitch-target' : ''}`}
+                        className={`hand-fan-slot ${isPlayableNow ? 'is-playable' : ''} ${isPitchTarget ? 'is-pitch-target' : ''} ${isManaSelectedCard ? 'is-mana-paying' : ''}`}
                         style={
                           {
                             '--fan-rot': `${angle}deg`,
                             '--fan-y': `${dropY}px`,
-                            zIndex: idx + 1,
+                            zIndex: isManaSelectedCard ? 30 : idx + 1,
                           } as React.CSSProperties
                         }
                         onMouseEnter={() => setHoveredHandDefId(defId)}
@@ -1421,6 +1907,7 @@ export function ArenaView({
                           <CardFrame
                             defId={defId}
                             playable={isPlayableNow}
+                            selected={isManaSelectedCard}
                             disabledReason={
                               isPitchTarget
                                 ? intent?.kind === 'wasteland_pitch'
@@ -1438,8 +1925,12 @@ export function ArenaView({
                                   className="hand-ambush-pill"
                                   onClick={e => {
                                     e.stopPropagation();
-                                    sfx.brassClick();
-                                    setIntent({ kind: 'ambush_from_hand', handIndex: idx, defId });
+                                    if (def.manaCost > 0) {
+                                      openPayManaIntent(idx, 'ambush');
+                                    } else {
+                                      sfx.brassClick();
+                                      setIntent({ kind: 'ambush_from_hand', handIndex: idx, defId });
+                                    }
                                   }}
                                 >
                                   ☾ Ambush

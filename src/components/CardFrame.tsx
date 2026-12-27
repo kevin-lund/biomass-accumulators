@@ -1,5 +1,5 @@
 import React from 'react';
-import { cardDef, countDependentsOnHost, isOrganismDormant } from '../engine/engine';
+import { cardDef, countDependentsOnHost, getLampreyPenalty, isOrganismDormant } from '../engine/engine';
 import type { Aspect, BoardOrganism, CardDefinition, GameState } from '../engine/types';
 import {
   AspectCoinGroup,
@@ -27,6 +27,10 @@ interface CardFrameProps {
   selected?: boolean;
   targetable?: boolean;
   highlightSocket?: boolean;
+  /** Option 2 Mana UI: Plant is currently selected to pay Mana */
+  manaSelected?: boolean;
+  /** Option 2 Mana UI: Plant is Ready and clickable to toggle into Mana payment */
+  manaToggleable?: boolean;
   animClass?: string;
   disabledReason?: string;
   compact?: boolean;
@@ -48,6 +52,8 @@ export function CardFrame({
   selected,
   targetable,
   highlightSocket,
+  manaSelected,
+  manaToggleable,
   animClass,
   disabledReason,
   compact,
@@ -62,13 +68,15 @@ export function CardFrame({
     variant ?? (compact ? (def.kind === 'Plant' || boardUnit?.isWasteland ? 'flora' : 'fauna') : 'full');
 
   const isWasteland = Boolean(boardUnit?.isWasteland);
+  const isParasite = Boolean(boardUnit?.parasiteFor);
   const stressed = boardUnit?.stressed ?? false;
   const exerted = boardUnit?.exerted ?? false;
-  const acclimating = Boolean(boardUnit?.acclimating) && !stressed;
+  const parched = Boolean(boardUnit?.parched) && !stressed;
+  const acclimating = Boolean(boardUnit?.acclimating) && !stressed && !isParasite;
   const tempHardy = Boolean(boardUnit?.tempHardy) && !stressed;
   const dormant =
     Boolean(forceDormant && !stressed) ||
-    Boolean(boardUnit && gameState && !stressed && isOrganismDormant(gameState, boardUnit));
+    Boolean(boardUnit && gameState && !stressed && !isParasite && isOrganismDormant(gameState, boardUnit));
   const isDrifting = boardUnit?.location.zone === 'drift' && !stressed;
   const isAmbushing = Boolean(boardUnit?.faceDown) && !stressed;
   const isExposed = boardUnit?.location.zone === 'niche' && !stressed && !isAmbushing;
@@ -94,22 +102,37 @@ export function CardFrame({
     ? '/art/ui/lurk_card_back.webp'
     : artSrcOverride || `/art/cards/${def.id}.webp`;
 
-  const liveForage = (def.forage ?? 0) + (boardUnit?.tempForage ?? 0);
+  const lampreyPenalty =
+    boardUnit && gameState && isPrey && !isParasite
+      ? getLampreyPenalty(gameState, boardUnit.owner, boardUnit.uid)
+      : 0;
+  const liveForage = Math.max(0, (def.forage ?? 0) + (boardUnit?.tempForage ?? 0) - lampreyPenalty);
   const liveThreat =
     ((def.threat ?? 0) + (boardUnit?.tempThreat ?? 0)) * (boardUnit?.doubleThreatThisDusk ? 2 : 1);
 
-  const socketTotal = isWasteland ? 0 : (def.supportCapacity ?? (isPlant || isPrey ? 1 : 0));
+  const socketTotal = isWasteland || isParasite ? 0 : (def.supportCapacity ?? (isPlant || isPrey ? 1 : 0));
   const socketUsed = boardUnit && gameState && socketTotal > 0 ? countDependentsOnHost(gameState, boardUnit.uid) : 0;
+  const hasCuckooHost =
+    Boolean(boardUnit && gameState && isPlant && !isWasteland) &&
+    gameState!.players[boardUnit!.owner].board.some(
+      p => p.defId === 'cuckoo_usurper' && Boolean(p.parasiteFor) && !p.stressed && p.hostUids.includes(boardUnit!.uid)
+    );
 
   let stateText = 'Ready';
   let stateCls = 'ready';
   if (boardUnit) {
-    if (stressed) {
-      stateText = 'Stressed';
+    if (isParasite) {
+      stateText = 'Parasite';
+      stateCls = 'parasite';
+    } else if (stressed) {
+      stateText = isPredator ? 'Wounded' : 'Stressed';
       stateCls = 'stressed';
     } else if (dormant) {
       stateText = 'Unfed';
       stateCls = 'dormant';
+    } else if (parched) {
+      stateText = 'Parched';
+      stateCls = 'parched';
     } else if (isDrifting) {
       stateText = 'Drifting';
       stateCls = 'drifting';
@@ -151,12 +174,19 @@ export function CardFrame({
       `aspect-tint-${primaryAspect}`,
       targetable ? 'targetable' : '',
       highlightSocket ? 'is-socket-glow' : '',
+      manaSelected ? 'is-mana-selected' : '',
+      manaToggleable && !manaSelected ? 'is-mana-toggleable' : '',
+      parched ? 'state-parched' : '',
       selected ? 'selected' : '',
       stressed ? 'state-stressed' : exerted ? 'state-exerted' : 'state-ready',
       animClass ?? '',
     ]
       .filter(Boolean)
       .join(' ');
+
+    const floraTooltip = isWasteland
+      ? 'Face-Down Wasteland · +1 Colorless Mana · 0 Aspect Fixing · 0 Food Sockets'
+      : `${def.name} · +${manaOut} Mana · ${socketUsed}/${socketTotal} Food Sockets${parched ? ' · ⚠ PARCHED (Exerting immediately Stresses this Plant!)' : ''}${hasCuckooHost ? ' · 🦠 Cuckoo Tax (Exerting grants rival +1 Bonus Dawn Draw!)' : ''} · ${def.rulesText}`;
 
     return (
       <div
@@ -170,11 +200,7 @@ export function CardFrame({
           }
         }}
         {...hoverHandlers}
-        title={
-          isWasteland
-            ? 'Face-Down Wasteland · +1 Colorless Mana · 0 Aspect Fixing · 0 Food Sockets'
-            : `${def.name} · +${manaOut} Mana · ${socketUsed}/${socketTotal} Food Sockets · ${def.rulesText}`
-        }
+        title={floraTooltip}
       >
         {isMegaflora && <div className="flora-crown-pip" aria-hidden="true" />}
         <img src={artSrc} alt={isWasteland ? 'Wasteland' : def.name} className="flora-plate-img" loading="lazy" />
@@ -194,14 +220,26 @@ export function CardFrame({
             )}
             <span
               className={`flora-mana-crystal ${stressed ? 'is-stressed' : exerted ? 'is-exerted' : 'is-ready'}`}
-              title={stressed ? 'Stressed (0 Mana, Links Snapped)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Mana)`}
+              title={stressed ? 'Stressed (0 Mana, Links Snapped — regrows at Dawn)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Mana)`}
             >
               {stressed ? '✕' : exerted ? 'EX' : `+${manaOut}M`}
             </span>
           </div>
         </div>
 
-        {actionSlot && <div className="flora-action-overlay">{actionSlot}</div>}
+        {parched && (
+          <div className="flora-parched-badge" title="Parched this Generation: Exerting this Plant immediately Stresses it!">
+            ⚠ PARCHED
+          </div>
+        )}
+
+        {manaSelected && (
+          <div className={`flora-pay-ribbon ${parched ? 'is-warn-parched' : hasCuckooHost ? 'is-warn-cuckoo' : ''}`}>
+            {parched ? '⚠ PAY (STRESS!)' : hasCuckooHost ? '🦠 PAY (TAX!)' : `⚡ PAY +${manaOut}M`}
+          </div>
+        )}
+
+        {actionSlot && !manaSelected && !manaToggleable && <div className="flora-action-overlay">{actionSlot}</div>}
 
         <div className="flora-plate-bottom">
           <span className="flora-plate-name">{isWasteland ? 'Wasteland' : def.name}</span>
@@ -229,6 +267,7 @@ export function CardFrame({
       selected ? 'selected' : '',
       targetable ? 'targetable' : '',
       highlightSocket ? 'is-socket-glow' : '',
+      isParasite ? 'state-parasite' : '',
       dormant ? 'state-dormant' : '',
       acclimating ? 'state-acclimating' : '',
       stressed ? 'state-stressed' : exerted ? 'state-exerted' : '',
@@ -239,6 +278,12 @@ export function CardFrame({
     ]
       .filter(Boolean)
       .join(' ');
+
+    const faunaTooltip = isParasite
+      ? `🦠 PARASITE (${def.name}) — Clogging your Food Socket! Detaches if its host becomes Stressed or via Cleanse. ${def.rulesText}`
+      : stressed && isPredator
+        ? `${def.name} (Stressed Predator) — Keep ≥1 linked Prey Sheltered at Home to recover at Dawn (or Cleanse). ${def.rulesText}`
+        : `${def.name} (${def.kind}) — ${def.reqLabel}${lampreyPenalty > 0 ? ` · -${lampreyPenalty}F Sea Lamprey Parasite!` : ''}. ${def.rulesText}`;
 
     return (
       <div
@@ -252,7 +297,7 @@ export function CardFrame({
           }
         }}
         {...hoverHandlers}
-        title={`${def.name} (${def.kind}) — ${def.reqLabel}. ${def.rulesText}`}
+        title={faunaTooltip}
       >
         <div className="fauna-art-wrap">
           <img src={artSrc} alt={def.name} className="fauna-art-img" loading="lazy" />
@@ -272,12 +317,12 @@ export function CardFrame({
           </div>
 
           {/* Top-Right: Rare Direct/Bonus Biomass Seal OR Prey Predator-Socket Pips */}
-          {def.biomass > 0 && !stressed ? (
+          {!isParasite && def.biomass > 0 && !stressed ? (
             <div className="bio-hex-seal fauna-bio-seal" title="Direct/Bonus Biomass Ability">
               <span className="bio-hex-val">+{def.biomass}</span>
               <span className="bio-hex-lbl">BIO</span>
             </div>
-          ) : isPrey && socketTotal > 0 ? (
+          ) : !isParasite && isPrey && socketTotal > 0 ? (
             <div className="prey-socket-strip" title={`Predator Sockets: ${socketUsed}/${socketTotal} Linked`}>
               {Array.from({ length: socketTotal }).map((_, i) => (
                 <span
@@ -288,9 +333,14 @@ export function CardFrame({
             </div>
           ) : null}
 
-          {exerted && !stressed && <div className="tile-exerted-stamp">EXERTED</div>}
-          {stressed && <div className="tile-stressed-stamp">STRESSED</div>}
-          {dormant && !stressed && <div className="tile-dormant-stamp">UNFED</div>}
+          {isParasite && <div className="tile-parasite-stamp">PARASITE</div>}
+          {!isParasite && exerted && !stressed && <div className="tile-exerted-stamp">EXERTED</div>}
+          {!isParasite && stressed && (
+            <div className="tile-stressed-stamp" title={isPredator ? 'Shelter ≥1 linked Prey at Home to recover at Dawn' : 'Recovers at Dawn'}>
+              {isPredator ? 'WOUNDED' : 'STRESSED'}
+            </div>
+          )}
+          {!isParasite && dormant && !stressed && <div className="tile-dormant-stamp">UNFED</div>}
 
           {/* Floating quick action buttons directly over card when playable */}
           {actionSlot && <div className="fauna-action-overlay">{actionSlot}</div>}
@@ -310,18 +360,24 @@ export function CardFrame({
               )}
             </div>
 
-            {isPrey && (
-              <span className="stat-emblem stat-forage stat-mini" title={`Forage ${liveForage}${def.defensiveThreat ? ` · +${def.defensiveThreat} Defensive Threat` : ''}`}>
+            {isParasite ? (
+              <span className="stat-emblem stat-parasite stat-mini" title="Parasite Curse (Cannot Contest)">
+                CURSE
+              </span>
+            ) : isPrey ? (
+              <span
+                className={`stat-emblem stat-forage stat-mini ${lampreyPenalty > 0 ? 'is-debuffed' : ''}`}
+                title={`Forage ${liveForage}${lampreyPenalty > 0 ? ` (-${lampreyPenalty} Sea Lamprey)` : ''}${def.defensiveThreat ? ` · +${def.defensiveThreat} Defensive Threat` : ''}`}
+              >
                 <ForageIcon size={11} />
                 <span>{liveForage}{def.defensiveThreat ? `·${def.defensiveThreat}🛡` : ''}</span>
               </span>
-            )}
-            {isPredator && (
+            ) : isPredator ? (
               <span className="stat-emblem stat-threat stat-mini" title={`Threat ${liveThreat}`}>
                 <ThreatIcon size={11} />
                 <span>{liveThreat}</span>
               </span>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

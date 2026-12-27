@@ -96,9 +96,9 @@ export const POWER_BUDGET_CONFIG = {
 
     /** Creature sockets (Prey hosting Predators) */
     creatureBaseSocket: 0.35,
-    /** Binary Abundant: upgrading from 1 socket -> 2 sockets (non-stacking) */
+    /** Abundant: upgrading from 1 socket -> 2 sockets (non-stacking) */
     abundantSecondSocket: 1.1,
-    /** Legacy 3rd socket penalty note (v0.3+ uses strictly binary Abundant max 2) */
+    /** Legacy 3rd socket penalty note (v0.3+ uses Abundant max 2) */
     legacyThirdSocket: 0.95,
 
     /** Plant output values */
@@ -110,15 +110,16 @@ export const POWER_BUDGET_CONFIG = {
     /** Optional discount flexibility (e.g., Crushing Depth optional Exert -1M) */
     optionalAltDiscountPerMana: 0.4,
 
-    /** Keywords (calibrated for Acclimating + Territorial 1-Predator era) */
+    /** Keywords (calibrated for Acclimating + Territorial 1-Predator + Option A Socket Lock era) */
     keywords: {
       Swift: 1.05, // Bypasses Acclimating, visible on board
       Ambush: 2.0, // Bypasses Acclimating + hidden from hand + deferred docking
       Drift: 1.0, // Deferred Niche commitment at Dusk
       Hardy: 1.05, // Shrugs off first Stress each Generation
       Pack: 1.5, // Breaks 1-Predator-per-Niche territorial limit!
+      Nomadic: 0.65, // Can Migrate between open Healthy Food Sockets in Daylight!
       'Drought-Hardy': 0.55, // Immune to Stressed host Plant
-      Invasive: 1.2, // Saves own Food Socket & occupies rival board
+      Invasive: 0.85, // Enters on rival board clogging a Food Socket (cannot Contest)
       // Flavor/structural keywords whose exact mechanical effects are valued via effect tags/sockets:
       Fierce: 0.0,
       Symbiosis: 0.0,
@@ -148,13 +149,13 @@ export const POWER_BUDGET_CONFIG = {
     direct_bio_1: 2.15,
     siphon_bio_1: 3.0, // 2-point swing (you +1, rival -1)
     conditional_win_bio_1: 1.7, // e.g., Axolotl +1 Bio when winning Niche
-    conditional_siphon_win_bio_1: 2.3, // e.g., Sea Lamprey Siphon on Niche win
+    conditional_siphon_win_bio_1: 2.3, // Legacy Siphon on Niche win
     hunt_bonus_bio_1: 1.25, // e.g., Sidewinder +1 extra Hunt Bio (on top of flat +1)
     hunt_bonus_bio_2: 2.25, // e.g., Polar Bear +2 extra Hunt Bio (on top of flat +1)
     climax_symbiosis_bio_1: 1.85, // Recurring +1 Bio at Dusk if feeding >=2 Prey
     fierce_first_slot_bio_1_and_1f: 2.1, // Desert Ostrich first into empty slot (+1F & +1 Bio)
 
-    // Niche Combat & Disruption
+    // Niche Combat, Parasites & Disruption
     immune_hazard_stress: 0.45,
     immune_scare_stress: 1.2,
     shield_allies_scare_stress: 1.1,
@@ -168,13 +169,19 @@ export const POWER_BUDGET_CONFIG = {
     home_exert_rally_threat_1: 1.15, // Sidewinder Exert at Home: +1T to contesting Predator
     home_exert_snipe_forage_1: 1.05, // Secretary Bird / Archerfish Exert at Home: -1F rival Prey
     clash_stress_defeated_predator: 1.15, // Snow Leopard / Orca Pod Stresses defeated rival Predator
-    cuckoo_stress_draw: 0.85, // Cuckoo Usurper +1 Dawn Draw if host Plant Stressed
-    stress_rival_plant: 2.1, // Snaps food-chain tether + cuts mana!
-    stress_rival_exposed_small_prey: 1.75, // Emperor Scorpion ETB (Forage <= 2)
+    cuckoo_stress_draw: 0.85, // Legacy Cuckoo tag
+    parasite_cuckoo_exert_tax: 2.9, // On-board Parasite: clogs Plant socket + Exerting Plant gives caster +1 Dawn Draw!
+    parasite_lamprey_curse: 4.5, // On-board Parasite: clogs Prey socket, -1F host Prey, +1 Siphon Bio when host Contests!
+    parch_rival_plant: 1.75, // Parch rival Plant (Stresses now if Exerted, or whenever Exerted this Gen!)
+    stress_rival_plant: 2.1, // Direct Stress rival Plant
+    stress_rival_exposed_small_prey: 1.15, // Emperor Scorpion Fierce sting (-1F to weakest Exposed rival Prey)
     stress_rival_exposed_any: 2.35, // Diamondback active Venom Strike
     stress_rival_sheltered_any: 2.65, // Crushing Depth snaps any Sheltered organism
+    outcompete_friendly_predator: 0.75, // Arid Succession: Decompose friendly Pack I-II Predator for its socket +1T
+    bounce_friendly_socket_modal: 0.45, // Aquatic Succession: Riptide Shift modal bounce friendly Creature to hand
+    aristocrats_decompose_discount: 0.7, // Umbral Succession: Crushing Depth optional Decompose friendly Creature (-2M)
     weather_arid_prey_plus_1f: 1.3,
-    weather_sandstorm_sweep: 3.25, // Stresses all unprotected non-Arid Prey <= 3F
+    weather_sandstorm_sweep: 2.95, // Stresses all unprotected non-Arid Prey <= 2F
     weather_monsoon_flood: 3.6, // Shield >=3F Prey (-1 AoE Scare & no Hunt) + +1 Dawn Draw on win
     weather_polar_blizzard: 4.5, // Global slot bonus disable + Drift/Ambush block
     ambush_minus_2f_prey: 1.5, // Anglerfish flip trigger
@@ -185,7 +192,7 @@ export const POWER_BUDGET_CONFIG = {
 
     // v0.3+ Parity-Break Mechanics
     construct_special_niche: 2.8, // Beaver Dam Engineer -> The Timber Pond
-    lock_single_slot_modal: 1.0, // Modal bonus on Snap Freeze (Plant Stress OR Slot Freeze)
+    lock_single_slot_modal: 1.0, // Modal bonus on Snap Freeze (Plant Parch OR Slot Freeze)
     lock_niche_slots_gen: 3.8, // Glacier Seal locks entire Niche for Gen
     global_adaptation_minor: 4.4, // Permanent Adaptation (e.g., Mycelial Bloom, Hibernation Den)
     global_adaptation_major: 5.8, // High-impact Pack III Adaptation (e.g., Cordyceps Bloom)
@@ -286,10 +293,16 @@ export const EFFECT_TAG_LABELS: Record<EffectTag, string> = {
   home_exert_snipe_forage_1: 'Exert at Home: -1F to Exposed Rival Prey',
   clash_stress_defeated_predator: 'Clash Win: Stress Defeated Rival Predator',
   cuckoo_stress_draw: '+1 Dawn Draw if Host Plant Stressed',
+  parasite_cuckoo_exert_tax: 'Parasite: Exerting Host Plant → +1 Dawn Draw',
+  parasite_lamprey_curse: 'Parasite: Host Prey -1F & Siphon 1 Bio on Contest',
+  parch_rival_plant: 'Parch Rival Plant (Exert → Stress)',
   stress_rival_plant: 'Stress Rival Plant (Snap Tether)',
   stress_rival_exposed_small_prey: 'Stress Exposed Rival Prey (≤2F)',
   stress_rival_exposed_any: 'Stress Exposed Rival Creature',
   stress_rival_sheltered_any: 'Stress Sheltered Rival Organism',
+  outcompete_friendly_predator: 'Outcompete Friendly Pack I–II Predator (+1T)',
+  bounce_friendly_socket_modal: 'Modal: Bounce Sheltered Ally to Hand',
+  aristocrats_decompose_discount: 'Optional: Decompose Friendly Creature (-2M)',
   weather_arid_prey_plus_1f: 'Weather: Friendly Prey +1F',
   weather_sandstorm_sweep: 'Weather: Stress Weak Exposed Prey',
   weather_monsoon_flood: 'Weather: Shield ≥3F Prey & +1 Draw on Win',
@@ -336,12 +349,12 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   dromedary_camel: { effectTags: ['immune_hazard_stress'] },
   desert_ostrich: { effectTags: ['fierce_first_slot_bio_1_and_1f'] },
   emperor_scorpion: { effectTags: ['stress_rival_exposed_small_prey'] },
-  scorching_drought: { effectTags: ['stress_rival_plant', 'weather_arid_prey_plus_1f'] },
+  scorching_drought: { effectTags: ['parch_rival_plant', 'weather_arid_prey_plus_1f'] },
   sandstorm: { effectTags: ['weather_sandstorm_sweep'] },
   saguaro_sanctuary: { effectTags: ['climax_symbiosis_bio_1'] },
   bactrian_bull: { effectTags: [] },
   diamondback_matriarch: {
-    effectTags: ['stress_rival_exposed_any', 'direct_bio_1'],
+    effectTags: ['stress_rival_exposed_any', 'direct_bio_1', 'outcompete_friendly_predator'],
     exertAbilityDiscount: 0.75,
   },
   sunbaked_frenzy: {
@@ -357,22 +370,22 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   sonar_pulse: { effectTags: ['draw_2', 'scout_ambush'] },
   flooded_grotto: { effectTags: [] },
   bioluminescent_jelly: { effectTags: ['shield_allies_scare_stress'] },
-  sea_lamprey: { effectTags: ['conditional_siphon_win_bio_1'] },
+  sea_lamprey: { effectTags: ['parasite_lamprey_curse'] },
   abyssal_anglerfish: { effectTags: ['ambush_minus_2f_prey'] },
-  riptide_shift: { effectTags: ['displace_slot_or_retreat'] },
+  riptide_shift: { effectTags: ['displace_slot_or_retreat', 'bounce_friendly_socket_modal'] },
   hydrothermal_vent: { effectTags: ['climax_symbiosis_bio_1'] },
   axolotl_matriarch: {
     effectTags: ['immune_scare_stress', 'conditional_win_bio_1', 'refresh_plants_2'],
   },
   giant_squid: { effectTags: ['ambush_or_drift_stress_predator'] },
-  crushing_depth: { effectTags: ['stress_rival_sheltered_any', 'siphon_bio_1'] },
+  crushing_depth: { effectTags: ['stress_rival_sheltered_any', 'siphon_bio_1', 'aristocrats_decompose_discount'] },
   abyssal_surge: { effectTags: ['refresh_plants_3', 'buff_drift_ambush_plus_2'] },
 
   // === DECK C: PROF. BRAMBLE (VERDANT + VQ/VU) ===
   canopy_fern: { effectTags: [] },
   mossy_nurse_log: { effectTags: [] },
   leafcutter_ant: { effectTags: ['symbiosis_pair_plus_1f'] },
-  cuckoo_usurper: { effectTags: ['cuckoo_stress_draw'] },
+  cuckoo_usurper: { effectTags: ['parasite_cuckoo_exert_tax'] },
   secretary_bird: { effectTags: ['home_exert_snipe_forage_1'] },
   venus_flytrap: {
     effectTags: ['snap_trap_minus_2f_or_stress'],
@@ -395,7 +408,7 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   lichen_tundra: { effectTags: [] },
   adelie_thief: { effectTags: ['steal_forage_1_on_contest'] },
   mountain_goat: { effectTags: ['immune_hazard_stress'] },
-  snap_freeze: { effectTags: ['stress_rival_plant', 'lock_single_slot_modal'] },
+  snap_freeze: { effectTags: ['parch_rival_plant', 'lock_single_slot_modal'] },
   musk_ox_phalanx: { effectTags: ['reduce_incoming_scare_2', 'shield_allies_scare_stress'] },
   snowy_owl: { effectTags: [] },
   arctic_fox: { effectTags: ['pierce_protected_slots'] },

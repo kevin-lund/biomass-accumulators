@@ -5,10 +5,15 @@ import { NICHES } from './cards.ts';
 import {
   applyAction,
   canCommitToSlot,
+  canMigrateCreature,
   createGame,
   getHandRefillTarget,
+  getLampreyPenalty,
+  getOpenSockets,
   getPlayerBiomass,
   isOrganismDormant,
+  previewSmartManaPayment,
+  validateExplicitManaPayment,
 } from './engine.ts';
 
 test('v0.2 createGame initializes 0 Biomass, Epoch I, 5-card hands, and 20 Biomass goal', () => {
@@ -29,7 +34,7 @@ test('v0.2 createGame initializes 0 Biomass, Epoch I, 5-card hands, and 20 Bioma
   assert.equal(state.players.p2.hand.length, 5);
 });
 
-test('physical food-chain links snap immediately when host Plant is Stressed and recover via Migration', () => {
+test('physical food-chain links snap immediately when host Plant is Stressed; only Nomadic creatures can Migrate (Option A)', () => {
   let state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
@@ -38,7 +43,7 @@ test('physical food-chain links snap immediately when host Plant is Stressed and
     seed: 101,
   });
 
-  // Give Aris 2 Desert Scrubs, Horned Lizard docked on Scrub #1, Sidewinder docked on Horned Lizard
+  // Give Aris 2 Desert Scrubs, Horned Lizard (non-Nomadic) & Desert Ostrich (Nomadic) docked on Scrub #1, Sidewinder on Ostrich
   state.players.p1.board = [
     {
       uid: 'plant-1', defId: 'desert_scrub', owner: 'p1', hostUids: [],
@@ -51,29 +56,36 @@ test('physical food-chain links snap immediately when host Plant is Stressed and
       location: { zone: 'home' },
     },
     {
-      uid: 'prey-1', defId: 'horned_lizard', owner: 'p1', hostUids: ['plant-1'],
+      uid: 'prey-fixed', defId: 'horned_lizard', owner: 'p1', hostUids: ['plant-1'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
     {
-      uid: 'pred-1', defId: 'sidewinder', owner: 'p1', hostUids: ['prey-1'],
+      uid: 'prey-nomad', defId: 'desert_ostrich', owner: 'p1', hostUids: ['plant-1'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'pred-1', defId: 'sidewinder', owner: 'p1', hostUids: ['prey-nomad'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
   ];
 
-  assert.equal(isOrganismDormant(state, state.players.p1.board[2]), false);
-  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), false);
-
-  // Stress Plant #1 -> Horned Lizard AND Sidewinder both immediately become Dormant!
+  // Stress Plant #1 -> both Prey AND Sidewinder immediately become Dormant (NOT Stressed!)
   state.players.p1.board[0].stressed = true;
-  assert.equal(isOrganismDormant(state, state.players.p1.board[2]), true, 'Prey should be Dormant when its Plant is Stressed');
-  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), true, 'Predator should cascade Dormant when its Prey is Dormant');
+  assert.equal(isOrganismDormant(state, state.players.p1.board[2]), true);
+  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), true);
+  assert.equal(isOrganismDormant(state, state.players.p1.board[4]), true);
+  assert.equal(state.players.p1.board[4].stressed, false, 'Dormant Predator must NOT become Stressed');
 
-  // Migrate Horned Lizard onto spare Plant #2 -> BOTH Horned Lizard and Sidewinder immediately re-activate!
-  state = applyAction(state, { type: 'MIGRATE_CREATURE', player: 'p1', creatureUid: 'prey-1', hostUids: ['plant-2'] });
-  assert.equal(isOrganismDormant(state, state.players.p1.board[2]), false, 'Prey should be Active after Migrating');
-  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), false, 'Predator should automatically re-activate once Prey is fed');
+  // Non-Nomadic Horned Lizard CANNOT Migrate!
+  assert.equal(canMigrateCreature(state, 'p1', state.players.p1.board[2]).ok, false);
+  // Nomadic Desert Ostrich CAN Migrate onto spare Plant #2 -> BOTH Ostrich and Sidewinder immediately wake up!
+  assert.equal(canMigrateCreature(state, 'p1', state.players.p1.board[3]).ok, true);
+  state = applyAction(state, { type: 'MIGRATE_CREATURE', player: 'p1', creatureUid: 'prey-nomad', hostUids: ['plant-2'] });
+  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), false, 'Nomadic Prey should be Active after Migrating');
+  assert.equal(isOrganismDormant(state, state.players.p1.board[4]), false, 'Predator should automatically re-activate once Prey is fed');
 });
 
 test('Ambush from hand hides card identity until Dusk, then flips, awards Biomass, and docks Home', () => {
@@ -708,5 +720,263 @@ test('v0.4 Per-Prey AoE Scare stresses only overwhelmed Prey, pays flat +1 Bount
   assert.equal(nr.p2.effectiveForage, 2);
   assert.equal(state.players.p1.biomass, 1, 'P1 earned +1 flat Hunt Bounty');
   assert.equal(state.players.p2.biomass, 2, 'P2 harvested Sunlit Clearing with surviving Camel');
+
+  // 5) v0.5 Dusk Stress Persistence: Hunted Jerboas AND Clash-Defeated Sidewinder STAY STRESSED entering Gen 5!
+  const j1Next = state.players.p2.board.find(u => u.uid === 'p2-j1')!;
+  const sideNext = state.players.p2.board.find(u => u.uid === 'p2-sidewinder')!;
+  assert.equal(j1Next.stressed, true, 'Dusk-Hunted Prey must stay Stressed into the next Generation!');
+  assert.equal(sideNext.stressed, true, 'Clash-Defeated Predator must stay Stressed into the next Generation!');
 });
+
+test('v0.5 3-Tier Stress: Parched Plants Stress on Exert & regrow at Dawn; Dusk-Stressed Prey miss 1 Gen; Predators need >=1 Sheltered Prey to recover', () => {
+  let state = createGame({
+    p1Name: 'Linnea',
+    p2Name: 'Aris',
+    p1Biologist: 'linnea',
+    p2Biologist: 'aris',
+    seed: 901,
+  });
+  state.generation = 2;
+  state.activeNiches = ['sunlit_clearing'];
+  state.initiative = 'p1';
+  state.activePlayer = 'p1';
+
+  // P1 has 2 Glacier Shelves + Snap Freeze in hand
+  state.players.p1.hand = ['snap_freeze'];
+  state.players.p1.board = [
+    { uid: 'p1-s1', defId: 'glacier_shelf', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-s2', defId: 'glacier_shelf', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  // P2 has 1 Ready Scrub (parch target) with Jerboa (not Drought-Hardy test: use Horned Lizard) + 1 Stressed Sidewinder linked to Horned Lizard
+  state.players.p2.hand = ['jerboa'];
+  state.players.p2.board = [
+    { uid: 'p2-scrub', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-scrub2', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-lizard', defId: 'horned_lizard', owner: 'p2', hostUids: ['p2-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-side', defId: 'sidewinder', owner: 'p2', hostUids: ['p2-lizard'], stressed: true, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  // 1) P1 casts Snap Freeze on Ready p2-scrub -> becomes Parched (NOT Stressed yet!)
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p1', handIndex: 0, targetUid: 'p2-scrub' });
+  assert.equal(state.players.p2.board[0].parched, true, 'Ready Plant should become Parched');
+  assert.equal(state.players.p2.board[0].stressed, false, 'Ready Plant must NOT Stress until Exerted');
+
+  // 2) P2 plays Jerboa onto p2-scrub2 -> auto-tapper spends UN-PARCHED p2-scrub2 first, keeping p2-scrub intact!
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p2', handIndex: 0, hostUids: ['p2-scrub2'] });
+  assert.equal(state.players.p2.board[0].stressed, false, 'Auto-tapper should spare Parched p2-scrub when safe Plant exists');
+  assert.equal(state.players.p2.board[1].exerted, true);
+
+  // 3) Now if P2 plays another card requiring p2-scrub, exerting p2-scrub IMMEDIATELY Stresses it and makes Lizard Dormant!
+  state.activePlayer = 'p2';
+  state.players.p2.hand = ['horned_lizard'];
+  // Give P2 another scrub to host, and exhaust scrub2 so scrub1 MUST be tapped
+  state.players.p2.board.push({
+    uid: 'p2-scrub3', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' },
+  });
+  state.players.p2.bonusMana.A = 1; // 1 bonus + 1 from parched p2-scrub = 2M for Horned Lizard
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p2', handIndex: 0, hostUids: ['p2-scrub3'] });
+  const scrub1After = state.players.p2.board.find(u => u.uid === 'p2-scrub')!;
+  const lizardAfter = state.players.p2.board.find(u => u.uid === 'p2-lizard')!;
+  assert.equal(scrub1After.stressed, true, 'Exerting a Parched Plant must immediately Stress it!');
+  assert.equal(isOrganismDormant(state, lizardAfter), true, 'Dependent Prey becomes Dormant when its Parched Plant Stresses');
+
+  // 4) Next Gen Dawn: Plant regrows automatically, Lizard wakes up, AND because Lizard was Dormant/unfed at Dusk, Sidewinder stayed Stressed -> now let's test Rest & Feed directly!
+  state.players.p2.board.find(u => u.uid === 'p2-scrub')!.stressed = false;
+  // Contest with Lizard (leaves Home!) -> Sidewinder must NOT recover at Dawn!
+  state.activePlayer = 'p2';
+  state = applyAction(state, { type: 'CONTEST_NICHE', player: 'p2', creatureUid: 'p2-lizard', nicheId: 'sunlit_clearing', slotId: 'lush_patch' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+  assert.equal(
+    state.players.p2.board.find(u => u.uid === 'p2-side')!.stressed,
+    true,
+    'Stressed Predator MUST stay Stressed at Dawn if its linked Prey went out to Contest!'
+  );
+
+  // 5) Next Gen: keep Lizard Sheltered at Home -> Sidewinder feeds & recovers at Dawn!
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  assert.equal(
+    state.players.p2.board.find(u => u.uid === 'p2-side')!.stressed,
+    false,
+    'Stressed Predator MUST recover at Dawn when its linked Prey stayed Sheltered at Home!'
+  );
+});
+
+test('v0.5 On-Board Invasive Parasites (Cuckoo Usurper & Sea Lamprey) clog rival sockets, curse hosts, and starve when host is Stressed', () => {
+  let state = createGame({
+    p1Name: 'Bramble',
+    p2Name: 'Aris',
+    p1Biologist: 'bramble',
+    p2Biologist: 'aris',
+    seed: 902,
+  });
+  state.generation = 3;
+  state.activeNiches = ['sunlit_clearing'];
+  state.initiative = 'p1';
+  state.activePlayer = 'p1';
+
+  // P1 has mana & BOTH parasites in hand
+  state.players.p1.hand = ['cuckoo_usurper', 'sea_lamprey'];
+  state.players.p1.board = [
+    { uid: 'p1-v1', defId: 'canopy_fern', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-v2', defId: 'canopy_fern', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-u1', defId: 'cavern_moss', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-q1', defId: 'kelp_bed', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-q2', defId: 'kelp_bed', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  // P2 has 1 open Plant (p2-open-plant), 1 Plant hosting Camel (p2-camel), and Flash Heat in hand for ecological counterplay!
+  state.players.p2.biomass = 5;
+  state.players.p2.hand = ['jerboa', 'flash_heat'];
+  state.players.p2.board = [
+    { uid: 'p2-open-plant', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-host-plant', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-camel', defId: 'dromedary_camel', owner: 'p2', hostUids: ['p2-host-plant'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  // 1) P1 plays Cuckoo Usurper -> enters ON P2's board clogging p2-open-plant's socket!
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, hostUids: ['p2-open-plant'] });
+  const cuckoo = state.players.p2.board.find(u => u.defId === 'cuckoo_usurper')!;
+  assert.ok(cuckoo, 'Cuckoo Usurper must physically enter on P2 board');
+  assert.equal(cuckoo.parasiteFor, 'p1');
+  assert.equal(getOpenSockets(state, state.players.p2.board.find(u => u.uid === 'p2-open-plant')!), 0, 'Cuckoo must clog the Plant socket!');
+  assert.equal(canCommitToSlot(state, 'p2', cuckoo, NICHES.sunlit_clearing, NICHES.sunlit_clearing.slots[2]).ok, false, 'Parasite cannot Contest Niches');
+
+  // 2) P2 contests with Camel, then P1 infests Camel with Sea Lamprey -> enters on P2's board (-1F & Siphons 1 Bio at Dusk!)
+  state = applyAction(state, { type: 'CONTEST_NICHE', player: 'p2', creatureUid: 'p2-camel', nicheId: 'sunlit_clearing', slotId: 'open_meadow' });
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, hostUids: ['p2-camel'] });
+  const lamprey = state.players.p2.board.find(u => u.defId === 'sea_lamprey')!;
+  assert.ok(lamprey && lamprey.parasiteFor === 'p1');
+  assert.equal(getLampreyPenalty(state, 'p2', 'p2-camel'), 1, 'Sea Lamprey inflicts -1 Forage on host Prey');
+
+  // 3) P2 exerts p2-open-plant (via playing Jerboa? No, p2-open-plant is clogged; let P2 cast Flash Heat on p2-open-plant to STARVE Cuckoo!)
+  // First verify Exerting Cuckoo's host grants P1 +1 Bonus Dawn Draw by playing a spell with p2-open-plant:
+  state.players.p2.hand.push('sonar_pulse');
+  state.players.p2.bonusMana.Q = 1;
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p2', handIndex: 2 });
+  assert.equal(state.players.p1.pendingBonusDawnDraw, 1, 'Exerting Cuckoo host Plant must grant P1 +1 Bonus Dawn Draw!');
+
+  // 4) Ecological Counterplay: P2 casts Flash Heat stressing p2-open-plant -> Cuckoo immediately starves & detaches to P1 discard!
+  state.activePlayer = 'p2';
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p2', handIndex: 1, targetUid: 'p2-open-plant' });
+  assert.equal(state.players.p2.board.some(u => u.defId === 'cuckoo_usurper'), false, 'Cuckoo must detach when host Plant becomes Stressed');
+  assert.ok(state.players.p1.discardPile.includes('cuckoo_usurper'), 'Detached Parasite returns to caster discard pile');
+
+  // 5) Pass to Dusk: Camel (4F - 1F Lamprey = 3F) contests -> P1 Siphons 1 Biomass from P2 via Sea Lamprey!
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+  assert.equal(state.players.p1.biomass, 1, 'P1 must Siphon +1 Biomass from Sea Lamprey when host Prey Contests!');
+  assert.equal(state.lastDuskReport!.niches[0].p2.effectiveForage, 3, 'Camel Forage must be 4 - 1 = 3 due to Sea Lamprey');
+});
+
+test('v0.5 Option A Aspect Succession: Diamondback Outcompete, Riptide Shift Bounce, and Crushing Depth Aristocrats', () => {
+  let state = createGame({
+    p1Name: 'Aris',
+    p2Name: 'Mara',
+    p1Biologist: 'aris',
+    p2Biologist: 'mara',
+    seed: 903,
+  });
+  state.generation = 5;
+  state.activeNiches = ['sunlit_clearing'];
+  state.initiative = 'p1';
+  state.activePlayer = 'p1';
+
+  // P1 (Aris) has 1 Arid Prey whose ONLY socket is occupied by Sidewinder -> Diamondback Matriarch Outcompetes Sidewinder (+1T)!
+  state.players.p1.hand = ['diamondback_matriarch'];
+  state.players.p1.bonusMana.A = 5;
+  state.players.p1.board = [
+    { uid: 'p1-scrub', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-jerboa', defId: 'jerboa', owner: 'p1', hostUids: ['p1-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-side', defId: 'sidewinder', owner: 'p1', hostUids: ['p1-jerboa'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, outcompeteUid: 'p1-side' });
+  assert.equal(state.players.p1.board.some(u => u.uid === 'p1-side'), false, 'Outcompeted Sidewinder must be decomposed');
+  assert.ok(state.players.p1.discardPile.includes('sidewinder'));
+  const matriarch = state.players.p1.board.find(u => u.defId === 'diamondback_matriarch')!;
+  assert.ok(matriarch && matriarch.hostUids.includes('p1-jerboa'));
+  assert.equal(matriarch.tempThreat, 1, 'Outcompeting grants Diamondback Matriarch +1T this Dusk');
+
+  // P2 (Mara) uses Riptide Shift to Bounce a Sheltered Krill Swarm to hand (freeing its Plant socket!), then Crushing Depth Aristocrats (-2M)!
+  state.players.p2.hand = ['riptide_shift', 'crushing_depth'];
+  state.players.p2.bonusMana.Q = 2;
+  state.players.p2.bonusMana.U = 2;
+  state.players.p2.board = [
+    { uid: 'p2-kelp', defId: 'kelp_bed', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-moss', defId: 'cavern_moss', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-krill', defId: 'krill_swarm', owner: 'p2', hostUids: ['p2-kelp'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-fish', defId: 'blind_cave_fish', owner: 'p2', hostUids: ['p2-moss'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-angler', defId: 'abyssal_anglerfish', owner: 'p2', hostUids: ['p2-fish'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  // Riptide Shift bounces Sheltered p2-krill to hand, freeing p2-kelp's socket!
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p2', handIndex: 0, targetUid: 'p2-krill' });
+  assert.equal(state.players.p2.board.some(u => u.uid === 'p2-krill'), false);
+  assert.ok(state.players.p2.hand.includes('krill_swarm'), 'Bounced creature returns to hand');
+  assert.equal(getOpenSockets(state, state.players.p2.board.find(u => u.uid === 'p2-kelp')!), 1, 'Kelp Bed socket freed');
+
+  // Crushing Depth Aristocrats: Decompose p2-angler (-2M -> costs only 1U!) to Stress P1's Sheltered Matriarch & free p2-fish socket!
+  state.activePlayer = 'p2';
+  state.players.p2.bonusMana = { V: 0, A: 0, Q: 0, F: 0, U: 2, C: 0 }; // 2U (needs 2U pips, total cost 3-2=1M!)
+  state = applyAction(state, {
+    type: 'CAST_FORCE',
+    player: 'p2',
+    handIndex: 0, // crushing_depth is now at index 0
+    decomposeUid: 'p2-angler',
+    targetUid: matriarch.uid,
+  });
+  assert.equal(state.players.p2.board.some(u => u.uid === 'p2-angler'), false, 'Decomposed Anglerfish removed from board');
+  assert.equal(getOpenSockets(state, state.players.p2.board.find(u => u.uid === 'p2-fish')!), 1, 'Blind Cave Fish socket freed');
+  assert.equal(state.players.p1.board.find(u => u.uid === matriarch.uid)!.stressed, true, 'Target rival Matriarch Stressed!');
+});
+
+test('v0.5 Option 2 Strategic Mana Payment avoids Parched Plants, honors explicit manaPayment, and floats +2M Megaflora change', () => {
+  let state = createGame({
+    p1Name: 'Aris',
+    p2Name: 'Mara',
+    p1Biologist: 'aris',
+    p2Biologist: 'mara',
+    seed: 904,
+  });
+  state.generation = 4;
+  state.activeNiches = ['sunlit_clearing'];
+  state.initiative = 'p1';
+  state.activePlayer = 'p1';
+
+  // P1 has a Parched Desert Scrub, a safe Desert Scrub (no dependents), and a +2M Saguaro Sanctuary Megaflora
+  state.players.p1.hand = ['jerboa', 'sunbaked_frenzy'];
+  state.players.p1.board = [
+    { uid: 'p1-parched', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, parched: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-safe', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-saguaro', defId: 'saguaro_sanctuary', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  // 1) Smart preview for 1A Jerboa must prefer p1-safe over p1-parched!
+  const preview = previewSmartManaPayment(state, 'p1', 1, ['A']);
+  assert.ok(preview, 'Smart Mana preview must find valid payment');
+  assert.deepEqual(preview.plantUids, ['p1-safe'], 'Smart auto-tapper must avoid Parched Plant and +2M Megaflora when safe +1M Plant exists');
+  assert.equal(preview.triggersParched, false);
+
+  // 2) Player manually swaps to pay 1A Jerboa with +2M Saguaro Sanctuary -> 1A leftover change floats in bonusMana!
+  const manualSel = { plantUids: ['p1-saguaro'], bonusAspects: [] };
+  const val = validateExplicitManaPayment(state, 'p1', 1, ['A'], undefined, manualSel);
+  assert.equal(val.ok, true);
+  assert.equal(val.leftoverChange, 1, 'Paying 1M with +2M Megaflora produces +1M leftover change');
+
+  state = applyAction(state, {
+    type: 'PLAY_CREATURE',
+    player: 'p1',
+    handIndex: 0, // jerboa (1M 1A)
+    hostUids: ['p1-safe'],
+    manaPayment: manualSel,
+  });
+  assert.equal(state.players.p1.board.find(u => u.uid === 'p1-saguaro')!.exerted, true, 'Explicitly chosen Megaflora must be Exerted');
+  assert.equal(state.players.p1.board.find(u => u.uid === 'p1-safe')!.exerted, false, 'Unselected safe Plant must stay Ready');
+  assert.equal(state.players.p1.bonusMana.A, 1, 'Leftover +1A change from Megaflora must float in bonusMana!');
+});
+
+
 

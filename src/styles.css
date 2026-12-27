@@ -4059,3 +4059,333 @@ img {
 }
 
 
+
+/* ============================================================================
+   v0.2 PHYSICAL FOOD-CHAIN TETHERS, TROPHIC PYRAMIDS, WASTELANDS & AMBUSH UI
+   ============================================================================ */
+.playmat-center {
+  position: relative;
+}
+
+.food-chain-tethers-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: visible;
+}
+
+.trophic-zone,
+.horizon-band {
+  position: relative;
+  z-index: 8;
+}
+
+.tether-path {
+  transition: opacity 0.16s ease;
+}
+
+.tether-path.is-dimmed {
+  opacity: 0.22;
+}
+
+.tether-path .tether-glow {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.24;
+}
+
+.tether-path .tether-core {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.tether-path.is-highlighted .tether-glow {
+  stroke-width: 10;
+  opacity: 0.48;
+}
+
+.tether-path.is-highlighted .tether-core {
+  stroke-width: 3.4;
+}
+
+/* Healthy Plant -> Prey link (Emerald botanical flow) */
+.tether-plant_prey .tether-glow { stroke: #34d399; }
+.tether-plant_prey .tether-core { stroke: #6ee7b7; }
+.tether-plant_prey .tether-dot { fill: #a7f3d0; stroke: #064e3b; stroke-width: 1; }
+
+/* Healthy Prey -> Predator link (Burnished amber apex flow) */
+.tether-prey_pred .tether-glow { stroke: #f59e0b; }
+.tether-prey_pred .tether-core { stroke: #fcd34d; }
+.tether-prey_pred .tether-dot { fill: #fef3c7; stroke: #78350f; stroke-width: 1; }
+
+/* Invasive cross-board parasitic tether */
+.tether-invasive .tether-glow { stroke: #ec4899; }
+.tether-invasive .tether-core {
+  stroke: #f472b6;
+  stroke-dasharray: 6 4;
+  animation: marchTether 1.2s linear infinite;
+}
+.tether-invasive .tether-dot { fill: #fbcfe8; stroke: #831843; stroke-width: 1; }
+
+/* Snapped / Broken link (host Stressed or Dormant) */
+.tether-broken .tether-glow { stroke: #ef4444; opacity: 0.35; }
+.tether-broken .tether-core {
+  stroke: #f87171;
+  stroke-dasharray: 5 5;
+  stroke-width: 2.6;
+}
+.tether-broken .tether-dot { fill: #fca5a5; stroke: #7f1d1d; stroke-width: 1; }
+
+@keyframes marchTether {
+  from { stroke-dashoffset: 20; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Food Socket Pips (Open vs Linked) & Hover Socket Glow */
+.cap-dot.is-open {
+  background: transparent;
+  border: 1.5px solid #a7f3d0;
+  box-shadow: 0 0 4px rgba(167, 243, 208, 0.5);
+}
+
+.cap-dot.is-linked {
+  background: #34d399;
+  box-shadow: 0 0 5px rgba(52, 211, 153, 0.95);
+}
+
+.prey-socket-strip {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  display: inline-flex;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: rgba(14, 10, 6, 0.72);
+  border: 1px solid rgba(200, 162, 86, 0.45);
+  z-index: 3;
+}
+
+.flora-plate.is-socket-glow,
+.fauna-tile.is-socket-glow {
+  border-color: #6ee7b7 !important;
+  box-shadow: 0 0 0 2.5px rgba(52, 211, 153, 0.8), 0 0 18px rgba(52, 211, 153, 0.55) !important;
+}
+
+/* Face-Down Wasteland Plate */
+.flora-plate.is-wasteland {
+  border-color: #6b5e4c;
+  border-style: dashed;
+}
+
+.flora-plate.is-wasteland .flora-plate-img {
+  filter: sepia(0.55) brightness(0.6) contrast(0.95);
+}
+
+.wasteland-tag {
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(24, 18, 12, 0.85);
+  border: 1px solid rgba(200, 162, 86, 0.4);
+  color: #cbbba0;
+}
+
+.barren-soil-slot.is-pitching {
+  border-style: solid;
+  border-color: #fbbf24;
+  background: rgba(180, 83, 9, 0.45);
+  color: #fffbeb;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.5);
+}
+
+/* Dormant / Unfed Creature Visual State + Migrate CTA */
+.fauna-tile.state-dormant {
+  border-style: dashed;
+  border-color: #f59e0b;
+}
+
+.fauna-tile.state-dormant .fauna-art-img {
+  filter: saturate(0.45) brightness(0.76);
+}
+
+.tile-state-chip.state-dormant {
+  background: rgba(180, 83, 9, 0.92);
+  border-color: #fde68a;
+  color: #fffbeb;
+}
+
+.tile-dormant-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-5deg);
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: rgba(146, 64, 14, 0.9);
+  border: 1px solid #fcd34d;
+  color: #fef3c7;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.fauna-cta-btn.cta-migrate {
+  background: linear-gradient(180deg, #d97706, #92400e);
+  border-color: #fde68a;
+  color: #fffbeb;
+}
+
+/* Ambush From Hand Pill & Slot Highlight */
+.hand-ambush-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4f46e5, #312e81);
+  border: 1.2px solid #c7d2fe;
+  color: #eef2ff;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.hand-ambush-pill:hover {
+  filter: brightness(1.18);
+}
+
+.niche-slot-pill.can-ambush {
+  border-color: #a5b4fc !important;
+  background: rgba(49, 46, 129, 0.55) !important;
+  box-shadow: 0 0 14px rgba(129, 140, 248, 0.55);
+}
+
+.hand-fan-slot.is-pitch-target .f1-card {
+  box-shadow: 0 0 0 2.5px #fbbf24, 0 0 18px rgba(251, 191, 36, 0.45);
+}
+
+/* Unified 3-Tier Trophic Pyramid Emblem & Card Kind Pill */
+.trophic-pyramid-svg {
+  flex-shrink: 0;
+  display: block;
+}
+
+.f1-kind-pill {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.06em;
+  background: rgba(34, 25, 14, 0.72);
+  border: 1px solid rgba(235, 210, 150, 0.5);
+  color: #f6ead0;
+}
+
+.f1-kind-pill.pill-predator {
+  background: rgba(124, 45, 18, 0.85);
+  border-color: #fdba74;
+  color: #ffedd5;
+}
+
+.f1-kind-pill.pill-prey {
+  background: rgba(20, 83, 45, 0.85);
+  border-color: #86efac;
+  color: #dcfce7;
+}
+
+/* 1-Active-Epoch Biologist Passive Chip & 3-Step Phase Dial */
+.bio-active-passive-chip {
+  width: 100%;
+  margin-top: 2px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: rgba(245, 223, 159, 0.08);
+  border: 1px solid rgba(200, 162, 86, 0.36);
+  text-align: center;
+}
+
+.passive-ep-name {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 800;
+  color: var(--brass-hi);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pop-stage.is-live-epoch {
+  background: rgba(245, 223, 159, 0.12);
+  border-radius: 5px;
+  padding: 3px 5px;
+  margin: 0 -5px;
+}
+
+.phase-dial-arc.dial-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Spotlight Biomass Delta & Dusk Hunt/Gain Pills */
+.spotlight-bio-pill {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #10b981, #047857);
+  color: #fff;
+}
+
+.dusk-hunt-tag {
+  margin-top: 2px;
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #d97706, #92400e);
+  border: 1px solid #fde68a;
+  color: #fffbeb;
+}
+
+.census-delta {
+  font-weight: 800;
+}
+.census-delta.delta-me { color: #6ee7b7; }
+.census-delta.delta-opp { color: #fca5a5; }
+
+.dusk-gains-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dusk-gain-pill {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.dusk-gain-pill.mine {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid #34d399;
+  color: #d1fae5;
+}
+
+.dusk-gain-pill.theirs {
+  background: rgba(220, 38, 38, 0.22);
+  border: 1px solid #f87171;
+  color: #fee2e2;
+}

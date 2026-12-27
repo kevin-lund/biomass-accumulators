@@ -5,15 +5,15 @@ export type SuccessionTier = 1 | 2 | 3;
 export type CardKind = 'Plant' | 'Prey' | 'Predator' | 'Event' | 'Weather' | 'Adaptation';
 
 export type Keyword =
+  | 'Symbiosis'
+  | 'Fierce'
+  | 'Drift'
+  | 'Hardy'
+  | 'Ambush'
   | 'Abundant 2'
   | 'Abundant 3'
-  | 'Decompose'
-  | 'Retain'
   | 'Invasive'
-  | 'Drift'
-  | 'Lurk'
-  | 'Drought-Adapted'
-  | 'Hardy';
+  | 'Drought-Hardy';
 
 export type FoodRequirement =
   | { kind: 'none' }
@@ -33,12 +33,13 @@ export interface CardDefinition {
   aspects: Aspect[];
   tier: SuccessionTier;
   manaCost: number;
-  aspectPips: Aspect[]; // Each pip requires 1 mana of that Aspect (or 'any_of' handled by pipChoices)
-  anyOfPip?: Aspect[]; // Optional single pip satisfied by any aspect in this list (e.g. Q or U)
+  aspectPips: Aspect[];
+  anyOfPip?: Aspect[];
+  /** Rare direct/engine Biomass indicator (0 for normal Creatures; scoring happens interactively!) */
   biomass: number;
   forage?: number;
   threat?: number;
-  supportCapacity?: number; // Default 1 for Plants & Prey
+  supportCapacity?: number; // Default 1 Food Socket for Plants & Prey
   manaOutput?: number; // Default 1 for Plants
   foodReq: FoodRequirement;
   playPrereq: PlayPrereq;
@@ -55,16 +56,20 @@ export interface BoardOrganism {
   uid: string;
   defId: string;
   owner: PlayerId;
+  /** Physical Food-Chain links: board UIDs of host Plant(s)/Prey this organism is docked onto */
+  hostUids: string[];
+  /** True when any card from hand was played face-down as a Colorless Wasteland (+1M, 0 Food, 0 Aspects) */
+  isWasteland?: boolean;
+  /** True when an Ambush card was played face-down straight from hand into a Niche */
+  ambushedFromHand?: boolean;
   stressed: boolean;
   exerted: boolean;
   hardyUsedThisGen: boolean;
-  bonusBiomass: number; // Permanent evolution counters
-  tempBiomass: number; // Until Census
   tempForage: number; // Until Dusk
   tempThreat: number; // Until Dusk
   doubleThreatThisDusk?: boolean;
   location: OrganismLocation;
-  faceDown?: boolean; // For Lurk
+  faceDown?: boolean; // For Ambush in Niche
   driftChosenNicheId?: string | null; // Chosen at Dusk
 }
 
@@ -80,27 +85,23 @@ export interface NicheSlotDef {
   max: number;
   bonusForage?: number;
   bonusThreat?: number;
-  requiresPreyPresent?: boolean;
-  protected?: boolean; // Cannot be Stressed
-  hazardLosersStress?: boolean; // Losing creatures here become Stressed at Dusk
-  threatCountsAsForage?: boolean;
+  protected?: boolean;
+  hazardLosersStress?: boolean;
   immuneToScare?: boolean;
-  immuneToEvents?: boolean;
-  canDisplaceHigherThreat?: boolean;
 }
 
 export interface NicheDef {
   id: string;
   name: string;
   epoch: 1 | 2 | 3;
+  biomassPool: number; // Permanent Biomass awarded to Niche Harvester winner!
   bountyLabel: string;
   bountyKey:
-    | 'extra_plant_and_draw'
+    | 'bonus_draw_1'
+    | 'cleanse_1_refresh_1'
+    | 'bonus_draw_2'
     | 'cleanse_2_refresh_1'
-    | 'claim_alpine_refuge'
-    | 'evolve_3_and_draw'
-    | 'recruit_megafauna_6'
-    | 'recruit_leviathan_7';
+    | 'biomass_only';
   slots: NicheSlotDef[];
 }
 
@@ -110,7 +111,12 @@ export interface BiologistDef {
   title: string;
   aspects: Aspect[];
   tagline: string;
-  stages: [string, string, string];
+  /** 1 active ability per Epoch (swaps as you evolve — old Epoch ability is replaced!) */
+  epochAbilities: [
+    { name: string; text: string; isActiveButton?: boolean; buttonLabel?: string },
+    { name: string; text: string; isActiveButton?: boolean; buttonLabel?: string },
+    { name: string; text: string; isActiveButton?: boolean; buttonLabel?: string },
+  ];
 }
 
 export type PlayerId = 'p1' | 'p2';
@@ -119,24 +125,28 @@ export interface PlayerState {
   id: PlayerId;
   name: string;
   biologistId: BiologistDef['id'];
-  successionStage: 1 | 2 | 3; // Starts at 1
-  pack2: string[]; // Card defIds waiting in Pack II
-  pack3: string[]; // Card defIds waiting in Pack III
+  /** Permanent accumulated Biomass Victory Points (first to biomassGoal wins at Census!) */
+  biomass: number;
+  /** Current Evolution Epoch (1 = Pioneer / Refill 5, 2 = Thriving / Refill 6, 3 = Apex / Refill 7) */
+  epoch: 1 | 2 | 3;
+  pack2: string[];
+  pack3: string[];
   drawPile: string[];
   hand: string[];
   discardPile: string[];
-  decomposedPile: string[];
   board: BoardOrganism[];
   plantsPlayedThisGen: number;
   maxPlantsThisGen: number;
-  bonusMana: Record<Aspect | 'C', number>; // Temporary extra mana this Gen (e.g. Flash Heat / Solis Stage I)
+  /** Bonus cards drawn on top of Dawn Refill (e.g. from winning Dusk Draw Bounties!) */
+  pendingBonusDawnDraw: number;
+  bonusMana: Record<Aspect | 'C', number>;
   passed: boolean;
-  biologistStage1UsedThisGen: boolean;
-  biologistStage2UsedThisGen: boolean;
+  epochAbilityUsedThisGen: boolean;
+  firstPredatorContestedThisGen: boolean;
   duskPeekNote?: string;
 }
 
-export type Phase = 'dawn_choice' | 'daylight' | 'dusk_drift' | 'game_over';
+export type Phase = 'daylight' | 'dusk_drift' | 'game_over';
 
 export interface ActiveWeather {
   defId: string;
@@ -152,16 +162,16 @@ export interface GameLogEntry {
 
 export type ActionEventKind =
   | 'play_plant'
-  | 'play_barren_soil'
+  | 'play_wasteland'
   | 'play_creature'
   | 'cast_force'
   | 'contest_niche'
   | 'drift'
-  | 'lurk'
+  | 'ambush'
+  | 'migrate'
   | 'ability'
   | 'biologist'
   | 'hard_pass'
-  | 'dawn_advance'
   | 'assign_drift';
 
 export interface ActionEvent {
@@ -170,7 +180,8 @@ export interface ActionEvent {
   player: PlayerId;
   kind: ActionEventKind;
   defId?: string;
-  isHiddenLurk?: boolean;
+  isHiddenAmbush?: boolean;
+  isFaceDownWasteland?: boolean;
   verb: string;
   title: string;
   subtitle: string;
@@ -178,12 +189,13 @@ export interface ActionEvent {
   slotId?: string;
   affectedUids?: string[];
   stressedUids?: string[];
+  biomassDelta?: { player: PlayerId; amount: number; reason: string };
 }
 
 export interface DuskRevealEvent {
   owner: PlayerId;
   defId: string;
-  kind: 'lurk_flip' | 'drift_drop';
+  kind: 'ambush_flip' | 'drift_drop';
   nicheId: string;
   nicheName: string;
   slotLabel: string;
@@ -208,12 +220,14 @@ export interface DuskNicheSideReport {
   unshieldedThreat: number;
   effectiveForage: number;
   overwhelmed: boolean;
+  huntBountyBio: number;
   units: DuskNicheUnitSummary[];
 }
 
 export interface DuskNicheReport {
   nicheId: string;
   nicheName: string;
+  biomassPool: number;
   bountyLabel: string;
   winner: PlayerId | null;
   outcomeText: string;
@@ -222,11 +236,16 @@ export interface DuskNicheReport {
   p2: DuskNicheSideReport;
 }
 
-export interface DuskDawnFeedingEvent {
+export interface DuskBiomassGain {
+  player: PlayerId;
+  amount: number;
+  source: string;
+}
+
+export interface DuskDawnEvent {
   owner: PlayerId;
-  defId: string;
-  name: string;
-  kind: 'starved' | 'recovered';
+  defId?: string;
+  kind: 'evolved' | 'relinked' | 'dormant' | 'regrew';
   text: string;
 }
 
@@ -235,15 +254,18 @@ export interface DuskReport {
   reveals: DuskRevealEvent[];
   weatherEvents: string[];
   niches: DuskNicheReport[];
+  biomassGains: DuskBiomassGain[];
   census: {
     p1Biomass: number;
     p2Biomass: number;
+    p1Delta: number;
+    p2Delta: number;
     biomassGoal: number;
     winner: PlayerId | null;
     winReason: string | null;
     tiedSuddenDeath?: boolean;
   };
-  dawnFeedingEvents: DuskDawnFeedingEvent[];
+  dawnEvents: DuskDawnEvent[];
 }
 
 export interface GameState {
@@ -256,13 +278,12 @@ export interface GameState {
   activePlayer: PlayerId;
   firstPassedThisGen: PlayerId | null;
   players: Record<PlayerId, PlayerState>;
-  dawnConfirmed: Record<PlayerId, boolean>;
   nicheDecks: {
     epoch1: string[];
     epoch2: string[];
     epoch3: string[];
   };
-  activeNiches: string[]; // NicheDef ids for current Gen
+  activeNiches: string[];
   activeWeather: ActiveWeather[];
   winner: PlayerId | null;
   winReason: string | null;
@@ -273,10 +294,11 @@ export interface GameState {
 }
 
 export type GameAction =
-  | { type: 'DAWN_ADVANCE'; player: PlayerId; advanceSuccession: boolean }
   | { type: 'PLAY_PLANT'; player: PlayerId; handIndex: number }
-  | { type: 'PLAY_BARREN_SOIL'; player: PlayerId }
-  | { type: 'PLAY_CREATURE'; player: PlayerId; handIndex: number }
+  | { type: 'PLAY_WASTELAND'; player: PlayerId; handIndex: number }
+  | { type: 'PLAY_CREATURE'; player: PlayerId; handIndex: number; hostUids?: string[] }
+  | { type: 'AMBUSH_FROM_HAND'; player: PlayerId; handIndex: number; nicheId: string; slotId: string }
+  | { type: 'MIGRATE_CREATURE'; player: PlayerId; creatureUid: string; hostUids?: string[] }
   | {
       type: 'CAST_FORCE';
       player: PlayerId;
@@ -284,12 +306,10 @@ export type GameAction =
       targetUid?: string;
       secondTargetUid?: string;
       altExertUid?: string;
-      moveToNicheId?: string;
-      moveToSlotId?: string;
     }
   | { type: 'ACTIVATE_ABILITY'; player: PlayerId; sourceUid: string; targetUid?: string }
-  | { type: 'BIOLOGIST_ACTION'; player: PlayerId; targetUid?: string; moveToNicheId?: string; moveToSlotId?: string }
-  | { type: 'CONTEST_NICHE'; player: PlayerId; creatureUid: string; nicheId: string; slotId: string; useDrift?: boolean; useLurk?: boolean }
+  | { type: 'BIOLOGIST_ACTION'; player: PlayerId; targetUid?: string; discardHandIndex?: number; moveToNicheId?: string; moveToSlotId?: string }
+  | { type: 'CONTEST_NICHE'; player: PlayerId; creatureUid: string; nicheId: string; slotId: string; useDrift?: boolean }
   | { type: 'HARD_PASS'; player: PlayerId }
   | { type: 'ASSIGN_DRIFT'; player: PlayerId; assignments: Record<string, { nicheId: string; slotId: string }> };
 

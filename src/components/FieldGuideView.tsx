@@ -95,9 +95,9 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
                 <AspectBadges aspects={BIOLOGISTS[selectedBio].aspects} />
               </div>
               <div className="compendium-stages-grid">
-                {BIOLOGISTS[selectedBio].stages.map((st, idx) => (
+                {BIOLOGISTS[selectedBio].epochAbilities.map((ab, idx) => (
                   <div key={idx} className="compendium-stage-box">
-                    {st}
+                    <strong>{ab.name}:</strong> {ab.text}
                   </div>
                 ))}
               </div>
@@ -110,7 +110,7 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
               return (
                 <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                   <span className="compendium-count-tag">
-                    {count}× in Pack {['I', 'II', 'III'][packFilter - 1]}
+                    {count}× in Epoch {['I', 'II', 'III'][packFilter - 1]} Pack
                   </span>
                   <CardFrame defId={id} variant="full" />
                 </div>
@@ -124,7 +124,7 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
       {section === 'niches' && (
         <div className="compendium-section">
           <p className="folio-copy" style={{ marginTop: 0 }}>
-            Gen 1 is Dawn Setup (no Niches). Gen 2–5 open Value Niches; Gen 6+ unlock Apex Biomass Niches.
+            Gen 1 is Foundation Setup (no Niches). Starting Gen 2, Prey harvest Niche Biomass Pools (2 → 3–4 → 5–6) while Predators shield allies and hunt rival Prey for direct Hunt Bounty Biomass!
           </p>
           <div className="compendium-niche-grid">
             {Object.values(NICHES).map(n => (
@@ -153,9 +153,6 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
                           s.protected ? 'Protected' : '',
                           s.hazardLosersStress ? 'Losers Stress' : '',
                           s.immuneToScare ? 'Scare-Immune' : '',
-                          s.threatCountsAsForage ? 'Threat=Forage' : '',
-                          s.canDisplaceHigherThreat ? 'Higher Threat Displaces' : '',
-                          s.requiresPreyPresent ? 'Needs 1+ Prey' : '',
                         ]
                           .filter(Boolean)
                           .join(' · ') || 'Standard slot'}

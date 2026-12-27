@@ -1,5 +1,5 @@
 import React from 'react';
-import { cardDef, getOrganismBiomass } from '../engine/engine';
+import { cardDef, countDependentsOnHost, isOrganismDormant } from '../engine/engine';
 import type { Aspect, BoardOrganism, CardDefinition, GameState } from '../engine/types';
 import {
   AspectCoinGroup,
@@ -23,7 +23,7 @@ interface CardFrameProps {
   playable?: boolean;
   selected?: boolean;
   targetable?: boolean;
-  unfedWarning?: boolean;
+  highlightSocket?: boolean;
   animClass?: string;
   disabledReason?: string;
   compact?: boolean;
@@ -41,7 +41,7 @@ export function CardFrame({
   playable,
   selected,
   targetable,
-  unfedWarning,
+  highlightSocket,
   animClass,
   disabledReason,
   compact,
@@ -53,20 +53,21 @@ export function CardFrame({
 }: CardFrameProps) {
   const def: CardDefinition = cardDef(defId);
   const resolvedVariant: 'full' | 'fauna' | 'flora' =
-    variant ?? (compact ? (def.kind === 'Plant' ? 'flora' : 'fauna') : 'full');
+    variant ?? (compact ? (def.kind === 'Plant' || boardUnit?.isWasteland ? 'flora' : 'fauna') : 'full');
 
+  const isWasteland = Boolean(boardUnit?.isWasteland);
   const stressed = boardUnit?.stressed ?? false;
   const exerted = boardUnit?.exerted ?? false;
+  const dormant = Boolean(boardUnit && gameState && !stressed && isOrganismDormant(gameState, boardUnit));
   const isDrifting = boardUnit?.location.zone === 'drift' && !stressed;
-  const isLurking = Boolean(boardUnit?.faceDown) && !stressed;
-  const isExposed = boardUnit?.location.zone === 'niche' && !stressed && !isLurking;
-  const liveBio = boardUnit && gameState ? getOrganismBiomass(gameState, boardUnit) : def.biomass;
+  const isAmbushing = Boolean(boardUnit?.faceDown) && !stressed;
+  const isExposed = boardUnit?.location.zone === 'niche' && !stressed && !isAmbushing;
 
-  const isPlant = def.kind === 'Plant';
-  const isMegaflora = isPlant && def.tier === 3;
-  const isPrey = def.kind === 'Prey';
-  const isPredator = def.kind === 'Predator';
-  const isForce = def.kind === 'Event' || def.kind === 'Weather' || def.kind === 'Adaptation';
+  const isPlant = def.kind === 'Plant' || isWasteland;
+  const isMegaflora = !isWasteland && isPlant && def.tier === 3;
+  const isPrey = !isWasteland && def.kind === 'Prey';
+  const isPredator = !isWasteland && def.kind === 'Predator';
+  const isForce = !isWasteland && (def.kind === 'Event' || def.kind === 'Weather' || def.kind === 'Adaptation');
 
   const silhouetteClass = isPlant
     ? isMegaflora
@@ -78,12 +79,15 @@ export function CardFrame({
         ? 'frame-predator'
         : 'frame-force';
 
-  const primaryAspect = def.aspects[0] ?? 'N';
-  const artSrc = `/art/cards/${def.id}.webp`;
+  const primaryAspect = isWasteland ? 'N' : (def.aspects[0] ?? 'N');
+  const artSrc = isWasteland ? '/art/ui/lurk_card_back.webp' : `/art/cards/${def.id}.webp`;
 
   const liveForage = (def.forage ?? 0) + (boardUnit?.tempForage ?? 0);
   const liveThreat =
     ((def.threat ?? 0) + (boardUnit?.tempThreat ?? 0)) * (boardUnit?.doubleThreatThisDusk ? 2 : 1);
+
+  const socketTotal = isWasteland ? 0 : (def.supportCapacity ?? (isPlant || isPrey ? 1 : 0));
+  const socketUsed = boardUnit && gameState && socketTotal > 0 ? countDependentsOnHost(gameState, boardUnit.uid) : 0;
 
   let stateText = 'Ready';
   let stateCls = 'ready';
@@ -91,11 +95,14 @@ export function CardFrame({
     if (stressed) {
       stateText = 'Stressed';
       stateCls = 'stressed';
+    } else if (dormant) {
+      stateText = 'Unfed';
+      stateCls = 'dormant';
     } else if (isDrifting) {
       stateText = 'Drifting';
       stateCls = 'drifting';
-    } else if (isLurking) {
-      stateText = 'Lurking';
+    } else if (isAmbushing) {
+      stateText = 'Ambush';
       stateCls = 'lurking';
     } else if (isExposed) {
       stateText = 'In Niche';
@@ -119,15 +126,16 @@ export function CardFrame({
       }
     : {};
 
-  // ===== VARIANT 1: COMPACT FLORA BED BOTANICAL PLATE =====
+  // ===== VARIANT 1: COMPACT FLORA BED BOTANICAL PLATE (OR FACE-DOWN WASTELAND) =====
   if (resolvedVariant === 'flora') {
-    const cap = def.supportCapacity ?? 1;
-    const manaOut = def.manaOutput ?? 1;
+    const manaOut = isWasteland ? 1 : (def.manaOutput ?? 1);
     const plateClasses = [
       'flora-plate',
       isMegaflora ? 'is-megaflora' : '',
+      isWasteland ? 'is-wasteland' : '',
       `aspect-tint-${primaryAspect}`,
       targetable ? 'targetable' : '',
+      highlightSocket ? 'is-socket-glow' : '',
       selected ? 'selected' : '',
       stressed ? 'state-stressed' : exerted ? 'state-exerted' : 'state-ready',
       animClass ?? '',
@@ -137,6 +145,7 @@ export function CardFrame({
 
     return (
       <div
+        data-uid={boardUnit?.uid}
         className={plateClasses}
         onClick={onClick ?? onInspect}
         onContextMenu={e => {
@@ -146,23 +155,31 @@ export function CardFrame({
           }
         }}
         {...hoverHandlers}
-        title={`${def.name} · +${manaOut} Mana · Feeds ${cap} Prey · ${def.rulesText}`}
+        title={
+          isWasteland
+            ? 'Face-Down Wasteland · +1 Colorless Mana · 0 Aspect Fixing · 0 Food Sockets'
+            : `${def.name} · +${manaOut} Mana · ${socketUsed}/${socketTotal} Food Sockets · ${def.rulesText}`
+        }
       >
         {isMegaflora && <div className="flora-crown-pip" aria-hidden="true" />}
-        <img src={artSrc} alt={def.name} className="flora-plate-img" loading="lazy" />
+        <img src={artSrc} alt={isWasteland ? 'Wasteland' : def.name} className="flora-plate-img" loading="lazy" />
         <div className="flora-plate-scrim" />
 
         <div className="flora-plate-top">
-          <AspectCoinGroup aspects={def.aspects} size={15} />
+          {isWasteland ? (
+            <span className="wasteland-tag">FACE-DOWN</span>
+          ) : (
+            <AspectCoinGroup aspects={def.aspects} size={15} />
+          )}
           <div className="flora-badges-right">
-            {liveBio > 0 && !stressed && (
-              <span className="flora-bio-chip" title={`${liveBio} Healthy Biomass`}>
-                {liveBio}B
+            {!isWasteland && def.biomass > 0 && !stressed && (
+              <span className="flora-bio-chip" title="Symbiosis Climax: +1 Biomass at Dusk if feeding ≥2 Healthy Prey">
+                +1B
               </span>
             )}
             <span
               className={`flora-mana-crystal ${stressed ? 'is-stressed' : exerted ? 'is-exerted' : 'is-ready'}`}
-              title={stressed ? 'Stressed (0 Mana, 0 Food)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Mana)`}
+              title={stressed ? 'Stressed (0 Mana, Links Snapped)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Mana)`}
             >
               {stressed ? '✕' : exerted ? 'EX' : `+${manaOut}M`}
             </span>
@@ -170,12 +187,17 @@ export function CardFrame({
         </div>
 
         <div className="flora-plate-bottom">
-          <span className="flora-plate-name">{def.name}</span>
-          <span className="flora-cap-pips" title={`Food Supply Capacity: ${cap}`}>
-            {Array.from({ length: cap }).map((_, i) => (
-              <span key={i} className={`cap-dot ${stressed ? 'is-dead' : ''}`} />
-            ))}
-          </span>
+          <span className="flora-plate-name">{isWasteland ? 'Wasteland' : def.name}</span>
+          {socketTotal > 0 && (
+            <span className="flora-cap-pips" title={`Food Sockets: ${socketUsed}/${socketTotal} Linked`}>
+              {Array.from({ length: socketTotal }).map((_, i) => (
+                <span
+                  key={i}
+                  className={`cap-dot ${stressed ? 'is-dead' : i < socketUsed ? 'is-linked' : 'is-open'}`}
+                />
+              ))}
+            </span>
+          )}
         </div>
       </div>
     );
@@ -189,10 +211,11 @@ export function CardFrame({
       `aspect-tint-${primaryAspect}`,
       selected ? 'selected' : '',
       targetable ? 'targetable' : '',
-      unfedWarning && !stressed ? 'is-unfed' : '',
+      highlightSocket ? 'is-socket-glow' : '',
+      dormant ? 'state-dormant' : '',
       stressed ? 'state-stressed' : exerted ? 'state-exerted' : '',
       isDrifting ? 'state-drifting' : '',
-      isLurking ? 'state-lurking' : '',
+      isAmbushing ? 'state-lurking' : '',
       isExposed ? 'state-exposed' : '',
       animClass ?? '',
     ]
@@ -201,6 +224,7 @@ export function CardFrame({
 
     return (
       <div
+        data-uid={boardUnit?.uid}
         className={tileClasses}
         onClick={onClick ?? onInspect}
         onContextMenu={e => {
@@ -216,38 +240,34 @@ export function CardFrame({
           <img src={artSrc} alt={def.name} className="fauna-art-img" loading="lazy" />
           <div className="fauna-art-scrim" />
 
-          {/* Top-Left: Aspect Coins + State / Unfed Warning */}
+          {/* Top-Left: Aspect Coins + Live State */}
           <div className="fauna-top-left">
             <AspectCoinGroup aspects={def.aspects} size={15} />
             {stateCls !== 'ready' && (
               <span className={`tile-state-chip state-${stateCls}`}>{stateText}</span>
             )}
-            {unfedWarning && !stressed && (
-              <span
-                className="unfed-warning-pip"
-                title={`Food Chain Warning: currently lacks Dawn food support (${def.reqLabel})!`}
-              >
-                !
-              </span>
-            )}
           </div>
 
-          {/* Top-Right: Hexagonal Biomass Seal */}
-          {!isForce && (def.biomass > 0 || liveBio > 0) && (
-            <div className={`bio-hex-seal fauna-bio-seal ${stressed ? 'is-stressed' : ''}`} title="Biomass">
-              {stressed ? (
-                <span className="bio-hex-val">
-                  <s>{def.biomass}</s> 0
-                </span>
-              ) : (
-                <span className="bio-hex-val">{liveBio}</span>
-              )}
+          {/* Top-Right: Rare Direct/Bonus Biomass Seal OR Prey Predator-Socket Pips */}
+          {def.biomass > 0 && !stressed ? (
+            <div className="bio-hex-seal fauna-bio-seal" title="Direct/Bonus Biomass Ability">
+              <span className="bio-hex-val">+{def.biomass}</span>
               <span className="bio-hex-lbl">BIO</span>
             </div>
-          )}
+          ) : isPrey && socketTotal > 0 ? (
+            <div className="prey-socket-strip" title={`Predator Sockets: ${socketUsed}/${socketTotal} Linked`}>
+              {Array.from({ length: socketTotal }).map((_, i) => (
+                <span
+                  key={i}
+                  className={`cap-dot ${stressed || dormant ? 'is-dead' : i < socketUsed ? 'is-linked' : 'is-open'}`}
+                />
+              ))}
+            </div>
+          ) : null}
 
           {exerted && !stressed && <div className="tile-exerted-stamp">EXERTED</div>}
           {stressed && <div className="tile-stressed-stamp">STRESSED</div>}
+          {dormant && !stressed && <div className="tile-dormant-stamp">UNFED</div>}
 
           {/* Floating quick action buttons directly over card when playable */}
           {actionSlot && <div className="fauna-action-overlay">{actionSlot}</div>}
@@ -293,7 +313,7 @@ export function CardFrame({
     playable ? 'playable' : '',
     selected ? 'selected' : '',
     targetable ? 'targetable' : '',
-    stressed ? 'state-stressed' : exerted ? 'state-exerted' : '',
+    stressed ? 'state-stressed' : dormant ? 'state-dormant' : exerted ? 'state-exerted' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -306,7 +326,7 @@ export function CardFrame({
       <div className="f1-top-bar">
         <div className="f1-cost-cluster">
           {isPlant ? (
-            <span className="f1-cost-coin f1-cost-plant" title="1 Plant play per Generation">
+            <span className="f1-cost-coin f1-cost-plant" title="1 Flora play per Generation">
               <SproutIcon size={11} />
               <span>1/G</span>
             </span>
@@ -319,24 +339,22 @@ export function CardFrame({
           {def.anyOfPip && def.anyOfPip.length > 0 && (
             <DualChoiceCoin aspects={def.anyOfPip} size={17} />
           )}
-          <span className="f1-tier-numeral" title={`Succession Pack ${TIER_ROMAN[def.tier]}`}>
+          <span className="f1-tier-numeral" title={`Epoch Pack ${TIER_ROMAN[def.tier]}`}>
             {TIER_ROMAN[def.tier]}
           </span>
         </div>
 
-        {!isForce ? (
-          <div className={`bio-hex-seal ${stressed ? 'is-stressed' : ''}`} title="Biomass Value">
-            {stressed ? (
-              <span className="bio-hex-val">
-                <s>{def.biomass}</s> 0
-              </span>
-            ) : (
-              <span className="bio-hex-val">{liveBio}</span>
-            )}
+        {isForce ? (
+          <span className={`f1-force-ribbon ribbon-${def.kind.toLowerCase()}`}>{def.kind}</span>
+        ) : def.biomass > 0 ? (
+          <div className="bio-hex-seal" title="Direct / Bonus Biomass Ability">
+            <span className="bio-hex-val">+{def.biomass}</span>
             <span className="bio-hex-lbl">BIO</span>
           </div>
         ) : (
-          <span className={`f1-force-ribbon ribbon-${def.kind.toLowerCase()}`}>{def.kind}</span>
+          <span className={`f1-kind-pill pill-${def.kind.toLowerCase()}`}>
+            {isMegaflora ? 'MEGAFLORA' : def.kind.toUpperCase()}
+          </span>
         )}
       </div>
 
@@ -355,7 +373,7 @@ export function CardFrame({
         </div>
       </div>
 
-      {/* ZONE 3: Engraved Specimen Nameplate + Icon-Only Requirement Strip */}
+      {/* ZONE 3: Engraved Specimen Nameplate + Unified Trophic Pyramid Requirement Badge */}
       <div className="f1-plaque-mid">
         <div className="f1-name-row">
           <span className="f1-card-name">{def.name}</span>
@@ -394,14 +412,14 @@ export function CardFrame({
             <span className="stat-num">{liveThreat}</span>
           </span>
         )}
-        {isPlant && (
+        {isPlant && !isWasteland && (
           <span
             className="stat-emblem stat-plant"
-            title={`Produces +${def.manaOutput ?? 1} Mana · Feeds ${def.supportCapacity ?? 1} Prey`}
+            title={`Produces +${def.manaOutput ?? 1} Mana · Opens ${def.supportCapacity ?? 1} Food Socket(s)`}
           >
             <SproutIcon size={12} />
             <span className="stat-num">
-              +{def.manaOutput ?? 1}M · Cap {def.supportCapacity ?? 1}
+              +{def.manaOutput ?? 1}M · {def.supportCapacity ?? 1}S
             </span>
           </span>
         )}

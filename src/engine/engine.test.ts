@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chooseAiAction } from './ai.ts';
-import { applyAction, createGame, evaluateNiche, getPlayerBiomass, runDawnTopDownFeeding } from './engine.ts';
+import {
+  applyAction,
+  createGame,
+  getHandRefillTarget,
+  getPlayerBiomass,
+  isOrganismDormant,
+} from './engine.ts';
 
-test('createGame initializes 10/10/10 packs and 5-card opening hands with no Gen 1 Niches', () => {
+test('v0.2 createGame initializes 0 Biomass, Epoch I, 5-card hands, and 20 Biomass goal', () => {
   const state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
@@ -13,93 +19,127 @@ test('createGame initializes 10/10/10 packs and 5-card opening hands with no Gen
   });
   assert.equal(state.generation, 1);
   assert.equal(state.phase, 'daylight');
-  assert.equal(state.activeNiches.length, 0);
+  assert.equal(state.biomassGoal, 20);
+  assert.equal(state.players.p1.biomass, 0);
+  assert.equal(state.players.p1.epoch, 1);
+  assert.equal(getHandRefillTarget(state.players.p1.epoch), 5);
   assert.equal(state.players.p1.hand.length, 5);
   assert.equal(state.players.p2.hand.length, 5);
-  assert.equal(state.players.p1.drawPile.length, 5);
-  assert.equal(state.players.p1.pack2.length, 10);
-  assert.equal(state.players.p1.pack3.length, 10);
 });
 
-test('stateless top-down Dawn feeding ripples Plant Stress -> Prey -> Predator cleanly', () => {
-  const state = createGame({
+test('physical food-chain links snap immediately when host Plant is Stressed and recover via Migration', () => {
+  let state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
     p1Biologist: 'aris',
     p2Biologist: 'mara',
     seed: 101,
   });
-  // Give Mara a tight 1-to-1-to-1 chain: Kelp Bed -> Krill Swarm -> Abyssal Anglerfish
-  state.players.p2.board = [
+
+  // Give Aris 2 Desert Scrubs, Horned Lizard docked on Scrub #1, Sidewinder docked on Horned Lizard
+  state.players.p1.board = [
     {
-      uid: 'p-1', defId: 'kelp_bed', owner: 'p2', stressed: true, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
+      uid: 'plant-1', defId: 'desert_scrub', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
     {
-      uid: 'r-1', defId: 'krill_swarm', owner: 'p2', stressed: false, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
+      uid: 'plant-2', defId: 'desert_scrub', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
     {
-      uid: 'd-1', defId: 'abyssal_anglerfish', owner: 'p2', stressed: false, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
+      uid: 'prey-1', defId: 'horned_lizard', owner: 'p1', hostUids: ['plant-1'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'pred-1', defId: 'sidewinder', owner: 'p1', hostUids: ['prey-1'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
   ];
 
-  // Gen N Dawn: Predator eats Healthy Prey (stays Healthy), Prey can't eat Stressed Plant (Stressed), Plant regrows (Healthy)!
-  runDawnTopDownFeeding(state);
-  assert.equal(state.players.p2.board[0].stressed, false, 'Kelp Bed regrew to Healthy');
-  assert.equal(state.players.p2.board[1].stressed, true, 'Krill Swarm starved from Stressed Kelp');
-  assert.equal(state.players.p2.board[2].stressed, false, 'Anglerfish ate before Krill starved');
+  assert.equal(isOrganismDormant(state, state.players.p1.board[2]), false);
+  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), false);
 
-  // Gen N+1 Dawn: Predator sees Stressed Prey (Stressed!), Prey eats Healthy Plant (recovers!), Plant Healthy!
-  runDawnTopDownFeeding(state);
-  assert.equal(state.players.p2.board[0].stressed, false, 'Kelp Bed Healthy');
-  assert.equal(state.players.p2.board[1].stressed, false, 'Krill Swarm recovered on Healthy Kelp');
-  assert.equal(state.players.p2.board[2].stressed, true, 'Anglerfish starved from Stressed Krill');
+  // Stress Plant #1 -> Horned Lizard AND Sidewinder both immediately become Dormant!
+  state.players.p1.board[0].stressed = true;
+  assert.equal(isOrganismDormant(state, state.players.p1.board[2]), true, 'Prey should be Dormant when its Plant is Stressed');
+  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), true, 'Predator should cascade Dormant when its Prey is Dormant');
+
+  // Migrate Horned Lizard onto spare Plant #2 -> BOTH Horned Lizard and Sidewinder immediately re-activate!
+  state = applyAction(state, { type: 'MIGRATE_CREATURE', player: 'p1', creatureUid: 'prey-1', hostUids: ['plant-2'] });
+  assert.equal(isOrganismDormant(state, state.players.p1.board[2]), false, 'Prey should be Active after Migrating');
+  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), false, 'Predator should automatically re-activate once Prey is fed');
 });
 
-test('Forage vs Threat formula shields allied Prey and suppresses unshielded opposing Prey', () => {
-  const state = createGame({
+test('Ambush from hand hides card identity until Dusk, then flips, awards Biomass, and docks Home', () => {
+  let state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
     p1Biologist: 'aris',
     p2Biologist: 'mara',
-    seed: 7,
+    seed: 77,
   });
-  state.activeNiches = ['sunlit_clearing'];
-  state.players.p1.board = [
-    {
-      uid: 'p1-camel', defId: 'dromedary_camel', owner: 'p1', stressed: false, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
-      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'lush_1' }, // Forage 4 + 1 = 5
-    },
-  ];
+  state.generation = 2;
+  state.activeNiches = ['sunlit_clearing', 'tidal_pool'];
+  state.activePlayer = 'p2';
+  state.players.p2.hand = ['blind_cave_fish'];
   state.players.p2.board = [
     {
-      uid: 'p2-fish', defId: 'blind_cave_fish', owner: 'p2', stressed: false, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
-      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' }, // Forage 2
+      uid: 'q1', defId: 'kelp_bed', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
     },
     {
-      uid: 'p2-angler', defId: 'abyssal_anglerfish', owner: 'p2', stressed: false, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
-      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'tree_line' }, // Threat 4 + 2 = 6
+      uid: 'u1', defId: 'cavern_moss', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
     },
   ];
 
-  const ev = evaluateNiche(state, 'sunlit_clearing', true);
-  assert.equal(ev.p1.forage, 5);
-  assert.equal(ev.p1.unshieldedThreat, 6);
-  assert.equal(ev.p1.effectiveForage, 0);
-  assert.equal(ev.p1.overwhelmed, true);
-  assert.equal(ev.p2.effectiveForage, 2);
-  assert.equal(ev.winner, 'p2');
+  // Mara plays Blind Cave Fish face-down straight from hand into Sunlit Clearing!
+  state = applyAction(state, {
+    type: 'AMBUSH_FROM_HAND',
+    player: 'p2',
+    handIndex: 0,
+    nicheId: 'sunlit_clearing',
+    slotId: 'lush_patch',
+  });
+  assert.equal(state.lastActionEvent?.kind, 'ambush');
+  assert.equal(state.lastActionEvent?.isHiddenAmbush, true);
+  assert.equal(state.lastActionEvent?.defId, undefined, 'Ambush from hand MUST NEVER leak defId!');
+
+  // Both pass -> Dusk resolves -> Blind Cave Fish flips, wins Sunlit Clearing (+2 Bio + Bonus Dawn Draw), docks onto Kelp/Moss, and Gen 3 evolves to Epoch II (Refill 6)!
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+
+  assert.equal(state.players.p2.biomass, 2, 'Mara should have permanently accumulated +2 Biomass from Sunlit Clearing');
+  assert.equal(state.generation, 3);
+  assert.equal(state.players.p2.epoch, 2, 'Gen 3 Dawn should automatically evolve to Epoch II');
+  assert.ok(state.players.p2.hand.length >= 7, `Expected Refill 6 + Bonus Dawn Draws (>=7), got ${state.players.p2.hand.length}`);
+  const fish = state.players.p2.board.find(u => u.defId === 'blind_cave_fish');
+  assert.ok(fish && fish.hostUids.length === 1, 'Flipped Ambush creature should dock onto an open matching Plant at Dusk');
 });
 
-test('full AI vs AI 1v1 simulation completes cleanly within reasonable Generations', () => {
+test('face-down Wasteland provides +1 Colorless Mana with 0 Food Sockets', () => {
+  let state = createGame({
+    p1Name: 'Aris',
+    p2Name: 'Mara',
+    p1Biologist: 'aris',
+    p2Biologist: 'mara',
+    seed: 12,
+  });
+  const startHand = state.players.p1.hand.length;
+  state = applyAction(state, { type: 'PLAY_WASTELAND', player: 'p1', handIndex: 0 });
+  assert.equal(state.players.p1.hand.length, startHand - 1);
+  assert.equal(state.players.p1.board.length, 1);
+  assert.equal(state.players.p1.board[0].isWasteland, true);
+  assert.equal(state.lastActionEvent?.kind, 'play_wasteland');
+});
+
+test('full v0.2 AI vs AI 1v1 match plays cleanly to 15 Biomass in the 5-10 Generation sweet spot', () => {
   let state = createGame({
     p1Name: 'Dr. Solis (AI)',
     p2Name: 'Dr. Vance (AI)',
@@ -108,93 +148,16 @@ test('full AI vs AI 1v1 simulation completes cleanly within reasonable Generatio
     seed: 2026,
   });
   let steps = 0;
-  while (state.phase !== 'game_over' && steps < 400) {
+  while (state.phase !== 'game_over' && steps < 500) {
     const actor = state.activePlayer;
     const action = chooseAiAction(state, actor);
     state = applyAction(state, action);
     steps += 1;
   }
-  assert.equal(state.phase, 'game_over', `Expected match to conclude cleanly (stopped at gen ${state.generation})`);
+  assert.equal(state.phase, 'game_over', `Expected match to finish cleanly (stopped at gen ${state.generation}, p1=${state.players.p1.biomass}, p2=${state.players.p2.biomass})`);
   assert.ok(state.winner === 'p1' || state.winner === 'p2');
   const winBio = getPlayerBiomass(state, state.winner!);
   assert.ok(winBio >= state.biomassGoal, `Winner should have >= ${state.biomassGoal} Biomass, got ${winBio}`);
-  assert.ok(state.lastActionEvent, 'Expected lastActionEvent to be recorded');
-  assert.ok(state.lastDuskReport, 'Expected lastDuskReport to be populated at Census');
-  assert.equal(state.lastDuskReport?.census.winner, state.winner);
-});
-
-test('DuskReport captures Lurker flips, Niche showdowns, and hides Lurk defId in ActionEvent', () => {
-  let state = createGame({
-    p1Name: 'Aris',
-    p2Name: 'Mara',
-    p1Biologist: 'aris',
-    p2Biologist: 'mara',
-    seed: 99,
-  });
-  state.generation = 2;
-  state.activeNiches = ['sunlit_clearing', 'tidal_pool'];
-  state.players.p1.board = [
-    {
-      uid: 'p1-plant', defId: 'desert_scrub', owner: 'p1', stressed: false, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
-      location: { zone: 'home' },
-    },
-    {
-      uid: 'p1-camel', defId: 'dromedary_camel', owner: 'p1', stressed: false, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
-      location: { zone: 'home' },
-    },
-  ];
-  state.players.p2.board = [
-    {
-      uid: 'p2-plant', defId: 'cavern_moss', owner: 'p2', stressed: false, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
-      location: { zone: 'home' },
-    },
-    {
-      uid: 'p2-fish', defId: 'blind_cave_fish', owner: 'p2', stressed: false, exerted: false,
-      hardyUsedThisGen: false, bonusBiomass: 0, tempBiomass: 0, tempForage: 0, tempThreat: 0,
-      location: { zone: 'home' },
-    },
-  ];
-
-  // p1 contests sunlit_clearing
-  state = applyAction(state, {
-    type: 'CONTEST_NICHE',
-    player: 'p1',
-    creatureUid: 'p1-camel',
-    nicheId: 'sunlit_clearing',
-    slotId: 'lush_1',
-  });
-  assert.equal(state.lastActionEvent?.kind, 'contest_niche');
-  assert.equal(state.lastActionEvent?.defId, 'dromedary_camel');
-
-  // p2 lurks face-down in tidal_pool — defId MUST NOT leak!
-  state = applyAction(state, {
-    type: 'CONTEST_NICHE',
-    player: 'p2',
-    creatureUid: 'p2-fish',
-    nicheId: 'tidal_pool',
-    slotId: 'shallow_rim',
-    useLurk: true,
-  });
-  assert.equal(state.lastActionEvent?.kind, 'lurk');
-  assert.equal(state.lastActionEvent?.isHiddenLurk, true);
-  assert.equal(state.lastActionEvent?.defId, undefined);
-
-  // Both pass -> Dusk resolves!
-  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
-  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
-
-  const rep = state.lastDuskReport;
-  assert.ok(rep, 'DuskReport should be created');
-  assert.equal(rep?.generation, 2);
-  assert.equal(rep?.reveals.length, 1);
-  assert.equal(rep?.reveals[0].defId, 'blind_cave_fish');
-  assert.equal(rep?.reveals[0].kind, 'lurk_flip');
-  assert.equal(rep?.niches.length, 2);
-  const clearing = rep?.niches.find(n => n.nicheId === 'sunlit_clearing');
-  const pool = rep?.niches.find(n => n.nicheId === 'tidal_pool');
-  assert.equal(clearing?.winner, 'p1');
-  assert.equal(pool?.winner, 'p2');
+  assert.ok(state.generation >= 4 && state.generation <= 12, `Expected healthy match pacing (4–12 Gens), finished at Gen ${state.generation}`);
+  assert.ok(state.lastDuskReport, 'Expected lastDuskReport populated at final Census');
 });

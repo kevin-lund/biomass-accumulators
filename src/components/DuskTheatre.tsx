@@ -27,12 +27,10 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
   const currentStep = steps[Math.min(stepIdx, steps.length - 1)];
   const isLastStep = stepIdx >= steps.length - 1;
 
-  // Reset step index if report generation changes
   useEffect(() => {
     setStepIdx(0);
   }, [report.generation]);
 
-  // Trigger subtle audio cues on each Dusk beat
   useEffect(() => {
     if (currentStep === 'reveals') sfx.cardFlip();
     else if (currentStep === 'niches') sfx.phaseChime();
@@ -44,34 +42,32 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
 
   const myBio = localPlayer === 'p1' ? report.census.p1Biomass : report.census.p2Biomass;
   const oppBio = oppId === 'p1' ? report.census.p1Biomass : report.census.p2Biomass;
+  const myDelta = localPlayer === 'p1' ? report.census.p1Delta : report.census.p2Delta;
+  const oppDelta = oppId === 'p1' ? report.census.p1Delta : report.census.p2Delta;
   const goal = Math.max(1, report.census.biomassGoal);
   const myPct = Math.min(100, Math.round((myBio / goal) * 100));
   const oppPct = Math.min(100, Math.round((oppBio / goal) * 100));
 
   const stepMeta: Record<DuskStepId, { label: string; title: string }> = {
-    reveals: { label: '1 · Reveals & Weather', title: 'Shadows Emerge at Dusk' },
-    niches: { label: '2 · Niche Showdowns', title: 'Contested Niches Resolved' },
+    reveals: { label: '1 · Ambushes & Drift', title: 'Hidden Predators & Currents Strike' },
+    niches: { label: '2 · Niche Showdowns', title: 'Biomass Harvests & Predator Hunts' },
     census: {
       label: report.niches.length > 0 ? '3 · Census & Dawn' : 'Census & Dawn',
       title: report.census.winner
         ? 'Final Biomass Census Reached!'
-        : `Generation ${report.generation} Census & Dawn Feeding`,
+        : `Generation ${report.generation} Census & Dawn Evolution`,
     },
   };
 
   function handleNext() {
     sfx.brassClick();
-    if (isLastStep) {
-      onClose();
-    } else {
-      setStepIdx(i => Math.min(steps.length - 1, i + 1));
-    }
+    if (isLastStep) onClose();
+    else setStepIdx(i => Math.min(steps.length - 1, i + 1));
   }
 
   return (
     <div className="dusk-theatre-backdrop" role="dialog" aria-modal="true" aria-label="Dusk Resolution">
       <div className="dusk-theatre-folio">
-        {/* Top Header + Interactive Step Breadcrumbs */}
         <header className="dusk-theatre-header">
           <div className="dusk-header-left">
             <span className="folio-eyebrow">GENERATION {report.generation} · DUSK RESOLUTION</span>
@@ -95,7 +91,7 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
           </div>
         </header>
 
-        {/* STEP 1: LURKER FLIPS, DRIFT DROPS & WEATHER */}
+        {/* STEP 1: AMBUSH FLIPS, DRIFT DROPS & WEATHER */}
         {currentStep === 'reveals' && (
           <div className="dusk-stage dusk-stage-reveals">
             {report.reveals.length > 0 && (
@@ -106,13 +102,13 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                   return (
                     <div
                       key={`${rev.defId}-${i}`}
-                      className={`dusk-reveal-card ${isMine ? 'is-mine' : 'is-rival'} ${rev.kind === 'lurk_flip' ? 'anim-lurk-flip' : 'anim-drift-drop'}`}
+                      className={`dusk-reveal-card ${isMine ? 'is-mine' : 'is-rival'} ${rev.kind === 'ambush_flip' ? 'anim-lurk-flip' : 'anim-drift-drop'}`}
                       style={{ animationDelay: `${i * 110}ms` }}
                     >
                       <div className="dusk-reveal-art-wrap">
                         <img src={`/art/cards/${rev.defId}.webp`} alt={def.name} className="dusk-reveal-art" />
-                        <span className={`dusk-reveal-badge ${rev.kind === 'lurk_flip' ? 'badge-lurk' : 'badge-drift'}`}>
-                          {rev.kind === 'lurk_flip' ? 'LURK REVEALED' : 'DRIFT LANDED'}
+                        <span className={`dusk-reveal-badge ${rev.kind === 'ambush_flip' ? 'badge-lurk' : 'badge-drift'}`}>
+                          {rev.kind === 'ambush_flip' ? 'AMBUSH FLIP' : 'DRIFT LANDED'}
                         </span>
                       </div>
                       <div className="dusk-reveal-body">
@@ -144,7 +140,7 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
           </div>
         )}
 
-        {/* STEP 2: CONTESTED NICHE SHOWDOWNS */}
+        {/* STEP 2: CONTESTED NICHE SHOWDOWNS & HUNT BOUNTIES */}
         {currentStep === 'niches' && (
           <div className="dusk-stage dusk-stage-niches">
             <div className="dusk-niches-grid">
@@ -153,7 +149,11 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                 const oppSide = oppId === 'p1' ? nr.p1 : nr.p2;
                 const wonByMe = nr.winner === localPlayer;
                 const wonByOpp = nr.winner === oppId;
-                const sealText = wonByMe ? 'YOU CLAIMED' : wonByOpp ? 'RIVAL CLAIMED' : 'UNCONTESTED';
+                const sealText = wonByMe
+                  ? `YOU HARVESTED +${nr.biomassPool}B`
+                  : wonByOpp
+                    ? `RIVAL +${nr.biomassPool}B`
+                    : 'UNHARVESTED';
                 const sealCls = wonByMe ? 'seal-win' : wonByOpp ? 'seal-loss' : 'seal-tie';
                 const totalEff = Math.max(1, mySide.effectiveForage + oppSide.effectiveForage);
                 const myEffPct =
@@ -179,7 +179,6 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                       </div>
                     </div>
 
-                    {/* Side-by-side Forage vs Threat breakdown */}
                     <div className="dusk-showdown-body">
                       <div className="dusk-tug-summary">
                         <div className="dusk-side-score side-me">
@@ -189,7 +188,10 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                             ({mySide.forage}F{mySide.unshieldedThreat > 0 ? ` − ${mySide.unshieldedThreat} Scare` : ''}
                             {mySide.threat > 0 ? ` · ${mySide.threat}T` : ''})
                           </span>
-                          {mySide.overwhelmed && <span className="dusk-overwhelmed-tag">OVERWHELMED!</span>}
+                          {mySide.overwhelmed && <span className="dusk-overwhelmed-tag">HUNTED!</span>}
+                          {mySide.huntBountyBio > 0 && (
+                            <span className="dusk-hunt-tag">⚔ HUNT +{mySide.huntBountyBio} BIO!</span>
+                          )}
                         </div>
 
                         <div className="dusk-tug-track">
@@ -203,21 +205,20 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                             ({oppSide.forage}F{oppSide.unshieldedThreat > 0 ? ` − ${oppSide.unshieldedThreat} Scare` : ''}
                             {oppSide.threat > 0 ? ` · ${oppSide.threat}T` : ''})
                           </span>
-                          {oppSide.overwhelmed && <span className="dusk-overwhelmed-tag">OVERWHELMED!</span>}
+                          {oppSide.overwhelmed && <span className="dusk-overwhelmed-tag">HUNTED!</span>}
+                          {oppSide.huntBountyBio > 0 && (
+                            <span className="dusk-hunt-tag">⚔ HUNT +{oppSide.huntBountyBio} BIO!</span>
+                          )}
                         </div>
                       </div>
 
-                      {/* Committed Units Roster */}
                       <div className="dusk-units-columns">
                         <div className="dusk-units-col">
                           {mySide.units.length === 0 ? (
                             <span className="dusk-empty-side">No organisms sent</span>
                           ) : (
                             mySide.units.map(u => (
-                              <div
-                                key={u.uid}
-                                className={`dusk-unit-pill mine ${u.stressedAfter ? 'is-casualty' : ''}`}
-                              >
+                              <div key={u.uid} className={`dusk-unit-pill mine ${u.stressedAfter ? 'is-casualty' : ''}`}>
                                 <img src={`/art/cards/${u.defId}.webp`} alt={u.name} className="dusk-unit-thumb" />
                                 <div className="dusk-unit-meta">
                                   <span className="dusk-unit-name">{u.name}</span>
@@ -236,10 +237,7 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                             <span className="dusk-empty-side">No organisms sent</span>
                           ) : (
                             oppSide.units.map(u => (
-                              <div
-                                key={u.uid}
-                                className={`dusk-unit-pill theirs ${u.stressedAfter ? 'is-casualty' : ''}`}
-                              >
+                              <div key={u.uid} className={`dusk-unit-pill theirs ${u.stressedAfter ? 'is-casualty' : ''}`}>
                                 <img src={`/art/cards/${u.defId}.webp`} alt={u.name} className="dusk-unit-thumb" />
                                 <div className="dusk-unit-meta">
                                   <span className="dusk-unit-name">{u.name}</span>
@@ -254,10 +252,9 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                         </div>
                       </div>
 
-                      {/* Bounty Awarded Callout */}
                       {nr.bountySummary && (
                         <div className={`dusk-bounty-strip ${wonByMe ? 'mine' : 'theirs'}`}>
-                          <strong>Bounty Awarded:</strong> {nr.bountySummary}
+                          <strong>Outcome:</strong> {nr.bountySummary}
                         </div>
                       )}
                     </div>
@@ -268,12 +265,12 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
           </div>
         )}
 
-        {/* STEP 3: CENSUS BIOMASS TALLY & DAWN FEEDING RIPPLES */}
+        {/* STEP 3: CENSUS BIOMASS TALLY & AUTOMATIC DAWN EVOLUTION / RELINKING */}
         {currentStep === 'census' && (
           <div className="dusk-stage dusk-stage-census">
             {report.niches.length === 0 && (
               <div className="dusk-gen1-note">
-                Generation 1 Setup Complete — Central Contested Niches unlock across the Horizon in Generation 2!
+                Generation 1 Foundation Complete — Contested Biomass Niches unlock across the Horizon in Generation 2!
               </div>
             )}
 
@@ -282,7 +279,8 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                 <div className="census-row-head">
                   <strong className="census-actor">You</strong>
                   <span className="census-nums">
-                    <strong>{myBio}</strong> / {goal} Healthy Biomass
+                    <strong>{myBio}</strong> / {goal} Biomass
+                    {myDelta > 0 && <span className="census-delta delta-me"> (+{myDelta} this Dusk!)</span>}
                   </span>
                 </div>
                 <div className="census-track">
@@ -294,7 +292,8 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                 <div className="census-row-head">
                   <strong className="census-actor">{playerNames[oppId]}</strong>
                   <span className="census-nums">
-                    <strong>{oppBio}</strong> / {goal} Healthy Biomass
+                    <strong>{oppBio}</strong> / {goal} Biomass
+                    {oppDelta > 0 && <span className="census-delta delta-opp"> (+{oppDelta} this Dusk!)</span>}
                   </span>
                 </div>
                 <div className="census-track">
@@ -303,30 +302,39 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
               </div>
             </div>
 
+            {report.biomassGains.length > 0 && (
+              <div className="dusk-gains-strip">
+                {report.biomassGains.map((g, i) => (
+                  <span key={i} className={`dusk-gain-pill ${g.player === localPlayer ? 'mine' : 'theirs'}`}>
+                    {g.player === localPlayer ? 'You' : playerNames[g.player]} +{g.amount}B · {g.source}
+                  </span>
+                ))}
+              </div>
+            )}
+
             {report.census.tiedSuddenDeath && (
               <div className="dusk-sudden-death">
                 ⚔ Tied at {myBio} Biomass! Sudden Death Generation begins!
               </div>
             )}
 
-            {/* Dawn Top-Down Feeding Ripple Summary */}
             {!report.census.winner && (
               <div className="dusk-dawn-feeding">
                 <div className="dusk-feeding-head">
-                  <span className="folio-eyebrow">DAWN TOP-DOWN FEEDING (GEN {report.generation + 1})</span>
-                  <span className="dusk-feeding-hint">Predators → Prey → Plants Regrow → Refresh Ready</span>
+                  <span className="folio-eyebrow">DAWN GEN {report.generation + 1} · KEEP HAND &amp; REFILL</span>
+                  <span className="dusk-feeding-hint">Plants Regrow · Auto-Relink · Fixed Epoch Evolution</span>
                 </div>
-                {report.dawnFeedingEvents.length === 0 ? (
+                {report.dawnEvents.length === 0 ? (
                   <div className="dusk-feeding-clean">
-                    ✓ All ecosystems fed cleanly! Every healthy organism refreshed for Generation {report.generation + 1}.
+                    ✓ All food chains stayed intact! Hands kept &amp; refilled for Generation {report.generation + 1}.
                   </div>
                 ) : (
                   <div className="dusk-feeding-list">
-                    {report.dawnFeedingEvents.map((ev, idx) => (
-                      <div key={idx} className={`dusk-feeding-pill kind-${ev.kind}`}>
-                        <img src={`/art/cards/${ev.defId}.webp`} alt={ev.name} className="dusk-feeding-thumb" />
+                    {report.dawnEvents.map((ev, idx) => (
+                      <div key={idx} className={`dusk-feeding-pill kind-${ev.kind === 'dormant' ? 'starved' : 'recovered'}`}>
+                        {ev.defId && <img src={`/art/cards/${ev.defId}.webp`} alt="" className="dusk-feeding-thumb" />}
                         <span>
-                          {ev.kind === 'starved' ? '⚠ ' : '✦ '}
+                          {ev.kind === 'evolved' ? '★ ' : ev.kind === 'dormant' ? '⚠ ' : '✦ '}
                           {ev.text}
                         </span>
                       </div>
@@ -338,7 +346,6 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
           </div>
         )}
 
-        {/* Footer Action Bar */}
         <footer className="dusk-theatre-footer">
           {!isLastStep ? (
             <button type="button" id="btn-dusk-skip" className="folio-btn" onClick={onClose}>

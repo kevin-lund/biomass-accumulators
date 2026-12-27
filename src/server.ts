@@ -40,10 +40,6 @@ function sanitizeName(raw: string | undefined, fallback: string): string {
 
 function computeActiveTurnUid(state: GameState, hostId: string, guestId: string): string {
   if (state.phase === 'game_over') return '';
-  if (state.phase === 'dawn_choice') {
-    if (!state.dawnConfirmed.p1 && !state.dawnConfirmed.p2) return hostId;
-    return !state.dawnConfirmed.p1 ? hostId : guestId;
-  }
   return state.activePlayer === 'p1' ? hostId : guestId;
 }
 
@@ -233,11 +229,7 @@ app.post('/api/matches/:roomCode/action', async (req: Request, res: Response) =>
       const currentState = JSON.parse(String(data.stateJson)) as GameState;
 
       // Enforce turn ownership strictly on the server
-      if (currentState.phase === 'dawn_choice') {
-        if (currentState.dawnConfirmed[playerRole]) {
-          return { status: 409, error: 'You already confirmed Dawn Succession.' };
-        }
-      } else if (currentState.activePlayer !== playerRole) {
+      if (currentState.activePlayer !== playerRole) {
         return { status: 409, error: 'It is not your turn.' };
       }
 

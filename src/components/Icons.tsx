@@ -249,21 +249,64 @@ export function TierAspectCoin({
 }
 
 /**
- * Engraved antique brass Icon-Only Requirement Strip (zero "Feeds on:" / "Requires:" text).
+ * Unified 3-Tier Trophic Pyramid emblem:
+ * - Bottom bar = Flora (Plant)
+ * - Middle bar = Prey
+ * - Top peak   = Predator
+ * Lights up the exact required tier in Aspect color!
+ */
+export function TrophicPyramidGlyph({
+  activeTier,
+  color = '#d9a441',
+  size = 18,
+}: {
+  activeTier: 'Plant' | 'Prey' | 'Predator' | 'Any';
+  color?: string;
+  size?: number;
+}) {
+  const dim = 'rgba(92, 75, 47, 0.24)';
+  const stroke = 'rgba(72, 56, 30, 0.72)';
+  const topFill = activeTier === 'Predator' || activeTier === 'Any' ? color : dim;
+  const midFill = activeTier === 'Prey' || activeTier === 'Any' ? color : dim;
+  const botFill = activeTier === 'Plant' ? color : dim;
+
+  return (
+    <svg viewBox="0 0 24 22" width={size} height={Math.round(size * 0.92)} aria-hidden="true" className="trophic-pyramid-svg">
+      {/* Top Peak: Predator */}
+      <polygon points="12,1.5 16.4,8 7.6,8" fill={topFill} stroke={stroke} strokeWidth="1.2" strokeLinejoin="round" />
+      {/* Middle Band: Prey */}
+      <polygon points="6.6,9.5 17.4,9.5 20,14.5 4,14.5" fill={midFill} stroke={stroke} strokeWidth="1.2" strokeLinejoin="round" />
+      {/* Base Band: Flora */}
+      <polygon points="3,16 21,16 23,20.5 1,20.5" fill={botFill} stroke={stroke} strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/**
+ * Engraved antique brass Icon-Only Requirement Strip using the Unified 3-Tier Trophic Pyramid.
  * Full plain-English explanation is always preserved in `title` & `aria-label`.
  */
 export function RequirementStrip({ def }: { def: CardDefinition }) {
   const { foodReq, playPrereq } = def;
 
-  // 1. Creature Feeding Strip (Upward Trophic Chevron + Tier-Shaped Aspect Coins)
+  // 1. Creature Physical Food-Chain Link (Docks onto Plant or Prey socket)
   if (foodReq.kind !== 'none') {
     const coins: React.ReactNode[] = [];
+    let litTier: 'Plant' | 'Prey' | 'Predator' | 'Any' = 'Plant';
+    let litColor = '#2c7a4b';
+
     if (foodReq.kind === 'invasive_opponent_prey') {
+      litTier = 'Prey';
+      litColor = '#dc2626';
       coins.push(
-        <TierAspectCoin key="inv" tier="Invasive" title="Invasive: Feeds on an opponent's Healthy Prey at Dawn" />
+        <TierAspectCoin key="inv" tier="Invasive" title="Invasive: Docks onto an opponent's Healthy Prey!" />
       );
     } else {
       const targetTier: CoinTier = foodReq.kind === 'plant' ? 'Plant' : 'Prey';
+      litTier = targetTier;
+      const firstAsp = foodReq.eachAspect?.[0] ?? foodReq.aspectChoices[0];
+      if (firstAsp) litColor = ASPECT_META[firstAsp].color;
+
       if (foodReq.eachAspect && foodReq.eachAspect.length > 0) {
         foodReq.eachAspect.forEach((asp, idx) => {
           if (idx > 0) {
@@ -278,7 +321,7 @@ export function RequirementStrip({ def }: { def: CardDefinition }) {
               key={`each-${asp}-${idx}`}
               tier={targetTier}
               aspects={[asp]}
-              title={`${ASPECT_META[asp].name} ${targetTier}`}
+              title={`${ASPECT_META[asp].name} ${targetTier} Socket`}
             />
           );
         });
@@ -298,31 +341,27 @@ export function RequirementStrip({ def }: { def: CardDefinition }) {
 
     return (
       <div className="req-strip req-strip-feed" title={def.reqLabel} aria-label={def.reqLabel}>
-        <span className="req-verb-icon" aria-hidden="true">
-          <svg viewBox="0 0 20 20" width="14" height="14">
-            <path
-              d="M4.5 14.5 10 9l5.5 5.5M5.5 9.5 10 5l4.5 4.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
+        <TrophicPyramidGlyph activeTier={litTier} color={litColor} size={17} />
         <span className="req-coins">{coins}</span>
       </div>
     );
   }
 
-  // 2. Play Prerequisite Strip (Antique Brass Lock & Key + Tier-Shaped Aspect Coins)
+  // 2. Ecosystem Prerequisite Strip (Forces & Megaflora requiring healthy tier presence)
   if (playPrereq.kind !== 'none') {
     const coins: React.ReactNode[] = [];
+    let litTier: 'Plant' | 'Prey' | 'Predator' | 'Any' = 'Plant';
+    let litColor = '#2c7a4b';
+
     if (playPrereq.kind === 'min_healthy_plants') {
+      litTier = 'Plant';
+      litColor = def.aspects[0] ? ASPECT_META[def.aspects[0]].color : '#2c7a4b';
       for (let i = 0; i < playPrereq.count; i++) {
         coins.push(<TierAspectCoin key={`hp-${i}`} tier="Plant" title="Healthy Plant" />);
       }
     } else if (playPrereq.kind === 'healthy_creature') {
+      litTier = playPrereq.creatureKind;
+      litColor = playPrereq.aspects[0] ? ASPECT_META[playPrereq.aspects[0]].color : '#c45b12';
       coins.push(
         <TierAspectCoin
           key="hc"
@@ -335,47 +374,18 @@ export function RequirementStrip({ def }: { def: CardDefinition }) {
 
     return (
       <div className="req-strip req-strip-prereq" title={def.reqLabel} aria-label={def.reqLabel}>
-        <span className="req-verb-icon" aria-hidden="true">
-          <svg viewBox="0 0 20 20" width="14" height="14">
-            <rect x="4.5" y="9" width="11" height="8" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M7.2 9V6.8a2.8 2.8 0 0 1 5.6 0V9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <circle cx="10" cy="13" r="1.2" fill="currentColor" />
-          </svg>
-        </span>
+        <TrophicPyramidGlyph activeTier={litTier} color={litColor} size={17} />
         <span className="req-coins">{coins}</span>
       </div>
     );
   }
 
-  // 3. Pioneer Flora or Self-Sustaining Keystone Emblem
+  // 3. Pioneer Flora or Open Force
   const isPlant = def.kind === 'Plant';
   return (
     <div className="req-strip req-strip-self" title={def.reqLabel} aria-label={def.reqLabel}>
-      <span className="req-verb-icon" aria-hidden="true">
-        {isPlant ? (
-          <svg viewBox="0 0 20 20" width="13" height="13">
-            <path
-              d="M10 17V8m0 2.5C7.2 10.5 5.4 8.7 5.2 6c2.7.1 4.6 1.8 4.8 4.5zm0-1.5c2.7 0 4.6-1.7 4.8-4.4-2.7.1-4.6 1.7-4.8 4.4z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 20 20" width="13" height="13">
-            <path
-              d="M3.5 14.5 5.5 6l4.5 4 4.5-4 2 8.5z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
-      </span>
-      <span className="req-self-tag">{isPlant ? '1 / GEN' : 'SELF-SUSTAINING'}</span>
+      {isPlant && <TrophicPyramidGlyph activeTier="Plant" color={def.aspects[0] ? ASPECT_META[def.aspects[0]].color : '#2c7a4b'} size={16} />}
+      <span className="req-self-tag">{isPlant ? 'BASE · 1/GEN' : 'NO PREREQ'}</span>
     </div>
   );
 }

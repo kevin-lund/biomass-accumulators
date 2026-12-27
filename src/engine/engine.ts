@@ -5,7 +5,8 @@ import type {
   BiologistDef,
   BoardOrganism,
   CardDefinition,
-  DuskDawnFeedingEvent,
+  DuskBiomassGain,
+  DuskDawnEvent,
   DuskNicheReport,
   DuskNicheUnitSummary,
   DuskReport,
@@ -19,7 +20,8 @@ import type {
   PlayerState,
 } from './types';
 
-export const DEFAULT_BIOMASS_GOAL = 25;
+export const DEFAULT_BIOMASS_GOAL = 20;
+export const MAX_HAND_LIMIT = 9;
 
 // Seeded PRNG (mulberry32)
 function nextRand(state: GameState): number {
@@ -57,6 +59,10 @@ export function cardDef(defId: string): CardDefinition {
   return def;
 }
 
+export function getHandRefillTarget(epoch: 1 | 2 | 3): number {
+  return epoch === 1 ? 5 : epoch === 2 ? 6 : 7;
+}
+
 export function addLog(state: GameState, text: string): void {
   state.log.push({ gen: state.generation, phase: state.phase, text });
   if (state.log.length > 90) {
@@ -64,10 +70,7 @@ export function addLog(state: GameState, text: string): void {
   }
 }
 
-function recordActionEvent(
-  state: GameState,
-  event: Omit<ActionEvent, 'seq' | 'gen'>
-): void {
+function recordActionEvent(state: GameState, event: Omit<ActionEvent, 'seq' | 'gen'>): void {
   const nextSeq = (state.actionSeq ?? 0) + 1;
   state.actionSeq = nextSeq;
   state.lastActionEvent = {
@@ -84,6 +87,7 @@ export function emptyBonusMana(): Record<Aspect | 'C', number> {
 function drawCards(state: GameState, player: PlayerState, count: number): number {
   let drawn = 0;
   for (let i = 0; i < count; i++) {
+    if (player.hand.length >= MAX_HAND_LIMIT) break;
     if (player.drawPile.length === 0) {
       if (player.discardPile.length === 0) break;
       player.drawPile = shuffleInPlace([...player.discardPile], state);
@@ -116,24 +120,25 @@ export function createGame(opts: CreateGameOptions): GameState {
     id,
     name,
     biologistId,
-    successionStage: 1,
+    biomass: 0,
+    epoch: 1,
     pack2: [...deck.pack2],
     pack3: [...deck.pack3],
     drawPile: [...deck.pack1],
     hand: [],
     discardPile: [],
-    decomposedPile: [],
     board: [],
     plantsPlayedThisGen: 0,
     maxPlantsThisGen: 1,
+    pendingBonusDawnDraw: 0,
     bonusMana: emptyBonusMana(),
     passed: false,
-    biologistStage1UsedThisGen: false,
-    biologistStage2UsedThisGen: false,
+    epochAbilityUsedThisGen: false,
+    firstPredatorContestedThisGen: false,
   });
 
   const state: GameState = {
-    version: 1,
+    version: 2,
     seed,
     generation: 1,
     phase: 'daylight',
@@ -145,10 +150,9 @@ export function createGame(opts: CreateGameOptions): GameState {
       p1: makePlayer('p1', opts.p1Name, opts.p1Biologist, d1),
       p2: makePlayer('p2', opts.p2Name, opts.p2Biologist, d2),
     },
-    dawnConfirmed: { p1: true, p2: true },
     nicheDecks: {
       epoch1: ['sunlit_clearing', 'tidal_pool'],
-      epoch2: ['frozen_pass', 'blooming_oasis'],
+      epoch2: ['blooming_oasis', 'frozen_pass'],
       epoch3: ['great_stampede', 'sunken_reef'],
     },
     activeNiches: [],
@@ -167,183 +171,397 @@ export function createGame(opts: CreateGameOptions): GameState {
   drawCards(state, state.players.p1, 5);
   drawCards(state, state.players.p2, 5);
 
-  // Dr. Mara Vance Stage I: peek upcoming Niche at Dawn
-  for (const pid of ['p1', 'p2'] as PlayerId[]) {
-    if (state.players[pid].biologistId === 'mara') {
-      const nextNicheId = state.nicheDecks.epoch1[0];
-      if (nextNicheId) {
-        state.players[pid].duskPeekNote = `Next Epoch Niche: ${NICHES[nextNicheId].name} (${NICHES[nextNicheId].bountyLabel})`;
-      }
-    }
-  }
-
-  addLog(state, `Generation 1 — Dawn Setup (No central Niches yet). Both Biologists drew 5 Pack I cards.`);
+  addLog(state, `Generation 1 begins! Cultivate Flora or pitch a card face-down as Wasteland. Niches open in Gen 2.`);
   return state;
 }
 
-// ===== BIOMASS & SUPPLY HELPERS =====
+// ===== PHYSICAL FOOD-CHAIN TETHER & DORMANCY HELPERS =====
 
-export function getOrganismBiomass(state: GameState, unit: BoardOrganism): number {
-  if (unit.stressed) return 0;
-  const def = cardDef(unit.defId);
-  let bio = def.biomass + unit.bonusBiomass + unit.tempBiomass;
-  const owner = state.players[unit.owner];
-
-  // Diamondback Matriarch: +2 Biomass if >= 2 Stressed Plants
-  if (unit.defId === 'diamondback_matriarch') {
-    const stressedPlants = owner.board.filter(u => cardDef(u.defId).kind === 'Plant' && u.stressed).length;
-    if (stressedPlants >= 2) bio += 2;
-  }
-
-  // Dr. Aris Solis Stage III: Healthy Arid Creatures gain +1 Biomass per Stressed Plant
-  if (owner.biologistId === 'aris' && owner.successionStage >= 3 && def.kind !== 'Plant' && def.aspects.includes('A')) {
-    const stressedPlants = owner.board.filter(u => cardDef(u.defId).kind === 'Plant' && u.stressed).length;
-    bio += stressedPlants;
-  }
-
-  return Math.max(0, bio);
+export function findBoardUnit(state: GameState, uid: string): BoardOrganism | undefined {
+  return state.players.p1.board.find(u => u.uid === uid) ?? state.players.p2.board.find(u => u.uid === uid);
 }
 
-export function getPlayerBiomass(state: GameState, pid: PlayerId): number {
-  return state.players[pid].board.reduce((sum, u) => sum + getOrganismBiomass(state, u), 0);
-}
-
-export interface ManaSummary {
-  total: number;
-  byAspect: Record<Aspect, number>;
-  colorless: number;
-}
-
-export function getAvailableMana(player: PlayerState): ManaSummary {
-  const byAspect: Record<Aspect, number> = { V: 0, A: 0, Q: 0, F: 0, U: 0 };
-  let total = 0;
-  let colorless = player.bonusMana.C;
-  total += player.bonusMana.C;
-
-  for (const asp of ['V', 'A', 'Q', 'F', 'U'] as Aspect[]) {
-    const b = player.bonusMana[asp];
-    byAspect[asp] += b;
-    total += b;
-  }
-
-  for (const u of player.board) {
-    const def = cardDef(u.defId);
-    if (def.kind !== 'Plant' || u.stressed || u.exerted) continue;
-    const out = def.manaOutput ?? 1;
-    total += out;
-    if (def.aspects.length === 0) {
-      colorless += out;
-    } else {
-      for (const a of def.aspects) byAspect[a] += out;
+/** Counts how many board organisms currently tether directly onto `hostUid`. */
+export function countDependentsOnHost(state: GameState, hostUid: string, excludeChildUid?: string): number {
+  let count = 0;
+  for (const pid of ['p1', 'p2'] as PlayerId[]) {
+    for (const u of state.players[pid].board) {
+      if (u.uid === excludeChildUid) continue;
+      if (u.hostUids.includes(hostUid)) count += 1;
     }
   }
-
-  return { total, byAspect, colorless };
+  return count;
 }
 
+/** Returns remaining open Food Sockets on a Plant or Prey. */
+export function getOpenSockets(state: GameState, host: BoardOrganism, excludeChildUid?: string): number {
+  if (host.isWasteland) return 0;
+  const def = cardDef(host.defId);
+  if (def.kind !== 'Plant' && def.kind !== 'Prey') return 0;
+  const cap = def.supportCapacity ?? 1;
+  const used = countDependentsOnHost(state, host.uid, excludeChildUid);
+  return Math.max(0, cap - used);
+}
+
+/** Checks if `host` is currently actively feeding `dependent` (with cycle guard). */
+export function isHostFeedingUnit(
+  state: GameState,
+  host: BoardOrganism | undefined,
+  dependent: BoardOrganism,
+  visited = new Set<string>()
+): boolean {
+  if (!host || host.isWasteland) return false;
+  const hostDef = cardDef(host.defId);
+  const depDef = cardDef(dependent.defId);
+
+  // Drought-Hardy Prey stay fed even when their linked Arid Plant is Stressed!
+  if (host.stressed) {
+    if (depDef.keywords.includes('Drought-Hardy') && hostDef.kind === 'Plant' && hostDef.aspects.includes('A')) {
+      return true;
+    }
+    return false;
+  }
+
+  // If the host itself is Dormant (its own lower link snapped), it cannot feed upper tiers!
+  if (isOrganismDormant(state, host, visited)) {
+    return false;
+  }
+
+  return true;
+}
+
+/** True when a Creature's physical Food Link is missing or snapped (making it Unfed / Dormant). */
+export function isOrganismDormant(
+  state: GameState,
+  unit: BoardOrganism,
+  visited = new Set<string>()
+): boolean {
+  if (unit.isWasteland) return false;
+  const def = cardDef(unit.defId);
+  if (def.kind === 'Plant') return false;
+  if (def.foodReq.kind === 'none') return false;
+  // Face-down Ambush cards played straight from hand haven't docked yet until returning Home at Dusk
+  if (unit.ambushedFromHand && unit.faceDown) return false;
+
+  if (visited.has(unit.uid)) return false;
+  const nextVisited = new Set(visited);
+  nextVisited.add(unit.uid);
+
+  const requiredCount =
+    def.foodReq.kind === 'invasive_opponent_prey'
+      ? 1
+      : def.foodReq.eachAspect && def.foodReq.eachAspect.length > 0
+        ? 1 // Dual-aspect single host OR 2 separate hosts validated at docking
+        : def.foodReq.count;
+
+  if (unit.hostUids.length < requiredCount) return true;
+
+  for (const hUid of unit.hostUids) {
+    const host = findBoardUnit(state, hUid);
+    if (!isHostFeedingUnit(state, host, unit, nextVisited)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** An organism is Active if it is neither Stressed nor Dormant (Unfed). */
+export function isOrganismActive(state: GameState, unit: BoardOrganism): boolean {
+  return !unit.stressed && !isOrganismDormant(state, unit);
+}
+
+/** Permanent accumulated Biomass score for a player (v0.2). */
+export function getPlayerBiomass(state: GameState, pid: PlayerId): number {
+  return state.players[pid].biomass;
+}
+
+export function getOrganismBiomass(_state: GameState, unit: BoardOrganism): number {
+  if (unit.isWasteland) return 0;
+  return cardDef(unit.defId).biomass;
+}
+
+/** Returns valid host UIDs that can feed `defId` right now (or `null` if no open matching sockets exist). */
+export function findValidHostUids(
+  state: GameState,
+  pid: PlayerId,
+  defId: string,
+  excludeChildUid?: string
+): string[] | null {
+  const def = cardDef(defId);
+  const req = def.foodReq;
+  if (req.kind === 'none') return [];
+
+  const me = state.players[pid];
+  const opp = state.players[otherPlayer(pid)];
+  const droughtHardy = def.keywords.includes('Drought-Hardy');
+
+  if (req.kind === 'invasive_opponent_prey') {
+    // Docks across the Horizon onto an opponent's Healthy active Prey with an open socket (or any Healthy Prey)!
+    const oppPrey = opp.board
+      .filter(u => cardDef(u.defId).kind === 'Prey' && isOrganismActive(state, u))
+      .sort((a, b) => getOpenSockets(state, b, excludeChildUid) - getOpenSockets(state, a, excludeChildUid));
+    return oppPrey[0] ? [oppPrey[0].uid] : null;
+  }
+
+  const targetKind = req.kind === 'plant' ? 'Plant' : 'Prey';
+  const isCandidate = (u: BoardOrganism, aspectChoices: Aspect[]) => {
+    if (u.isWasteland) return false;
+    const ud = cardDef(u.defId);
+    if (ud.kind !== targetKind) return false;
+    if (getOpenSockets(state, u, excludeChildUid) <= 0) return false;
+    if (u.stressed) {
+      if (!(droughtHardy && targetKind === 'Plant' && ud.aspects.includes('A'))) return false;
+    } else if (isOrganismDormant(state, u)) {
+      return false;
+    }
+    return ud.aspects.some(a => aspectChoices.includes(a));
+  };
+
+  if (req.eachAspect && req.eachAspect.length > 0) {
+    // For Predators like Giant Squid (1Q + 1U or 1 QU), a single dual-Aspect host satisfies both if req.count === 1
+    if (req.count === 1) {
+      const dual = me.board.find(
+        u => isCandidate(u, req.eachAspect!) && req.eachAspect!.every(a => cardDef(u.defId).aspects.includes(a))
+      );
+      if (dual) return [dual.uid];
+    }
+    const chosen: string[] = [];
+    for (const asp of req.eachAspect) {
+      const match = me.board.find(u => !chosen.includes(u.uid) && isCandidate(u, [asp]));
+      if (!match) return null;
+      chosen.push(match.uid);
+    }
+    return chosen;
+  }
+
+  const chosen: string[] = [];
+  // Prefer hosts with remaining sockets (and prefer Healthy non-stressed over Stressed Drought-Hardy)
+  const pool = [...me.board].sort((a, b) => Number(a.stressed) - Number(b.stressed));
+  for (const u of pool) {
+    if (chosen.length >= req.count) break;
+    if (!isCandidate(u, req.aspectChoices)) continue;
+    // Allow docking onto distinct hosts first
+    chosen.push(u.uid);
+  }
+  // If we still need a 2nd socket and a single Abundant host has 2 open sockets, allow sharing if needed
+  if (chosen.length < req.count) {
+    for (const u of pool) {
+      if (chosen.length >= req.count) break;
+      const alreadyPicked = chosen.filter(id => id === u.uid).length;
+      if (isCandidate(u, req.aspectChoices) && getOpenSockets(state, u, excludeChildUid) - alreadyPicked > 0) {
+        chosen.push(u.uid);
+      }
+    }
+  }
+  return chosen.length >= req.count ? chosen.slice(0, req.count) : null;
+}
+
+/** Validates a player-specified `hostUids` array for docking `defId`. */
+export function validateExplicitHostUids(
+  state: GameState,
+  pid: PlayerId,
+  defId: string,
+  hostUids: string[],
+  excludeChildUid?: string
+): boolean {
+  const def = cardDef(defId);
+  const req = def.foodReq;
+  if (req.kind === 'none') return hostUids.length === 0;
+  const oppId = otherPlayer(pid);
+  const droughtHardy = def.keywords.includes('Drought-Hardy');
+
+  if (req.kind === 'invasive_opponent_prey') {
+    if (hostUids.length !== 1) return false;
+    const h = state.players[oppId].board.find(u => u.uid === hostUids[0]);
+    return Boolean(h && cardDef(h.defId).kind === 'Prey' && isOrganismActive(state, h));
+  }
+
+  const targetKind = req.kind === 'plant' ? 'Plant' : 'Prey';
+  const hosts = hostUids.map(id => state.players[pid].board.find(u => u.uid === id));
+  if (hosts.some(h => !h)) return false;
+
+  // Check socket availability
+  const counts = new Map<string, number>();
+  for (const h of hosts as BoardOrganism[]) {
+    if (h.isWasteland) return false;
+    const hd = cardDef(h.defId);
+    if (hd.kind !== targetKind) return false;
+    if (h.stressed && !(droughtHardy && targetKind === 'Plant' && hd.aspects.includes('A'))) return false;
+    if (!h.stressed && isOrganismDormant(state, h)) return false;
+    const used = (counts.get(h.uid) ?? 0) + 1;
+    if (used > getOpenSockets(state, h, excludeChildUid)) return false;
+    counts.set(h.uid, used);
+  }
+
+  if (req.eachAspect && req.eachAspect.length > 0) {
+    if (req.count === 1 && hosts.length === 1) {
+      return req.eachAspect.every(a => cardDef(hosts[0]!.defId).aspects.includes(a));
+    }
+    if (hosts.length < req.eachAspect.length) return false;
+    const usedIdx = new Set<number>();
+    for (const asp of req.eachAspect) {
+      const idx = hosts.findIndex((h, i) => !usedIdx.has(i) && cardDef(h!.defId).aspects.includes(asp));
+      if (idx === -1) return false;
+      usedIdx.add(idx);
+    }
+    return true;
+  }
+
+  if (hosts.length !== req.count) return false;
+  return (hosts as BoardOrganism[]).every(h => cardDef(h.defId).aspects.some(a => req.aspectChoices.includes(a)));
+}
+
+/** Returns all currently eligible host board UIDs that a card in hand could dock onto (for glowing UI sockets!). */
+export function getCandidateHostUidsForCard(state: GameState, pid: PlayerId, defId: string): Set<string> {
+  const result = new Set<string>();
+  const def = cardDef(defId);
+  const req = def.foodReq;
+  if (req.kind === 'none') return result;
+
+  const me = state.players[pid];
+  const opp = state.players[otherPlayer(pid)];
+  const droughtHardy = def.keywords.includes('Drought-Hardy');
+
+  if (req.kind === 'invasive_opponent_prey') {
+    for (const u of opp.board) {
+      if (cardDef(u.defId).kind === 'Prey' && isOrganismActive(state, u)) result.add(u.uid);
+    }
+    return result;
+  }
+
+  const targetKind = req.kind === 'plant' ? 'Plant' : 'Prey';
+  for (const u of me.board) {
+    if (u.isWasteland) continue;
+    const ud = cardDef(u.defId);
+    if (ud.kind !== targetKind) continue;
+    if (getOpenSockets(state, u) <= 0) continue;
+    if (u.stressed && !(droughtHardy && targetKind === 'Plant' && ud.aspects.includes('A'))) continue;
+    if (!u.stressed && isOrganismDormant(state, u)) continue;
+    if (ud.aspects.some(a => req.aspectChoices.includes(a))) {
+      result.add(u.uid);
+    }
+  }
+  return result;
+}
+
+// ===== PLANT MANA PAYMENT SOLVER =====
+
 interface ManaSource {
-  kind: 'bonus' | 'plant';
+  kind: 'plant' | 'bonus';
   uid?: string;
   aspect?: Aspect | 'C';
   aspects: Aspect[];
   amount: number;
 }
 
-function listManaSources(player: PlayerState): ManaSource[] {
+function getReadyManaSources(player: PlayerState): ManaSource[] {
   const sources: ManaSource[] = [];
-  for (const asp of ['V', 'A', 'Q', 'F', 'U'] as Aspect[]) {
-    for (let i = 0; i < player.bonusMana[asp]; i++) {
-      sources.push({ kind: 'bonus', aspect: asp, aspects: [asp], amount: 1 });
+  for (const a of ['V', 'A', 'Q', 'F', 'U', 'C'] as (Aspect | 'C')[]) {
+    const qty = player.bonusMana[a] || 0;
+    for (let i = 0; i < qty; i++) {
+      sources.push({ kind: 'bonus', aspect: a, aspects: a === 'C' ? [] : [a], amount: 1 });
     }
   }
-  for (let i = 0; i < player.bonusMana.C; i++) {
-    sources.push({ kind: 'bonus', aspect: 'C', aspects: [], amount: 1 });
-  }
-  // Prefer single-aspect plants before dual-aspect plants, and 1-mana plants before 2-mana plants
-  const readyPlants = player.board
-    .filter(u => cardDef(u.defId).kind === 'Plant' && !u.stressed && !u.exerted)
-    .sort((a, b) => {
-      const da = cardDef(a.defId);
-      const db = cardDef(b.defId);
-      if ((da.manaOutput ?? 1) !== (db.manaOutput ?? 1)) return (da.manaOutput ?? 1) - (db.manaOutput ?? 1);
-      return da.aspects.length - db.aspects.length;
+  for (const u of player.board) {
+    if (u.stressed || u.exerted) continue;
+    if (u.isWasteland) {
+      sources.push({ kind: 'plant', uid: u.uid, aspects: [], amount: 1 });
+      continue;
+    }
+    const def = cardDef(u.defId);
+    if (def.kind !== 'Plant') continue;
+    sources.push({
+      kind: 'plant',
+      uid: u.uid,
+      aspects: def.aspects,
+      amount: def.manaOutput ?? 1,
     });
-
-  for (const p of readyPlants) {
-    const def = cardDef(p.defId);
-    sources.push({ kind: 'plant', uid: p.uid, aspects: def.aspects, amount: def.manaOutput ?? 1 });
   }
   return sources;
 }
 
-// Backtracking check for paying exact total mana + aspect pips
+export function getAvailableMana(player: PlayerState): { total: number; byAspect: Record<Aspect, number> } {
+  const sources = getReadyManaSources(player);
+  const byAspect: Record<Aspect, number> = { V: 0, A: 0, Q: 0, F: 0, U: 0 };
+  let total = 0;
+  for (const s of sources) {
+    total += s.amount;
+    for (const a of s.aspects) {
+      byAspect[a] += s.amount;
+    }
+  }
+  return { total, byAspect };
+}
+
 function findManaPayment(
   player: PlayerState,
-  totalCost: number,
+  manaCost: number,
   aspectPips: Aspect[],
   anyOfPip?: Aspect[]
 ): ManaSource[] | null {
-  if (totalCost <= 0) return [];
-  const sources = listManaSources(player);
-  const totalAvail = sources.reduce((s, x) => s + x.amount, 0);
-  if (totalAvail < totalCost) return null;
+  if (manaCost <= 0 && aspectPips.length === 0 && !anyOfPip) return [];
+  const sources = getReadyManaSources(player);
 
-  // Expand each source into atomic 1-mana units linked to source index (for 2-mana plants, using 1 unit exerts whole plant)
-  const requiredPips: Aspect[][] = [
-    ...aspectPips.map(a => [a]),
-    ...(anyOfPip && anyOfPip.length > 0 ? [anyOfPip] : []),
-  ];
-
-  const usedIndices = new Set<number>();
-  const pipSatisfied = new Array(requiredPips.length).fill(false);
-
-  // Match required pips first (prefer bonus mana & single-aspect plants)
-  const units: { srcIdx: number; aspects: Aspect[] }[] = [];
+  const units: { sourceIdx: number; aspects: Aspect[]; isBonus: boolean }[] = [];
   sources.forEach((s, idx) => {
     for (let k = 0; k < s.amount; k++) {
-      units.push({ srcIdx: idx, aspects: s.aspects });
+      units.push({ sourceIdx: idx, aspects: s.aspects, isBonus: s.kind === 'bonus' });
     }
   });
+  if (units.length < manaCost) return null;
 
-  const usedUnits = new Set<number>();
-  function assignPip(pipIdx: number): boolean {
-    if (pipIdx >= requiredPips.length) return true;
-    const allowed = requiredPips[pipIdx];
-    for (let u = 0; u < units.length; u++) {
-      if (usedUnits.has(u)) continue;
-      if (units[u].aspects.some(a => allowed.includes(a))) {
-        usedUnits.add(u);
-        pipSatisfied[pipIdx] = true;
-        if (assignPip(pipIdx + 1)) return true;
-        usedUnits.delete(u);
-        pipSatisfied[pipIdx] = false;
-      }
+  const requirements: Aspect[][] = aspectPips.map(a => [a]);
+  if (anyOfPip && anyOfPip.length > 0) requirements.push(anyOfPip);
+
+  const usedUnitIdx = new Set<number>();
+  function assignReq(reqIdx: number): boolean {
+    if (reqIdx === requirements.length) return true;
+    const allowed = requirements[reqIdx];
+    const order = units
+      .map((u, i) => ({ u, i }))
+      .filter(({ u, i }) => !usedUnitIdx.has(i) && u.aspects.some(a => allowed.includes(a)))
+      .sort((a, b) => Number(b.u.isBonus) - Number(a.u.isBonus) || a.u.aspects.length - b.u.aspects.length);
+
+    for (const { i } of order) {
+      usedUnitIdx.add(i);
+      if (assignReq(reqIdx + 1)) return true;
+      usedUnitIdx.delete(i);
     }
     return false;
   }
 
-  if (!assignPip(0)) return null;
+  if (!assignReq(0)) return null;
 
-  for (const u of usedUnits) usedIndices.add(units[u].srcIdx);
+  const chosenSourceIndices = new Set<number>();
+  for (const ui of usedUnitIdx) chosenSourceIndices.add(units[ui].sourceIdx);
 
-  let paidAmount = 0;
-  for (const idx of usedIndices) paidAmount += sources[idx].amount;
+  let paidMana = 0;
+  for (const si of chosenSourceIndices) paidMana += sources[si].amount;
 
-  // Fill remaining generic mana
-  for (let i = 0; i < sources.length && paidAmount < totalCost; i++) {
-    if (usedIndices.has(i)) continue;
-    usedIndices.add(i);
-    paidAmount += sources[i].amount;
+  const remainingSources = sources
+    .map((s, idx) => ({ s, idx }))
+    .filter(({ idx }) => !chosenSourceIndices.has(idx))
+    .sort((a, b) => {
+      // Spend bonus mana first, then Wastelands (0 aspects), then single-aspect Plants
+      const aScore = a.s.kind === 'bonus' ? 0 : a.s.aspects.length === 0 ? 1 : 2 + a.s.aspects.length;
+      const bScore = b.s.kind === 'bonus' ? 0 : b.s.aspects.length === 0 ? 1 : 2 + b.s.aspects.length;
+      return aScore - bScore || a.s.amount - b.s.amount;
+    });
+
+  for (const { s, idx } of remainingSources) {
+    if (paidMana >= manaCost) break;
+    chosenSourceIndices.add(idx);
+    paidMana += s.amount;
   }
 
-  if (paidAmount < totalCost) return null;
-  return [...usedIndices].map(i => sources[i]);
+  if (paidMana < manaCost) return null;
+  return Array.from(chosenSourceIndices).map(idx => sources[idx]);
 }
 
 function spendManaPayment(player: PlayerState, payment: ManaSource[]): void {
   for (const src of payment) {
     if (src.kind === 'bonus' && src.aspect) {
-      player.bonusMana[src.aspect] = Math.max(0, player.bonusMana[src.aspect] - 1);
+      player.bonusMana[src.aspect] = Math.max(0, (player.bonusMana[src.aspect] || 0) - 1);
     } else if (src.kind === 'plant' && src.uid) {
       const unit = player.board.find(u => u.uid === src.uid);
       if (unit) unit.exerted = true;
@@ -351,86 +569,25 @@ function spendManaPayment(player: PlayerState, payment: ManaSource[]): void {
   }
 }
 
-export function canPayManaForCard(
-  player: PlayerState,
-  def: CardDefinition,
-  discount = 0
-): boolean {
-  const cost = Math.max(0, def.manaCost - discount);
-  return findManaPayment(player, cost, def.aspectPips, def.anyOfPip) !== null;
-}
+// ===== PLAYABILITY & PREREQUISITE VALIDATORS =====
 
-// ===== FOOD POOL CHECKS =====
-
-interface FoodSlot {
-  aspects: Aspect[];
-  stressed: boolean;
-}
-
-function getFoodPool(state: GameState, pid: PlayerId, tier: 'plant' | 'prey', includeStressedAridPlants = false): FoodSlot[] {
-  const slots: FoodSlot[] = [];
-  for (const u of state.players[pid].board) {
-    const def = cardDef(u.defId);
-    if (tier === 'plant' && def.kind === 'Plant') {
-      if (u.stressed && !(includeStressedAridPlants && def.aspects.includes('A'))) continue;
-      const cap = def.supportCapacity ?? 1;
-      for (let i = 0; i < cap; i++) slots.push({ aspects: def.aspects, stressed: u.stressed });
-    }
-    if (tier === 'prey' && def.kind === 'Prey') {
-      if (u.stressed) continue;
-      const cap = def.supportCapacity ?? 1;
-      for (let i = 0; i < cap; i++) slots.push({ aspects: def.aspects, stressed: false });
-    }
+export function canSatisfyPlayPrereq(state: GameState, pid: PlayerId, def: CardDefinition): boolean {
+  const player = state.players[pid];
+  const prereq = def.playPrereq;
+  if (prereq.kind === 'none') return true;
+  if (prereq.kind === 'min_healthy_plants') {
+    const count = player.board.filter(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed).length;
+    return count >= prereq.count;
   }
-  return slots;
-}
-
-function canSatisfyCreatureFood(
-  pool: FoodSlot[],
-  req: CardDefinition['foodReq'],
-  droughtAdapted: boolean
-): FoodSlot[] | null {
-  if (req.kind === 'none' || req.kind === 'invasive_opponent_prey') return pool;
-
-  const remaining = [...pool];
-  // Sort so healthy slots are consumed before stressed Arid slots, single-aspect before dual
-  remaining.sort((a, b) => Number(a.stressed) - Number(b.stressed) || a.aspects.length - b.aspects.length);
-
-  const pickOne = (allowed: Aspect[]): boolean => {
-    const idx = remaining.findIndex(s => {
-      if (s.stressed && !droughtAdapted) return false;
-      return s.aspects.some(a => allowed.includes(a));
+  if (prereq.kind === 'healthy_creature') {
+    return player.board.some(u => {
+      if (u.isWasteland || !isOrganismActive(state, u)) return false;
+      const d = cardDef(u.defId);
+      const kindMatch = prereq.creatureKind === 'Any' ? d.kind === 'Prey' || d.kind === 'Predator' : d.kind === prereq.creatureKind;
+      return kindMatch && d.aspects.some(a => prereq.aspects.includes(a));
     });
-    if (idx === -1) return false;
-    remaining.splice(idx, 1);
-    return true;
-  };
-
-  if (req.eachAspect && req.eachAspect.length > 0) {
-    // Special rule: a single dual-aspect food source matching ALL required aspects satisfies both!
-    const dualIdx = remaining.findIndex(s => {
-      if (s.stressed && !droughtAdapted) return false;
-      return req.eachAspect!.every(a => s.aspects.includes(a));
-    });
-    if (req.count === 1 && dualIdx !== -1) {
-      remaining.splice(dualIdx, 1);
-      return remaining;
-    }
-    // Otherwise satisfy each required aspect separately
-    for (const a of req.eachAspect) {
-      if (!pickOne([a])) return null;
-    }
-    const extra = Math.max(0, req.count - req.eachAspect.length);
-    for (let i = 0; i < extra; i++) {
-      if (!pickOne(req.aspectChoices)) return null;
-    }
-    return remaining;
   }
-
-  for (let i = 0; i < req.count; i++) {
-    if (!pickOne(req.aspectChoices)) return null;
-  }
-  return remaining;
+  return true;
 }
 
 export function canPlayCard(
@@ -439,112 +596,100 @@ export function canPlayCard(
   handIndex: number,
   altExertUid?: string
 ): { ok: boolean; reason?: string } {
-  if (state.phase !== 'daylight') return { ok: false, reason: 'Not in Daylight phase' };
-  if (state.activePlayer !== pid) return { ok: false, reason: 'Not your turn' };
+  if (state.phase !== 'daylight') return { ok: false, reason: 'Not Daylight phase' };
+  if (state.activePlayer !== pid) return { ok: false, reason: 'Wait for your turn' };
   const player = state.players[pid];
   const defId = player.hand[handIndex];
-  if (!defId) return { ok: false, reason: 'Invalid card index' };
+  if (!defId) return { ok: false, reason: 'Invalid card' };
   const def = cardDef(defId);
 
-  // Plant limit & prerequisites
+  if (!canSatisfyPlayPrereq(state, pid, def)) {
+    return { ok: false, reason: def.reqLabel };
+  }
+
   if (def.kind === 'Plant') {
     if (player.plantsPlayedThisGen >= player.maxPlantsThisGen) {
-      return { ok: false, reason: `Already played ${player.maxPlantsThisGen} Plant(s) this Generation` };
+      return { ok: false, reason: 'Already cultivated Flora this Gen' };
     }
+    return { ok: true };
   }
 
-  // Play prerequisite check (Pack II/III Flora & Forces)
-  if (def.playPrereq.kind === 'min_healthy_plants') {
-    const healthyPlants = player.board.filter(u => cardDef(u.defId).kind === 'Plant' && !u.stressed).length;
-    if (healthyPlants < def.playPrereq.count) {
-      return { ok: false, reason: `Requires ${def.playPrereq.count} Healthy Plants` };
-    }
-  } else if (def.playPrereq.kind === 'healthy_creature') {
-    const prereq = def.playPrereq;
-    const match = player.board.some(u => {
-      if (u.stressed) return false;
-      const ud = cardDef(u.defId);
-      const kindOk =
-        prereq.creatureKind === 'Any'
-          ? ud.kind === 'Prey' || ud.kind === 'Predator'
-          : ud.kind === prereq.creatureKind;
-      return kindOk && ud.aspects.some(a => prereq.aspects.includes(a));
-    });
-    if (!match) return { ok: false, reason: def.reqLabel };
-  }
-
-  // Mandatory or optional alt exert cost check
-  let discount = 0;
+  let effectiveManaCost = def.manaCost;
   if (def.altExertCost) {
-    const validExertUnits = player.board.filter(u => {
-      if (u.stressed || u.exerted) return false;
-      const ud = cardDef(u.defId);
-      return ud.kind === def.altExertCost!.creatureKind && ud.aspects.some(a => def.altExertCost!.aspects.includes(a));
-    });
-    if (def.altExertCost.mandatory) {
-      if (validExertUnits.length === 0) return { ok: false, reason: `Requires a Ready ${def.altExertCost.creatureKind} to Exert` };
-      if (altExertUid && !validExertUnits.some(u => u.uid === altExertUid)) {
-        return { ok: false, reason: 'Selected Creature cannot pay Exert cost' };
-      }
-      discount = def.altExertCost.discount;
-    } else if (altExertUid) {
-      if (!validExertUnits.some(u => u.uid === altExertUid)) {
-        return { ok: false, reason: 'Selected Creature cannot pay optional Exert cost' };
-      }
-      discount = def.altExertCost.discount;
+    const hasEligible = player.board.some(
+      u =>
+        !u.isWasteland &&
+        isOrganismActive(state, u) &&
+        !u.exerted &&
+        cardDef(u.defId).kind === def.altExertCost!.creatureKind &&
+        cardDef(u.defId).aspects.some(a => def.altExertCost!.aspects.includes(a)) &&
+        (!altExertUid || u.uid === altExertUid)
+    );
+    if (def.altExertCost.mandatory && !hasEligible) {
+      return { ok: false, reason: `Needs Ready ${def.altExertCost.aspects.join('/')} ${def.altExertCost.creatureKind}` };
+    }
+    if (altExertUid && hasEligible) {
+      effectiveManaCost = Math.max(0, effectiveManaCost - def.altExertCost.discount);
     }
   }
 
-  // Mana check
-  if (!canPayManaForCard(player, def, discount)) {
-    return { ok: false, reason: 'Not enough Plant Mana / Aspect Pips' };
-  }
+  const payment = findManaPayment(player, effectiveManaCost, def.aspectPips, def.anyOfPip);
+  if (!payment) return { ok: false, reason: `Need ${effectiveManaCost} Mana (${def.aspectPips.join('') || 'any'})` };
 
-  // Food supply check when playing Creatures (must have enough Healthy food on board to support existing + new)
   if (def.kind === 'Prey' || def.kind === 'Predator') {
-    if (def.foodReq.kind === 'invasive_opponent_prey') {
-      const opp = state.players[otherPlayer(pid)];
-      const oppHealthyPrey = opp.board.filter(u => cardDef(u.defId).kind === 'Prey' && !u.stressed).length;
-      const myInvasiveCount = player.board.filter(u => cardDef(u.defId).foodReq.kind === 'invasive_opponent_prey').length;
-      if (oppHealthyPrey <= myInvasiveCount) {
-        return { ok: false, reason: 'Requires an opponent to control a Healthy Prey' };
-      }
-    } else if (def.foodReq.kind === 'plant') {
-      let pool = getFoodPool(state, pid, 'plant', true);
-      const existingPrey = player.board.filter(u => cardDef(u.defId).kind === 'Prey' && !u.stressed);
-      for (const ep of existingPrey) {
-        const ed = cardDef(ep.defId);
-        const nextPool = canSatisfyCreatureFood(pool, ed.foodReq, ed.keywords.includes('Drought-Adapted'));
-        if (nextPool) pool = nextPool;
-      }
-      const fits = canSatisfyCreatureFood(pool, def.foodReq, def.keywords.includes('Drought-Adapted'));
-      if (!fits) return { ok: false, reason: `Needs open Healthy food (${def.reqLabel})` };
-    } else if (def.foodReq.kind === 'prey') {
-      let pool = getFoodPool(state, pid, 'prey', false);
-      const existingPreds = player.board.filter(u => cardDef(u.defId).kind === 'Predator' && !u.stressed);
-      for (const ep of existingPreds) {
-        const ed = cardDef(ep.defId);
-        const nextPool = canSatisfyCreatureFood(pool, ed.foodReq, false);
-        if (nextPool) pool = nextPool;
-      }
-      const fits = canSatisfyCreatureFood(pool, def.foodReq, false);
-      if (!fits) return { ok: false, reason: `Needs open Healthy Prey (${def.reqLabel})` };
+    const hosts = findValidHostUids(state, pid, defId);
+    if (!hosts) {
+      return { ok: false, reason: `No open Food Socket (${def.reqLabel})` };
     }
   }
 
-  // Flash Heat needs a Healthy Plant to stress
   if (def.id === 'flash_heat') {
-    const healthyPlants = player.board.filter(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
+    const healthyPlants = player.board.filter(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed);
     if (healthyPlants.length === 0) return { ok: false, reason: 'Need a Healthy Plant to Stress' };
   }
 
   return { ok: true };
 }
 
-// ===== STRESS HELPER (RESPECTING HARDY & PRICKLY PEAR) =====
+/** Checks whether an `Ambush` creature in hand can be played face-down straight into a Niche! */
+export function canAmbushFromHand(
+  state: GameState,
+  pid: PlayerId,
+  handIndex: number
+): { ok: boolean; reason?: string } {
+  if (state.phase !== 'daylight') return { ok: false, reason: 'Not Daylight' };
+  if (state.activePlayer !== pid) return { ok: false, reason: 'Not your turn' };
+  if (state.activeNiches.length === 0) return { ok: false, reason: 'No active Niches this Gen' };
+  const player = state.players[pid];
+  const defId = player.hand[handIndex];
+  if (!defId) return { ok: false, reason: 'Invalid card' };
+  const def = cardDef(defId);
+  if (!def.keywords.includes('Ambush')) return { ok: false, reason: 'Card does not have Ambush' };
+  const payment = findManaPayment(player, def.manaCost, def.aspectPips, def.anyOfPip);
+  if (!payment) return { ok: false, reason: `Need ${def.manaCost} Mana` };
+  return { ok: true };
+}
+
+// ===== STRESS & BIOMASS HELPERS =====
+
+function awardBiomass(state: GameState, pid: PlayerId, amount: number, reason: string, sink?: DuskBiomassGain[]): void {
+  if (amount <= 0) return;
+  state.players[pid].biomass += amount;
+  sink?.push({ player: pid, amount, source: reason });
+  addLog(state, `${state.players[pid].name} gained +${amount} Biomass (${reason}) → ${state.players[pid].biomass}/${state.biomassGoal}!`);
+}
+
+function siphonBiomass(state: GameState, thief: PlayerId, amount: number, reason: string, sink?: DuskBiomassGain[]): void {
+  const victim = otherPlayer(thief);
+  const stolen = Math.min(amount, state.players[victim].biomass);
+  state.players[victim].biomass = Math.max(0, state.players[victim].biomass - stolen);
+  state.players[thief].biomass += amount;
+  sink?.push({ player: thief, amount, source: stolen > 0 ? `${reason} (stole ${stolen})` : reason });
+  addLog(state, `${state.players[thief].name} siphoned +${amount} Biomass (${reason})!`);
+}
 
 function applyStress(state: GameState, unit: BoardOrganism, reason: string, isDaylight = true): boolean {
-  if (unit.stressed) return false;
+  if (unit.stressed || unit.isWasteland) return false;
   const def = cardDef(unit.defId);
   if (def.keywords.includes('Hardy') && !unit.hardyUsedThisGen) {
     unit.hardyUsedThisGen = true;
@@ -553,11 +698,24 @@ function applyStress(state: GameState, unit: BoardOrganism, reason: string, isDa
   }
   unit.stressed = true;
   unit.exerted = false;
-  // Pull out of Niches/Drift if stressed during Daylight
+
   if (isDaylight && unit.location.zone !== 'home') {
     unit.location = { zone: 'home' };
     unit.faceDown = false;
   }
+  // If a lower host got Stressed during Daylight, pull any newly Dormant dependents out of Niches!
+  if (isDaylight) {
+    for (const pid of ['p1', 'p2'] as PlayerId[]) {
+      for (const dep of state.players[pid].board) {
+        if (dep.location.zone !== 'home' && isOrganismDormant(state, dep)) {
+          dep.location = { zone: 'home' };
+          dep.faceDown = false;
+          addLog(state, `${cardDef(dep.defId).name} lost its Food Link and became Dormant!`);
+        }
+      }
+    }
+  }
+
   // Prickly Pear Cluster triggers +1 Arid Mana when Stressed during Daylight!
   if (isDaylight && unit.defId === 'prickly_pear') {
     state.players[unit.owner].bonusMana.A += 1;
@@ -578,40 +736,39 @@ export function getSlotOccupants(state: GameState, nicheId: string, slotId: stri
 
 export function canCommitToSlot(
   state: GameState,
-  pid: PlayerId,
+  _pid: PlayerId,
   creature: BoardOrganism,
   niche: NicheDef,
   slot: NicheSlotDef
-): { ok: boolean; reason?: string; willDisplace?: BoardOrganism } {
+): { ok: boolean; reason?: string } {
+  if (creature.isWasteland) return { ok: false, reason: 'Wastelands cannot Contest' };
   const def = cardDef(creature.defId);
   if (creature.stressed) return { ok: false, reason: 'Creature is Stressed' };
+  if (isOrganismDormant(state, creature)) return { ok: false, reason: 'Food Link snapped (Dormant — Migrate first!)' };
   if (def.kind !== 'Prey' && def.kind !== 'Predator') return { ok: false, reason: 'Only Creatures can Contest' };
   if (creature.location.zone !== 'home') return { ok: false, reason: 'Already Committed' };
   if (slot.role !== 'Any' && slot.role !== def.kind) {
     return { ok: false, reason: `Slot requires ${slot.role}` };
   }
-  if (slot.requiresPreyPresent) {
-    const anyPreyInNiche = [...state.players.p1.board, ...state.players.p2.board].some(
-      u =>
-        !u.stressed &&
-        u.location.zone === 'niche' &&
-        u.location.nicheId === niche.id &&
-        (cardDef(u.defId).kind === 'Prey' || u.faceDown)
-    );
-    if (!anyPreyInNiche) return { ok: false, reason: 'Requires at least 1 Prey in Niche first' };
-  }
-
   const occupants = getSlotOccupants(state, niche.id, slot.id);
   if (occupants.length >= slot.max) {
-    if (slot.canDisplaceHigherThreat && def.kind === 'Predator' && occupants.length === 1) {
-      const current = occupants[0];
-      const curThreat = (cardDef(current.defId).threat ?? 0) + current.tempThreat;
-      const myThreat = (def.threat ?? 0) + creature.tempThreat;
-      if (myThreat > curThreat) {
-        return { ok: true, willDisplace: current };
-      }
-      return { ok: false, reason: `Locked (Need Threat > ${curThreat} to Displace)` };
-    }
+    return { ok: false, reason: 'Named Slot is locked' };
+  }
+  return { ok: true };
+}
+
+export function canAmbushIntoSlot(
+  state: GameState,
+  defId: string,
+  niche: NicheDef,
+  slot: NicheSlotDef
+): { ok: boolean; reason?: string } {
+  const def = cardDef(defId);
+  if (slot.role !== 'Any' && slot.role !== def.kind) {
+    return { ok: false, reason: `Slot requires ${slot.role}` };
+  }
+  const occupants = getSlotOccupants(state, niche.id, slot.id);
+  if (occupants.length >= slot.max) {
     return { ok: false, reason: 'Named Slot is locked' };
   }
   return { ok: true };
@@ -629,51 +786,26 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
     p2: state.activeWeather.some(w => w.defId === 'scorching_drought' && w.owner === 'p2'),
   };
 
-  // Track immune-to-scare forage separately so unshielded threat doesn't suppress immune Prey
   const immuneForage: Record<PlayerId, number> = { p1: 0, p2: 0 };
   const vulnerableForage: Record<PlayerId, number> = { p1: 0, p2: 0 };
 
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
-    const owner = state.players[pid];
-    const stressedPlants = owner.board.filter(u => cardDef(u.defId).kind === 'Plant' && u.stressed).length;
-
-    for (const u of owner.board) {
+    for (const u of state.players[pid].board) {
       if (u.stressed || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
-      scores[pid].unitUids.push(u.uid);
-      if (u.faceDown && !revealHidden) continue;
-
+      if (u.faceDown && !revealHidden) {
+        scores[pid].unitUids.push(u.uid);
+        continue;
+      }
       const def = cardDef(u.defId);
       const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
+      scores[pid].unitUids.push(u.uid);
 
       let f = (def.forage ?? 0) + u.tempForage;
       let t = (def.threat ?? 0) + u.tempThreat;
-
-      if (def.kind === 'Prey' && slot?.bonusForage) f += slot.bonusForage;
-      if (def.kind === 'Predator' && slot?.bonusThreat) t += slot.bonusThreat;
-
-      // Sidewinder bonus if controlling a Stressed Plant
-      if (u.defId === 'sidewinder' && stressedPlants > 0) t += 1;
-
-      // Scorching Drought bonus to Drought-Adapted
-      if (droughtActiveBy[pid] && def.keywords.includes('Drought-Adapted')) {
-        if (def.kind === 'Prey') f += 1;
-        if (def.kind === 'Predator') t += 1;
-      }
-
-      // Mara Stage III bonus on revealed Drift or Lurk creatures
-      if (revealHidden && owner.biologistId === 'mara' && owner.successionStage >= 3) {
-        if (def.keywords.includes('Drift') || def.keywords.includes('Lurk')) {
-          if (def.kind === 'Prey') f += 2;
-          if (def.kind === 'Predator') t += 2;
-        }
-      }
-
+      if (slot?.bonusForage && def.kind === 'Prey') f += slot.bonusForage;
+      if (slot?.bonusThreat && def.kind === 'Predator') t += slot.bonusThreat;
+      if (droughtActiveBy[pid] && def.kind === 'Prey' && def.aspects.includes('A')) f += 1;
       if (u.doubleThreatThisDusk) t *= 2;
-
-      // Apex Overlook: Predator's Threat also counts as Forage!
-      if (def.kind === 'Predator' && slot?.threatCountsAsForage) {
-        immuneForage[pid] += t;
-      }
 
       if (def.kind === 'Prey') {
         if (slot?.immuneToScare || u.defId === 'axolotl_matriarch') {
@@ -682,7 +814,6 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
           vulnerableForage[pid] += Math.max(0, f);
         }
       }
-
       scores[pid].threat += Math.max(0, t);
     }
     scores[pid].forage = immuneForage[pid] + vulnerableForage[pid];
@@ -697,14 +828,11 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
     scores[pid].overwhelmed = vulnerableForage[pid] > 0 && effVuln === 0;
   }
 
+  // v0.2: ONLY Effective Forage > 0 harvests the Niche Biomass Pool! (Predators score via Hunt Bounties instead!)
   let winner: PlayerId | null = null;
   if (scores.p1.effectiveForage > scores.p2.effectiveForage) winner = 'p1';
   else if (scores.p2.effectiveForage > scores.p1.effectiveForage) winner = 'p2';
-  else if (scores.p1.effectiveForage === 0 && scores.p2.effectiveForage === 0) {
-    if (scores.p1.threat > scores.p2.threat) winner = 'p1';
-    else if (scores.p2.threat > scores.p1.threat) winner = 'p2';
-  } else if (scores.p1.effectiveForage === scores.p2.effectiveForage && scores.p1.effectiveForage > 0) {
-    // Initiative (first to pass) breaks exact ties!
+  else if (scores.p1.effectiveForage > 0 && scores.p1.effectiveForage === scores.p2.effectiveForage) {
     winner = state.firstPassedThisGen ?? state.initiative;
   }
 
@@ -733,21 +861,26 @@ function getDriftingUnits(state: GameState, pid: PlayerId): BoardOrganism[] {
 
 function beginDuskOrResolve(state: GameState): void {
   if (state.activeNiches.length === 0) {
-    const emptyReport: DuskReport = {
+    const startP1 = state.players.p1.biomass;
+    const startP2 = state.players.p2.biomass;
+    const report: DuskReport = {
       generation: state.generation,
       reveals: [],
       weatherEvents: [],
       niches: [],
+      biomassGains: [],
       census: {
-        p1Biomass: getPlayerBiomass(state, 'p1'),
-        p2Biomass: getPlayerBiomass(state, 'p2'),
+        p1Biomass: startP1,
+        p2Biomass: startP2,
+        p1Delta: 0,
+        p2Delta: 0,
         biomassGoal: state.biomassGoal,
         winner: null,
         winReason: null,
       },
-      dawnFeedingEvents: [],
+      dawnEvents: [],
     };
-    runCensusAndAdvanceDawn(state, emptyReport);
+    runCensusAndAdvanceDawn(state, report, startP1, startP2);
     return;
   }
   const p1Drift = getDriftingUnits(state, 'p1');
@@ -762,11 +895,14 @@ function beginDuskOrResolve(state: GameState): void {
 }
 
 function resolveDuskAndCensus(state: GameState): void {
+  const startP1 = state.players.p1.biomass;
+  const startP2 = state.players.p2.biomass;
   const reveals: DuskRevealEvent[] = [];
   const weatherEvents: string[] = [];
   const nicheReports: DuskNicheReport[] = [];
+  const biomassGains: DuskBiomassGain[] = [];
 
-  // 1. Flip Lurking creatures & fire Dusk reveal triggers (also record Drift drops)
+  // 1. Flip Ambush creatures (played from hand!) & record Drift drops
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const opp = otherPlayer(pid);
     for (const u of state.players[pid].board) {
@@ -775,24 +911,22 @@ function resolveDuskAndCensus(state: GameState): void {
       const niche = NICHES[nicheId];
       const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
       const slotLabel = slot?.label ?? 'Open Slot';
-      const wasLurking = Boolean(u.faceDown);
+      const wasAmbush = Boolean(u.faceDown);
       const wasDrifting = u.driftChosenNicheId === nicheId;
       let revealNote: string | undefined;
 
-      if (wasLurking) {
+      if (wasAmbush) {
         u.faceDown = false;
-        addLog(state, `${cardDef(u.defId).name} (${state.players[pid].name}) revealed from Lurk in ${niche.name}!`);
+        addLog(state, `${cardDef(u.defId).name} (${state.players[pid].name}) sprung its Ambush in ${niche.name}!`);
       }
 
-      // Blind Cave Fish reveal: scout (draw 1 card)
-      if (wasLurking && u.defId === 'blind_cave_fish') {
-        drawCards(state, state.players[pid], 1);
-        revealNote = 'Scouted cavern (+1 card)';
-        addLog(state, `Blind Cave Fish scouted the cavern (drew 1 card).`);
+      if (wasAmbush && u.defId === 'blind_cave_fish') {
+        state.players[pid].pendingBonusDawnDraw += 1;
+        revealNote = '+1 Bonus Dawn Draw!';
+        addLog(state, `Blind Cave Fish ambushed & granted +1 Bonus Dawn Draw!`);
       }
 
-      // Abyssal Anglerfish reveal: -2 Forage to strongest opposing Exposed Prey here
-      if (wasLurking && u.defId === 'abyssal_anglerfish') {
+      if (wasAmbush && u.defId === 'abyssal_anglerfish') {
         const oppPrey = state.players[opp].board
           .filter(x => !x.stressed && x.location.zone === 'niche' && x.location.nicheId === nicheId && cardDef(x.defId).kind === 'Prey')
           .sort((a, b) => (cardDef(b.defId).forage ?? 0) - (cardDef(a.defId).forage ?? 0));
@@ -803,8 +937,7 @@ function resolveDuskAndCensus(state: GameState): void {
         }
       }
 
-      // Giant Squid reveal: Stress opposing Exposed Predator with Threat < 6
-      if (u.defId === 'giant_squid' && (wasLurking || wasDrifting)) {
+      if (u.defId === 'giant_squid' && (wasAmbush || wasDrifting)) {
         const oppPreds = state.players[opp].board.filter(
           x =>
             !x.stressed &&
@@ -814,18 +947,17 @@ function resolveDuskAndCensus(state: GameState): void {
             (cardDef(x.defId).threat ?? 0) + x.tempThreat < 6
         );
         if (oppPreds[0]) {
-          const hit = applyStress(state, oppPreds[0], 'Giant Squid Dusk Ambush', false);
-          if (hit) {
+          if (applyStress(state, oppPreds[0], 'Giant Squid Dusk Ambush', false)) {
             revealNote = `Ambushed & Stressed ${cardDef(oppPreds[0].defId).name}!`;
           }
         }
       }
 
-      if (wasLurking) {
+      if (wasAmbush) {
         reveals.push({
           owner: pid,
           defId: u.defId,
-          kind: 'lurk_flip',
+          kind: 'ambush_flip',
           nicheId,
           nicheName: niche.name,
           slotLabel,
@@ -845,7 +977,7 @@ function resolveDuskAndCensus(state: GameState): void {
     }
   }
 
-  // 2. Active Sandstorm Weather: Exposed non-Arid Prey with Forage <= 3 become Stressed unless Protected
+  // 2. Active Sandstorm Weather
   for (const w of state.activeWeather) {
     if (w.defId === 'sandstorm') {
       for (const pid of ['p1', 'p2'] as PlayerId[]) {
@@ -865,12 +997,11 @@ function resolveDuskAndCensus(state: GameState): void {
     }
   }
 
-  // 3. Evaluate every active Niche and award Bounties + Exposure Stress
+  // 3. Evaluate every active Niche -> Harvest Biomass Pool + Predator Hunt Bounties + Exposure Stress!
   for (const nicheId of state.activeNiches) {
     const niche = NICHES[nicheId];
     const evalRes = evaluateNiche(state, nicheId, true);
 
-    // Snapshot committed units per side before Exposure Stress & return home
     const sideUnits: Record<PlayerId, DuskNicheUnitSummary[]> = { p1: [], p2: [] };
     for (const pid of ['p1', 'p2'] as PlayerId[]) {
       for (const u of state.players[pid].board) {
@@ -896,55 +1027,72 @@ function resolveDuskAndCensus(state: GameState): void {
       }
     }
 
-    let outcomeText = `${niche.name} ended uncontested.`;
-    let bountySummary: string | undefined;
+    let outcomeText = `${niche.name} went unharvested.`;
+    const bountyNotes: string[] = [];
 
     if (evalRes.winner) {
-      const winnerPlayer = state.players[evalRes.winner];
-      const oppPid = otherPlayer(evalRes.winner);
-      outcomeText = `${winnerPlayer.name} claimed ${niche.name} (${evalRes[evalRes.winner].effectiveForage} vs ${evalRes[oppPid].effectiveForage} Eff. Forage)`;
-      addLog(
-        state,
-        `Dusk — ${niche.name} won by ${winnerPlayer.name} (Eff. Forage ${evalRes[evalRes.winner].effectiveForage} vs ${evalRes[oppPid].effectiveForage})! Bounty: ${niche.bountyLabel}`
-      );
-      const bountyNotes: string[] = [];
-      bountyNotes.push(grantBounty(state, evalRes.winner, niche));
+      const wPid = evalRes.winner;
+      const lPid = otherPlayer(wPid);
+      const winnerPlayer = state.players[wPid];
+      outcomeText = `${winnerPlayer.name} harvested ${niche.name} (${evalRes[wPid].effectiveForage}F vs ${evalRes[lPid].effectiveForage}F)!`;
+      awardBiomass(state, wPid, niche.biomassPool, `${niche.name} Harvest`, biomassGains);
+      bountyNotes.push(`+${niche.biomassPool} Biomass`);
 
-      // Dr. Aris Solis Stage II: draw 1 card whenever you win a Niche
-      if (winnerPlayer.biologistId === 'aris' && winnerPlayer.successionStage >= 2) {
-        drawCards(state, winnerPlayer, 1);
-        bountyNotes.push('Dr. Solis Stage II: +1 card');
-        addLog(state, `Dr. Aris Solis (Stage II) drew 1 momentum card!`);
-      }
+      const utilNote = grantNicheUtility(state, wPid, niche);
+      if (utilNote) bountyNotes.push(utilNote);
 
-      // Axolotl Matriarch: winning a Niche with this Refreshes 2 Plants
+      // Axolotl Matriarch: +1 bonus Biomass & Refresh 2 Plants!
       const hadAxolotl = winnerPlayer.board.some(
         u => !u.stressed && u.defId === 'axolotl_matriarch' && u.location.zone === 'niche' && u.location.nicheId === nicheId
       );
       if (hadAxolotl) {
+        awardBiomass(state, wPid, 1, 'Axolotl Matriarch Multiplier', biomassGains);
         let refreshed = 0;
         for (const p of winnerPlayer.board) {
-          if (cardDef(p.defId).kind === 'Plant' && !p.stressed && p.exerted && refreshed < 2) {
+          if (!p.stressed && p.exerted && (p.isWasteland || cardDef(p.defId).kind === 'Plant') && refreshed < 2) {
             p.exerted = false;
             refreshed += 1;
           }
         }
-        if (refreshed > 0) {
-          bountyNotes.push(`Axolotl refreshed ${refreshed} Plant(s)`);
-          addLog(state, `Axolotl Matriarch refreshed ${refreshed} Plant(s)!`);
+        bountyNotes.push(`Axolotl: +1 Bio${refreshed > 0 ? ` & Refreshed ${refreshed} Plants` : ''}`);
+      }
+
+      // Sea Lamprey (Invasive): +1 Siphon Biomass!
+      const hadLamprey = winnerPlayer.board.some(
+        u => !u.stressed && u.defId === 'sea_lamprey' && u.location.zone === 'niche' && u.location.nicheId === nicheId
+      );
+      if (hadLamprey) {
+        siphonBiomass(state, wPid, 1, 'Sea Lamprey Siphon', biomassGains);
+        bountyNotes.push('Lamprey Siphon +1 Bio');
+      }
+
+      // Dr. Mara Vance Epoch III (Twilight Siphon): +1 Siphon Biomass when Ambush or Drift creature wins!
+      if (winnerPlayer.biologistId === 'mara' && winnerPlayer.epoch === 3) {
+        const hadSneakWin = winnerPlayer.board.some(
+          u =>
+            !u.stressed &&
+            u.location.zone === 'niche' &&
+            u.location.nicheId === nicheId &&
+            (u.ambushedFromHand || u.driftChosenNicheId === nicheId)
+        );
+        if (hadSneakWin) {
+          siphonBiomass(state, wPid, 1, 'Dr. Vance Twilight Siphon', biomassGains);
+          bountyNotes.push('Twilight Siphon +1 Bio');
         }
       }
-      bountySummary = bountyNotes.filter(Boolean).join(' · ');
     } else {
-      addLog(state, `Dusk — ${niche.name} ended uncontested.`);
+      addLog(state, `Dusk — ${niche.name} went unharvested.`);
     }
 
-    // Scare-Overwhelm & Hazard Stress
+    // Scare-Overwhelm, Predator Hunt Bounties, & Hazard Stress
+    const huntBioEarned: Record<PlayerId, number> = { p1: 0, p2: 0 };
     for (const pid of ['p1', 'p2'] as PlayerId[]) {
+      const oppPid = otherPlayer(pid);
       const hasJellyShield = state.players[pid].board.some(
         u => !u.stressed && u.defId === 'bioluminescent_jelly' && u.location.zone === 'niche' && u.location.nicheId === nicheId
       );
 
+      let overwhelmedCount = 0;
       for (const u of state.players[pid].board) {
         if (u.stressed || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
         const def = cardDef(u.defId);
@@ -958,11 +1106,12 @@ function resolveDuskAndCensus(state: GameState): void {
           u.defId !== 'axolotl_matriarch' &&
           !(hasJellyShield && u.defId !== 'bioluminescent_jelly')
         ) {
-          if (applyStress(state, u, `Scare-Overwhelmed in ${niche.name}`, false)) {
+          overwhelmedCount += 1;
+          if (applyStress(state, u, `Hunted in ${niche.name}`, false)) {
             const summary = sideUnits[pid].find(s => s.uid === u.uid);
             if (summary) {
               summary.stressedAfter = true;
-              summary.stressReason = 'Scare-Overwhelmed';
+              summary.stressReason = 'Hunted!';
             }
           }
         } else if (
@@ -980,21 +1129,38 @@ function resolveDuskAndCensus(state: GameState): void {
           }
         }
       }
+
+      // Award Predator Hunt Bounty Biomass to `oppPid` for hunting & overwhelming `pid`'s Prey!
+      if (overwhelmedCount > 0 && evalRes[oppPid].threat > 0) {
+        let huntTotal = overwhelmedCount;
+        const hunter = state.players[oppPid];
+        const hasSidewinder = hunter.board.some(
+          x => !x.stressed && x.defId === 'sidewinder' && x.location.zone === 'niche' && x.location.nicheId === nicheId
+        );
+        if (hasSidewinder) huntTotal += 1;
+        if (hunter.biologistId === 'aris' && hunter.epoch === 3) huntTotal += 1;
+
+        huntBioEarned[oppPid] += huntTotal;
+        awardBiomass(state, oppPid, huntTotal, `Predator Hunt in ${niche.name}`, biomassGains);
+        bountyNotes.push(`${hunter.name} Hunt Bounty: +${huntTotal} Bio!`);
+      }
     }
 
     nicheReports.push({
       nicheId,
       nicheName: niche.name,
+      biomassPool: niche.biomassPool,
       bountyLabel: niche.bountyLabel,
       winner: evalRes.winner,
       outcomeText,
-      bountySummary,
+      bountySummary: bountyNotes.filter(Boolean).join(' · ') || undefined,
       p1: {
         forage: evalRes.p1.forage,
         threat: evalRes.p1.threat,
         unshieldedThreat: evalRes.p1.unshieldedThreat,
         effectiveForage: evalRes.p1.effectiveForage,
         overwhelmed: evalRes.p1.overwhelmed,
+        huntBountyBio: huntBioEarned.p1,
         units: sideUnits.p1,
       },
       p2: {
@@ -1003,17 +1169,44 @@ function resolveDuskAndCensus(state: GameState): void {
         unshieldedThreat: evalRes.p2.unshieldedThreat,
         effectiveForage: evalRes.p2.effectiveForage,
         overwhelmed: evalRes.p2.overwhelmed,
+        huntBountyBio: huntBioEarned.p2,
         units: sideUnits.p2,
       },
     });
   }
 
-  // Return all Creatures Home
+  // 4. Dusk Symbiosis Climax Megaflora Triggers (+1 Biomass if feeding >= 2 Healthy Prey!)
+  for (const pid of ['p1', 'p2'] as PlayerId[]) {
+    for (const u of state.players[pid].board) {
+      if (u.stressed || u.isWasteland) continue;
+      if (u.defId === 'saguaro_sanctuary' || u.defId === 'hydrothermal_vent') {
+        const healthyFed = state.players[pid].board.filter(
+          dep => dep.hostUids.includes(u.uid) && !dep.stressed
+        ).length;
+        if (healthyFed >= 2) {
+          awardBiomass(state, pid, 1, `${cardDef(u.defId).name} Symbiosis Climax`, biomassGains);
+        }
+      }
+    }
+  }
+
+  // 5. Return all Creatures Home (docking any newly flipped Ambush creatures onto open Food Sockets!)
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     for (const u of state.players[pid].board) {
       u.location = { zone: 'home' };
       u.faceDown = false;
       u.driftChosenNicheId = null;
+      if (u.ambushedFromHand) {
+        u.ambushedFromHand = false;
+        const hosts = findValidHostUids(state, pid, u.defId, u.uid);
+        if (hosts) {
+          u.hostUids = hosts;
+          addLog(state, `${cardDef(u.defId).name} returned Home and docked onto your food chain.`);
+        } else {
+          u.hostUids = [];
+          addLog(state, `${cardDef(u.defId).name} returned Home without an open Food Socket (Dormant).`);
+        }
+      }
     }
   }
 
@@ -1022,44 +1215,37 @@ function resolveDuskAndCensus(state: GameState): void {
     reveals,
     weatherEvents,
     niches: nicheReports,
+    biomassGains,
     census: {
-      p1Biomass: getPlayerBiomass(state, 'p1'),
-      p2Biomass: getPlayerBiomass(state, 'p2'),
+      p1Biomass: state.players.p1.biomass,
+      p2Biomass: state.players.p2.biomass,
+      p1Delta: state.players.p1.biomass - startP1,
+      p2Delta: state.players.p2.biomass - startP2,
       biomassGoal: state.biomassGoal,
       winner: null,
       winReason: null,
     },
-    dawnFeedingEvents: [],
+    dawnEvents: [],
   };
 
-  runCensusAndAdvanceDawn(state, report);
+  runCensusAndAdvanceDawn(state, report, startP1, startP2);
 }
 
-function grantBounty(state: GameState, winner: PlayerId, niche: NicheDef): string {
+function grantNicheUtility(state: GameState, winner: PlayerId, niche: NicheDef): string {
   const player = state.players[winner];
   switch (niche.bountyKey) {
-    case 'extra_plant_and_draw': {
-      const plantIdx = player.hand.findIndex(id => {
-        const d = cardDef(id);
-        if (d.kind !== 'Plant') return false;
-        if (d.playPrereq.kind === 'min_healthy_plants') {
-          return player.board.filter(u => cardDef(u.defId).kind === 'Plant' && !u.stressed).length >= d.playPrereq.count;
-        }
-        return d.playPrereq.kind === 'none';
-      });
-      let note = '';
-      if (plantIdx !== -1) {
-        const [defId] = player.hand.splice(plantIdx, 1);
-        player.board.push(makeBoardUnit(state, winner, defId));
-        note = `Cultivated ${cardDef(defId).name} + Drew 1`;
-        addLog(state, `${player.name} immediately cultivated ${cardDef(defId).name} from the Clearing Bounty!`);
-      } else {
-        player.board.push(makeBoardUnit(state, winner, 'barren_soil'));
-        note = `Gained Barren Soil + Drew 1`;
-        addLog(state, `${player.name} gained a Barren Soil token from the Clearing Bounty.`);
-      }
-      drawCards(state, player, 1);
-      return note;
+    case 'bonus_draw_1':
+      player.pendingBonusDawnDraw += 1;
+      return '+1 Bonus Dawn Draw';
+    case 'bonus_draw_2':
+      player.pendingBonusDawnDraw += 2;
+      return '+2 Bonus Dawn Draw';
+    case 'cleanse_1_refresh_1': {
+      const st = player.board.find(u => u.stressed);
+      if (st) st.stressed = false;
+      const exPlant = player.board.find(u => !u.stressed && u.exerted && (u.isWasteland || cardDef(u.defId).kind === 'Plant'));
+      if (exPlant) exPlant.exerted = false;
+      return st ? `Cleansed ${cardDef(st.defId).name}` : 'Refreshed 1 Plant';
     }
     case 'cleanse_2_refresh_1': {
       let cleansed = 0;
@@ -1069,109 +1255,61 @@ function grantBounty(state: GameState, winner: PlayerId, niche: NicheDef): strin
           cleansed += 1;
         }
       }
-      const exPlant = player.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed && u.exerted);
+      const exPlant = player.board.find(u => !u.stressed && u.exerted && (u.isWasteland || cardDef(u.defId).kind === 'Plant'));
       if (exPlant) exPlant.exerted = false;
-      addLog(state, `${player.name} cleansed ${cleansed} Organism(s) from The Tidal Pool.`);
-      return `Cleansed ${cleansed} Organism(s)${exPlant ? ' + Refreshed 1 Plant' : ''}`;
+      return `Cleansed ${cleansed} Organism(s)`;
     }
-    case 'claim_alpine_refuge': {
-      player.board.push(makeBoardUnit(state, winner, 'alpine_refuge'));
-      return 'Claimed Alpine Refuge (3 Biomass Plant)';
-    }
-    case 'evolve_3_and_draw': {
-      const target = player.board
-        .filter(u => !u.stressed && cardDef(u.defId).kind !== 'Plant')
-        .sort((a, b) => getOrganismBiomass(state, b) - getOrganismBiomass(state, a))[0];
-      let note = '';
-      if (target) {
-        target.bonusBiomass += 3;
-        note = `${cardDef(target.defId).name} gained +3 Biomass + Drew 1`;
-        addLog(state, `${cardDef(target.defId).name} gained +3 permanent Biomass!`);
-      } else {
-        player.board.push(makeBoardUnit(state, winner, 'alpine_refuge'));
-        note = 'Gained Alpine Refuge + Drew 1';
-      }
-      drawCards(state, player, 1);
-      return note;
-    }
-    case 'recruit_megafauna_6': {
-      player.board.push(makeBoardUnit(state, winner, 'migrating_megafauna'));
-      return 'Recruited Migrating Megafauna (6 Biomass)';
-    }
-    case 'recruit_leviathan_7': {
-      player.board.push(makeBoardUnit(state, winner, 'ancient_leviathan'));
-      return 'Recruited Ancient Leviathan (7 Biomass)';
-    }
+    case 'biomass_only':
+      return '';
   }
 }
 
-function runCensusAndAdvanceDawn(state: GameState, report?: DuskReport): void {
-  const b1 = getPlayerBiomass(state, 'p1');
-  const b2 = getPlayerBiomass(state, 'p2');
-  addLog(state, `Census (Gen ${state.generation}): ${state.players.p1.name} ${b1} Biomass vs. ${state.players.p2.name} ${b2} Biomass (Goal: ${state.biomassGoal}).`);
-
-  const duskReport: DuskReport = report ?? {
-    generation: state.generation,
-    reveals: [],
-    weatherEvents: [],
-    niches: [],
-    census: {
-      p1Biomass: b1,
-      p2Biomass: b2,
-      biomassGoal: state.biomassGoal,
-      winner: null,
-      winReason: null,
-    },
-    dawnFeedingEvents: [],
-  };
-  duskReport.census.p1Biomass = b1;
-  duskReport.census.p2Biomass = b2;
-  duskReport.census.biomassGoal = state.biomassGoal;
+function runCensusAndAdvanceDawn(state: GameState, report: DuskReport, startP1: number, startP2: number): void {
+  const b1 = state.players.p1.biomass;
+  const b2 = state.players.p2.biomass;
+  report.census.p1Biomass = b1;
+  report.census.p2Biomass = b2;
+  report.census.p1Delta = b1 - startP1;
+  report.census.p2Delta = b2 - startP2;
+  addLog(state, `Census (Gen ${state.generation}): ${state.players.p1.name} ${b1} vs. ${state.players.p2.name} ${b2} Biomass (Goal: ${state.biomassGoal}).`);
 
   const p1Wins = b1 >= state.biomassGoal;
   const p2Wins = b2 >= state.biomassGoal;
   if (p1Wins || p2Wins) {
     if (p1Wins && (!p2Wins || b1 > b2)) {
       state.winner = 'p1';
-      state.winReason = `${state.players.p1.name} reached ${b1} Healthy Biomass at Census!`;
+      state.winReason = `${state.players.p1.name} accumulated ${b1} Biomass at Census!`;
       state.phase = 'game_over';
-      duskReport.census.winner = 'p1';
-      duskReport.census.winReason = state.winReason;
-      state.lastDuskReport = duskReport;
+      report.census.winner = 'p1';
+      report.census.winReason = state.winReason;
+      state.lastDuskReport = report;
       addLog(state, `🏆 ${state.winReason}`);
       return;
     }
     if (p2Wins && (!p1Wins || b2 > b1)) {
       state.winner = 'p2';
-      state.winReason = `${state.players.p2.name} reached ${b2} Healthy Biomass at Census!`;
+      state.winReason = `${state.players.p2.name} accumulated ${b2} Biomass at Census!`;
       state.phase = 'game_over';
-      duskReport.census.winner = 'p2';
-      duskReport.census.winReason = state.winReason;
-      state.lastDuskReport = duskReport;
+      report.census.winner = 'p2';
+      report.census.winReason = state.winReason;
+      state.lastDuskReport = report;
       addLog(state, `🏆 ${state.winReason}`);
       return;
     }
-    duskReport.census.tiedSuddenDeath = true;
+    report.census.tiedSuddenDeath = true;
     addLog(state, `Tied at ${b1} Biomass — Sudden Death Generation begins!`);
   }
 
-  // Discard non-Retain cards & reset temporary end-of-gen buffs
+  // Keep unplayed cards in hand! Clear temporary per-Gen counters & Weather
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const p = state.players[pid];
-    const retained: string[] = [];
-    for (const cid of p.hand) {
-      if (cardDef(cid).keywords.includes('Retain')) retained.push(cid);
-      else p.discardPile.push(cid);
-    }
-    p.hand = retained;
     p.bonusMana = emptyBonusMana();
     p.passed = false;
     p.plantsPlayedThisGen = 0;
     p.maxPlantsThisGen = 1;
-    p.biologistStage1UsedThisGen = false;
-    p.biologistStage2UsedThisGen = false;
+    p.epochAbilityUsedThisGen = false;
+    p.firstPredatorContestedThisGen = false;
     for (const u of p.board) {
-      u.tempBiomass = 0;
       u.tempForage = 0;
       u.tempThreat = 0;
       u.doubleThreatThisDusk = false;
@@ -1185,125 +1323,119 @@ function runCensusAndAdvanceDawn(state: GameState, report?: DuskReport): void {
   }
   state.firstPassedThisGen = null;
 
-  // Advance Generation -> Run Stateless Top-Down Feeding!
+  // Advance Generation -> Automatic Dawn (Regrow, Auto-Relink, Fixed Epoch Evolution, Escalating Refill 5->6->7)!
   state.generation += 1;
-  const feedingEvents = runDawnTopDownFeeding(state);
-  duskReport.dawnFeedingEvents = feedingEvents;
-  state.lastDuskReport = duskReport;
+  const dawnEvents = runAutomaticDawn(state);
+  report.dawnEvents = dawnEvents;
+  state.lastDuskReport = report;
 
-  // Deal central Niches for the new Generation (Gen 2–5 Value, Gen 6+ Biomass)
   dealNichesForGeneration(state);
-
-  // Check if either player can still Advance Succession
-  const p1CanSucc = state.players.p1.successionStage < 3;
-  const p2CanSucc = state.players.p2.successionStage < 3;
-  state.dawnConfirmed = { p1: !p1CanSucc, p2: !p2CanSucc };
-
-  if (state.dawnConfirmed.p1 && state.dawnConfirmed.p2) {
-    finishDawnAndStartDaylight(state);
-  } else {
-    state.phase = 'dawn_choice';
-    state.activePlayer = !state.dawnConfirmed.p1 ? 'p1' : 'p2';
-  }
+  state.phase = 'daylight';
+  state.activePlayer = state.initiative;
+  const nicheNames = state.activeNiches.map(id => NICHES[id].name).join(' & ');
+  addLog(state, `Generation ${state.generation} Daylight begins! ${nicheNames ? `Active Niches: ${nicheNames}.` : ''}`);
 }
 
-export function runDawnTopDownFeeding(state: GameState): DuskDawnFeedingEvent[] {
-  const events: DuskDawnFeedingEvent[] = [];
-
-  // Snapshot healthy Prey for Invasive opponent feeding before Prey change state
-  const healthyPreySnapshot: Record<PlayerId, number> = {
-    p1: state.players.p1.board.filter(u => cardDef(u.defId).kind === 'Prey' && !u.stressed).length,
-    p2: state.players.p2.board.filter(u => cardDef(u.defId).kind === 'Prey' && !u.stressed).length,
-  };
+export function runAutomaticDawn(state: GameState): DuskDawnEvent[] {
+  const events: DuskDawnEvent[] = [];
 
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const p = state.players[pid];
-    const opp = otherPlayer(pid);
 
-    // 1. Predators feed on currently Healthy Prey
-    let preyPool = getFoodPool(state, pid, 'prey', false);
-    const predators = p.board
-      .filter(u => cardDef(u.defId).kind === 'Predator')
-      .sort((a, b) => cardDef(b.defId).biomass - cardDef(a.defId).biomass);
-    for (const pred of predators) {
-      const def = cardDef(pred.defId);
-      const next = canSatisfyCreatureFood(preyPool, def.foodReq, false);
-      if (next) {
-        preyPool = next;
-        if (pred.stressed) {
-          const txt = `${def.name} (${p.name}) fed and recovered`;
-          addLog(state, `Dawn: ${def.name} fed and recovered.`);
-          events.push({ owner: pid, defId: pred.defId, name: def.name, kind: 'recovered', text: txt });
-        }
-        pred.stressed = false;
-      } else {
-        pred.stressed = true;
-        const txt = `${def.name} (${p.name}) starved — Stressed`;
-        addLog(state, `Dawn: ${def.name} (${p.name}) starved — Stressed for Gen ${state.generation}!`);
-        events.push({ owner: pid, defId: pred.defId, name: def.name, kind: 'starved', text: txt });
-      }
-    }
-
-    // 2. Prey feed on currently Healthy Plants (or Stressed Arid Plants if Drought-Adapted; or Opponent Prey if Invasive)
-    let plantPool = getFoodPool(state, pid, 'plant', true);
-    let invasiveSlotsLeft = healthyPreySnapshot[opp];
-    const preys = p.board
-      .filter(u => cardDef(u.defId).kind === 'Prey')
-      .sort((a, b) => cardDef(b.defId).biomass - cardDef(a.defId).biomass);
-    for (const prey of preys) {
-      const def = cardDef(prey.defId);
-      if (def.foodReq.kind === 'invasive_opponent_prey') {
-        if (invasiveSlotsLeft > 0) {
-          invasiveSlotsLeft -= 1;
-          if (prey.stressed) {
-            const txt = `${def.name} (${p.name}) leeched off rival Prey and recovered`;
-            addLog(state, `Dawn: ${def.name} leeched off rival Prey and recovered.`);
-            events.push({ owner: pid, defId: prey.defId, name: def.name, kind: 'recovered', text: txt });
-          }
-          prey.stressed = false;
-        } else {
-          prey.stressed = true;
-          const txt = `${def.name} (${p.name}) had no Healthy rival Prey — Stressed`;
-          addLog(state, `Dawn: ${def.name} (${p.name}) had no Healthy rival Prey — Stressed!`);
-          events.push({ owner: pid, defId: prey.defId, name: def.name, kind: 'starved', text: txt });
-        }
-        continue;
-      }
-      const next = canSatisfyCreatureFood(plantPool, def.foodReq, def.keywords.includes('Drought-Adapted'));
-      if (next) {
-        plantPool = next;
-        if (prey.stressed) {
-          const txt = `${def.name} (${p.name}) fed and recovered`;
-          addLog(state, `Dawn: ${def.name} fed and recovered.`);
-          events.push({ owner: pid, defId: prey.defId, name: def.name, kind: 'recovered', text: txt });
-        }
-        prey.stressed = false;
-      } else {
-        prey.stressed = true;
-        const txt = `${def.name} (${p.name}) starved — Stressed`;
-        addLog(state, `Dawn: ${def.name} (${p.name}) starved — Stressed for Gen ${state.generation}!`);
-        events.push({ owner: pid, defId: prey.defId, name: def.name, kind: 'starved', text: txt });
-      }
-    }
-
-    // 3. Plants Regrow / Bloom
-    for (const plant of p.board.filter(u => cardDef(u.defId).kind === 'Plant')) {
-      if (plant.stressed) {
-        plant.stressed = false;
-        const def = cardDef(plant.defId);
+    // 1. Stressed Plants regrow automatically!
+    for (const u of p.board) {
+      if (!u.isWasteland && cardDef(u.defId).kind === 'Plant' && u.stressed) {
+        u.stressed = false;
         events.push({
           owner: pid,
-          defId: plant.defId,
-          name: def.name,
-          kind: 'recovered',
-          text: `${def.name} (${p.name}) regrew at Dawn`,
+          defId: u.defId,
+          kind: 'regrew',
+          text: `${cardDef(u.defId).name} (${p.name}) regrew at Dawn`,
         });
       }
     }
 
-    // 4. Refresh Exerted on all Healthy organisms
+    // 2. Stressed Creatures recover if their food link is Healthy (or auto-relink if a spare socket is open!)
+    const preyUnits = p.board.filter(u => !u.isWasteland && cardDef(u.defId).kind === 'Prey');
+    const predUnits = p.board.filter(u => !u.isWasteland && cardDef(u.defId).kind === 'Predator');
+
+    for (const u of [...preyUnits, ...predUnits]) {
+      const hadBrokenLink = isOrganismDormant(state, u);
+      if (hadBrokenLink) {
+        const spareHosts = findValidHostUids(state, pid, u.defId, u.uid);
+        if (spareHosts) {
+          u.hostUids = spareHosts;
+          u.stressed = false;
+          events.push({
+            owner: pid,
+            defId: u.defId,
+            kind: 'relinked',
+            text: `${cardDef(u.defId).name} (${p.name}) migrated onto an open Food Socket!`,
+          });
+        } else {
+          events.push({
+            owner: pid,
+            defId: u.defId,
+            kind: 'dormant',
+            text: `${cardDef(u.defId).name} (${p.name}) remains Dormant (needs Food Socket)`,
+          });
+        }
+      } else if (u.stressed) {
+        u.stressed = false;
+        events.push({
+          owner: pid,
+          defId: u.defId,
+          kind: 'regrew',
+          text: `${cardDef(u.defId).name} (${p.name}) fed and recovered`,
+        });
+      }
+    }
+
+    // 3. Refresh Exerted on all Healthy organisms
     for (const u of p.board) {
       if (!u.stressed) u.exerted = false;
+    }
+
+    // 4. Fixed Epoch Evolution (Gen 3 -> Epoch II, Gen 6 -> Epoch III) with 1 guaranteed draw from new Pack!
+    if (state.generation >= 3 && p.epoch < 2) {
+      p.epoch = 2;
+      if (p.pack2.length > 0) {
+        shuffleInPlace(p.pack2, state);
+        const guaranteed = p.pack2.pop()!;
+        if (p.hand.length < MAX_HAND_LIMIT) p.hand.push(guaranteed);
+        else p.drawPile.push(guaranteed);
+        p.drawPile.push(...p.pack2);
+        p.pack2 = [];
+        shuffleInPlace(p.drawPile, state);
+      }
+      const bioAb = BIOLOGISTS[p.biologistId].epochAbilities[1].name;
+      const msg = `${p.name} evolved to Epoch II! (Refill → 6 · Active: ${bioAb})`;
+      addLog(state, msg);
+      events.push({ owner: pid, kind: 'evolved', text: msg });
+    } else if (state.generation >= 6 && p.epoch < 3) {
+      p.epoch = 3;
+      if (p.pack3.length > 0) {
+        shuffleInPlace(p.pack3, state);
+        const guaranteed = p.pack3.pop()!;
+        if (p.hand.length < MAX_HAND_LIMIT) p.hand.push(guaranteed);
+        else p.drawPile.push(guaranteed);
+        p.drawPile.push(...p.pack3);
+        p.pack3 = [];
+        shuffleInPlace(p.drawPile, state);
+      }
+      const bioAb = BIOLOGISTS[p.biologistId].epochAbilities[2].name;
+      const msg = `${p.name} evolved to Epoch III! (Refill → 7 · Active: ${bioAb})`;
+      addLog(state, msg);
+      events.push({ owner: pid, kind: 'evolved', text: msg });
+    }
+
+    // 5. Escalating Dawn Hand Refill (5 -> 6 -> 7) + Pending Dusk Bonus Draw!
+    const refillTarget = getHandRefillTarget(p.epoch);
+    const neededForRefill = Math.max(0, refillTarget - p.hand.length);
+    const totalToDraw = neededForRefill + p.pendingBonusDawnDraw;
+    p.pendingBonusDawnDraw = 0;
+    if (totalToDraw > 0) {
+      drawCards(state, p, totalToDraw);
     }
   }
 
@@ -1320,48 +1452,24 @@ function dealNichesForGeneration(state: GameState): void {
     return pool.slice(0, 2);
   };
 
-  if (state.generation <= 3) {
+  if (state.generation === 2) {
     state.activeNiches = pickTwo(state.nicheDecks.epoch1, ['sunlit_clearing', 'tidal_pool']);
   } else if (state.generation <= 5) {
-    state.activeNiches = pickTwo(state.nicheDecks.epoch2, ['frozen_pass', 'blooming_oasis']);
+    state.activeNiches = pickTwo(state.nicheDecks.epoch2, ['blooming_oasis', 'frozen_pass']);
   } else {
     state.activeNiches = pickTwo(state.nicheDecks.epoch3, ['great_stampede', 'sunken_reef']);
   }
-
-  for (const pid of ['p1', 'p2'] as PlayerId[]) {
-    if (state.players[pid].biologistId === 'mara') {
-      const nextGen = state.generation + 1;
-      const nextEpoch = nextGen <= 3 ? state.nicheDecks.epoch1 : nextGen <= 5 ? state.nicheDecks.epoch2 : state.nicheDecks.epoch3;
-      const preview = nextEpoch[0];
-      if (preview) {
-        state.players[pid].duskPeekNote = `Upcoming Epoch: ${NICHES[preview].name} — ${NICHES[preview].bountyLabel}`;
-      }
-    }
-  }
 }
 
-function finishDawnAndStartDaylight(state: GameState): void {
-  for (const pid of ['p1', 'p2'] as PlayerId[]) {
-    const p = state.players[pid];
-    const needed = Math.max(0, 5 - p.hand.length);
-    drawCards(state, p, needed);
-  }
-  state.phase = 'daylight';
-  state.activePlayer = state.initiative;
-  const nicheNames = state.activeNiches.map(id => NICHES[id].name).join(' & ');
-  addLog(state, `Generation ${state.generation} Daylight begins! ${nicheNames ? `Active Niches: ${nicheNames}.` : ''}`);
-}
-
-function makeBoardUnit(state: GameState, owner: PlayerId, defId: string): BoardOrganism {
+function makeBoardUnit(state: GameState, owner: PlayerId, defId: string, hostUids: string[] = []): BoardOrganism {
   return {
     uid: makeUid(defId, state),
     defId,
     owner,
+    hostUids,
     stressed: false,
     exerted: false,
     hardyUsedThisGen: false,
-    bonusBiomass: 0,
-    tempBiomass: 0,
     tempForage: 0,
     tempThreat: 0,
     location: { zone: 'home' },
@@ -1375,59 +1483,13 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
   if (state.phase === 'game_over') return state;
 
   switch (action.type) {
-    case 'DAWN_ADVANCE': {
-      if (state.phase !== 'dawn_choice') return state;
-      const p = state.players[action.player];
-      if (state.dawnConfirmed[action.player]) return state;
-
-      let title = `Held at Stage ${p.successionStage}`;
-      let subtitle = `Kept Pack ${p.successionStage === 1 ? 'I' : 'II'} tight`;
-      if (action.advanceSuccession && p.successionStage < 3) {
-        if (p.successionStage === 1) {
-          p.successionStage = 2;
-          p.drawPile.push(...p.pack2);
-          p.pack2 = [];
-          shuffleInPlace(p.drawPile, state);
-          title = 'Evolved to Pack II';
-          subtitle = `Unlocked ${BIOLOGISTS[p.biologistId].name} Stage II`;
-          addLog(state, `${p.name} advanced to Succession Pack II (Unlocked ${BIOLOGISTS[p.biologistId].name} Stage II)!`);
-        } else if (p.successionStage === 2) {
-          p.successionStage = 3;
-          p.drawPile.push(...p.pack3);
-          p.pack3 = [];
-          shuffleInPlace(p.drawPile, state);
-          title = 'Evolved to Pack III';
-          subtitle = `Unlocked ${BIOLOGISTS[p.biologistId].name} Stage III`;
-          addLog(state, `${p.name} advanced to Succession Pack III (Unlocked ${BIOLOGISTS[p.biologistId].name} Stage III)!`);
-        }
-      } else {
-        addLog(state, `${p.name} held at Succession Stage ${p.successionStage}.`);
-      }
-
-      recordActionEvent(state, {
-        player: action.player,
-        kind: 'dawn_advance',
-        verb: action.advanceSuccession ? 'SUCCESSION EVOLVED' : 'HELD SUCCESSION',
-        title,
-        subtitle,
-      });
-
-      state.dawnConfirmed[action.player] = true;
-      if (state.dawnConfirmed.p1 && state.dawnConfirmed.p2) {
-        finishDawnAndStartDaylight(state);
-      } else {
-        state.activePlayer = otherPlayer(action.player);
-      }
-      return state;
-    }
-
     case 'PLAY_PLANT': {
       const check = canPlayCard(state, action.player, action.handIndex);
       if (!check.ok) throw new Error(check.reason);
       const p = state.players[action.player];
       const [defId] = p.hand.splice(action.handIndex, 1);
       const def = cardDef(defId);
-      const unit = makeBoardUnit(state, action.player, defId);
+      const unit = makeBoardUnit(state, action.player, defId, []);
       p.board.push(unit);
       p.plantsPlayedThisGen += 1;
       addLog(state, `${p.name} cultivated ${def.name}.`);
@@ -1437,28 +1499,31 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         defId,
         verb: def.tier === 3 ? 'CULTIVATED MEGAFLORA' : 'CULTIVATED FLORA',
         title: def.name,
-        subtitle: `+${def.manaOutput ?? 1} Mana · Feeds ${def.supportCapacity ?? 1}${def.biomass ? ` · ${def.biomass} Bio` : ''}`,
+        subtitle: `+${def.manaOutput ?? 1} Mana · Opens ${def.supportCapacity ?? 1} Socket(s)`,
         affectedUids: [unit.uid],
       });
       advanceTurn(state);
       return state;
     }
 
-    case 'PLAY_BARREN_SOIL': {
+    case 'PLAY_WASTELAND': {
       if (state.phase !== 'daylight' || state.activePlayer !== action.player) throw new Error('Not your turn');
       const p = state.players[action.player];
-      if (p.plantsPlayedThisGen >= p.maxPlantsThisGen) throw new Error('Already played a Plant this Generation');
-      const unit = makeBoardUnit(state, action.player, 'barren_soil');
+      if (p.plantsPlayedThisGen >= p.maxPlantsThisGen) throw new Error('Already cultivated Flora this Generation');
+      if (action.handIndex < 0 || action.handIndex >= p.hand.length) throw new Error('Invalid hand card');
+      p.hand.splice(action.handIndex, 1);
+      const unit = makeBoardUnit(state, action.player, 'barren_soil', []);
+      unit.isWasteland = true;
       p.board.push(unit);
       p.plantsPlayedThisGen += 1;
-      addLog(state, `${p.name} cultivated Barren Soil (+1 colorless Mana, 0 Food).`);
+      addLog(state, `${p.name} pitched a card face-down as a Wasteland (+1 Colorless Mana, 0 Food Sockets).`);
       recordActionEvent(state, {
         player: action.player,
-        kind: 'play_barren_soil',
-        defId: 'barren_soil',
-        verb: 'CULTIVATED FALLBACK',
-        title: 'Barren Soil',
-        subtitle: '+1 Colorless Mana · 0 Food Supply',
+        kind: 'play_wasteland',
+        isFaceDownWasteland: true,
+        verb: 'PLAYED WASTELAND',
+        title: 'Face-Down Wasteland',
+        subtitle: '+1 Colorless Mana · 0 Aspect Fixing · 0 Food Sockets',
         affectedUids: [unit.uid],
       });
       advanceTurn(state);
@@ -1469,22 +1534,111 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       const check = canPlayCard(state, action.player, action.handIndex);
       if (!check.ok) throw new Error(check.reason);
       const p = state.players[action.player];
-      const [defId] = p.hand.splice(action.handIndex, 1);
+      const defId = p.hand[action.handIndex];
       const def = cardDef(defId);
+
+      let chosenHosts: string[] | null = null;
+      if (action.hostUids && action.hostUids.length > 0) {
+        if (!validateExplicitHostUids(state, action.player, defId, action.hostUids)) {
+          throw new Error('Selected host cannot feed this creature');
+        }
+        chosenHosts = [...action.hostUids];
+      } else {
+        chosenHosts = findValidHostUids(state, action.player, defId);
+      }
+      if (!chosenHosts) throw new Error(`No open Food Socket (${def.reqLabel})`);
+
       const payment = findManaPayment(p, def.manaCost, def.aspectPips, def.anyOfPip);
       if (!payment) throw new Error('Insufficient mana');
       spendManaPayment(p, payment);
-      const unit = makeBoardUnit(state, action.player, defId);
+      p.hand.splice(action.handIndex, 1);
+
+      const unit = makeBoardUnit(state, action.player, defId, chosenHosts);
       p.board.push(unit);
-      addLog(state, `${p.name} played ${def.name} (${def.biomass} Biomass).`);
+      const hostNames = chosenHosts.map(id => cardDef(findBoardUnit(state, id)!.defId).name).join(' + ');
+      addLog(state, `${p.name} docked ${def.name} onto ${hostNames}!`);
       recordActionEvent(state, {
         player: action.player,
         kind: 'play_creature',
         defId,
-        verb: def.kind === 'Predator' ? 'SUMMONED PREDATOR' : 'PLAYED PREY',
+        verb: def.kind === 'Predator' ? 'DOCKED PREDATOR' : 'DOCKED PREY',
         title: def.name,
-        subtitle: `${def.biomass} Bio · ${def.kind === 'Prey' ? `Forage ${def.forage ?? 0}` : `Threat ${def.threat ?? 0}`}`,
+        subtitle: `Linked to ${hostNames} · ${def.kind === 'Prey' ? `Forage ${def.forage ?? 0}` : `Threat ${def.threat ?? 0}`}`,
+        affectedUids: [unit.uid, ...chosenHosts],
+      });
+      advanceTurn(state);
+      return state;
+    }
+
+    case 'AMBUSH_FROM_HAND': {
+      const check = canAmbushFromHand(state, action.player, action.handIndex);
+      if (!check.ok) throw new Error(check.reason);
+      const p = state.players[action.player];
+      const defId = p.hand[action.handIndex];
+      const def = cardDef(defId);
+      const niche = NICHES[action.nicheId];
+      if (!niche || !state.activeNiches.includes(niche.id)) throw new Error('Invalid Niche');
+      const slot = niche.slots.find(s => s.id === action.slotId);
+      if (!slot) throw new Error('Invalid Slot');
+      const slotCheck = canAmbushIntoSlot(state, defId, niche, slot);
+      if (!slotCheck.ok) throw new Error(slotCheck.reason);
+
+      const payment = findManaPayment(p, def.manaCost, def.aspectPips, def.anyOfPip);
+      if (!payment) throw new Error('Insufficient mana');
+      spendManaPayment(p, payment);
+      p.hand.splice(action.handIndex, 1);
+
+      const unit = makeBoardUnit(state, action.player, defId, []);
+      unit.ambushedFromHand = true;
+      unit.faceDown = true;
+      unit.location = { zone: 'niche', nicheId: niche.id, slotId: slot.id };
+      p.board.push(unit);
+
+      addLog(state, `${p.name} played an Ambush face-down from hand into ${niche.name} (${slot.label})!`);
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'ambush',
+        isHiddenAmbush: true,
+        verb: 'AMBUSH FROM HAND',
+        title: 'Hidden Ambush',
+        subtitle: `Played face-down into ${niche.name} · ${slot.label}`,
+        nicheId: niche.id,
+        slotId: slot.id,
         affectedUids: [unit.uid],
+      });
+      advanceTurn(state);
+      return state;
+    }
+
+    case 'MIGRATE_CREATURE': {
+      if (state.phase !== 'daylight' || state.activePlayer !== action.player) throw new Error('Not your turn');
+      const p = state.players[action.player];
+      const creature = p.board.find(u => u.uid === action.creatureUid);
+      if (!creature || creature.stressed || creature.location.zone !== 'home') {
+        throw new Error('Creature cannot Migrate right now');
+      }
+      let newHosts: string[] | null = null;
+      if (action.hostUids && action.hostUids.length > 0) {
+        if (!validateExplicitHostUids(state, action.player, creature.defId, action.hostUids, creature.uid)) {
+          throw new Error('Selected host cannot feed this creature');
+        }
+        newHosts = [...action.hostUids];
+      } else {
+        newHosts = findValidHostUids(state, action.player, creature.defId, creature.uid);
+      }
+      if (!newHosts) throw new Error('No open Healthy Food Socket to Migrate to');
+
+      creature.hostUids = newHosts;
+      const hostNames = newHosts.map(id => cardDef(findBoardUnit(state, id)!.defId).name).join(' + ');
+      addLog(state, `${p.name} migrated ${cardDef(creature.defId).name} onto ${hostNames}!`);
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'migrate',
+        defId: creature.defId,
+        verb: 'MIGRATED LINK',
+        title: cardDef(creature.defId).name,
+        subtitle: `Re-tethered onto ${hostNames}`,
+        affectedUids: [creature.uid, ...newHosts],
       });
       advanceTurn(state);
       return state;
@@ -1498,16 +1652,16 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       const [defId] = p.hand.splice(action.handIndex, 1);
       const def = cardDef(defId);
 
-      // Pay alt exert cost if applicable
       let discount = 0;
       let exertedAlly: BoardOrganism | undefined;
       if (def.altExertCost) {
         if (def.altExertCost.mandatory || action.altExertUid) {
           exertedAlly = action.altExertUid
-            ? p.board.find(u => u.uid === action.altExertUid && !u.stressed && !u.exerted)
+            ? p.board.find(u => u.uid === action.altExertUid && isOrganismActive(state, u) && !u.exerted)
             : p.board.find(
                 u =>
-                  !u.stressed &&
+                  !u.isWasteland &&
+                  isOrganismActive(state, u) &&
                   !u.exerted &&
                   cardDef(u.defId).kind === def.altExertCost!.creatureKind &&
                   cardDef(u.defId).aspects.some(a => def.altExertCost!.aspects.includes(a))
@@ -1526,13 +1680,13 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       const affectedUids: string[] = [];
       const stressedUids: string[] = [];
       let subtitle = def.rulesText;
+      let biomassDelta: ActionEvent['biomassDelta'];
 
-      // Resolve Force Effects
       switch (def.id) {
         case 'flash_heat': {
           const targetPlant =
-            p.board.find(u => u.uid === action.targetUid && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
-            p.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
+            p.board.find(u => u.uid === action.targetUid && !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
+            p.board.find(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed);
           if (targetPlant) {
             affectedUids.push(targetPlant.uid);
             if (applyStress(state, targetPlant, 'Flash Heat', true)) stressedUids.push(targetPlant.uid);
@@ -1545,26 +1699,21 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         }
         case 'scorching_drought': {
           const oppPlant =
-            opp.board.find(u => u.uid === action.targetUid && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
-            opp.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
+            opp.board.find(u => u.uid === action.targetUid && !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
+            opp.board.find(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed);
           if (oppPlant) {
             affectedUids.push(oppPlant.uid);
             if (applyStress(state, oppPlant, 'Scorching Drought', true)) stressedUids.push(oppPlant.uid);
           }
-          const ownPlant = p.board.find(u => u.uid === action.secondTargetUid && cardDef(u.defId).kind === 'Plant' && !u.stressed);
-          if (ownPlant) {
-            affectedUids.push(ownPlant.uid);
-            if (applyStress(state, ownPlant, 'Scorching Drought', true)) stressedUids.push(ownPlant.uid);
-          }
           state.activeWeather.push({ defId: def.id, owner: action.player, name: def.name });
-          subtitle = oppPlant ? `Stressed ${cardDef(oppPlant.defId).name} & Weather active` : 'Weather active';
-          addLog(state, `${p.name} unleashed Scorching Drought (Weather)!`);
+          subtitle = oppPlant ? `Stressed ${cardDef(oppPlant.defId).name} & snapped its links!` : 'Weather active (+1F Arid Prey)';
+          addLog(state, `${p.name} unleashed Scorching Drought!`);
           break;
         }
         case 'sandstorm': {
           state.activeWeather.push({ defId: def.id, owner: action.player, name: def.name });
-          subtitle = 'Weather: weak non-Arid Prey Stress at Dusk';
-          addLog(state, `${p.name} summoned Sandstorm (Weather — weak non-Arid Prey will Stress at Dusk)!`);
+          subtitle = 'Weather: weak non-Arid Exposed Prey Stress at Dusk';
+          addLog(state, `${p.name} summoned Sandstorm!`);
           break;
         }
         case 'sunbaked_frenzy': {
@@ -1572,24 +1721,19 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
             exertedAlly.doubleThreatThisDusk = true;
             affectedUids.push(exertedAlly.uid);
           }
-          for (const u of p.board) {
-            if (!u.stressed && cardDef(u.defId).kind !== 'Plant' && cardDef(u.defId).aspects.includes('A')) {
-              u.tempBiomass += 1;
-              affectedUids.push(u.uid);
-            }
-          }
-          subtitle = '+1 Biomass to Arid Creatures & 2× Predator Threat';
-          addLog(state, `${p.name} triggered Sunbaked Frenzy (+1 Biomass to Arid Creatures & 2× Predator Threat)!`);
+          awardBiomass(state, action.player, 1, 'Sunbaked Frenzy');
+          biomassDelta = { player: action.player, amount: 1, reason: 'Sunbaked Frenzy' };
+          subtitle = '2× Predator Threat this Dusk & +1 direct Biomass!';
           break;
         }
         case 'sonar_pulse': {
-          drawCards(state, p, 1);
-          const lurkingOpp = opp.board.find(u => u.faceDown);
-          if (lurkingOpp) {
-            p.duskPeekNote = `Sonar revealed: ${cardDef(lurkingOpp.defId).name} lurking!`;
+          const got = drawCards(state, p, 2);
+          const ambusher = opp.board.find(u => u.faceDown);
+          if (ambusher) {
+            p.duskPeekNote = `Sonar detected: ${cardDef(ambusher.defId).name} hidden in Ambush!`;
           }
-          subtitle = 'Drew 1 card & scouted Lurking shadows';
-          addLog(state, `${p.name} cast Sonar Pulse (drew 1 card & scouted).`);
+          subtitle = `Drew ${got} card(s)${ambusher ? ' & revealed hidden Ambush!' : ''}`;
+          addLog(state, `${p.name} cast Sonar Pulse (drew ${got} card(s)).`);
           break;
         }
         case 'riptide_shift': {
@@ -1599,42 +1743,40 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
           if (target && target.location.zone === 'niche') {
             affectedUids.push(target.uid);
             const niche = NICHES[target.location.nicheId];
-            const slot = niche.slots.find(s => s.id === (target.location as { slotId: string }).slotId);
-            if (slot?.immuneToEvents) {
-              subtitle = `Blocked — ${cardDef(target.defId).name} is protected`;
-              addLog(state, `Riptide Shift fizzled — ${cardDef(target.defId).name} is protected on ${slot.label}!`);
-            } else if (target.owner === action.player) {
+            if (target.owner === action.player) {
               target.location = { zone: 'home' };
               target.faceDown = false;
               subtitle = `Retreated ${cardDef(target.defId).name} safely Home`;
-              addLog(state, `${p.name} used Riptide Shift to retreat ${cardDef(target.defId).name} safely Home!`);
+              addLog(state, `${p.name} retreated ${cardDef(target.defId).name} safely Home!`);
             } else {
               const openSlot = niche.slots.find(s => s.max > 1) ?? niche.slots[niche.slots.length - 1];
               target.location = { zone: 'niche', nicheId: niche.id, slotId: openSlot.id };
-              subtitle = `Displaced ${cardDef(target.defId).name} to ${openSlot.label}`;
-              addLog(state, `${p.name} cast Riptide Shift — displaced ${cardDef(target.defId).name} into ${openSlot.label}!`);
+              subtitle = `Displaced rival out of Named Slot into ${openSlot.label}`;
+              addLog(state, `${p.name} cast Riptide Shift — displaced rival into ${openSlot.label}!`);
             }
           }
           break;
         }
         case 'crushing_depth': {
           const target =
-            opp.board.find(u => u.uid === action.targetUid && !u.stressed && u.location.zone === 'home') ??
-            opp.board.find(u => !u.stressed && u.location.zone === 'home');
+            opp.board.find(u => u.uid === action.targetUid && !u.isWasteland && !u.stressed && u.location.zone === 'home') ??
+            opp.board.find(u => !u.isWasteland && !u.stressed && u.location.zone === 'home');
           if (target) {
             affectedUids.push(target.uid);
             const hit = applyStress(state, target, 'Crushing Depth', true);
             if (hit) stressedUids.push(target.uid);
+            siphonBiomass(state, action.player, 1, 'Crushing Depth Siphon');
+            biomassDelta = { player: action.player, amount: 1, reason: 'Crushing Depth Siphon' };
             subtitle = hit
-              ? `Stressed Sheltered ${cardDef(target.defId).name}!`
-              : `${cardDef(target.defId).name} shrugged off with Hardy`;
+              ? `Stressed ${cardDef(target.defId).name} & siphoned +1 Biomass!`
+              : `Resisted Stress · Siphoned +1 Biomass!`;
           }
           break;
         }
         case 'abyssal_surge': {
           let refreshed = 0;
           for (const pl of p.board) {
-            if (cardDef(pl.defId).kind === 'Plant' && !pl.stressed && pl.exerted && refreshed < 3) {
+            if (!pl.stressed && pl.exerted && (pl.isWasteland || cardDef(pl.defId).kind === 'Plant') && refreshed < 3) {
               pl.exerted = false;
               refreshed += 1;
               affectedUids.push(pl.uid);
@@ -1648,17 +1790,13 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
               affectedUids.push(u.uid);
             }
           }
-          subtitle = `Refreshed ${refreshed} Plants & boosted Drift/Lurk +2`;
-          addLog(state, `${p.name} cast Abyssal Surge (Refreshed ${refreshed} Plants & boosted Drift/Lurk +2)!`);
+          subtitle = `Refreshed ${refreshed} Plants & boosted Drift/Ambush +2!`;
+          addLog(state, `${p.name} cast Abyssal Surge!`);
           break;
         }
       }
 
-      if (def.keywords.includes('Decompose')) {
-        p.decomposedPile.push(defId);
-      } else {
-        p.discardPile.push(defId);
-      }
+      p.discardPile.push(defId);
 
       recordActionEvent(state, {
         player: action.player,
@@ -1669,6 +1807,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         subtitle,
         affectedUids,
         stressedUids,
+        biomassDelta,
       });
 
       advanceTurn(state);
@@ -1680,7 +1819,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       const p = state.players[action.player];
       const opp = state.players[otherPlayer(action.player)];
       const src = p.board.find(u => u.uid === action.sourceUid);
-      if (!src || src.stressed || src.exerted) throw new Error('Creature cannot activate ability');
+      if (!src || !isOrganismActive(state, src) || src.exerted) throw new Error('Creature cannot activate ability');
       const def = cardDef(src.defId);
       if (!def.canExertAbility) throw new Error('No exert ability');
 
@@ -1688,6 +1827,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       const affectedUids = [src.uid];
       const stressedUids: string[] = [];
       let subtitle = def.exertAbilityLabel || 'Activated ability';
+      let biomassDelta: ActionEvent['biomassDelta'];
 
       if (src.defId === 'diamondback_matriarch') {
         const target =
@@ -1697,9 +1837,11 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
           affectedUids.push(target.uid);
           const hit = applyStress(state, target, 'Diamondback Venom Strike', true);
           if (hit) stressedUids.push(target.uid);
+          awardBiomass(state, action.player, 1, 'Venom Strike Burn');
+          biomassDelta = { player: action.player, amount: 1, reason: 'Venom Strike' };
           subtitle = hit
-            ? `Venom Strike Stressed ${cardDef(target.defId).name}!`
-            : `${cardDef(target.defId).name} resisted Venom with Hardy`;
+            ? `Stressed ${cardDef(target.defId).name} & gained +1 Biomass!`
+            : `Hardy blocked Stress · +1 Biomass!`;
         } else {
           addLog(state, `${p.name} exerted Diamondback Matriarch (no Exposed target).`);
         }
@@ -1714,6 +1856,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         subtitle,
         affectedUids,
         stressedUids,
+        biomassDelta,
       });
 
       advanceTurn(state);
@@ -1723,21 +1866,23 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
     case 'BIOLOGIST_ACTION': {
       if (state.phase !== 'daylight' || state.activePlayer !== action.player) throw new Error('Not your turn');
       const p = state.players[action.player];
-      if (p.biologistId === 'aris') {
-        if (p.biologistStage1UsedThisGen) throw new Error('Already used Dr. Solis Stage I this Gen');
+      if (p.epochAbilityUsedThisGen) throw new Error('Already used Epoch Biologist ability this Gen');
+
+      // Dr. Aris Solis — Epoch I ONLY: Burn-Botany
+      if (p.biologistId === 'aris' && p.epoch === 1) {
         const targetPlant =
-          p.board.find(u => u.uid === action.targetUid && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
-          p.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
+          p.board.find(u => u.uid === action.targetUid && !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
+          p.board.find(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed);
         if (!targetPlant) throw new Error('No Healthy Plant to Stress');
-        p.biologistStage1UsedThisGen = true;
+        p.epochAbilityUsedThisGen = true;
         const hit = applyStress(state, targetPlant, 'Dr. Solis Burn-Botany', true);
         p.bonusMana.A += 1;
         addLog(state, `Dr. Aris Solis burned ${cardDef(targetPlant.defId).name} for +1 Arid Mana!`);
         recordActionEvent(state, {
           player: action.player,
           kind: 'biologist',
-          verb: 'BIOLOGIST ABILITY',
-          title: 'Dr. Aris Solis · Burn-Botany',
+          verb: 'EPOCH I ABILITY',
+          title: 'Burn-Botany',
           subtitle: `Stressed ${cardDef(targetPlant.defId).name} for +1 Arid Mana`,
           affectedUids: [targetPlant.uid],
           stressedUids: hit ? [targetPlant.uid] : [],
@@ -1746,42 +1891,62 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         return state;
       }
 
-      if (p.biologistId === 'mara') {
-        if (p.successionStage < 2) throw new Error('Unlock Pack II for Stage II ability');
-        if (p.biologistStage2UsedThisGen) throw new Error('Already used Dr. Vance Stage II this Gen');
+      // Dr. Mara Vance — Epoch I ONLY: Abyssal Recon (Cycle 1 card + scout next Niche)
+      if (p.biologistId === 'mara' && p.epoch === 1) {
+        if (p.hand.length === 0) throw new Error('No card in hand to cycle');
+        const idx = action.discardHandIndex ?? 0;
+        const [pitched] = p.hand.splice(Math.min(idx, p.hand.length - 1), 1);
+        p.discardPile.push(pitched);
+        drawCards(state, p, 1);
+        const nextPreview = state.nicheDecks.epoch1[0] ?? state.nicheDecks.epoch2[0];
+        if (nextPreview) {
+          p.duskPeekNote = `Scouted: ${NICHES[nextPreview].name} (${NICHES[nextPreview].bountyLabel})`;
+        }
+        p.epochAbilityUsedThisGen = true;
+        addLog(state, `Dr. Mara Vance cycled a card & scouted upcoming Niches!`);
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'biologist',
+          verb: 'EPOCH I ABILITY',
+          title: 'Abyssal Recon',
+          subtitle: 'Cycled 1 card & scouted upcoming Niche',
+        });
+        advanceTurn(state);
+        return state;
+      }
+
+      // Dr. Mara Vance — Epoch II ONLY: Current Shift
+      if (p.biologistId === 'mara' && p.epoch === 2) {
         const target = p.board.find(u => u.uid === action.targetUid && !u.stressed && (u.location.zone === 'drift' || u.faceDown));
-        if (!target) throw new Error('Select a Drifting or Lurking Creature');
+        if (!target) throw new Error('Select a Drifting or Ambushing Creature');
         const wasHidden = Boolean(target.faceDown);
-        p.biologistStage2UsedThisGen = true;
+        p.epochAbilityUsedThisGen = true;
         let subtitle = 'Repositioned organism';
         if (!action.moveToNicheId) {
           target.location = { zone: 'home' };
           target.faceDown = false;
           subtitle = `Recalled ${cardDef(target.defId).name} safely Home`;
-          addLog(state, `Dr. Mara Vance pulled ${cardDef(target.defId).name} safely back to Sheltered.`);
+          addLog(state, `Dr. Mara Vance recalled ${cardDef(target.defId).name} Home.`);
         } else if (action.moveToNicheId === 'drift') {
           target.location = { zone: 'drift' };
           target.faceDown = false;
           subtitle = `Shifted ${cardDef(target.defId).name} into Currents (Drift)`;
-          addLog(state, `Dr. Mara Vance shifted ${cardDef(target.defId).name} into Currents (Drift).`);
-        } else if (action.moveToSlotId) {
-          target.location = { zone: 'niche', nicheId: action.moveToNicheId, slotId: action.moveToSlotId };
-          subtitle = `Repositioned shadow into ${NICHES[action.moveToNicheId].name}`;
-          addLog(state, `Dr. Mara Vance repositioned a shadow into ${NICHES[action.moveToNicheId].name}.`);
+          addLog(state, `Dr. Mara Vance shifted ${cardDef(target.defId).name} into Currents.`);
         }
         recordActionEvent(state, {
           player: action.player,
           kind: 'biologist',
-          isHiddenLurk: wasHidden && Boolean(target.faceDown),
-          verb: 'BIOLOGIST ABILITY',
-          title: 'Dr. Mara Vance · Abyssal Shift',
+          isHiddenAmbush: wasHidden && Boolean(target.faceDown),
+          verb: 'EPOCH II ABILITY',
+          title: 'Current Shift',
           subtitle,
           affectedUids: [target.uid],
         });
         advanceTurn(state);
         return state;
       }
-      return state;
+
+      throw new Error('No active Biologist button ability in this Epoch');
     }
 
     case 'CONTEST_NICHE': {
@@ -1790,23 +1955,23 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       const p = state.players[action.player];
       const opp = state.players[otherPlayer(action.player)];
       const creature = p.board.find(u => u.uid === action.creatureUid);
-      if (!creature || creature.stressed || creature.location.zone !== 'home') {
-        throw new Error('Creature cannot contest');
+      if (!creature || !isOrganismActive(state, creature) || creature.location.zone !== 'home') {
+        throw new Error('Creature cannot contest (Stressed or Dormant)');
       }
       const def = cardDef(creature.defId);
 
-      // Drift into Currents (no niche selected yet!)
+      // Drift into Currents (face-up, destination hidden until Dusk!)
       if (action.useDrift && def.keywords.includes('Drift')) {
         creature.location = { zone: 'drift' };
         creature.faceDown = false;
-        addLog(state, `${p.name} sent ${def.name} into the Currents (Drift — lands at Dusk)!`);
+        addLog(state, `${p.name} sent ${def.name} into Currents (Drift — picks Niche at Dusk)!`);
         recordActionEvent(state, {
           player: action.player,
           kind: 'drift',
           defId: creature.defId,
           verb: 'SENT TO CURRENTS',
           title: def.name,
-          subtitle: 'Drifting — chooses Niche at Dusk',
+          subtitle: 'Drifting — hides destination until Dusk',
           affectedUids: [creature.uid],
         });
         advanceTurn(state);
@@ -1823,83 +1988,66 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
 
       const affectedUids = [creature.uid];
       const stressedUids: string[] = [];
-
-      // Handle Displacement on Apex Overlook / Dune Crest
-      if (check.willDisplace) {
-        const openSlot = niche.slots.find(s => s.max > 1) ?? niche.slots[niche.slots.length - 1];
-        check.willDisplace.location = { zone: 'niche', nicheId: niche.id, slotId: openSlot.id };
-        affectedUids.push(check.willDisplace.uid);
-        addLog(state, `${def.name} Displaced ${cardDef(check.willDisplace.defId).name} out of ${slot.label}!`);
-      }
-
-      const isLurking = Boolean(action.useLurk && def.keywords.includes('Lurk'));
       const slotWasEmpty = getSlotOccupants(state, niche.id, slot.id).length === 0;
 
       creature.location = { zone: 'niche', nicheId: niche.id, slotId: slot.id };
-      creature.faceDown = isLurking;
+      creature.faceDown = false;
 
-      if (isLurking) {
-        addLog(state, `${p.name} committed a Lurking Shadow (face-down) into ${niche.name} — ${slot.label}!`);
-        recordActionEvent(state, {
-          player: action.player,
-          kind: 'lurk',
-          isHiddenLurk: true,
-          verb: 'LURKED FACE-DOWN',
-          title: 'Lurking Shadow',
-          subtitle: `Hidden in ${niche.name} · ${slot.label}`,
-          nicheId: niche.id,
-          slotId: slot.id,
-          affectedUids,
-        });
-      } else {
-        addLog(state, `${p.name} committed ${def.name} to ${niche.name} (${slot.label}).`);
-        let extraNote = '';
+      let extraNote = '';
+      let biomassDelta: ActionEvent['biomassDelta'];
 
-        // Desert Ostrich: +1 Forage if first into an empty Named Slot
-        if (creature.defId === 'desert_ostrich' && slot.max === 1 && slotWasEmpty) {
-          creature.tempForage += 1;
-          extraNote = ' · Sprint +1F!';
-          addLog(state, `Desert Ostrich sprinted into ${slot.label} first (+1 Forage)!`);
-        }
+      // Dr. Aris Solis Epoch II (Desert Ambush): first Predator to Contest gets +1 Threat!
+      if (p.biologistId === 'aris' && p.epoch === 2 && def.kind === 'Predator' && !p.firstPredatorContestedThisGen) {
+        p.firstPredatorContestedThisGen = true;
+        creature.tempThreat += 1;
+        extraNote += ' · +1T (Epoch II)';
+      }
 
-        // Emperor Scorpion: Stress weakest opposing Exposed Prey here with Forage <= 2
-        if (creature.defId === 'emperor_scorpion') {
-          const weakPrey = opp.board
-            .filter(
-              u =>
-                !u.stressed &&
-                !u.faceDown &&
-                u.location.zone === 'niche' &&
-                u.location.nicheId === niche.id &&
-                cardDef(u.defId).kind === 'Prey' &&
-                (cardDef(u.defId).forage ?? 0) + u.tempForage <= 2
-            )
-            .sort((a, b) => (cardDef(a.defId).forage ?? 0) - (cardDef(b.defId).forage ?? 0))[0];
-          if (weakPrey) {
-            const wSlot = niche.slots.find(s => s.id === (weakPrey.location as { slotId: string }).slotId);
-            if (!wSlot?.protected) {
-              if (applyStress(state, weakPrey, 'Emperor Scorpion Sting', true)) {
-                stressedUids.push(weakPrey.uid);
-                affectedUids.push(weakPrey.uid);
-                extraNote = ` · Stung ${cardDef(weakPrey.defId).name}!`;
-              }
-            }
+      // Desert Ostrich (Fierce): first into empty Named Slot -> +1 Forage & +1 direct Biomass!
+      if (creature.defId === 'desert_ostrich' && slot.max === 1 && slotWasEmpty) {
+        creature.tempForage += 1;
+        awardBiomass(state, action.player, 1, 'Desert Ostrich Fierce Sprint');
+        biomassDelta = { player: action.player, amount: 1, reason: 'Fierce Sprint' };
+        extraNote += ' · Fierce +1F & +1 Bio!';
+      }
+
+      // Emperor Scorpion (Fierce): Stress weakest opposing Exposed Prey here with Forage <= 2
+      if (creature.defId === 'emperor_scorpion') {
+        const weakPrey = opp.board
+          .filter(
+            u =>
+              !u.stressed &&
+              !u.faceDown &&
+              u.location.zone === 'niche' &&
+              u.location.nicheId === niche.id &&
+              cardDef(u.defId).kind === 'Prey' &&
+              (cardDef(u.defId).forage ?? 0) + u.tempForage <= 2
+          )
+          .sort((a, b) => (cardDef(a.defId).forage ?? 0) - (cardDef(b.defId).forage ?? 0))[0];
+        if (weakPrey) {
+          const wSlot = niche.slots.find(s => s.id === (weakPrey.location as { slotId: string }).slotId);
+          if (!wSlot?.protected && applyStress(state, weakPrey, 'Emperor Scorpion Sting', true)) {
+            stressedUids.push(weakPrey.uid);
+            affectedUids.push(weakPrey.uid);
+            extraNote += ` · Stung ${cardDef(weakPrey.defId).name}!`;
           }
         }
-
-        recordActionEvent(state, {
-          player: action.player,
-          kind: 'contest_niche',
-          defId: creature.defId,
-          verb: 'CONTESTED NICHE',
-          title: def.name,
-          subtitle: `${niche.name} · ${slot.label}${extraNote}`,
-          nicheId: niche.id,
-          slotId: slot.id,
-          affectedUids,
-          stressedUids,
-        });
       }
+
+      addLog(state, `${p.name} committed ${def.name} to ${niche.name} (${slot.label}).`);
+      recordActionEvent(state, {
+        player: action.player,
+        kind: 'contest_niche',
+        defId: creature.defId,
+        verb: 'CONTESTED NICHE',
+        title: def.name,
+        subtitle: `${niche.name} · ${slot.label}${extraNote}`,
+        nicheId: niche.id,
+        slotId: slot.id,
+        affectedUids,
+        stressedUids,
+        biomassDelta,
+      });
 
       advanceTurn(state);
       return state;
@@ -1921,7 +2069,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         kind: 'hard_pass',
         verb: 'HARD PASS',
         title: claimedInit ? 'Claimed Initiative' : 'Passed Daylight',
-        subtitle: claimedInit ? 'Acts first next Gen & wins exact ties' : 'Both passed — advancing to Dusk!',
+        subtitle: claimedInit ? 'Acts first next Gen & wins ties' : 'Resolving Dusk!',
       });
       advanceTurn(state);
       return state;
@@ -1929,7 +2077,6 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
 
     case 'ASSIGN_DRIFT': {
       if (state.phase !== 'dusk_drift') throw new Error('Not in Dusk Drift phase');
-      const p = state.players[action.player];
       const drifters = getDriftingUnits(state, action.player);
       const affectedUids: string[] = [];
       for (const u of drifters) {
@@ -1938,7 +2085,6 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         const targetNicheId = pick && state.activeNiches.includes(pick.nicheId) ? pick.nicheId : fallbackNicheId;
         const niche = NICHES[targetNicheId];
         let targetSlot = niche.slots.find(s => s.id === pick?.slotId);
-        // Validate chosen slot is still open & legal; otherwise fall back to open slot
         if (
           !targetSlot ||
           (targetSlot.role !== 'Any' && targetSlot.role !== cardDef(u.defId).kind) ||
@@ -1957,7 +2103,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         kind: 'assign_drift',
         verb: 'DUSK DRIFT DROP',
         title: `${drifters.length} Drifter(s) Landed`,
-        subtitle: 'Entering Dusk Resolution',
+        subtitle: 'Entering Dusk Showdown',
         affectedUids,
       });
 

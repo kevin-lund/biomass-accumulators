@@ -123,7 +123,6 @@ export function App() {
     if (screen !== 'solo' || soloState.phase === 'game_over' || duskRecapOpen) return;
 
     const aiNeedsToAct =
-      (soloState.phase === 'dawn_choice' && !soloState.dawnConfirmed.p2) ||
       (soloState.phase === 'daylight' && soloState.activePlayer === 'p2') ||
       (soloState.phase === 'dusk_drift' && soloState.activePlayer === 'p2');
 
@@ -377,7 +376,7 @@ export function App() {
                 <span className="rule-diamond">◆</span>
               </div>
               <p className="title-tagline">
-                Cultivate a three-tier food web · Contest Named-Slot Niches · First to 25 Healthy Biomass
+                Link a 3-tier food chain · Harvest Niches &amp; Hunt Rivals · First to 20 Biomass
               </p>
             </header>
 
@@ -500,7 +499,9 @@ export function App() {
                             <AspectBadges aspects={b.aspects} size={18} />
                           </div>
                           <p className="title-bio-tagline">{b.tagline}</p>
-                          <div className="title-bio-stage">{b.stages[0]}</div>
+                          <div className="title-bio-stage">
+                            <strong>{b.epochAbilities[0].name}:</strong> {b.epochAbilities[0].text}
+                          </div>
                         </div>
                       </div>
                     );

@@ -1,21 +1,21 @@
-# Biomass Accumulators — Living Game Design Document (v0.1)
+# Biomass Accumulators — Living Game Design Document (v0.2)
 
 > [!NOTE]
-> **Status:** Early Design / Core Spine Locked (v0.1)  
-> This is a living document capturing our agreed-upon pillars, lexicon, rules spine, and open questions for iteration and playtesting.
+> **Status:** v0.2 Core Loop Redesign (Post-v0.1 Playtest Overhaul)  
+> Built directly from real v0.1 playtests to fix the 8 structural issues uncovered: invisible food chains, passive-VP solitaire races, Turn-4 blowouts, Dusk draw-wipe bugs, hand-wipe cadence friction, Biologist/keyword cognitive overload, and board-leaked Lurk deduction.
 
 ---
 
 ## 1. High Concept & Design Pillars
 
-**Biomass Accumulators** is a **digital, tactile, multiplayer competitive card game** (supporting **1v1** and **4-Player Free-For-All**) where players cultivate a bottom-up 3-tier ecosystem (`Plants → Prey → Predators`), leverage their living food web to cast **Forces**, and contest shared central **Niches** for escalating **Bounties**.
+**Biomass Accumulators** is a **digital, tactile, multiplayer competitive card game** (supporting **1v1** and **4-Player Free-For-All**) where players physically link a 3-tier ecosystem (`Plants → Prey → Predators`), leverage intact food chains to power **Forces**, and send Prey & Predators into shared central **Niches** to harvest, hunt, and accumulate **Biomass** toward victory.
 
 ### Core Design Tenets
-1. **Bottom-Up Ecosystem Growth:** Climb a 3-tier trophic pyramid where each tier supports the next and unlocks stronger abilities and Forces.
-2. **Disruption Without Hard Resets:** Interference temporarily **Stresses** organisms rather than wiping boards back to zero, keeping games marching toward a decisive finish.
-3. **Multiplayer-First Incentives:** Core creature interaction centers on competing for shared positive-sum **Niches**, avoiding the 4-player FFA "1-for-1 removal penalty."
-4. **Implicit Synergy Over Type Luck:** Niches favor different strategies through *mechanics and slots*, never parasitic color-matching bonuses.
-5. **Digital, Tactile Readability:** Visual channels cleanly separate ecological health (`Healthy / Stressed`), resource expenditure (`Ready / Exerted`), and spatial exposure (`Sheltered / Exposed`).
+1. **Visible, Physical Food Chains:** Organisms literally **dock and tether** onto the organisms feeding them (`Plant → Prey → Predator`), so breaking or reinforcing a link is immediately visible and strategically central.
+2. **Interactive Victory ("Niches = Combat, Direct Biomass = Burn"):** Creatures have **`0` passive Victory Points** just for sitting on your board. To win, your ecosystem must venture out to **harvest Niches, hunt rival Prey, or execute rare Aspect-specific Biomass engines**.
+3. **Disruption Without Hard Resets:** Interference temporarily **Stresses** organisms (snapping upward links and making dependents Dormant until re-fed or Migrated) rather than wiping boards back to zero.
+4. **Escalating Deck Evolution Without Hand-Wipe Frustration:** Your single 30-card deck evolves automatically across **3 Epochs** (Gen 1–2 Pioneer → Gen 3–5 Thriving → Gen 6+ Apex), scaling your **Dawn Hand Refill (`5 → 6 → 7`)** right alongside your Mana engine, while **any card can be played face-down as a Wasteland** to banish mana-screw.
+5. **Ruthless Table Readability (4-Player Ready):** 1 active Epoch ability per Biologist, 5 iconic Aspect keywords (1 per Aspect), icon-only **Trophic Pyramid** requirement badges, and clean 2–3 slot Niches.
 
 ---
 
@@ -25,263 +25,184 @@
 | Term | Definition |
 | :--- | :--- |
 | **Turn** | One player's single action beat (take 1 Action or Hard Pass). |
-| **Generation** | One full gameplay cycle: `Dawn → Daylight (alternating Turns until all pass) → Dusk → Census`. |
-| **Epoch** *(TBD: Era / Season)* | The 3 escalating tiers of the central Niche deck (`Pioneer → Thriving → Apex`). |
+| **Generation** | One full cycle: `Dawn → Daylight (alternating Turns until all pass) → Dusk → Census`. |
+| **Epoch (`I`, `II`, `III`)** | The 3 escalating chapters of a match (**Gen 1–2 Pioneer**, **Gen 3–5 Thriving**, **Gen 6+ Apex**), governing Evolution Pack unlocks, Dawn Hand Refill (`5 → 6 → 7`), Niche Biomass stakes, and each Biologist's **single active ability**. |
 
 ### Organisms, Aspects, & Card Types
 | Term | Definition |
 | :--- | :--- |
 | **Aspect** | One of the 5 ecological affinities (`Verdant`, `Arid`, `Aquatic`, `Frigid`, `Umbral`). Each Organism and Force has 1 or 2 Aspects. |
 | **Organism** | Any living card on the board (`Plants`, `Prey`, and `Predators`). |
-| **Creature** | Tier 2 and Tier 3 Organisms (`Prey` and `Predators`). Creatures provide **Biomass** and can Contest Niches. |
-| **Plant** *(alt: Flora / Producer)* | Tier 1 Organism. Plays 1/Generation by default; **Exerts** for Plant Mana; feeds Prey; `0` Biomass by default. |
-| **Prey** | Tier 2 Creature. Feeds on Plants; stakes claims in Niches via **`Forage`**; feeds Predators; provides Biomass. |
-| **Predator** | Tier 3 Creature. Feeds on Prey; intimidates rival Prey & escorts allied Prey in Niches via **`Threat`**; provides high Biomass / powerful abilities. |
-| **Force** *(alt: Phenomenon)* | Non-Organism spell cards, split by duration: **`Event`** (one-shot), **`Weather`** / **`Condition`** (rest of Generation), and **`Adaptation`** (permanent). |
+| **Plant (Flora)** | Tier 1 Organism (`1/Gen` play limit). **Exerts** for Aspect Plant Mana and opens **Food Socket(s)** above it to dock Prey. |
+| **Wasteland** | Any card from your hand played **face-down** as your `1/Gen` Flora play (`+1` Colorless Mana, **`0` Aspect fixing, `0` Food Sockets**). Prevents mana-screw without replacing real Plants. |
+| **Prey** | Tier 2 Creature. Physically **docks** onto a matching Plant socket; primary Niche **Harvesters** via **`Forage`**; opens a **Predator Socket** above it. |
+| **Predator** | Tier 3 Creature. Physically **docks** onto matching Prey socket(s); Niche **Hunters & Bodyguards** via **`Threat`** (shielding allied Prey and earning **Hunt Bounty Biomass** by ambushing/overwhelming rival Prey). |
+| **Force** | Non-Organism spell (`Event`, `Weather`, or `Adaptation`), costing Plant Mana plus optional **Trophic Pyramid** healthy-tier prerequisites. |
 
-### States, Zones, & Contest Terms
+### States, Links, & Contest Terms
 | Term | Definition |
 | :--- | :--- |
-| **Biomass** | Victory score determined solely by the current total Biomass of your **Healthy Creatures** on the board. |
-| **Healthy** | Normal active state: counts for Biomass, feeds upper tiers, unlocks Forces, can Exert/Contest. |
-| **Stressed** | Deactivated state: `0` Biomass, cannot feed upper tiers, cannot unlock Forces, cannot Exert or Contest. Recovers via **Dawn Feeding** (or Plants Regrowing). |
-| **Exerted** | Used up for the Generation (e.g., spent for Plant Mana or an Innate Ability). **Still counts for Biomass and still feeds upper tiers.** Refreshes at Dawn if Healthy. |
-| **Sheltered** | Creature remaining safely at Home in your ecosystem. Protected from Niche hazards and basic Exposed-only disruption. |
-| **Exposed** | Creature committed to a central **Niche** for the Generation. |
-| **Niche** | Shared central arena with locked **Named Slots** fought over during Dusk. |
-| **Expedition / Contest** | Committing Healthy Creatures to central Niches. |
-| **Forage** | Prey stat used to claim a Niche. |
-| **Threat** | Predator stat used to suppress opposing Forage and shield allied Prey in a Niche. |
-| **Bounty** | The reward granted to the winner of a Niche. |
+| **Biomass (Score)** | **Permanent accumulated Victory Points** earned across Generations (first to **15** in 1v1 / **18** in 4P FFA wins at Census). Creatures provide **`0` passive Biomass** on their own. |
+| **Healthy** | Normal active state: feeds docked upper tiers, satisfies Force prerequisites, can Exert/Contest. |
+| **Stressed** | Deactivated state: cannot Exert, Contest, or feed docked upper tiers (immediately snapping upward links). Plants automatically regrow at Dawn; Creatures recover once re-fed. |
+| **Unfed / Dormant** | State of a Creature whose lower Food Link snapped (its host became Stressed). Cannot Contest Niches, activate abilities, or satisfy Force prerequisites until its host recovers or it **Migrates** to an open matching socket. |
+| **Exerted** | Used for Mana or an activated ability this Generation. **Still maintains its Food Links** and refreshes automatically at Dawn if Healthy. |
+| **Sheltered / Exposed** | `Sheltered` = safe at Home in your food chain. `Exposed` = committed to a central **Niche** for the Generation. |
+| **Forage / Threat** | `Forage` (Prey) claims a Niche's Biomass Pool. `Threat` (Predator) shields allied Prey, suppresses opposing Forage, and earns **Hunt Bounty Biomass** when overwhelming rival Prey. |
 
-### Key Mechanics / Keywords (Draft)
-- **`Abundant N`** — Overrides default support capacity (`1`) so a Plant or Prey can feed `N` organisms of the next tier.
-- **`Decompose`** — One-time use (`Exhaust`); removes a played Force from the current match's discard cycle to prevent infinite late-game loops.
-- **`Retain`** — Allows a card to stay in hand at the end of a Generation instead of being discarded.
-- **`Invasive`** — Special keyword allowing specific disruptive organisms (*Kudzu, Cane Toad, Cordyceps*) to attach to or clog an opponent's food chain.
-- **`Drift`** *(Aquatic signature)* — Commit a Creature **face-up** to the central Currents without choosing a Niche yet; assign it simultaneously at the start of Dusk *(opponents know WHAT, not WHERE)*.
-- **`Lurk`** *(Umbral signature)* — Commit a Creature **face-down** into a specific Niche slot; flip it face-up at Dusk *(opponents know WHERE, not WHAT)*.
+### The 5 Signature Aspect Keywords (1 Per Aspect)
+1. **Verdant — `Symbiosis`:** Gains a bonus while physically linked in an intact food chain (e.g., Plant grants extra Mana or shields its docked Prey; Megaflora scores Climax Biomass if its chain stayed unbroken).
+2. **Arid — `Fierce`:** Aggressive tempo payoff—gains bonus Forage/Threat or direct burst Biomass when claiming a Named Slot first or Stressing a rival.
+3. **Aquatic — `Drift`:** Commit a Creature **face-up** to the central Currents without choosing a Niche yet; assign it to any open Niche simultaneously at Dusk *(hides **destination**, zero deduction leak)*.
+4. **Frigid — `Hardy`:** Shrugs off the first Stress it would take each Generation (and thrives under symmetric Weather / attrition).
+5. **Umbral — `Ambush`:** Play a Creature **face-down straight from your hand** directly into an open Niche slot (paying its Mana now and docking it onto an open Food Socket on your board when it flips at Dusk!) *(hides **identity** genuinely—fixing the v0.1 board-leak flaw!)*.
+
+*(Plus compact utility tags where needed: `Abundant N` for 2+ Food Sockets on a Plant/Prey, and `Invasive` for rare parasitic creatures that dock onto an **opponent's** Plant/Prey!)*
 
 ---
 
-## 3. The 5 Ecosystem Aspects & Dual-Combination Matrix
+## 3. The 5 Ecosystem Aspects & Strategic Identities
 
-Each Organism and Force belongs to **1 or 2** of the 5 Core **Aspects**.
+Every Aspect balances **Niche Contesting ("Combat")** with distinct, rare **Direct/Multiplier Biomass ("Burn")** and **Evolution/Link Manipulation**:
 
-### The 5 Core Aspects
-- **Verdant** — Flora, canopy, growth, and abundant surface life *(forests, jungles, grasslands)*.
-- **Arid** — Dryness, heat, rocky terrain, and scarcity *(deserts, badlands, plateaus, scrub)*.
-- **Aquatic** — Water, fluidity, and surface/shallow aquatic habitats *(oceans, reefs, rivers, lakes)*.
-- **Frigid** — Cold, ice, snow, and high altitude *(polar regions, glaciers, alpine peaks)*.
-- **Umbral** — Darkness, depth, hiddenness, and nighttime *(caves, underground burrows, deep sea, nocturnal niches)*.
+| Aspect | Food-Chain & Link Identity | Niche Role ("Combat") | Rare Direct / Bonus Biomass ("Burn") | Evolution & Deck Twist |
+| :--- | :--- | :--- | :--- | :--- |
+| **Verdant** | **`Symbiosis`** — Lush `Abundant 2` Plants, reinforced chains, & free Migration buffers | Wide **Forage** herds flooding Grazing slots | **Climax Grove:** Megaflora/chains generate +1–2 Biomass at Dusk *if unbroken all Generation* | **Accelerate Evolution:** Early Epoch II/III triggers |
+| **Arid** | **Lean & Scrappy** — Cheapest curves; Drought-hardy Prey can stay fed on Stressed Arid Plants | **`Fierce`** first-mover slot grabs & high-tempo Predator raids | **Predation Burn:** +1–2 direct Biomass when Stressing rival Creatures or winning Hunt Bounties | Aggressive Wasteland pitching & fast burst Mana |
+| **Aquatic** | **Fluid Redundancy** — Tidal Plant refreshes & safe Sheltered retreats | **`Drift`** (hidden destination) & Slot Displacement | **Niche Multipliers:** Bonus Biomass on Niche wins or skimming 1 Biomass as runner-up | Daylight card-draw tempo & hand sculpting |
+| **Frigid** | **`Hardy`** — Slow, unbreakable high-Threat pyramids & symmetric table Weather | High-**Threat** Predator bodyguards & harsh attrition Niches | **Endurance Climax:** Denies rival Niche pools while scoring from surviving Weather / uncontested harsh Niches | **Stagnate:** Can delay rival Evolution / slow tempo |
+| **Umbral** | **`Invasive` Parasitism** — Leech off rival Plants/Prey & snipe bottom-tier links | **`Ambush`** (face-down **straight from hand** into Niches!) | **Siphon / Drain:** Steal 1 Biomass from a leader or drain Biomass off an opponent's healthy chain | Disruption Forces gated by Predator-tier Pyramid badges |
 
-### 5-Aspect Mechanical Identity Pie
-Rather than mirroring Magic's color pie 1-to-1, each Aspect is anchored in *Biomass Accumulators*' unique systems (**Dawn Feeding, Named-Slot Niches, Succession Packs, `Draw 5 / Decompose / Retain`, and Exposure**).
-
-> [!TIP]
-> **Primary vs. Secondary Principle:** Aspects aren't rigidly walled off from core game levers (like ramp, card draw, or Stress). Each Aspect has **Primary** mechanics it does cleanly and unconditionally, plus **Secondary / On-Aspect Conditional Access**—meaning it can tap into other levers *only through its own thematic hoop or cost* (kept restrained so Aspect identities stay distinct).
-
-| Aspect | Primary Identity & BA Twist | Resource Engine | Signature Niche Hook | Secondary / On-Aspect Twist | Key Weaknesses |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Verdant** | **Symbiosis, Trophic Stacks, & Compost** *(Pollinators buff Plants; rewards complete chains & `Decompose`/Compost)* | **Grow More:** Extra Plant plays + `Abundant N` food webs | Wide **Forage** swarms flooding Grazing slots | Defensive/overgrowth Stress *(e.g. choking slots or punishing lean boards)* | Lower raw Predator Threat; weak Sheltered disruption |
-| **Arid** | **Lean Aggro & Cheating Dawn Feeding** *(Cheapest curve, fastest Succession; Drought-Adapted creatures feed on Stressed Plants!)* | **Need Less + Burn Hot:** Ultra-lean costs + Stress own Plants for burst Mana | Early-Generation Niche bullying & Scare-resistant Prey | Momentum **Card Draw** *(e.g. draw when winning a Niche or Stressing your own Plant)* | Lower late-game scaling; thinner fuel if table stabilizes |
-| **Aquatic** | **Currents, Slot Mastery, & Megafauna** *(Sliding between Niches, Displacing locked slots, safe Sheltered retreats)* | **Flow & Reuse:** Tidal Plant refreshes + Epoch I–II Bounty snowballs | **`Drift`** *(face-up unassigned hover → drop at Dusk)* + Displacement | **Ramp** earned specifically from winning Bounties or shifting Niches | Fragile food webs *(low Cleansing)*; relies on timing |
-| **Frigid** | **Hibernation, Stockpiling, & Symmetric Winter** *(Self-Stressing creatures wake stronger; `Retain` hoarding; table-wide `Weather`)* | **Bank & Slow:** Carry over unused Plant Mana / discounts + Frost rivals | High-**Threat** Apex Predators & harsh endurance Niches | **Biomass bursts / Ramp** unlocked by waking from Hibernation or banking energy | Slow Epoch I start; vulnerable to early rush/Bounty snowballs |
-| **Umbral** | **Echolocation (Scouting), `Lurk`, & `Invasive` Parasitism** *(Peek upcoming Niches, sculpt `Draw 5`/Succession; leech rival food)* | **Steal & Subvert:** `Invasive` food-leeching + Creature-Exert alt costs | **`Lurk`** *(face-down in a specific Niche slot → flip at Dusk)* | **Ramp / Biomass** triggered by opponent interaction *(e.g. when a rival Creature gets Stressed)* | Weak raw Forage; loses honest open Biomass races without disruption |
-
-### Pure Aspects (Single-Tag Examples)
-- **Verdant:** Deer, monkeys, oak trees, songbirds, honeybees.
-- **Arid:** Camels, horned lizards, cacti, rattlesnakes, ostriches.
-- **Aquatic:** Dolphins, tuna, coral, sea turtles, kelp.
-- **Frigid:** Musk oxen, Arctic hares, snowy owls, lichen.
-- **Umbral:** Moles, earthworms, cave beetles, cockroaches, blind crickets.
-
-### The 10 Dual-Combinations
-| Aspect Pair | Biome Identity | Example Organisms |
-| :--- | :--- | :--- |
-| **Verdant + Aquatic** | Swamps, Marshes, Mangroves, Rainforests | Crocodiles, frogs, willow trees, Venus flytraps, hippos |
-| **Verdant + Arid** | Savannas, Scrublands, Dry Steppes | Lions, giraffes, acacia trees, elephants, prairie dogs |
-| **Verdant + Frigid** | Taiga / Boreal Forests, Cloud Forests | Wolves, moose, pine trees, wolverines, lynx |
-| **Verdant + Umbral** | Dense Understory, Night Forests, Fungus Beds | Owls, jaguars, raccoons, bats, mushrooms, ferns |
-| **Aquatic + Arid** | Tidal Flats, Salt Lakes, Oases, Rocky Reefs | Flamingos, crabs, palm trees, desert pupfish, sea stars |
-| **Aquatic + Frigid** | Polar Seas, Glaciers, Frozen Coasts | Polar bears, penguins, narwhals, leopard seals, krill |
-| **Aquatic + Umbral** | Abyssal Trenches, Flooded Caves, Twilight Zones | Anglerfish, giant squid, axolotls, bioluminescent jellies, blind cave fish |
-| **Arid + Frigid** | High Alpine Peaks, Cold Deserts, Barren Rock | Snow leopards, mountain goats, yaks, Bactrian camels, alpine moss |
-| **Arid + Umbral** | Desert Caves, Canyons, Burrows, Nocturnal Dunes | Scorpions, fennec foxes, trapdoor spiders, sidewinders, jerboas |
-| **Frigid + Umbral** | Ice Caves, Polar Night, Permafrost Burrows | Hibernating bears, Arctic lemmings, ice worms, winter Arctic foxes |
+### Pure Aspects & 10 Dual-Aspect Biomes
+- **Pure Aspects:** Verdant *(deer, oak, honeybees)* · Arid *(camels, horned lizards, cacti, rattlesnakes)* · Aquatic *(dolphins, coral, kelp)* · Frigid *(musk oxen, snowy owls, lichen)* · Umbral *(moles, cave beetles, blind crickets)*.
+- **10 Dual Biomes:**
+  - **V+Q:** Swamps, Mangroves, Rainforests *(crocodiles, frogs, Venus flytraps, hippos)*
+  - **V+A:** Savannas, Scrublands *(lions, giraffes, acacia, elephants)*
+  - **V+F:** Taiga, Boreal Forests *(wolves, moose, pine trees, wolverines)*
+  - **V+U:** Dense Understory, Night Forests *(owls, jaguars, bats, cordyceps/mushrooms)*
+  - **Q+A:** Tidal Flats, Oases, Rocky Reefs *(flamingos, pistol shrimp, palms)*
+  - **Q+F:** Polar Seas, Glaciers *(polar bears, penguins, orcas, krill)*
+  - **Q+U:** Abyssal Trenches, Flooded Caves *(anglerfish, giant squid, axolotls, bioluminescent jellies)*
+  - **A+F:** High Alpine Peaks, Cold Deserts *(snow leopards, mountain goats, Bactrian camels)*
+  - **A+U:** Desert Caves, Nocturnal Dunes *(scorpions, fennec foxes, trapdoor spiders, sidewinders, jerboas)*
+  - **F+U:** Ice Caves, Polar Night *(hibernating bears, Arctic foxes, ice worms)*
 
 ---
 
-## 4. Core Rules Spine
+## 4. Core Rules Spine (v0.2)
 
 ### 4.1 The 4-Phase Generation Loop
 
 ```mermaid
 flowchart LR
-    A["1. Dawn<br/>Top-Down Feed · Regrow<br/>Refresh · Succession · Draw 5"] --> B["2. Daylight<br/>Alternating 1-Action Turns<br/>Until All Players Pass"]
-    B --> C["3. Dusk<br/>Resolve Niches (Forage vs Threat)<br/>Award Bounties · Overwhelm Stress"]
-    C --> D["4. Census<br/>Check Healthy Biomass >= X<br/>Discard Remaining Hand"]
+    A["1. Dawn<br/>Regrow & Re-Link · Refresh<br/>Fixed Epoch Evolution (Gen 3 & 6)<br/>Refill Hand (5 → 6 → 7) · Deal Niches"] --> B["2. Daylight<br/>Alternating 1-Action Turns<br/>(Play / Wasteland / Contest / Ambush / Pass)"]
+    B --> C["3. Dusk Theatre<br/>Drop Drifters · Flip Ambushes<br/>Resolve Niches (Forage vs Threat + Hunt Bounties)"]
+    C --> D["4. Census<br/>Tally Permanent Biomass (Goal: 15)<br/>Keep Remaining Hand!"]
     D -->|No Winner| A
 ```
 
-1. **Dawn (Upkeep & Setup)**
-   - **Stateless Top-Down Feeding:**
-     1. **Predators feed** on currently Healthy Prey *(fed → Healthy; unfed → Stressed)*.
-     2. **Prey feed** on currently Healthy Plants *(fed → Healthy; unfed → Stressed)*.
-     3. **Plants Regrow / Bloom** *(all Stressed Plants automatically become Healthy)*.
+1. **Dawn (Automatic, Zero Popup Spam!)**
+   - **Regrow & Re-Link:** Stressed Plants automatically regrow to Healthy. Any `Unfed / Dormant` Creature automatically re-tethers to its recovered host (or auto-Migrates to a spare open matching socket if available); any Creature still lacking a Healthy host remains Dormant.
    - **Refresh:** Clear `Exerted` from all Healthy cards.
-   - **Succession Choice (TBD timing):** Player may choose to shuffle their next Succession Pack into their draw pile.
-   - **Draw & Niches:** Draw **5 cards** (reshuffling discard pile when empty) and reveal this Generation's central **Niches**.
+   - **Fixed Epoch Evolution:** At **Gen 3 Dawn** (Epoch II) and **Gen 6 Dawn** (Epoch III)—unless accelerated/delayed by a card—each player **draws 1 guaranteed card from their newly unlocked Pack**, shuffles the rest of that Pack into their draw pile, swaps their Biologist to the new Epoch's **single active ability**, and permanently increases their **Dawn Hand Refill (`5 → 6 → 7`)**!
+   - **Escalating Hand Refill:** Keep all unplayed cards in your hand from the previous Generation, then draw back up to your Epoch Refill cap (**5 / 6 / 7**), plus any **`+Bonus Dawn Draw`** earned from Dusk Niche Bounties!
+   - **Deal Niches:** Reveal this Generation's central **Contested Niches** *(Gen 1 = Setup with 0 Niches; Gen 2–5 = Epoch I–II Niches; Gen 6+ = Apex Epoch III Niches)*.
+
 2. **Daylight (Alternating 1-Action Turns)**
-   - Going clockwise from the Initiative player, each player takes **1 Action** on their Turn:
-     - **Play a Plant** *(capped at 1 per Generation by default)*
-     - **Play a Creature** *(pay Plant Mana + meet Healthy food-pool requirements)*
-     - **Cast a Force** *(pay Plant Mana + satisfy Healthy Creature prerequisites + optional Creature-Exert extra/alt costs)*
-     - **Activate an Innate Ability** *(Exert the card / pay listed cost)*
-     - **Contest a Niche** *(move a Healthy Creature from Sheltered → Exposed into an open Named Slot)*
-     - **Hard Pass** *(done acting for this Generation; first player to pass claims Initiative / tiebreaker for next Generation)*
-   - Daylight ends once all players have passed.
-3. **Dusk (Niche Resolution)**
-   - Resolve each central Niche using **`Forage vs. Threat`** and award its **Bounty**.
-   - Any Exposed Prey whose Effective Forage is driven to **`0`** by opposing Threat (or any Creature hit by a Niche hazard) becomes **Stressed**.
-   - Surviving Creatures return Home (`Sheltered`).
-4. **Census (Win Check & Cleanup)**
-   - Count each player's total **Healthy Biomass** on the board.
-   - **Win Condition:** Any player ending Census with **≥ `X` Healthy Biomass** wins immediately! *(If multiple players meet `X`, highest Healthy Biomass wins; exact tie triggers 1 Sudden Death Generation.)*
-   - Discard all remaining non-`Retain` cards from hand.
+   - Going clockwise from Initiative, each player takes **1 Action**:
+     - **Cultivate Flora (`1/Gen`):** Play a Plant card from hand (for Aspect Mana + Food Sockets) **OR** play **any card from hand face-down as a Wasteland** (`+1` Colorless Mana, `0` Aspect, `0` Food Sockets).
+     - **Play & Dock a Creature:** Pay Plant Mana and physically snap the Prey onto an open matching Plant socket (or Predator onto matching Prey socket(s)).
+     - **Cast a Force:** Pay Plant Mana and satisfy its **Trophic Pyramid** healthy-tier badge.
+     - **Contest / Drift / Ambush:** Move a Healthy Sheltered Creature into an open Niche slot (or into Currents if `Drift`), **OR** pay Mana to play an **`Ambush`** creature **face-down straight from hand** into an open Niche slot!
+     - **Migrate / Activate:** Shift an Unfed Creature's tether to a spare open socket, activate an Innate Creature ability, or trigger your Biologist's **1 active Epoch ability**.
+     - **Hard Pass:** Done for this Generation (first to pass claims Initiative + tiebreaker next Generation).
+
+3. **Dusk (Step-by-Step Animated Dusk Theatre)**
+   - **Step 1 · Reveals & Weather:** Drifters drop into Niches simultaneously; `Ambush` cards played from hand flip face-up (and dock onto open board sockets when returning Home, or return Stressed if no socket is open!). Weather triggers resolve.
+   - **Step 2 · Niche Showdowns (`Forage vs. Threat` + Hunt Bounties):**
+     - **Predator Escort / Scare:** `Unshielded Threat = max(0, Highest Opposing Threat − Your Threat)`.
+     - **Harvesting:** `Effective Forage = max(0, Your Forage − Unshielded Threat)`.
+     - **Niche Biomass Pool:** Highest **Effective Forage (> 0)** wins the Niche's **Biomass Pool** (permanently added to their Biomass total!) plus its utility Bounty *(e.g. `+1 Bonus Dawn Draw`, Cleanse, Extra Flora play)*.
+     - **Predator Hunt Bounty:** Whenever your Predator's Unshielded Threat **overwhelms** opposing Prey (driving their Effective Forage to `0`, or catching an exposed Prey in a Hunt slot), those Prey become **Stressed** AND your Predator scores **`+1` to `+2` Hunt Bounty Biomass** directly! *(If nobody has Forage > 0, no harvest occurs—Predators can only score by hunting Prey or guarding their own Harvesters!)*
+   - **Step 3 · Climax/Engine Triggers & Return Home:** Any rare Aspect-specific Dusk Biomass triggers (e.g. Verdant intact Climax Grove) score, and surviving Creatures return Home along their tethers.
+
+4. **Census (Win Check — Keep Your Hand!)**
+   - **Win Condition:** First player to reach **≥ 15 Accumulated Biomass** (1v1) or **≥ 18 Biomass** (4P FFA) at Census wins! *(Highest total wins if multiple cross simultaneously; exact tie triggers Sudden Death.)*
+   - **NO Hand Wipe:** Players keep all unplayed cards in hand into the next Generation!
 
 ---
 
-### 4.2 Stateless Top-Down Pool Sustenance
+### 4.2 Physical Food-Chain Columns & Link Mechanics
 
-Instead of persistent card-to-card tethers (avoiding link spaghetti and manual Migration rules), sustenance is a **pool-based supply check** at Dawn:
-- **Invisible Default Capacity = `1`:** Every Plant supports `1` Prey and every Prey supports `1` Predator unless a card explicitly states **`Abundant N`**.
-- **Dual-Aspect Flexibility:** A dual-Aspect organism (e.g., `Verdant + Arid` Lion) can be fed by either one dual-Aspect `Verdant + Arid` Prey *or* two separate single-Aspect Prey (`1 Verdant` + `1 Arid`).
-- **Zero-Memory Ecological Ripple:** Because Feeding *is* Recovery, Stress propagates upward **1 tier per Generation** with zero duration counters:
-  - *Gen 4 Daylight:* Opponent Blights your `Oak Tree` → `Oak` is Stressed (loses Plant Mana in Gen 4).
-  - *Gen 5 Dawn:* `Wolf` feeds on Healthy `Deer` (stays Healthy) → `Deer` can't feed on Stressed `Oak` (**`Deer` becomes Stressed for Gen 5**) → `Oak` regrows to Healthy.
-  - *Gen 6 Dawn:* Unless you fixed `Deer` during Gen 5, `Wolf` can't feed on Stressed `Deer` (**`Wolf` becomes Stressed for Gen 6**) → `Deer` eats Healthy `Oak` and recovers!
-- **Defender Agency & Stability:** If you fall short of food for multiple creatures, *you choose* which ones starve. Building redundant extra Plants/Prey naturally buffers your ecosystem against Blights.
+- **Visual Pyramids on the Board:** Each Plant anchors a vertical trophic column (`Plant → Prey → Predator`). Glowing botanical/amber tethers visually connect every linked organism.
+- **Immediate Link Breakage:** If a Plant gets **Stressed**, its upward tether snaps red and any Prey docked directly onto it immediately becomes **Unfed / Dormant** (which in turn makes any Predator docked *only* on that Prey Dormant too!).
+- **Redundancy Pays Off:** Keeping an extra open Healthy Plant gives you a live safety net—Unfed Prey can **Migrate** their tether onto the spare Plant (automatically at Dawn, or immediately via a Migrate beat / Verdant card). Greedy tall pyramids with zero spare Plants are high-reward, high-vulnerability targets!
+- **Invasive Cross-Board Tethers:** Rare `Invasive` organisms literally stretch a crimson tether across the Horizon onto an **opponent's** Plant or Prey, leeching their ecosystem unless they disrupt their own base or cleanse it.
 
 ---
 
-### 4.3 Resource & Force Economy (Plant Mana + Creature Prerequisites)
+### 4.3 Biologist Commanders (1 Active Epoch Ability at a Time)
 
-- **Plant Mana & Cost Notation (`Total, Aspect Pips`):** Only **Plants** Exert for mana by default. Costs display **two sections**: a **Total Mana** number plus **Aspect Pips** *(e.g. `4, 1V 1U` = pay 4 total Plant Mana, at least 1 Verdant and 1 Umbral; dual-Aspect Plants can pay either Aspect pip, generating 1 Mana unless upgraded Climax Flora)*.
-- **Tiered Succession Flora & `Barren Soil` Fallback:** Plants evolve across all 3 Succession Packs so Plant density stays smooth (~33%) and late-game Plant draws feel rewarding—**gated by ecological soil prerequisites** so players cannot blindly rush Pack II/III on Gen 2–3 for free elite Plants:
-  - **Pack I (Pioneer Flora):** Basic single-Aspect Plants (`1` Mana, Capacity `1`). **No prerequisite**—grows on bare ground on Gen 1.
-  - **Pack II (Thriving Flora):** Dual-Aspect Plants, `Abundant 2` producers, and utility Plants. **Requires `≥ 2` Healthy Plants** *(or `1` Plant Mana to cultivate)*—unplayable if you rush Pack II too early!
-  - **Pack III (Climax Flora / Megaflora):** Cornerstone flora (`2` Plant Mana, `Abundant 2–3`, or synergy/Biomass bonuses). **Requires `≥ 4` Healthy Plants** *(or `2` Plant Mana)*—and select **Megaflora** can even require **Healthy Prey or Predators** *(e.g. pollinators, seed-dispersers, or apex predators keeping grazers in check)*, closing the ecological feedback loop while preventing premature Pack III rushes!
-  - **`Barren Soil` Fallback:** If you don't play a Plant card on a Generation, you may still use your 1/Gen Plant action to place a **`Barren Soil`** token (`1` colorless Plant Mana, **`0` Food Supply, `0` Aspects**)—preventing mana-screw whiffs without ever letting decks skip real Plant cards.
-- **Creatures:** Playing a Creature costs **Plant Mana** *and* requires sufficient open Healthy food supply matching its explicit `Feeds on:` strip—creating a crisp per-Generation tempo choice between expanding your board vs. casting Forces.
-- **Forces (Spells):** Cost **Plant Mana** *and* require controlling specific **Healthy Creatures** as prerequisites (e.g., `3, 1V 1U` — *Requires a Healthy Umbral Predator*).
-  - Occasional high-impact Forces may ask you to **Exert (or Stress) a Healthy Creature** as an additional or alternative cost.
-  - Stressing an opponent's lone Predator immediately shuts off their Predator-tier Forces even if all their Plants are Ready!
+Each deck is led by an eccentric Field Biologist defining its 1–2 Aspects. Rather than stacking 3 passive abilities (cognitive overload), **each Biologist swaps to 1 single active ability per Epoch**—losing the old one as you evolve:
+- **Epoch I (Pioneer):** Setup / foundation ability *(e.g. Dr. Aris Solis: 1/Gen Stress your Plant for +1 Arid Mana; Dr. Mara Vance: 1/Gen Cycle 1 card & peek upcoming Niche)*.
+- **Epoch II (Thriving):** Midgame Niche / tactical interaction *(e.g. Solis: +1 Threat on your first Predator to contest each Gen; Vance: 1/Gen reposition a Drifting or Ambushing creature)*.
+- **Epoch III (Apex):** Endgame Biomass closer *(e.g. Solis: +1 extra Hunt Bounty Biomass whenever your Predator overwhelms a rival Prey; Vance: +1 Siphon Biomass whenever an Ambush or Drift creature flips to win a Niche)*.
 
 ---
 
-### 4.4 Deck Construction, Succession Packs, & Biologist Commanders
+### 4.4 Simplified Named Niche Slots & Escalating Stakes
 
-- **Draw 5 & Discard:** Each Generation you draw 5 fresh cards and discard unused non-`Retain` cards at Census, reshuffling your discard pile when your draw pile empties.
-  - **Natural Deck Thinning:** Played Organisms remain permanently on the board, progressively thinning your deck down to Forces and late-game finishers.
-  - **`Decompose` Guardrail:** Reserve `Decompose` primarily for heavy **Pack II / Pack III** Forces to prevent infinite late-game loops. Be very cautious placing `Decompose` on cheap **Pack I** value Forces—in a cycling deck, letting an early value card remove itself is a major hidden *upside* (free deck thinning!) and must be priced accordingly or avoided.
-- **3 Intrinsic Succession Packs (Fixed Deck Size):** Constructed decks have a fixed size split across **3 Packs** (`Pack I: Pioneer` / `Pack II: Thriving` / `Pack III: Apex`, working baseline `10 / 10 / 10 = 30`, with `30` vs. `36` [`12 / 12 / 12`] as a primary playtest dial once Organisms thin out).
-  - Every card carries an intrinsic **Minimum Succession Tier (`I`, `II`, or `III`)**, preventing Pack-I-only thinning exploits and acting as an Aspect balance dial (e.g., Arid can access Tier I Predators while Frigid's giants live in Tier III).
-  - **Dawn Toggle:** At Dawn (before drawing 5), a player may toggle **Advance Succession** (once per Dawn) to shuffle their next Pack into their draw pile.
-- **Biologist Commanders (Off-Board, 3 Progressive Stages):**
-  - Each deck is led by an eccentric **Field Biologist / Ecologist** presiding beside the board (not played onto the food chain).
-  - Your Biologist defines your deck's **1 or 2 Aspect Identity** (celebrating both the 5 Pure Aspects and all 10 Dual-Aspect Biomes).
-  - **3 Progressive Research Stages:** Each Biologist has **3 effects** that unlock successively as you advance through your Succession Packs (`Stage I` active at game start → `Stage II` unlocks on Pack II → `Stage III` unlocks on Pack III), giving the Dawn Succession toggle immediate tactical stakes! *(Design guardrail: keep Stages I–II concise—or have Stage II upgrade Stage I—so 4-player tables stay readable.)*
-
----
-
-### 4.5 Central Contested Niches (`Forage vs. Threat` + Named Slots)
-
-#### Resolution Formula
-Inside each Niche, each player sums their committed **Forage** (from Prey + slot bonuses) and **Threat** (from Predators + slot bonuses):
-1. **Predator Escort / Shielding:** `Unshielded Threat = max(0, Highest Opposing Threat − Your Threat)`
-2. **Suppression:** `Effective Forage = max(0, Your Forage − Unshielded Threat)`
-3. **Winner:** Highest **Effective Forage** wins the Bounty! *(If all players drop to `0` Effective Forage, highest **Threat** claims the Niche.)*
-4. **Exposure Risk:** Committing a Creature does **not** Exert it—instead, moving from `Sheltered` to `Exposed` risks **Scare-Overwhelm** (Prey driven to `0` Effective Forage returns home **Stressed**), Niche hazards, and Exposed-only disruption Forces.
-
-#### Named Slots, Commitment, & Escalating Epochs
-- **Open Commitment by Default:** Creatures commit face-up into a specific open slot during Daylight. Two Aspects break this rule in symmetric ways:
-  - **Aquatic (`Drift`):** Commit face-up above all Niches; drop into any open Niche simultaneously at the start of Dusk *(trading away early dibs on locked Named Slots for final-second flexibility; Initiative breaks slot ties)*.
-  - **Umbral (`Lurk`):** Commit face-down into a specific Niche slot; flip face-up at Dusk.
-- Named Slots are **locked once claimed** by default (creating strong first-mover urgency that combats pass-stalling), with **Displacement** reserved as a rare twist on special Apex slots and Aquatic effects.
-- **Epoch Pacing (Target 7–9 Generations):**
-  - **Gen 1 *(Foundation)*:** No Niches *(testing Gen 1 only vs. Gen 1–2 setup)*.
-  - **Gen 2–5 *(Value Niches — Epoch I–II)*:** Extra Plant plays, in-Generation draw, Stress cleansing, Capacity boosts, `+Biomass` counters.
-  - **Gen 6+ *(Biomass Niches — Epoch III)*:** High-Biomass self-sustaining prize Megafauna (`+5` to `+8` Biomass)—making **Expedition-first** a viable win condition and guaranteeing decisive finishes.
-
-#### Illustrative Prototype Niches
-- **The Sunlit Clearing (Epoch I):** `2× Lush Patch` *(Prey: +1 Forage)*, `Open Meadow` *(unlimited Prey)*, `1× Tree Line` *(Predator: +2 Threat, unlocks once ≥1 Prey is present)*. **Bounty:** Play 1 extra Plant & Draw 1.
-- **The Frozen Pass (Epoch II):** `1× Sheltered Ledge` *(Any Creature: cannot be Stressed)*, `Open Trail` *(Unlimited: losing Creatures here become Stressed)*. **Bounty:** Claim *Alpine Refuge* (+3 Biomass Habitat).
-- **The Great Stampede (Epoch III):** `1× Apex Overlook` *(Predator: Threat also counts as Forage; higher Threat can Displace)*, `2× Stampede Path` *(Prey: Immune to Scare)*. **Bounty:** Recruit *Migrating Megafauna* (+6 Biomass, self-sustaining).
+Each Niche has **2–3 clean, punchy slots** (zero paragraph rules per slot!) and awards **Permanent Biomass + a crisp Utility Bonus**:
+- **Epoch I (Gen 2) — Skirmish Niches (`2` Biomass Pool + Utility):**
+  - *The Sunlit Clearing:* `Lush Patch (+1F)` · `Tree Line (+2T, Predator)` · `Open Meadow` → **2 Biomass + Next Dawn Draw +1**
+  - *The Tidal Pool:* `Shallow Rim (+1F/+1T)` · `Open Basin` → **2 Biomass + Cleanse 1 Organism & Refresh 1 Plant**
+- **Epoch II (Gen 3–5) — Thriving Niches (`3–4` Biomass Pool + Utility):**
+  - *The Blooming Oasis:* `Water's Edge (+2F)` · `Dune Crest (+2T, Predator)` · `Open Sands` → **3 Biomass + Next Dawn Draw +1**
+  - *The Frozen Pass:* `Sheltered Ledge (Safe)` · `Open Trail (Losers Stress)` → **4 Biomass**
+- **Epoch III (Gen 6+) — Apex Climax Niches (`5–6` Biomass Pool):**
+  - *The Great Stampede:* `Stampede Path (Prey, Bold)` · `Apex Overlook (+3T)` · `Open Plains` → **5 Biomass**
+  - *The Sunken Reef:* `Crown Spire (+2F/+2T)` · `Shadow Trench (+3T, Predator)` · `Open Waters` → **6 Biomass**
 
 ---
 
-### 4.6 Card Frame Anatomy
+### 4.5 Unified Card Anatomy & Trophic Pyramid Requirement Badge
 
-Every main-deck card uses a unified, low-clutter 4-zone layout (max 3 numbers on any Creature):
-- **Top-Left:** Total Plant Mana circle + Aspect Pips (`4 | V U`) + Succession Tier badge (`I`, `II`, or `III`). *(Plants display a `1/Gen` sprout badge instead of a mana cost.)*
-- **Top-Right:** **Biomass** (`🧬`) on Creatures (and rare showcase Plants); Subtype tag (`Event` / `Weather` / `Adaptation`) on Forces.
-- **Mid-Banner:** Card Name · Type & Aspect(s) · unified **Requirement Strip** (`Feeds on:` for Creatures, `Requires:` for Forces and Pack II/III Flora).
-- **Bottom-Right:** **`Forage`** *(Prey)* or **`Threat`** *(Predator)* contest stat—visually separated from Biomass and positioned where players instinctively check combat/contest strength.
-- **Bottom Box:** Bold keywords (`Drift`, `Lurk`, `Abundant N`, `Retain`, `Decompose`, `Invasive`) + concise ability text.
+- **Top-Left:** Total Mana circle + Aspect Pips + Epoch Tier (`I`, `II`, `III`). *(Plants show a `1/Gen` sprout badge.)*
+- **Top-Right:** Subtype ribbon on Forces (`Event` / `Weather` / `Adaptation`) or **`+Bio`** badge *only* on rare cards with direct/engine Biomass abilities (normal Creatures have no passive Biomass clutter!).
+- **Mid-Banner:** Card Name · **Trophic Pyramid Requirement Badge** (an icon-only 3-tier mini-pyramid lighting up the Flora / Prey / Predator tier in its required Aspect color—solid link icon for Creature docking sockets, presence check icon for Force/Megaflora healthy-tier prerequisites; hovering highlights matching board units!).
+- **Bottom-Right:** **`Forage`** (wheat-sheaf, Prey) or **`Threat`** (fang, Predator).
+- **Bottom Box:** 1 bold Aspect keyword (`Symbiosis`, `Fierce`, `Drift`, `Hardy`, `Ambush`) + 1–2 crisp lines of ability text.
 
 ---
 
-## 5. Initial Playtest Baseline Numbers
+## 5. Playtest Baseline Numbers (v0.2)
 
-> [!NOTE]
-> All numbers below are **v0.1 starting targets** explicitly intended to be stress-tested and tuned in early playtesting.
-
-| Parameter | v0.1 Baseline | Playtest Watch-Out |
+| Parameter | v0.2 Target | Rationale |
 | :--- | :--- | :--- |
-| **Target Match Length** | **7–9 Generations** | Watch whether 4P FFA runs longer than 1v1 |
-| **Biomass Win Threshold (`X`)** | **25 Healthy Biomass** | Test if 4P FFA wants `25` or `30` |
-| **Deck & Pack Split** | **`10 / 10 / 10 = 30` cards** | Test `30` vs. `36` (`12/12/12`) once ~12–14 Organisms permanently thin out onto the board |
-| **Draw per Generation** | **5 cards** *(discard unused non-`Retain`)* | Watch late-game Force loop speed after thinning |
-| **Simultaneous Niches** | **2 (1v1)** · **3 (4P FFA)** | Tune Gen 1 setup vs. Gen 1–2 setup |
-| **Plants** | `0` Mana *(1/Gen)* · `0` Bio · Capacity `1` *(or `Abundant N`)* | Ensure Plants feel active via Plant Mana & Dawn ripples |
-| **Prey** | `1–5` Mana · `1–6` Bio · `1–7` Forage | Balance wide swarms vs. tall Predator escorts |
-| **Predators** | `2–6` Mana · `3–8` Bio · `2–6` Threat | Ensure Herbivore/Prey decks still value support Predators |
-| **Forces** | `1–5` Mana *(+ Healthy Creature prereq)* | Enforce `Decompose` guardrail on low-tier value Forces |
-| **Summoning Timing** | **No summoning sickness** *(can Contest same Gen)* | Already costs 2 separate Daylight Turns (Play, then Contest) |
+| **Target Match Length** | **6–8 Generations** | Escalating Niche Biomass (`2 → 3–4 → 5–6`) prevents Turn-4 blowouts while guaranteeing crisp endings |
+| **Biomass Win Goal** | **15** (1v1) · **18** (4P FFA) | Permanent accumulated score; makes every Niche skirmish and Predator hunt feel decisive |
+| **Deck & Pack Split** | **`10 / 10 / 10 = 30` cards** | Fixed Epoch Evolution at Gen 3 & Gen 6 (+1 guaranteed draw from newly unlocked Pack) |
+| **Dawn Hand Refill** | **`5 → 6 → 7`** (No Hand-Wipe!) | Keeps unplayed plans, fixes Dusk draw bounties, scales card flow with late-game Mana |
+| **Flora / Wasteland Limit** | **`1/Gen`** (Plant *or* face-down Wasteland) | Eliminates mana-screw while keeping real Plants vital for Aspect fixing & Food Sockets |
+| **Biologist Abilities** | **1 Active per Epoch** (swaps on Evolve) | Zero stacking overload across 2–4 players |
+| **Core Keywords** | **5 Aspect Signatures** (`Symbiosis`, `Fierce`, `Drift`, `Hardy`, `Ambush`) | Cuts v0.1's 9-keyword sprawl in half |
 
 ---
 
-## 6. Open Design Questions & Playtest Dials
-
-> [!IMPORTANT]
-> Key questions to evaluate through paper/digital prototyping and playtesting.
-
-1. **Post-Thinning Deck Size (`30` vs. `36` cards):** After ~12–14 Organisms leave the deck onto the board by Gen 7, verify whether `30` cards cycles too tightly (causing repetitive Force loops) and test `12 / 12 / 12 = 36` if needed.
-2. **Card Copy Limits:** Max 2 copies vs. max 3 copies per card (and whether basic single-Aspect Plants have a higher copy cap).
-3. **Biologist Stage Structure:** Cumulative 3 short effects vs. `Stage I → Stage II upgrade → Stage III capstone` (keeping 4-player table readability sharp).
-4. **Pass-Stalling Fine-Tuning:** Exact reward for passing first (Initiative next Gen, Niche tiebreaker, or small bonus) + testing whether locked Named Slots alone curb stalling.
-5. **Early-Game Scare-Overwhelm Edge Case:** Whether a lone Prey (with no Predator above it and not yet near Census win) needs a minor extra penalty when spooked during Dusk, since it otherwise recovers on its Healthy Plant at Dawn.
-6. **Niche Start Generation:** Confirming **Gen 1 Setup → Gen 2–5 Value → Gen 6+ Biomass** vs. **Gen 1–2 Setup → Gen 3–5 Value**.
-
----
-
-## 7. Visual Identity & Art Direction
+## 6. Visual Identity & Art Direction
 
 - **Card Art Style:** **Style B — Lush Painterly Traditional Oil Illustration** (rich visible brushwork, dramatic atmospheric ecology, high-craft digital TCG quality matching our approved *Diamondback Matriarch* and *Abyssal Anglerfish* anchors).
 - **Biologist Portraits:** **Quirky, zany field scientists painted in gritty traditional oil-on-canvas** (Rockwell / Leyendecker painterly brushwork, realistic human features, eccentric field gear and mischievous personality—matching our oil-painted *Dr. Mara Vance* anchor; strictly **never** glossy AI-cartoon/Pixar).
-- **Behavioral Storytelling Mandate (No Stoic Standing Portraits!):** Every organism illustration should depict a **distinct real-world animal behavior, ecological niche action, or fun trivia**—eating, hunting, stalking, yawning, leaping, defending, stealing nest pebbles, squirting defensive blood, snapping shockwaves, or interacting with its habitat—avoiding generic static poses. Supporting/other animals may appear in the scene when natural to the action (e.g., prey, rivals, symbionts, nestmates), as long as the **main subject remains the unmistakable focal point**.
-- **Card Frame System — Frame 1 (Antique Brass & Field-Specimen Plaque) with 4 Distinct Card Silhouettes:**
-  - **Plant / Megaflora:** Grounded flat botanical-plate window with brass leaf filigree *(ornate gilded canopy crown on Pack III Megaflora)*.
+- **Behavioral Storytelling Mandate (No Stoic Standing Portraits!):** Every organism illustration depicts a **distinct real-world animal behavior, ecological niche action, or fun trivia**—eating, hunting, stalking, yawning, leaping, defending, stealing nest pebbles, squirting defensive blood, snapping shockwaves, or interacting with its habitat—avoiding generic static poses. Supporting/other animals may appear in the scene when natural to the action, as long as the **main subject remains the unmistakable focal point**.
+- **Card Frame System — Frame 1 (Antique Brass & Field-Specimen Plaque) with 4 Distinct Silhouettes:**
+  - **Plant / Megaflora:** Grounded flat botanical-plate window with brass leaf filigree *(ornate gilded canopy crown on Epoch III Megaflora)*.
   - **Prey:** Softly dome-arched brass art window + wheat-sheaf **`FORAGE`** badge bottom-right.
   - **Predator:** Angular notched-corner apex brass window + bone/fang **`THREAT`** badge bottom-right.
   - **Force (`Event` / `Weather` / `Adaptation`):** Circular riveted brass porthole window + top-right subtype ribbon.
-- **Icon-Only Requirement Strip:** Replace textual `"Feeds on:"` / `"Requires:"` with engraved brass symbols: upward trophic chevron (`^`) for feeding and lock/key for prerequisites, paired with **Tier-shaped Aspect Coins** (with plain-English hover/tap tooltips for accessibility).
-- **Board vs. Hand Density:** Full illustrated cards with rules text in Hand/Inspect; compact art-first tiles on the Board with clear visual channels for `Ready`, `Exerted` (recessed amber seal, full color), `Stressed` (desaturated wilt/crackle, `0 Bio`), `Drifting` (floating Currents aura), and `Lurking` (custom Umbral Shadow Card Back).
+- **Physical Food-Chain Tabletop Presentation:** Board columns visually stack `Plant → Prey → Predator` with luminous glowing energy tethers (snapping crimson with pulsing `UNFED` warning when a lower link is Stressed, and stretching crimson across the Horizon for `Invasive` parasites!).
 
-### 7.1 Scene-First Painterly Art Direction Protocol (Anti-Cloned-Backgrounds)
+### 6.1 Scene-First Painterly Art Direction Protocol (Anti-Cloned-Backgrounds)
 To ensure every card has an unmistakable silhouette, color key, and sense of place while preserving unified oil-painted card craft:
-1. **Never pass full landscape cards as `ImagePaths` references:** Landscape references leak their horizon line, cliff silhouettes, and lighting direction across unrelated cards. Lock painterly cohesion using a shared **text-only Oil Style DNA** (*"Expressive hand-painted oil illustration in the tradition of classic tabletop fantasy card art and James Gurney natural-history paintings, bold visible painterly brushwork, stylized sculptural form, rich saturated oil pigments — strictly painterly illustration, never photographic"*).
-2. **Ban photography / camera-lens jargon:** Never use words like `"macro"`, `"bokeh"`, `"lens"`, `"camera"`, `"photorealistic"`, or `"realistic anatomy"` — they pull image models toward photorealism instead of stylized hand-painted illustration. Use painterly composition terms instead (*"intimate foreground study against a loose impressionistic oil wash"*, *"steep plunging bird's-eye vantage"*).
-3. **Reason Scene-First from Real Biology:** Start with the organism's specific ecological behavior or trivia (*when, where, and how does this moment actually happen?*), then derive the vantage point, scale, time of day, weather/lighting, micro-habitat, palette key, and background depth that best dramatize **that exact scene** — while keeping a deck-wide eye on variety so no two cards in the same deck share the same vista or lighting cliché.
-
+1. **Never pass full landscape cards as `ImagePaths` references:** Lock painterly cohesion using a shared **text-only Oil Style DNA** (*"Expressive hand-painted oil illustration in the tradition of classic tabletop fantasy card art and James Gurney natural-history paintings, bold visible painterly brushwork, stylized sculptural form, rich saturated oil pigments — strictly painterly illustration, never photographic"*).
+2. **Ban photography / camera-lens jargon:** Never use `"macro"`, `"bokeh"`, `"lens"`, `"camera"`, `"photorealistic"`, or `"realistic anatomy"`. Use painterly composition terms instead.
+3. **Reason Scene-First from Real Biology:** Derive vantage point, scale, time of day, weather/lighting, micro-habitat, palette key, and background depth directly from the organism's real biological behavior while ensuring deck-wide variety.

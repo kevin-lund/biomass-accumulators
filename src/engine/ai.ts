@@ -1,181 +1,189 @@
-import { CARDS, NICHES } from './cards';
+import { NICHES } from './cards';
 import {
+  canAmbushFromHand,
+  canAmbushIntoSlot,
   canCommitToSlot,
   canPlayCard,
   cardDef,
+  countDependentsOnHost,
   evaluateNiche,
-  getAvailableMana,
-  getSlotOccupants,
+  findValidHostUids,
+  isOrganismActive,
+  isOrganismDormant,
   otherPlayer,
 } from './engine';
 import type { GameAction, GameState, PlayerId } from './types';
 
-export function chooseAiAction(state: GameState, aiId: PlayerId): GameAction {
-  const ai = state.players[aiId];
-  const opp = state.players[otherPlayer(aiId)];
+export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
+  const me = state.players[pid];
+  const oppId = otherPlayer(pid);
+  const opp = state.players[oppId];
 
-  // 1. Dawn Succession Choice
-  if (state.phase === 'dawn_choice') {
-    const healthyPlants = ai.board.filter(u => cardDef(u.defId).kind === 'Plant' && !u.stressed).length;
-    const healthyPrey = ai.board.filter(u => cardDef(u.defId).kind === 'Prey' && !u.stressed).length;
-    let advance = false;
-    if (ai.successionStage === 1) {
-      // Advance to Pack II once we have >= 2 Plants (or Gen 3+ for Arid aggro)
-      advance = healthyPlants >= 2 || (ai.biologistId === 'aris' && state.generation >= 3);
-    } else if (ai.successionStage === 2) {
-      // Advance to Pack III once we have >= 4 Plants or Gen 5+ with Prey online
-      advance = healthyPlants >= 4 || (state.generation >= 5 && healthyPrey >= 2);
-    }
-    return { type: 'DAWN_ADVANCE', player: aiId, advanceSuccession: advance };
-  }
-
-  // 2. Dusk Drift Assignment
+  // 1. Dusk Drift assignments
   if (state.phase === 'dusk_drift') {
-    const drifters = ai.board.filter(u => !u.stressed && u.location.zone === 'drift');
+    const drifters = me.board.filter(u => !u.stressed && u.location.zone === 'drift');
     const assignments: Record<string, { nicheId: string; slotId: string }> = {};
-    for (const u of drifters) {
-      const def = cardDef(u.defId);
-      let bestNicheId = state.activeNiches[0];
+    for (const d of drifters) {
+      let bestNiche = state.activeNiches[0];
+      let bestSlot = NICHES[bestNiche].slots[NICHES[bestNiche].slots.length - 1].id;
       let bestScore = -999;
+
       for (const nid of state.activeNiches) {
+        const niche = NICHES[nid];
         const ev = evaluateNiche(state, nid, false);
-        const myEff = ev[aiId].effectiveForage;
-        const oppEff = ev[otherPlayer(aiId)].effectiveForage;
-        const delta = def.kind === 'Prey' ? (def.forage ?? 0) : (def.threat ?? 0);
-        // Prefer flipping a close/losing Niche into a win!
-        const flipsWin = myEff <= oppEff && myEff + delta > oppEff ? 10 : 0;
-        const score = flipsWin + (NICHES[nid].epoch * 3) - Math.abs(oppEff - myEff);
+        const def = cardDef(d.defId);
+        // Prey love high-Biomass winnable Niches; Predators love Niches where opponent has vulnerable Prey!
+        const score =
+          def.kind === 'Prey'
+            ? niche.biomassPool * 2.5 + (ev[pid].effectiveForage <= ev[oppId].effectiveForage ? 4 : 1)
+            : (ev[oppId].forage > 0 ? 10 : 1) + niche.biomassPool;
         if (score > bestScore) {
           bestScore = score;
-          bestNicheId = nid;
+          bestNiche = nid;
+          const validSlot =
+            niche.slots.find(s => (s.role === 'Any' || s.role === def.kind) && s.max > 1) ??
+            niche.slots[niche.slots.length - 1];
+          bestSlot = validSlot.id;
         }
       }
-      const niche = NICHES[bestNicheId];
-      const openNamed = niche.slots.find(
-        s =>
-          s.max === 1 &&
-          (s.role === 'Any' || s.role === def.kind) &&
-          !s.requiresPreyPresent &&
-          getSlotOccupants(state, niche.id, s.id).length === 0
-      );
-      const openZone = niche.slots.find(s => s.max > 1) ?? niche.slots[niche.slots.length - 1];
-      assignments[u.uid] = { nicheId: bestNicheId, slotId: (openNamed ?? openZone).id };
+      assignments[d.uid] = { nicheId: bestNiche, slotId: bestSlot };
     }
-    return { type: 'ASSIGN_DRIFT', player: aiId, assignments };
+    return { type: 'ASSIGN_DRIFT', player: pid, assignments };
   }
 
-  // 3. Daylight Action Priorities
-
-  // Priority A: Play a Plant (prefer Pack III Megaflora > Pack II > Pack I)
-  if (ai.plantsPlayedThisGen < ai.maxPlantsThisGen) {
-    const playablePlants = ai.hand
-      .map((id, idx) => ({ id, idx, def: cardDef(id) }))
-      .filter(x => x.def.kind === 'Plant' && canPlayCard(state, aiId, x.idx).ok)
-      .sort((a, b) => b.def.tier - a.def.tier);
-    if (playablePlants.length > 0) {
-      return { type: 'PLAY_PLANT', player: aiId, handIndex: playablePlants[0].idx };
+  // 2. Daylight: Priority 1 — Cultivate a real Plant (prefer higher tier / Abundant)
+  if (me.plantsPlayedThisGen < me.maxPlantsThisGen) {
+    const plantCandidates = me.hand
+      .map((defId, idx) => ({ defId, idx, def: cardDef(defId) }))
+      .filter(x => x.def.kind === 'Plant' && canPlayCard(state, pid, x.idx).ok)
+      .sort((a, b) => b.def.tier - a.def.tier || (b.def.supportCapacity ?? 1) - (a.def.supportCapacity ?? 1));
+    if (plantCandidates[0]) {
+      return { type: 'PLAY_PLANT', player: pid, handIndex: plantCandidates[0].idx };
     }
-  }
-
-  // Priority B: Play a Predator (highest biomass first!)
-  const playablePreds = ai.hand
-    .map((id, idx) => ({ id, idx, def: cardDef(id) }))
-    .filter(x => x.def.kind === 'Predator' && canPlayCard(state, aiId, x.idx).ok)
-    .sort((a, b) => b.def.biomass - a.def.biomass);
-  if (playablePreds.length > 0) {
-    return { type: 'PLAY_CREATURE', player: aiId, handIndex: playablePreds[0].idx };
-  }
-
-  // Priority C: Play a Prey (highest biomass/forage first)
-  const playablePrey = ai.hand
-    .map((id, idx) => ({ id, idx, def: cardDef(id) }))
-    .filter(x => x.def.kind === 'Prey' && canPlayCard(state, aiId, x.idx).ok)
-    .sort((a, b) => b.def.biomass + (b.def.forage ?? 0) - (a.def.biomass + (a.def.forage ?? 0)));
-  if (playablePrey.length > 0) {
-    return { type: 'PLAY_CREATURE', player: aiId, handIndex: playablePrey[0].idx };
-  }
-
-  // Priority D: If we haven't played a Plant yet this Gen and have no Plant card in hand, cultivate Barren Soil
-  if (ai.plantsPlayedThisGen < ai.maxPlantsThisGen) {
-    const anyPlantInHand = ai.hand.some(id => cardDef(id).kind === 'Plant');
-    if (!anyPlantInHand) {
-      return { type: 'PLAY_BARREN_SOIL', player: aiId };
-    }
-  }
-
-  // Priority E: Dr. Aris Solis Stage I Burn-Botany if it unlocks a card in hand (or Stage III Biomass burst!)
-  if (ai.biologistId === 'aris' && !ai.biologistStage1UsedThisGen) {
-    const healthyPlants = ai.board.filter(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
-    if (healthyPlants.length >= 2) {
-      const preferPear = healthyPlants.find(u => u.defId === 'prickly_pear') ?? healthyPlants[0];
-      const mana = getAvailableMana(ai);
-      const wantsMana = ai.hand.some(id => {
-        const d = cardDef(id);
-        return d.kind !== 'Plant' && d.manaCost === mana.total + 1;
-      });
-      if (wantsMana || ai.successionStage === 3) {
-        return { type: 'BIOLOGIST_ACTION', player: aiId, targetUid: preferPear.uid };
+    // Fallback: play an unplayable/excess card face-down as a Wasteland if we have <= 4 Mana sources
+    const totalPlants = me.board.filter(u => u.isWasteland || cardDef(u.defId).kind === 'Plant').length;
+    if (me.hand.length >= 2 && totalPlants < 5) {
+      const pitchIdx = me.hand.findIndex((_, idx) => !canPlayCard(state, pid, idx).ok);
+      if (pitchIdx !== -1) {
+        return { type: 'PLAY_WASTELAND', player: pid, handIndex: pitchIdx };
       }
     }
   }
 
-  // Priority F: Cast a useful Force
-  for (let i = 0; i < ai.hand.length; i++) {
-    const def = cardDef(ai.hand[i]);
-    if (def.kind !== 'Event' && def.kind !== 'Weather') continue;
-    if (!canPlayCard(state, aiId, i).ok) continue;
+  // 3. Migrate a Dormant Creature if a spare Healthy socket is available!
+  const dormantUnit = me.board.find(
+    u => !u.stressed && u.location.zone === 'home' && isOrganismDormant(state, u) && findValidHostUids(state, pid, u.defId, u.uid)
+  );
+  if (dormantUnit) {
+    return { type: 'MIGRATE_CREATURE', player: pid, creatureUid: dormantUnit.uid };
+  }
 
-    if (def.id === 'flash_heat') {
-      const target = ai.board.find(u => u.defId === 'prickly_pear' && !u.stressed) ?? ai.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
-      if (target) return { type: 'CAST_FORCE', player: aiId, handIndex: i, targetUid: target.uid };
-    }
-    if (def.id === 'scorching_drought') {
-      const oppPlant = opp.board.find(u => cardDef(u.defId).kind === 'Plant' && !u.stressed);
-      if (oppPlant) return { type: 'CAST_FORCE', player: aiId, handIndex: i, targetUid: oppPlant.uid };
-    }
-    if (def.id === 'crushing_depth') {
-      const oppTarget = opp.board
-        .filter(u => !u.stressed && u.location.zone === 'home')
-        .sort((a, b) => cardDef(b.defId).biomass - cardDef(a.defId).biomass)[0];
-      if (oppTarget) return { type: 'CAST_FORCE', player: aiId, handIndex: i, targetUid: oppTarget.uid };
-    }
-    if (def.id === 'riptide_shift') {
-      const oppInNamed = opp.board.find(u => {
-        if (u.location.zone !== 'niche') return false;
-        const slot = NICHES[u.location.nicheId].slots.find(s => s.id === (u.location as { slotId: string }).slotId);
-        return slot && slot.max === 1 && !slot.immuneToEvents;
-      });
-      if (oppInNamed) return { type: 'CAST_FORCE', player: aiId, handIndex: i, targetUid: oppInNamed.uid };
-      continue;
-    }
-    if (def.id === 'sandstorm' || def.id === 'sonar_pulse' || def.id === 'abyssal_surge' || def.id === 'sunbaked_frenzy') {
-      return { type: 'CAST_FORCE', player: aiId, handIndex: i };
+  // 4. Ambush straight from hand into an open Niche! (Genuine hidden-identity play!)
+  if (state.activeNiches.length > 0) {
+    const ambushers = me.hand
+      .map((defId, idx) => ({ defId, idx, def: cardDef(defId) }))
+      .filter(x => x.def.keywords.includes('Ambush') && canAmbushFromHand(state, pid, x.idx).ok)
+      .sort((a, b) => b.def.manaCost - a.def.manaCost);
+    for (const amb of ambushers) {
+      for (const nid of state.activeNiches) {
+        const niche = NICHES[nid];
+        const slot = niche.slots.find(s => canAmbushIntoSlot(state, amb.defId, niche, s).ok);
+        if (slot) {
+          return {
+            type: 'AMBUSH_FROM_HAND',
+            player: pid,
+            handIndex: amb.idx,
+            nicheId: nid,
+            slotId: slot.id,
+          };
+        }
+      }
     }
   }
 
-  // Priority G: Activate Diamondback Matriarch if opponent has Exposed creature
-  const matriarch = ai.board.find(u => u.defId === 'diamondback_matriarch' && !u.stressed && !u.exerted);
+  // 5. Cast high-impact Forces (targeted at plants with dependents to snap opponent food chains!)
+  const forceCandidates = me.hand
+    .map((defId, idx) => ({ defId, idx, def: cardDef(defId) }))
+    .filter(x => (x.def.kind === 'Event' || x.def.kind === 'Weather') && canPlayCard(state, pid, x.idx).ok);
+
+  for (const fc of forceCandidates) {
+    if (fc.defId === 'sonar_pulse') {
+      return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
+    }
+    if (fc.defId === 'scorching_drought') {
+      // Target rival Plant that feeds the most Prey to snap their food chain!
+      const oppPlant = opp.board
+        .filter(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed)
+        .sort((a, b) => countDependentsOnHost(state, b.uid) - countDependentsOnHost(state, a.uid))[0];
+      if (oppPlant) {
+        return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: oppPlant.uid };
+      }
+    }
+    if (fc.defId === 'crushing_depth') {
+      const oppTarget = opp.board
+        .filter(u => !u.isWasteland && !u.stressed && u.location.zone === 'home')
+        .sort((a, b) => countDependentsOnHost(state, b.uid) - countDependentsOnHost(state, a.uid))[0];
+      if (oppTarget) {
+        return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: oppTarget.uid };
+      }
+    }
+    if (fc.defId === 'sandstorm' && state.activeNiches.length > 0 && !state.activeWeather.some(w => w.defId === 'sandstorm')) {
+      return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
+    }
+    if (fc.defId === 'sunbaked_frenzy' && state.activeNiches.length > 0) {
+      return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
+    }
+    if (fc.defId === 'abyssal_surge' && me.board.some(u => u.location.zone === 'drift' || u.faceDown)) {
+      return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
+    }
+    if (fc.defId === 'flash_heat') {
+      const pear = me.board.find(u => u.defId === 'prickly_pear' && !u.stressed);
+      const anyPlant = me.board.find(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed && countDependentsOnHost(state, u.uid) === 0);
+      if (pear || anyPlant) {
+        return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: (pear ?? anyPlant)!.uid };
+      }
+    }
+  }
+
+  // 6. Play & Dock Creatures onto physical Food Sockets (prefer highest Forage/Threat!)
+  const creatureCandidates = me.hand
+    .map((defId, idx) => ({ defId, idx, def: cardDef(defId) }))
+    .filter(x => (x.def.kind === 'Prey' || x.def.kind === 'Predator') && canPlayCard(state, pid, x.idx).ok)
+    .sort((a, b) => ((b.def.forage ?? 0) + (b.def.threat ?? 0)) - ((a.def.forage ?? 0) + (a.def.threat ?? 0)));
+
+  if (creatureCandidates[0]) {
+    return { type: 'PLAY_CREATURE', player: pid, handIndex: creatureCandidates[0].idx };
+  }
+
+  // 7. Activate Diamondback Matriarch Venom Strike (+1 direct Biomass & Stress Exposed rival!)
+  const matriarch = me.board.find(
+    u => u.defId === 'diamondback_matriarch' && isOrganismActive(state, u) && !u.exerted
+  );
   if (matriarch) {
     const oppExposed = opp.board.find(u => !u.stressed && u.location.zone !== 'home');
     if (oppExposed) {
-      return { type: 'ACTIVATE_ABILITY', player: aiId, sourceUid: matriarch.uid, targetUid: oppExposed.uid };
+      return { type: 'ACTIVATE_ABILITY', player: pid, sourceUid: matriarch.uid, targetUid: oppExposed.uid };
     }
   }
 
-  // Priority H: Contest an active Niche with Healthy Home Creatures
+  // 8. Contest Active Niches (Prey harvest Biomass Pools; Predators hunt rival Prey or guard allies; Drift floats!)
   if (state.activeNiches.length > 0) {
-    const homeCreatures = ai.board
-      .filter(u => !u.stressed && u.location.zone === 'home' && cardDef(u.defId).kind !== 'Plant' && !cardDef(u.defId).isToken || (u.defId === 'migrating_megafauna' || u.defId === 'ancient_leviathan'))
-      .filter(u => !u.stressed && u.location.zone === 'home' && ((cardDef(u.defId).forage ?? 0) > 0 || (cardDef(u.defId).threat ?? 0) > 0));
+    const readyCreatures = me.board
+      .filter(u => isOrganismActive(state, u) && u.location.zone === 'home' && cardDef(u.defId).kind !== 'Plant')
+      .sort((a, b) => {
+        const da = cardDef(a.defId);
+        const db = cardDef(b.defId);
+        return (db.forage ?? 0) + (db.threat ?? 0) - ((da.forage ?? 0) + (da.threat ?? 0));
+      });
 
-    for (const c of homeCreatures) {
+    for (const c of readyCreatures) {
       const def = cardDef(c.defId);
 
-      // Aquatic Drift: send to Currents!
-      if (def.keywords.includes('Drift') && !def.keywords.includes('Lurk')) {
+      // Aquatic Drift: send to Currents to hide destination until Dusk!
+      if (def.keywords.includes('Drift')) {
         return {
           type: 'CONTEST_NICHE',
-          player: aiId,
+          player: pid,
           creatureUid: c.uid,
           nicheId: state.activeNiches[0],
           slotId: 'drift',
@@ -183,54 +191,53 @@ export function chooseAiAction(state: GameState, aiId: PlayerId): GameAction {
         };
       }
 
-      // Pick best legal slot across active Niches
+      // Score every valid (niche, slot) pair
       let bestPick: { nicheId: string; slotId: string; score: number } | null = null;
       for (const nid of state.activeNiches) {
         const niche = NICHES[nid];
         const ev = evaluateNiche(state, nid, false);
         for (const slot of niche.slots) {
-          const check = canCommitToSlot(state, aiId, c, niche, slot);
+          const check = canCommitToSlot(state, pid, c, niche, slot);
           if (!check.ok) continue;
-          // Don't feed weak Prey into a Niche already dominated by huge opposing Threat unless protected/immune
-          if (
-            def.kind === 'Prey' &&
-            ev[otherPlayer(aiId)].threat >= (def.forage ?? 0) + (slot.bonusForage ?? 0) + ev[aiId].threat &&
-            !slot.protected &&
-            !slot.immuneToScare &&
-            !def.keywords.includes('Hardy')
-          ) {
-            continue;
+
+          let score = niche.biomassPool * 2;
+          if (def.kind === 'Prey') {
+            score += (slot.bonusForage ?? 0) * 3;
+            if (slot.max === 1) score += 2;
+            if (ev[oppId].threat > ev[pid].threat + 1 && !slot.immuneToScare && !slot.protected) {
+              score -= 5; // Avoid walking into an unshielded Predator trap!
+            }
+          } else {
+            // Predator: LOVE hunting Niches where rival has Prey, or escorting own Prey!
+            score += (slot.bonusThreat ?? 0) * 3;
+            if (ev[oppId].forage > 0) score += 8;
+            if (ev[pid].forage > 0 && ev[oppId].threat > 0) score += 5;
           }
-          let score = niche.epoch * 3;
-          if (slot.max === 1) score += 4;
-          if (slot.bonusForage && def.kind === 'Prey') score += slot.bonusForage * 2;
-          if (slot.bonusThreat && def.kind === 'Predator') score += slot.bonusThreat * 2;
-          if (slot.protected) score += 3;
-          if (slot.threatCountsAsForage && def.kind === 'Predator') score += 8;
-          if (slot.hazardLosersStress && c.defId !== 'dromedary_camel') score -= 3;
           if (!bestPick || score > bestPick.score) {
             bestPick = { nicheId: nid, slotId: slot.id, score };
           }
         }
       }
 
-      if (bestPick) {
+      if (bestPick && bestPick.score > 0) {
         return {
           type: 'CONTEST_NICHE',
-          player: aiId,
+          player: pid,
           creatureUid: c.uid,
           nicheId: bestPick.nicheId,
           slotId: bestPick.slotId,
-          useLurk: def.keywords.includes('Lurk'),
         };
       }
     }
   }
 
-  return { type: 'HARD_PASS', player: aiId };
-}
+  // 9. Epoch I Biologist Actions (Mara Recon Cycle if unplayable brick in hand)
+  if (!me.epochAbilityUsedThisGen && me.biologistId === 'mara' && me.epoch === 1 && me.hand.length > 0) {
+    const brickIdx = me.hand.findIndex((_, idx) => !canPlayCard(state, pid, idx).ok);
+    if (brickIdx !== -1) {
+      return { type: 'BIOLOGIST_ACTION', player: pid, discardHandIndex: brickIdx };
+    }
+  }
 
-export function describeCardShort(defId: string): string {
-  const d = CARDS[defId];
-  return d ? `${d.name} (${d.kind})` : defId;
+  return { type: 'HARD_PASS', player: pid };
 }

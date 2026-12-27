@@ -172,3 +172,13 @@ Every card is audited by a deterministic **Power Budget Dictionary** (`src/engin
 - **Behavioral Storytelling Mandate:** Every organism illustration depicts a **real biological behavior or ecological trivia** in action (eating, stalking, yawning, leaping, defending, stealing pebbles, snapping shockwaves, constructing dams) — zero stoic static portraits.
 - **Scene-First Anti-Cloned-Background Protocol:** Derive vantage point, scale, time of day, weather/lighting, micro-habitat, and color key directly from the organism's behavior using text-only Oil Style DNA (banning photography/lens jargon and never reusing full landscape images as style refs).
 - **Frame 1 (Antique Brass & Field-Specimen Plaque):** 4 distinct card silhouettes (**Plant/Megaflora**, **Prey**, **Predator**, **Force** porthole), icon-only **Trophic Pyramid** requirement strip, `Acclimating` brass clock overlay, `⚠ PARCHED` amber crackle badge, `PARASITE` / `CURSE` magenta seals, `WOUNDED` Rest-&-Feed Predator stamp, `⚡ PAY +XM` Option 2 Mana selection ribbons + Floating Mana Crystal tray, `❄ Hardy` frost ward, `❄ SEALED` / `❄ FROZEN` ice overlays, and `BEAVER DAM` constructed niche crest.
+
+---
+
+## 8. Future Mechanics Backlog (Ideas Vault)
+
+Promising mechanics inspired by count-up / race-to-X card games, parked here for future sets or expansions:
+
+- **`Cache / Hoard` (Hostage Biomass — *KeyForge* / *Netrunner*-inspired):** Organisms (e.g., squirrels, dung beetles, acorn woodpeckers) store Biomass tokens directly **on the card** rather than banking immediately. The cached Biomass converts into permanent score at the next Dawn only if the creature survives unstressed—if an opponent Stresses it before Dawn, they **steal or scatter** the cached Biomass!
+- **`Trophy` / Big-Game Bounty (*Pokémon EX/VMAX*-inspired):** High-stat, undercosted apex Prey (e.g., Mammoth, Baleen Whale, Giant Elk) that dominate Niche Contests easily, balanced by a downside bounty: if a rival Predator overwhelms or Stresses it, the rival earns **`+2` extra Hunt Bounty Biomass**—painting a lucrative risk-reward target on oversized Contesters.
+

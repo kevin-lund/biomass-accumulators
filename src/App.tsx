@@ -6,6 +6,7 @@ import { applyAction, createGame, getPlayerBiomass } from './engine/engine';
 import type { BiologistDef, GameAction, GameState, PlayerId } from './engine/types';
 import { ArenaView } from './components/ArenaView';
 import { AspectBadges } from './components/CardFrame';
+import { CardForgeView } from './components/CardForgeView';
 import { FieldGuideView } from './components/FieldGuideView';
 import { auth, getStandaloneAuthUrl, signInWithGoogle, signOutUser } from './firebase';
 import { sfx } from './services/sfx';
@@ -22,14 +23,33 @@ import {
   type OnlineMatchDoc,
 } from './services/matchService';
 
-type ScreenMode = 'title' | 'solo' | 'online';
+type ScreenMode = 'title' | 'solo' | 'online' | 'forge';
 type LobbySubMode = 'solo' | 'online';
 
 export function App() {
-  const [screen, setScreen] = useState<ScreenMode>('title');
+  const [screen, setScreen] = useState<ScreenMode>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#forge' ? 'forge' : 'title'
+  );
   const [lobbyMode, setLobbyMode] = useState<LobbySubMode>('solo');
   const [compendiumOpen, setCompendiumOpen] = useState(false);
   const [muted, setMuted] = useState(() => sfx.isMuted());
+
+  // Sync #forge URL hash cleanly for instant dev reload into Card Forge Studio
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash === '#forge') setScreen('forge');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    if (screen === 'forge') {
+      if (window.location.hash !== '#forge') window.history.replaceState(null, '', '#forge');
+    } else if (window.location.hash === '#forge') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, [screen]);
 
   const [user, setUser] = useState<User | null>(null);
   const [authBanner, setAuthBanner] = useState<{ text: string; url?: string } | null>(null);
@@ -298,6 +318,9 @@ export function App() {
         />
       )}
 
+      {/* ===== SCENE 2B: CARD FORGE & POWER BUDGET DEV STUDIO ===== */}
+      {screen === 'forge' && <CardForgeView onBack={() => setScreen('title')} />}
+
       {/* ===== SCENE 3: ATMOSPHERIC GAME TITLE SCREEN & EXPEDITION LOBBY ===== */}
       {(screen === 'title' || (screen === 'online' && !isPlayingOnline)) && (
         <div className="title-screen">
@@ -307,6 +330,17 @@ export function App() {
 
           {/* Minimal Top-Right Diegetic Game Utility Dock */}
           <div className="title-top-dock">
+            <button
+              type="button"
+              id="nav-forge"
+              className="dock-btn dock-btn-brass"
+              onClick={() => {
+                sfx.brassClick();
+                setScreen('forge');
+              }}
+            >
+              ⚒ Card Forge
+            </button>
             <button
               type="button"
               id="nav-guide"

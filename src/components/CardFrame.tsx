@@ -18,6 +18,9 @@ export function AspectBadges({ aspects, size = 19 }: { aspects: Aspect[]; size?:
 
 interface CardFrameProps {
   defId: string;
+  cardDefOverride?: CardDefinition;
+  artSrcOverride?: string;
+  forceDormant?: boolean;
   boardUnit?: BoardOrganism;
   gameState?: GameState;
   playable?: boolean;
@@ -36,6 +39,9 @@ interface CardFrameProps {
 
 export function CardFrame({
   defId,
+  cardDefOverride,
+  artSrcOverride,
+  forceDormant,
   boardUnit,
   gameState,
   playable,
@@ -51,14 +57,16 @@ export function CardFrame({
   onHoverUnit,
   actionSlot,
 }: CardFrameProps) {
-  const def: CardDefinition = cardDef(defId);
+  const def: CardDefinition = cardDefOverride ?? cardDef(defId);
   const resolvedVariant: 'full' | 'fauna' | 'flora' =
     variant ?? (compact ? (def.kind === 'Plant' || boardUnit?.isWasteland ? 'flora' : 'fauna') : 'full');
 
   const isWasteland = Boolean(boardUnit?.isWasteland);
   const stressed = boardUnit?.stressed ?? false;
   const exerted = boardUnit?.exerted ?? false;
-  const dormant = Boolean(boardUnit && gameState && !stressed && isOrganismDormant(gameState, boardUnit));
+  const dormant =
+    Boolean(forceDormant && !stressed) ||
+    Boolean(boardUnit && gameState && !stressed && isOrganismDormant(gameState, boardUnit));
   const isDrifting = boardUnit?.location.zone === 'drift' && !stressed;
   const isAmbushing = Boolean(boardUnit?.faceDown) && !stressed;
   const isExposed = boardUnit?.location.zone === 'niche' && !stressed && !isAmbushing;
@@ -80,7 +88,9 @@ export function CardFrame({
         : 'frame-force';
 
   const primaryAspect = isWasteland ? 'N' : (def.aspects[0] ?? 'N');
-  const artSrc = isWasteland ? '/art/ui/lurk_card_back.webp' : `/art/cards/${def.id}.webp`;
+  const artSrc = isWasteland
+    ? '/art/ui/lurk_card_back.webp'
+    : artSrcOverride || `/art/cards/${def.id}.webp`;
 
   const liveForage = (def.forage ?? 0) + (boardUnit?.tempForage ?? 0);
   const liveThreat =

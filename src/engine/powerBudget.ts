@@ -1,0 +1,626 @@
+import { CARDS, STARTER_DECKS } from './cards';
+import type { CardDefinition } from './types';
+
+/**
+ * Fluid Power Budget Dictionary for Biomass Accumulators.
+ *
+ * Philosophy:
+ * - Use as an outlier detector and shared conversion table across our multi-axis
+ *   cost system (Non-Linear Mana, Aspect Pips, Food Sockets, Play Prereqs, Pack Tier).
+ * - Healthy cards live within roughly ±15% of 0% delta; synergy/combo cards can
+ *   sit further out intentionally, as long as we know *why*.
+ * - All weights live in POWER_BUDGET_CONFIG so we can tune them empirically as
+ *   playtesting and AI-vs-AI winrate data evolve.
+ */
+
+export const POWER_BUDGET_CONFIG = {
+  /** Tolerance bands (% delta = (value - budget) / budget) */
+  bands: {
+    healthyMaxPct: 12,
+    outlierPct: 20,
+  },
+
+  /** Cost Side: what a card EARNS to spend based on what the player pays */
+  cost: {
+    /** Playing any non-Flora card costs 1 card in hand + 1 Daylight action beat */
+    cardActionFloor: 1.4,
+    /**
+     * Non-linear mana curve: linear * M + quad * max(0, M - convexStart)^2.
+     * Linear through 2M so early staples stay tight, then ramps super-linearly for 4M–7M titans!
+     */
+    manaLinear: 1.05,
+    manaQuad: 0.11,
+    manaConvexStart: 2,
+
+    /** One-shot Events & 1-Gen Weather don't leave a permanent body on board */
+    oneShotBudgetMultiplier: 0.76,
+
+    /** Extra strict aspect pips beyond the first (e.g., AA = +1 extra, QQU = +2 extra) */
+    extraStrictPip: 0.35,
+    /** Requiring 2+ distinct strict aspects (e.g., Q + U) */
+    multiAspectPipBonus: 0.25,
+
+    /** Food-chain tether & socket requirements (Creatures) */
+    foodReq: {
+      plant1: 0.45,
+      plant2: 1.35,
+      prey1: 1.15, // Fragile 2-tier link!
+      prey2: 2.6, // Heavy apex 2-tier link!
+      eachAspectExtra: 0.3,
+      invasiveOpponentPrey: 0.7,
+    },
+
+    /** Board prerequisites (Forces & Megaflora) */
+    playPrereq: {
+      perHealthyPlant: 0.35,
+      healthyPrey: 0.85,
+      healthyPredator: 1.5,
+      healthyAnyCreature: 0.65,
+    },
+
+    /** Epoch Pack delay gate (unavailable in earlier Generations) */
+    packTierGate: {
+      1: 0.0,
+      2: 0.35,
+      3: 0.75,
+    } as Record<1 | 2 | 3, number>,
+
+    /** Flora (Plant / Megaflora) uses the 1/Gen Flora drop instead of Mana */
+    floraBaseDrop: 1.9,
+    floraPackGate: {
+      1: 0.0,
+      2: 0.55,
+      3: 1.25,
+    } as Record<1 | 2 | 3, number>,
+
+    /** Extra mandatory activation/play costs */
+    extraCosts: {
+      mandatoryExertPredator: 1.25,
+      mandatoryExertPrey: 0.9,
+      stressOwnPlant: 1.25,
+      entersExerted: 0.8,
+    },
+  },
+
+  /** Value Side: what stats, keywords, and abilities SPEND from the budget */
+  value: {
+    foragePoint: 1.0,
+    threatPoint: 1.05, // Threat both shields Forage AND enables Hunt Bounties
+
+    /** Creature sockets (Prey hosting Predators) */
+    creatureBaseSocket: 0.35,
+    /** Binary Abundant: upgrading from 1 socket -> 2 sockets (non-stacking) */
+    abundantSecondSocket: 1.1,
+    /** Legacy 3rd socket penalty note (we are migrating to binary Abundant max 2) */
+    legacyThirdSocket: 0.95,
+
+    /** Plant output values */
+    plantBaseMana: 1.0,
+    plantExtraMana: 2.25, // Going from +1M -> +2M is huge permanent ramp
+    plantBaseSocket: 0.8,
+    plantDualAspectFlexibility: 0.45,
+
+    /** Optional discount flexibility (e.g., Crushing Depth optional Exert -1M) */
+    optionalAltDiscountPerMana: 0.4,
+
+    /** Keywords (calibrated for Acclimating / Summoning Sickness era) */
+    keywords: {
+      Swift: 1.05, // Bypasses Acclimating, visible on board
+      Ambush: 2.0, // Bypasses Acclimating + hidden from hand + deferred docking
+      Drift: 1.0, // Deferred Niche commitment at Dusk
+      Hardy: 1.05, // Shrugs off first Stress each Generation
+      'Drought-Hardy': 0.55, // Immune to Stressed host Plant
+      Invasive: 1.2, // Saves own Food Socket & occupies rival board
+      // Flavor/structural keywords whose exact mechanical effects are valued via effect tags/sockets:
+      Fierce: 0.0,
+      Symbiosis: 0.0,
+      Abundant: 0.0,
+      'Abundant 2': 0.0,
+      'Abundant 3': 0.0,
+    } as Record<string, number>,
+  },
+
+  /** Reusable structured effect valuation dictionary (tune anytime!) */
+  effects: {
+    // Card Advantage & Intel
+    draw_1: 1.55,
+    draw_2: 3.25,
+    bonus_dawn_draw_1: 1.35,
+    scout_ambush: 0.4,
+
+    // Mana & Refresh
+    temp_mana_2: 1.7,
+    stress_plant_bonus_mana_1: 0.5,
+    refresh_plant_1: 0.9,
+    refresh_plants_2: 1.7,
+    refresh_plants_3: 2.45,
+
+    // Biomass Levers (interactive scoring is the win condition!)
+    direct_bio_1: 2.15,
+    siphon_bio_1: 3.0, // 2-point swing (you +1, rival -1)
+    conditional_win_bio_1: 1.7, // e.g., Axolotl +1 Bio when winning Niche
+    conditional_siphon_win_bio_1: 2.3, // e.g., Sea Lamprey Siphon on Niche win
+    hunt_bonus_bio_1: 1.45, // e.g., Sidewinder +1 Hunt Bio when overwhelming Prey
+    climax_symbiosis_bio_1: 1.85, // Recurring +1 Bio at Dusk if feeding >=2 Prey
+    fierce_first_slot_bio_1_and_1f: 2.1, // Desert Ostrich first into empty slot (+1F & +1 Bio)
+
+    // Niche Combat & Disruption
+    immune_hazard_stress: 0.45,
+    immune_scare_stress: 1.2,
+    shield_allies_scare_stress: 1.1,
+    stress_rival_plant: 2.1, // Snaps food-chain tether + cuts mana!
+    stress_rival_exposed_small_prey: 1.55, // Emperor Scorpion ETB (Forage <= 2)
+    stress_rival_exposed_any: 2.35, // Diamondback active Venom Strike
+    stress_rival_sheltered_any: 2.65, // Crushing Depth snaps any Sheltered organism
+    weather_arid_prey_plus_1f: 1.3,
+    weather_sandstorm_sweep: 3.25, // Stresses all unprotected non-Arid Prey <= 3F
+    ambush_minus_2f_prey: 1.5, // Anglerfish flip trigger
+    ambush_or_drift_stress_predator: 2.4, // Giant Squid Dusk trigger (Threat < 6)
+    displace_slot_or_retreat: 2.0, // Riptide Shift
+    double_predator_threat_dusk: 2.45, // Sunbaked Frenzy x2 Threat
+    buff_drift_ambush_plus_2: 3.2, // Abyssal Surge teamwide +2F/+2T
+
+    // Future v0.3 Mechanics (ready for Deck #3 Verdant & Deck #4 Frigid!)
+    construct_special_niche: 2.8,
+    lock_niche_slots_gen: 2.5,
+    global_adaptation_minor: 2.8,
+    global_adaptation_major: 4.4,
+    early_evolution_1_gen: 3.5,
+  } as const,
+};
+
+export type EffectTag = keyof typeof POWER_BUDGET_CONFIG.effects;
+
+export type PowerBudgetConfig = {
+  bands: { healthyMaxPct: number; outlierPct: number };
+  cost: {
+    cardActionFloor: number;
+    manaLinear: number;
+    manaQuad: number;
+    manaConvexStart: number;
+    oneShotBudgetMultiplier: number;
+    extraStrictPip: number;
+    multiAspectPipBonus: number;
+    foodReq: {
+      plant1: number;
+      plant2: number;
+      prey1: number;
+      prey2: number;
+      eachAspectExtra: number;
+      invasiveOpponentPrey: number;
+    };
+    playPrereq: {
+      perHealthyPlant: number;
+      healthyPrey: number;
+      healthyPredator: number;
+      healthyAnyCreature: number;
+    };
+    packTierGate: Record<1 | 2 | 3, number>;
+    floraBaseDrop: number;
+    floraPackGate: Record<1 | 2 | 3, number>;
+    extraCosts: {
+      mandatoryExertPredator: number;
+      mandatoryExertPrey: number;
+      stressOwnPlant: number;
+      entersExerted: number;
+    };
+  };
+  value: {
+    foragePoint: number;
+    threatPoint: number;
+    creatureBaseSocket: number;
+    abundantSecondSocket: number;
+    legacyThirdSocket: number;
+    plantBaseMana: number;
+    plantExtraMana: number;
+    plantBaseSocket: number;
+    plantDualAspectFlexibility: number;
+    optionalAltDiscountPerMana: number;
+    keywords: Record<string, number>;
+  };
+  effects: Record<EffectTag, number>;
+};
+
+export function cloneDefaultBudgetConfig(): PowerBudgetConfig {
+  return JSON.parse(JSON.stringify(POWER_BUDGET_CONFIG)) as PowerBudgetConfig;
+}
+
+export const EFFECT_TAG_LABELS: Record<EffectTag, string> = {
+  draw_1: 'Draw 1 card',
+  draw_2: 'Draw 2 cards',
+  bonus_dawn_draw_1: '+1 Bonus Dawn Draw',
+  scout_ambush: 'Scout hidden Ambush',
+  temp_mana_2: '+2 Temporary Mana',
+  stress_plant_bonus_mana_1: '+1 Mana when Stressed',
+  refresh_plant_1: 'Refresh 1 Plant',
+  refresh_plants_2: 'Refresh 2 Plants',
+  refresh_plants_3: 'Refresh 3 Plants',
+  direct_bio_1: '+1 Direct Biomass',
+  siphon_bio_1: '+1 Siphon Biomass (Steal 1)',
+  conditional_win_bio_1: '+1 Bonus Bio on Niche Win',
+  conditional_siphon_win_bio_1: '+1 Siphon Bio on Niche Win',
+  hunt_bonus_bio_1: '+1 Bonus Hunt Bounty Bio',
+  climax_symbiosis_bio_1: '+1 Dusk Symbiosis Climax Bio',
+  fierce_first_slot_bio_1_and_1f: 'First into Empty Slot (+1F & +1 Bio)',
+  immune_hazard_stress: 'Immune to Niche Hazard Stress',
+  immune_scare_stress: 'Immune to Scare Stress',
+  shield_allies_scare_stress: 'Shield Allied Prey from Scare Stress',
+  stress_rival_plant: 'Stress Rival Plant (Snap Tether)',
+  stress_rival_exposed_small_prey: 'Stress Exposed Rival Prey (≤2F)',
+  stress_rival_exposed_any: 'Stress Exposed Rival Creature',
+  stress_rival_sheltered_any: 'Stress Sheltered Rival Organism',
+  weather_arid_prey_plus_1f: 'Weather: Friendly Prey +1F',
+  weather_sandstorm_sweep: 'Weather: Stress Weak Exposed Prey',
+  ambush_minus_2f_prey: 'Ambush Flip: -2F to Rival Prey',
+  ambush_or_drift_stress_predator: 'Ambush/Drift: Stress Rival Predator',
+  displace_slot_or_retreat: 'Displace Named Slot / Retreat Home',
+  double_predator_threat_dusk: 'Double Predator Threat at Dusk',
+  buff_drift_ambush_plus_2: 'Teamwide +2F/+2T to Drift/Ambush',
+  construct_special_niche: 'Construct Special Niche on Horizon',
+  lock_niche_slots_gen: 'Lock Remaining Niche Slots (1 Gen)',
+  global_adaptation_minor: 'Permanent Adaptation (Minor Rule)',
+  global_adaptation_major: 'Permanent Adaptation (Major Rule)',
+  early_evolution_1_gen: 'Evolve 1 Generation Early',
+};
+
+export interface CardBudgetAnnotation {
+  effectTags: EffectTag[];
+  extraCostTags?: Array<keyof typeof POWER_BUDGET_CONFIG.cost.extraCosts>;
+  /** Discount applied when an ability requires Exerting the creature instead of firing passively/on-ETB */
+  exertAbilityDiscount?: number;
+  /** Live sandbox override for prototyping custom abilities in Card Forge */
+  customEffectBP?: number;
+  customEffectNote?: string;
+  notes?: string;
+}
+
+/**
+ * Structured ability annotations for every non-token card in CARDS.
+ * Keeping these centralized lets us audit every card's rules text cleanly without bloating runtime game state.
+ */
+export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
+  // === DECK A: DR. ARIS SOLIS (ARID) ===
+  desert_scrub: { effectTags: [] },
+  prickly_pear: { effectTags: ['stress_plant_bonus_mana_1'] },
+  jerboa: { effectTags: [] },
+  horned_lizard: { effectTags: [] },
+  sidewinder: { effectTags: ['hunt_bonus_bio_1'] },
+  flash_heat: {
+    effectTags: ['temp_mana_2', 'draw_1'],
+    extraCostTags: ['stressOwnPlant'],
+  },
+  dromedary_camel: { effectTags: ['immune_hazard_stress'] },
+  desert_ostrich: { effectTags: ['fierce_first_slot_bio_1_and_1f'] },
+  emperor_scorpion: { effectTags: ['stress_rival_exposed_small_prey'] },
+  scorching_drought: { effectTags: ['stress_rival_plant', 'weather_arid_prey_plus_1f'] },
+  sandstorm: { effectTags: ['weather_sandstorm_sweep'] },
+  saguaro_sanctuary: {
+    effectTags: ['climax_symbiosis_bio_1'],
+    notes: 'Currently Abundant 3 -> migrate to binary Abundant (2 sockets)',
+  },
+  bactrian_bull: { effectTags: [] },
+  diamondback_matriarch: {
+    effectTags: ['stress_rival_exposed_any', 'direct_bio_1'],
+    exertAbilityDiscount: 0.75, // Must Exert (forgoes contesting Niche that Gen)
+  },
+  sunbaked_frenzy: {
+    effectTags: ['double_predator_threat_dusk', 'direct_bio_1'],
+    extraCostTags: ['mandatoryExertPredator'],
+  },
+
+  // === DECK B: DR. MARA VANCE (AQUATIC + UMBRAL) ===
+  kelp_bed: { effectTags: [] },
+  cavern_moss: { effectTags: [] },
+  krill_swarm: { effectTags: [] },
+  blind_cave_fish: { effectTags: ['bonus_dawn_draw_1'] },
+  sonar_pulse: { effectTags: ['draw_2', 'scout_ambush'] },
+  flooded_grotto: { effectTags: [] },
+  bioluminescent_jelly: { effectTags: ['shield_allies_scare_stress'] },
+  sea_lamprey: { effectTags: ['conditional_siphon_win_bio_1'] },
+  abyssal_anglerfish: { effectTags: ['ambush_minus_2f_prey'] },
+  riptide_shift: { effectTags: ['displace_slot_or_retreat'] },
+  hydrothermal_vent: {
+    effectTags: ['climax_symbiosis_bio_1'],
+    notes: 'Currently Abundant 3 -> migrate to binary Abundant (2 sockets)',
+  },
+  axolotl_matriarch: {
+    effectTags: ['immune_scare_stress', 'conditional_win_bio_1', 'refresh_plants_2'],
+  },
+  giant_squid: { effectTags: ['ambush_or_drift_stress_predator'] },
+  crushing_depth: { effectTags: ['stress_rival_sheltered_any', 'siphon_bio_1'] },
+  abyssal_surge: { effectTags: ['refresh_plants_3', 'buff_drift_ambush_plus_2'] },
+};
+
+export interface BudgetBreakdownLine {
+  label: string;
+  bp: number;
+}
+
+export type BudgetVerdict = 'OVER' | 'HIGH' | 'OK' | 'LOW' | 'UNDER';
+
+export interface CardBudgetAudit {
+  id: string;
+  name: string;
+  kind: CardDefinition['kind'];
+  tier: 1 | 2 | 3;
+  manaCost: number;
+  budgetBP: number;
+  valueBP: number;
+  deltaBP: number;
+  deltaPct: number;
+  verdict: BudgetVerdict;
+  costLines: BudgetBreakdownLine[];
+  valueLines: BudgetBreakdownLine[];
+  flags: string[];
+}
+
+export function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+export function evaluateManaBudget(
+  manaCost: number,
+  config: PowerBudgetConfig = POWER_BUDGET_CONFIG
+): number {
+  const { manaLinear, manaQuad, manaConvexStart } = config.cost;
+  const excess = Math.max(0, manaCost - manaConvexStart);
+  return manaLinear * manaCost + manaQuad * excess * excess;
+}
+
+export function evaluateCardBudget(
+  def: CardDefinition,
+  annotation: CardBudgetAnnotation = CARD_BUDGET_ANNOTATIONS[def.id] ?? { effectTags: [] },
+  config: PowerBudgetConfig = POWER_BUDGET_CONFIG
+): CardBudgetAudit {
+  const cfg = config;
+  const costLines: BudgetBreakdownLine[] = [];
+  const valueLines: BudgetBreakdownLine[] = [];
+  const flags: string[] = [];
+
+  const isPlant = def.kind === 'Plant';
+  const isOneShot = def.kind === 'Event' || def.kind === 'Weather';
+
+  // ===== 1. COST BUDGET (WHAT THE CARD EARNS) =====
+  if (isPlant) {
+    costLines.push({ label: '1/Gen Flora drop', bp: cfg.cost.floraBaseDrop });
+    const tierGate = cfg.cost.floraPackGate[def.tier];
+    if (tierGate > 0) costLines.push({ label: `Pack ${def.tier} Flora gate`, bp: tierGate });
+  } else {
+    costLines.push({ label: 'Card + Action floor', bp: cfg.cost.cardActionFloor });
+    if (def.manaCost > 0) {
+      costLines.push({
+        label: `Mana ${def.manaCost}M (convex)`,
+        bp: round2(evaluateManaBudget(def.manaCost, cfg)),
+      });
+    }
+    const extraPips = Math.max(0, def.aspectPips.length - 1);
+    if (extraPips > 0) {
+      costLines.push({
+        label: `${extraPips} extra strict pip(s)`,
+        bp: round2(extraPips * cfg.cost.extraStrictPip),
+      });
+    }
+    const distinctStrict = new Set(def.aspectPips).size;
+    if (distinctStrict >= 2) {
+      costLines.push({ label: 'Multi-aspect strict pips', bp: cfg.cost.multiAspectPipBonus });
+    }
+    const tierGate = cfg.cost.packTierGate[def.tier];
+    if (tierGate > 0) costLines.push({ label: `Pack ${def.tier} gate`, bp: tierGate });
+  }
+
+  // Food-chain tether cost
+  if (def.foodReq.kind === 'plant') {
+    const base = def.foodReq.count >= 2 ? cfg.cost.foodReq.plant2 : cfg.cost.foodReq.plant1;
+    costLines.push({ label: `Docks on ${def.foodReq.count} Plant(s)`, bp: base });
+    if (def.foodReq.eachAspect && def.foodReq.eachAspect.length >= 2) {
+      costLines.push({ label: 'Strict dual-aspect hosts', bp: cfg.cost.foodReq.eachAspectExtra });
+    }
+  } else if (def.foodReq.kind === 'prey') {
+    const base = def.foodReq.count >= 2 ? cfg.cost.foodReq.prey2 : cfg.cost.foodReq.prey1;
+    costLines.push({ label: `Docks on ${def.foodReq.count} Prey`, bp: base });
+    if (def.foodReq.eachAspect && def.foodReq.eachAspect.length >= 2) {
+      costLines.push({ label: 'Strict dual-aspect prey host', bp: cfg.cost.foodReq.eachAspectExtra });
+    }
+  } else if (def.foodReq.kind === 'invasive_opponent_prey') {
+    costLines.push({ label: 'Requires rival Prey host', bp: cfg.cost.foodReq.invasiveOpponentPrey });
+  }
+
+  // Board prerequisites
+  if (def.playPrereq.kind === 'min_healthy_plants') {
+    costLines.push({
+      label: `Prereq: ≥${def.playPrereq.count} Plants`,
+      bp: round2(def.playPrereq.count * cfg.cost.playPrereq.perHealthyPlant),
+    });
+  } else if (def.playPrereq.kind === 'healthy_creature') {
+    const bp =
+      def.playPrereq.creatureKind === 'Predator'
+        ? cfg.cost.playPrereq.healthyPredator
+        : def.playPrereq.creatureKind === 'Prey'
+          ? cfg.cost.playPrereq.healthyPrey
+          : cfg.cost.playPrereq.healthyAnyCreature;
+    costLines.push({ label: `Prereq: Healthy ${def.playPrereq.creatureKind}`, bp });
+  }
+
+  // Extra mandatory costs
+  for (const tag of annotation.extraCostTags ?? []) {
+    costLines.push({ label: `Cost: ${tag}`, bp: cfg.cost.extraCosts[tag] });
+  }
+
+  // One-shot Forces (Event / Weather) don't leave a permanent body across future Generations
+  if (isOneShot) {
+    const rawCost = costLines.reduce((acc, l) => acc + l.bp, 0);
+    const adj = round2(rawCost * (cfg.cost.oneShotBudgetMultiplier - 1));
+    costLines.push({ label: 'One-shot Force scaling (0.76×)', bp: adj });
+  }
+
+  // ===== 2. VALUE OUTPUT (WHAT THE CARD SPENDS) =====
+  if (isPlant) {
+    const manaOut = def.manaOutput ?? 1;
+    if (manaOut >= 1) valueLines.push({ label: 'Base +1 Mana', bp: cfg.value.plantBaseMana });
+    if (manaOut >= 2) {
+      valueLines.push({
+        label: `Extra +${manaOut - 1} Mana ramp`,
+        bp: round2((manaOut - 1) * cfg.value.plantExtraMana),
+      });
+    }
+    const cap = def.supportCapacity ?? 1;
+    if (cap >= 1) valueLines.push({ label: '1 Food Socket', bp: cfg.value.plantBaseSocket });
+    if (cap >= 2) valueLines.push({ label: 'Abundant (2nd Socket)', bp: cfg.value.abundantSecondSocket });
+    if (cap >= 3) {
+      valueLines.push({
+        label: `Legacy 3rd+ Socket (x${cap - 2})`,
+        bp: round2((cap - 2) * cfg.value.legacyThirdSocket),
+      });
+      flags.push('LEGACY_ABUNDANT_3');
+    }
+    if (def.aspects.length >= 2) {
+      valueLines.push({ label: 'Dual-aspect fixing', bp: cfg.value.plantDualAspectFlexibility });
+    }
+  } else {
+    if ((def.forage ?? 0) > 0) {
+      valueLines.push({
+        label: `${def.forage} Forage`,
+        bp: round2((def.forage ?? 0) * cfg.value.foragePoint),
+      });
+    }
+    if ((def.threat ?? 0) > 0) {
+      valueLines.push({
+        label: `${def.threat} Threat`,
+        bp: round2((def.threat ?? 0) * cfg.value.threatPoint),
+      });
+    }
+    if (def.kind === 'Prey') {
+      const cap = def.supportCapacity ?? 1;
+      if (cap >= 1) valueLines.push({ label: '1 Predator Socket', bp: cfg.value.creatureBaseSocket });
+      if (cap >= 2) valueLines.push({ label: 'Abundant (2nd Socket)', bp: cfg.value.abundantSecondSocket });
+      if (cap >= 3) {
+        valueLines.push({ label: 'Legacy 3rd Socket', bp: cfg.value.legacyThirdSocket });
+        flags.push('LEGACY_ABUNDANT_3');
+      }
+    }
+  }
+
+  // Keywords
+  for (const kw of def.keywords) {
+    const bp = cfg.value.keywords[kw] ?? 0;
+    if (bp > 0) valueLines.push({ label: `Keyword: ${kw}`, bp });
+  }
+
+  // Optional alt exert discount value
+  if (def.altExertCost && !def.altExertCost.mandatory && def.altExertCost.discount > 0) {
+    valueLines.push({
+      label: `Optional -${def.altExertCost.discount}M alt exert`,
+      bp: round2(def.altExertCost.discount * cfg.value.optionalAltDiscountPerMana),
+    });
+  }
+
+  // Effect tags
+  for (const tag of annotation.effectTags) {
+    const bp = cfg.effects[tag];
+    if (typeof bp === 'number') {
+      valueLines.push({ label: EFFECT_TAG_LABELS[tag] ?? `Effect: ${tag}`, bp });
+    }
+  }
+
+  // Custom experimental effect valuation (Card Forge sandbox slider)
+  if (annotation.customEffectBP && annotation.customEffectBP !== 0) {
+    valueLines.push({
+      label: annotation.customEffectNote?.trim()
+        ? `Custom: ${annotation.customEffectNote.trim()}`
+        : 'Custom Effect Valuation',
+      bp: round2(annotation.customEffectBP),
+    });
+  }
+
+  if (annotation.exertAbilityDiscount && annotation.exertAbilityDiscount > 0) {
+    valueLines.push({
+      label: 'Requires Exert (forgoes Niche)',
+      bp: -annotation.exertAbilityDiscount,
+    });
+  }
+
+  const budgetBP = round2(costLines.reduce((acc, l) => acc + l.bp, 0));
+  const valueBP = round2(valueLines.reduce((acc, l) => acc + l.bp, 0));
+  const deltaBP = round2(valueBP - budgetBP);
+  const deltaPct = budgetBP > 0 ? Math.round((deltaBP / budgetBP) * 100) : 0;
+
+  let verdict: BudgetVerdict = 'OK';
+  if (deltaPct > cfg.bands.outlierPct) verdict = 'OVER';
+  else if (deltaPct > cfg.bands.healthyMaxPct) verdict = 'HIGH';
+  else if (deltaPct < -cfg.bands.outlierPct) verdict = 'UNDER';
+  else if (deltaPct < -cfg.bands.healthyMaxPct) verdict = 'LOW';
+
+  if (def.tier === 3 && !isPlant && def.manaCost <= 4 && def.playPrereq.kind === 'none') {
+    flags.push('CHEAP_EPOCH3_CURVE');
+  }
+  if (def.keywords.includes('Ambush') && ((def.forage ?? 0) >= 3 || (def.threat ?? 0) >= 4)) {
+    flags.push('TUNE_FOR_ACCLIMATING');
+  }
+  if (annotation.notes) flags.push(annotation.notes);
+
+  return {
+    id: def.id,
+    name: def.name,
+    kind: def.kind,
+    tier: def.tier,
+    manaCost: def.manaCost,
+    budgetBP,
+    valueBP,
+    deltaBP,
+    deltaPct,
+    verdict,
+    costLines,
+    valueLines,
+    flags,
+  };
+}
+
+export function auditAllCards(
+  config: PowerBudgetConfig = POWER_BUDGET_CONFIG,
+  cardsMap: Record<string, CardDefinition> = CARDS,
+  annotationsMap: Record<string, CardBudgetAnnotation> = CARD_BUDGET_ANNOTATIONS
+): CardBudgetAudit[] {
+  return Object.values(cardsMap)
+    .filter(c => !c.isToken)
+    .map(c => evaluateCardBudget(c, annotationsMap[c.id] ?? { effectTags: [] }, config));
+}
+
+export interface DeckAuditSummary {
+  biologistId: string;
+  avgDeltaPct: number;
+  avgManaByTier: Record<1 | 2 | 3, number>;
+  maxMana: number;
+  overCount: number;
+  underCount: number;
+}
+
+export function auditStarterDecks(
+  config: PowerBudgetConfig = POWER_BUDGET_CONFIG,
+  cardsMap: Record<string, CardDefinition> = CARDS,
+  annotationsMap: Record<string, CardBudgetAnnotation> = CARD_BUDGET_ANNOTATIONS
+): DeckAuditSummary[] {
+  const byId = new Map(auditAllCards(config, cardsMap, annotationsMap).map(a => [a.id, a]));
+  return Object.entries(STARTER_DECKS).map(([bioId, deck]) => {
+    const allIds = [...deck.pack1, ...deck.pack2, ...deck.pack3];
+    const audits = allIds.map(id => byId.get(id)!).filter(Boolean);
+    const avgDeltaPct = Math.round(audits.reduce((s, a) => s + a.deltaPct, 0) / Math.max(1, audits.length));
+    const avgMana = (ids: string[]) => {
+      const nonPlants = ids.map(id => cardsMap[id] ?? CARDS[id]).filter(c => c && c.kind !== 'Plant');
+      if (nonPlants.length === 0) return 0;
+      return round2(nonPlants.reduce((s, c) => s + c.manaCost, 0) / nonPlants.length);
+    };
+    const maxMana = Math.max(...allIds.map(id => (cardsMap[id] ?? CARDS[id])?.manaCost ?? 0));
+    return {
+      biologistId: bioId,
+      avgDeltaPct,
+      avgManaByTier: {
+        1: avgMana(deck.pack1),
+        2: avgMana(deck.pack2),
+        3: avgMana(deck.pack3),
+      },
+      maxMana,
+      overCount: audits.filter(a => a.verdict === 'OVER').length,
+      underCount: audits.filter(a => a.verdict === 'UNDER').length,
+    };
+  });
+}

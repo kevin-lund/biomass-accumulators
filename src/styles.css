@@ -2116,6 +2116,13 @@ button:disabled {
   border-color: #a5b4fc;
 }
 
+.occ-token.is-hunted-preview {
+  background: rgba(127, 29, 29, 0.94);
+  border-color: #f87171;
+  color: #fecaca;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+}
+
 .slot-mini-art {
   width: 16px;
   height: 16px;

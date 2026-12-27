@@ -406,7 +406,19 @@ export function ArenaView({
       );
     }
     if (intent.kind === 'ability_target') {
-      if (intent.sourceDefId === 'venus_flytrap') {
+      if (intent.sourceDefId === 'sidewinder') {
+        return (
+          unit.owner === localPlayer &&
+          unit.uid !== intent.sourceUid &&
+          !unit.stressed &&
+          def.kind === 'Predator'
+        );
+      }
+      if (
+        intent.sourceDefId === 'venus_flytrap' ||
+        intent.sourceDefId === 'secretary_bird' ||
+        intent.sourceDefId === 'archerfish'
+      ) {
         return (
           unit.owner === oppId &&
           !unit.stressed &&
@@ -562,13 +574,25 @@ export function ArenaView({
       !u.acclimating &&
       u.location.zone === 'home' &&
       ((def.forage ?? 0) > 0 || (def.threat ?? 0) > 0);
+    const hasAbilityTarget =
+      u.defId === 'sidewinder'
+        ? me.board.some(x => x.uid !== u.uid && !x.stressed && cardDef(x.defId).kind === 'Predator')
+        : u.defId === 'secretary_bird' || u.defId === 'archerfish'
+          ? opp.board.some(
+              x => !x.stressed && !x.faceDown && x.location.zone === 'niche' && cardDef(x.defId).kind === 'Prey'
+            )
+          : u.defId === 'diamondback_matriarch'
+            ? opp.board.some(x => !x.stressed && x.location.zone !== 'home')
+            : true;
     const canUseAbility =
       isMyTurn &&
       state.phase === 'daylight' &&
       active &&
+      u.location.zone === 'home' &&
       !u.exerted &&
       !u.acclimating &&
-      Boolean(def.canExertAbility);
+      Boolean(def.canExertAbility) &&
+      hasAbilityTarget;
 
     return (
       <CardFrame
@@ -924,7 +948,13 @@ export function ArenaView({
                     {intent.kind === 'ability_target' && (
                       intent.sourceDefId === 'venus_flytrap'
                         ? <>Snap-Trap (-2F; Stress if ≤1F) — click an Exposed rival Prey in a Niche</>
-                        : <>Venom Strike (+1 Bio) — click an opponent&apos;s Exposed creature</>
+                        : intent.sourceDefId === 'sidewinder'
+                          ? <>Sidewinder Rally (+1 Threat this Dusk) — click an allied Predator</>
+                          : intent.sourceDefId === 'secretary_bird'
+                            ? <>Secretary Bird Stomp (-1 Forage this Dusk) — click an Exposed rival Prey</>
+                            : intent.sourceDefId === 'archerfish'
+                              ? <>Archerfish Water Jet (-1 Forage this Dusk) — click an Exposed rival Prey</>
+                              : <>Venom Strike (+1 Bio) — click an opponent&apos;s Exposed creature</>
                     )}
                     {intent.kind === 'bio_aris_burn' && <>Burn-Botany — click one of your Healthy Plants (+1A Mana)</>}
                     {intent.kind === 'bio_bramble_reclaim' && <>Reclaim Soil — click one of your face-down Wastelands to sprout a Verdant Plant!</>}
@@ -1107,7 +1137,7 @@ export function ArenaView({
                               canCommitToSlot(state, localPlayer, contestCreature!, niche, slot).ok;
                             const canPlaceAmbush =
                               intent?.kind === 'ambush_from_hand' &&
-                              canAmbushIntoSlot(state, intent.defId, niche, slot).ok;
+                              canAmbushIntoSlot(state, intent.defId, niche, slot, localPlayer).ok;
                             const canFreezeSlot =
                               intent?.kind === 'force_target' &&
                               intent.defId === 'snap_freeze' &&
@@ -1195,10 +1225,24 @@ export function ArenaView({
                                     occupants.map(u => {
                                       const hide = Boolean(u.faceDown) && u.owner !== localPlayer;
                                       const d = cardDef(u.defId);
+                                      const bd = !hide && d.kind === 'Prey' ? ev[u.owner].preyBreakdowns?.[u.uid] : undefined;
+                                      const preyLabel = bd
+                                        ? bd.overwhelmed
+                                          ? `⚠0F`
+                                          : bd.scareApplied > 0
+                                            ? `${bd.rawForage}→${bd.effectiveForage}F`
+                                            : `F${bd.rawForage}`
+                                        : `F${(d.forage ?? 0) + u.tempForage}`;
+                                      const tokenTitle = hide
+                                        ? 'Hidden Ambush'
+                                        : bd && bd.scareApplied > 0
+                                          ? `${d.name}: ${bd.rawForage}F − ${bd.scareApplied} AoE Scare = ${bd.effectiveForage}F${bd.overwhelmed ? ' (OVERWHELMED — will be Hunted!)' : ''}`
+                                          : d.name;
                                       return (
                                         <span
                                           key={u.uid}
-                                          className={`occ-token ${u.owner === localPlayer ? 'mine' : 'theirs'} ${u.faceDown ? 'lurk' : ''} ${animMap[u.uid] === 'anim-contest' || animMap[u.uid] === 'anim-enter' ? 'anim-token-pop' : ''}`}
+                                          title={tokenTitle}
+                                          className={`occ-token ${u.owner === localPlayer ? 'mine' : 'theirs'} ${u.faceDown ? 'lurk' : ''} ${bd?.overwhelmed ? 'is-hunted-preview' : ''} ${animMap[u.uid] === 'anim-contest' || animMap[u.uid] === 'anim-enter' ? 'anim-token-pop' : ''}`}
                                           onMouseEnter={e => {
                                             e.stopPropagation();
                                             if (!hide) setHoverPreview({ defId: u.defId, boardUnit: u });
@@ -1214,7 +1258,7 @@ export function ArenaView({
                                             {hide
                                               ? 'Ambush'
                                               : d.kind === 'Prey'
-                                                ? `F${(d.forage ?? 0) + u.tempForage}`
+                                                ? preyLabel
                                                 : `T${(d.threat ?? 0) + u.tempThreat}`}
                                           </span>
                                         </span>
@@ -1228,16 +1272,18 @@ export function ArenaView({
                         </div>
 
                         <div className="niche-tug-bar">
-                          <span className="tug-side tug-me">
+                          <span className="tug-side tug-me" title={ev[oppId].unshieldedThreat > 0 ? `Your Predator breaks through for -${ev[oppId].unshieldedThreat}F AoE to every rival Prey!` : undefined}>
                             You <strong>{myScore}F</strong>
                             {ev[localPlayer].threat > 0 ? ` · ${ev[localPlayer].threat}T` : ''}
+                            {ev[oppId].unshieldedThreat > 0 ? ` (⚡-${ev[oppId].unshieldedThreat})` : ''}
                             {ev[localPlayer].overwhelmed ? ' ⚠' : ''}
                           </span>
                           <div className="tug-track">
                             <div className="tug-fill-me" style={{ width: `${myPct}%` }} />
                           </div>
-                          <span className="tug-side tug-opp">
+                          <span className="tug-side tug-opp" title={ev[localPlayer].unshieldedThreat > 0 ? `Rival Predator breaks through for -${ev[localPlayer].unshieldedThreat}F AoE to each of your Prey!` : undefined}>
                             {ev[oppId].overwhelmed ? '⚠ ' : ''}
+                            {ev[localPlayer].unshieldedThreat > 0 ? `(⚡-${ev[localPlayer].unshieldedThreat}) ` : ''}
                             {ev[oppId].threat > 0 ? `${ev[oppId].threat}T · ` : ''}
                             <strong>{oppScore}F</strong> Rival
                           </span>

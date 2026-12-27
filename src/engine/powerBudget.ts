@@ -87,14 +87,18 @@ export const POWER_BUDGET_CONFIG = {
   /** Value Side: what stats, keywords, and abilities SPEND from the budget */
   value: {
     foragePoint: 1.0,
-    threatPoint: 1.05, // Threat both shields Forage AND enables Hunt Bounties
-    defensiveThreatPoint: 0.6, // Shield-only Threat (e.g. Territorial Hippo)
+    /** v0.4 AoE Threat (1T-4T scale): each Threat point both contests 1v1 Standoff AND AoE-scares every opposing Prey! */
+    threatPoint: 2.05,
+    /** Super-linear Apex Dominance bonus per Threat point above 2 (3T = +0.35, 4T = +0.70) */
+    apexThreatBonus: 0.35,
+    /** Shield-only AoE Threat defense (e.g. Territorial Hippo shields -1 AoE Scare for every friendly Prey!) */
+    defensiveThreatPoint: 1.5,
 
     /** Creature sockets (Prey hosting Predators) */
     creatureBaseSocket: 0.35,
     /** Binary Abundant: upgrading from 1 socket -> 2 sockets (non-stacking) */
     abundantSecondSocket: 1.1,
-    /** Legacy 3rd socket penalty note (v0.3 uses strictly binary Abundant max 2) */
+    /** Legacy 3rd socket penalty note (v0.3+ uses strictly binary Abundant max 2) */
     legacyThirdSocket: 0.95,
 
     /** Plant output values */
@@ -106,12 +110,13 @@ export const POWER_BUDGET_CONFIG = {
     /** Optional discount flexibility (e.g., Crushing Depth optional Exert -1M) */
     optionalAltDiscountPerMana: 0.4,
 
-    /** Keywords (calibrated for Acclimating / Summoning Sickness era) */
+    /** Keywords (calibrated for Acclimating + Territorial 1-Predator era) */
     keywords: {
       Swift: 1.05, // Bypasses Acclimating, visible on board
       Ambush: 2.0, // Bypasses Acclimating + hidden from hand + deferred docking
       Drift: 1.0, // Deferred Niche commitment at Dusk
       Hardy: 1.05, // Shrugs off first Stress each Generation
+      Pack: 1.5, // Breaks 1-Predator-per-Niche territorial limit!
       'Drought-Hardy': 0.55, // Immune to Stressed host Plant
       Invasive: 1.2, // Saves own Food Socket & occupies rival board
       // Flavor/structural keywords whose exact mechanical effects are valued via effect tags/sockets:
@@ -144,8 +149,8 @@ export const POWER_BUDGET_CONFIG = {
     siphon_bio_1: 3.0, // 2-point swing (you +1, rival -1)
     conditional_win_bio_1: 1.7, // e.g., Axolotl +1 Bio when winning Niche
     conditional_siphon_win_bio_1: 2.3, // e.g., Sea Lamprey Siphon on Niche win
-    hunt_bonus_bio_1: 1.45, // e.g., Sidewinder +1 Hunt Bio when overwhelming Prey
-    hunt_bonus_bio_2: 2.6, // e.g., Polar Bear +2 Hunt Bio when overwhelming Prey
+    hunt_bonus_bio_1: 1.25, // e.g., Sidewinder +1 extra Hunt Bio (on top of flat +1)
+    hunt_bonus_bio_2: 2.25, // e.g., Polar Bear +2 extra Hunt Bio (on top of flat +1)
     climax_symbiosis_bio_1: 1.85, // Recurring +1 Bio at Dusk if feeding >=2 Prey
     fierce_first_slot_bio_1_and_1f: 2.1, // Desert Ostrich first into empty slot (+1F & +1 Bio)
 
@@ -153,29 +158,32 @@ export const POWER_BUDGET_CONFIG = {
     immune_hazard_stress: 0.45,
     immune_scare_stress: 1.2,
     shield_allies_scare_stress: 1.1,
-    reduce_incoming_scare_2: 1.25, // Musk Ox Phalanx Defensive Ring
+    reduce_incoming_scare_2: 1.5, // Musk Ox Phalanx Defensive Ring (-1 AoE Breakthrough)
     symbiosis_pair_plus_1f: 0.75, // Leafcutter Column +1F with allied Prey
     steal_forage_1_on_contest: 1.1, // Adélie Pebble Thief
-    cancel_rival_slot_bonus: 1.35, // Archerfish Marksman
+    cancel_rival_slot_bonus: 1.25, // Archerfish Marksman
     pierce_protected_slots: 0.7, // Arctic Fox
     wave_wash_drag_prey: 2.3, // Orca Pod drags Sheltered rival Prey into open floor
     snap_trap_minus_2f_or_stress: 1.4, // Venus Flytrap Exert ability
+    home_exert_rally_threat_1: 1.15, // Sidewinder Exert at Home: +1T to contesting Predator
+    home_exert_snipe_forage_1: 1.05, // Secretary Bird / Archerfish Exert at Home: -1F rival Prey
+    clash_stress_defeated_predator: 1.15, // Snow Leopard / Orca Pod Stresses defeated rival Predator
     cuckoo_stress_draw: 0.85, // Cuckoo Usurper +1 Dawn Draw if host Plant Stressed
     stress_rival_plant: 2.1, // Snaps food-chain tether + cuts mana!
-    stress_rival_exposed_small_prey: 1.55, // Emperor Scorpion ETB (Forage <= 2)
+    stress_rival_exposed_small_prey: 1.75, // Emperor Scorpion ETB (Forage <= 2)
     stress_rival_exposed_any: 2.35, // Diamondback active Venom Strike
     stress_rival_sheltered_any: 2.65, // Crushing Depth snaps any Sheltered organism
     weather_arid_prey_plus_1f: 1.3,
     weather_sandstorm_sweep: 3.25, // Stresses all unprotected non-Arid Prey <= 3F
-    weather_monsoon_flood: 3.6, // Shield >=3F Prey + +1 Dawn Draw on Niche win
+    weather_monsoon_flood: 3.6, // Shield >=3F Prey (-1 AoE Scare & no Hunt) + +1 Dawn Draw on win
     weather_polar_blizzard: 4.5, // Global slot bonus disable + Drift/Ambush block
     ambush_minus_2f_prey: 1.5, // Anglerfish flip trigger
-    ambush_or_drift_stress_predator: 2.4, // Giant Squid Dusk trigger (Threat < 6)
+    ambush_or_drift_stress_predator: 2.65, // Giant Squid Dusk trigger (Threat <= 3)
     displace_slot_or_retreat: 2.0, // Riptide Shift
-    double_predator_threat_dusk: 2.45, // Sunbaked Frenzy x2 Threat
-    buff_drift_ambush_plus_2: 3.2, // Abyssal Surge teamwide +2F/+2T
+    double_predator_threat_dusk: 2.6, // Sunbaked Frenzy +2 AoE Threat this Dusk
+    buff_drift_ambush_plus_2: 3.1, // Abyssal Surge teamwide +2F/+1T
 
-    // v0.3 Parity-Break Mechanics
+    // v0.3+ Parity-Break Mechanics
     construct_special_niche: 2.8, // Beaver Dam Engineer -> The Timber Pond
     lock_single_slot_modal: 1.0, // Modal bonus on Snap Freeze (Plant Stress OR Slot Freeze)
     lock_niche_slots_gen: 3.8, // Glacier Seal locks entire Niche for Gen
@@ -226,6 +234,7 @@ export type PowerBudgetConfig = {
   value: {
     foragePoint: number;
     threatPoint: number;
+    apexThreatBonus: number;
     defensiveThreatPoint: number;
     creatureBaseSocket: number;
     abundantSecondSocket: number;
@@ -266,13 +275,16 @@ export const EFFECT_TAG_LABELS: Record<EffectTag, string> = {
   immune_hazard_stress: 'Immune to Niche Hazard Stress',
   immune_scare_stress: 'Immune to Scare Stress',
   shield_allies_scare_stress: 'Shield Allied Prey from Scare Stress',
-  reduce_incoming_scare_2: 'Reduce Incoming Scare by 2',
+  reduce_incoming_scare_2: 'Reduce Incoming AoE Scare by 1',
   symbiosis_pair_plus_1f: '+1F with Allied Prey in Niche',
   steal_forage_1_on_contest: 'Steal +1F from Rival Prey on Contest',
   cancel_rival_slot_bonus: 'Cancel Rival Named Slot Forage Bonus',
   pierce_protected_slots: 'Hunts Pierce Protected Slots',
   wave_wash_drag_prey: 'Drag Sheltered Rival Prey into Niche',
   snap_trap_minus_2f_or_stress: 'Exert: -2F Rival Prey (Stress if ≤1F)',
+  home_exert_rally_threat_1: 'Exert at Home: +1T to Allied Predator',
+  home_exert_snipe_forage_1: 'Exert at Home: -1F to Exposed Rival Prey',
+  clash_stress_defeated_predator: 'Clash Win: Stress Defeated Rival Predator',
   cuckoo_stress_draw: '+1 Dawn Draw if Host Plant Stressed',
   stress_rival_plant: 'Stress Rival Plant (Snap Tether)',
   stress_rival_exposed_small_prey: 'Stress Exposed Rival Prey (≤2F)',
@@ -285,8 +297,8 @@ export const EFFECT_TAG_LABELS: Record<EffectTag, string> = {
   ambush_minus_2f_prey: 'Ambush Flip: -2F to Rival Prey',
   ambush_or_drift_stress_predator: 'Ambush/Drift: Stress Rival Predator',
   displace_slot_or_retreat: 'Displace Named Slot / Retreat Home',
-  double_predator_threat_dusk: 'Double Predator Threat at Dusk',
-  buff_drift_ambush_plus_2: 'Teamwide +2F/+2T to Drift/Ambush',
+  double_predator_threat_dusk: 'Grant +2 AoE Threat at Dusk',
+  buff_drift_ambush_plus_2: 'Teamwide +2F/+1T to Drift/Ambush',
   construct_special_niche: 'Construct Special Niche on Horizon',
   lock_single_slot_modal: 'Modal: Or Freeze Empty Named Slot',
   lock_niche_slots_gen: 'Seal Entire Niche for Generation',
@@ -316,7 +328,7 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   prickly_pear: { effectTags: ['stress_plant_bonus_mana_1'] },
   jerboa: { effectTags: [] },
   horned_lizard: { effectTags: [] },
-  sidewinder: { effectTags: ['hunt_bonus_bio_1'] },
+  sidewinder: { effectTags: ['hunt_bonus_bio_1', 'home_exert_rally_threat_1'] },
   flash_heat: {
     effectTags: ['temp_mana_2'],
     extraCostTags: ['stressOwnPlant'],
@@ -361,13 +373,13 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   mossy_nurse_log: { effectTags: [] },
   leafcutter_ant: { effectTags: ['symbiosis_pair_plus_1f'] },
   cuckoo_usurper: { effectTags: ['cuckoo_stress_draw'] },
-  secretary_bird: { effectTags: [] },
+  secretary_bird: { effectTags: ['home_exert_snipe_forage_1'] },
   venus_flytrap: {
     effectTags: ['snap_trap_minus_2f_or_stress'],
     exertAbilityDiscount: 0.6,
   },
   beaver_dam_engineer: { effectTags: ['construct_special_niche'] },
-  archerfish: { effectTags: ['cancel_rival_slot_bonus'] },
+  archerfish: { effectTags: ['cancel_rival_slot_bonus', 'home_exert_snipe_forage_1'] },
   mycelial_bloom: { effectTags: ['global_adaptation_minor'] },
   wildfire_regrowth: {
     effectTags: ['refresh_all_other_plants', 'draw_1'],
@@ -391,9 +403,9 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   glacier_seal: { effectTags: ['lock_niche_slots_gen'] },
   alpine_refuge: { effectTags: [] },
   polar_blizzard: { effectTags: ['weather_polar_blizzard'] },
-  snow_leopard: { effectTags: [] },
+  snow_leopard: { effectTags: ['clash_stress_defeated_predator'] },
   polar_bear: { effectTags: ['hunt_bonus_bio_2'] },
-  orca_pod: { effectTags: ['wave_wash_drag_prey'] },
+  orca_pod: { effectTags: ['wave_wash_drag_prey', 'clash_stress_defeated_predator'] },
 };
 
 export interface BudgetBreakdownLine {
@@ -561,10 +573,17 @@ export function evaluateCardBudget(
       });
     }
     if ((def.threat ?? 0) > 0) {
+      const t = def.threat ?? 0;
       valueLines.push({
-        label: `${def.threat} Threat`,
-        bp: round2((def.threat ?? 0) * cfg.value.threatPoint),
+        label: `${t} AoE Threat`,
+        bp: round2(t * cfg.value.threatPoint),
       });
+      if (t > 2 && cfg.value.apexThreatBonus > 0) {
+        valueLines.push({
+          label: `Apex Standoff Dominance (T>${2})`,
+          bp: round2((t - 2) * cfg.value.apexThreatBonus),
+        });
+      }
     }
     if ((def.defensiveThreat ?? 0) > 0) {
       valueLines.push({

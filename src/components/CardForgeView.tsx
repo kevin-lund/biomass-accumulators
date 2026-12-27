@@ -39,6 +39,7 @@ const ALL_KEYWORDS: Keyword[] = [
   'Ambush',
   'Drift',
   'Hardy',
+  'Pack',
   'Drought-Hardy',
   'Invasive',
   'Abundant',
@@ -2158,13 +2159,23 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 }
               />
               <FormulaSlider
-                label="Threat Value / Point"
+                label="AoE Threat / Point (1–4T)"
                 value={formulaConfig.value.threatPoint}
-                min={0.7}
-                max={1.5}
+                min={1.0}
+                max={3.5}
                 step={0.05}
                 onChange={v =>
                   setFormulaConfig(c => ({ ...c, value: { ...c.value, threatPoint: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Apex Dominance (per T>2)"
+                value={formulaConfig.value.apexThreatBonus}
+                min={0.0}
+                max={1.0}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, value: { ...c.value, apexThreatBonus: v } }))
                 }
               />
             </div>

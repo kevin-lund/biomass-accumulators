@@ -10,6 +10,7 @@ import {
   findValidHostUids,
   getAvailableMana,
   getSlotOccupants,
+  hasPredatorInNiche,
   isNicheLocked,
   isOrganismActive,
   isOrganismDormant,
@@ -24,25 +25,33 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
   const oppId = otherPlayer(pid);
   const opp = state.players[oppId];
 
-  // 1. Dusk Drift assignments (respects Glacier Seal & Snap Freeze locks!)
+  // 1. Dusk Drift assignments (respects Glacier Seal, Snap Freeze & 1-Predator-per-Niche cap!)
   if (state.phase === 'dusk_drift') {
     const drifters = me.board.filter(u => !u.stressed && u.location.zone === 'drift');
     const unlockedNiches = state.activeNiches.filter(id => !isNicheLocked(state, id));
     const assignments: Record<string, { nicheId: string; slotId: string }> = {};
+    const assignedPredNiches = new Set<string>();
     for (const d of drifters) {
-      if (unlockedNiches.length === 0) continue;
-      let bestNiche = unlockedNiches[0];
+      const def = cardDef(d.defId);
+      const eligible = unlockedNiches.filter(
+        nid =>
+          def.kind !== 'Predator' ||
+          def.keywords.includes('Pack') ||
+          (!hasPredatorInNiche(state, pid, nid) && !assignedPredNiches.has(nid))
+      );
+      if (eligible.length === 0) continue;
+      let bestNiche = eligible[0];
       let bestSlot = NICHES[bestNiche].slots[NICHES[bestNiche].slots.length - 1].id;
       let bestScore = -999;
 
-      for (const nid of unlockedNiches) {
+      for (const nid of eligible) {
         const niche = NICHES[nid];
         const ev = evaluateNiche(state, nid, false);
-        const def = cardDef(d.defId);
+        const oppPreyCount = Object.keys(ev[oppId].preyBreakdowns).length;
         const score =
           def.kind === 'Prey'
             ? niche.biomassPool * 2.5 + (ev[pid].effectiveForage <= ev[oppId].effectiveForage ? 4 : 1)
-            : (ev[oppId].forage > 0 ? 10 : 1) + niche.biomassPool;
+            : oppPreyCount * 5 + (ev[oppId].forage > 0 ? 6 : 1) + niche.biomassPool;
         if (score > bestScore) {
           bestScore = score;
           bestNiche = nid;
@@ -57,6 +66,9 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
         }
       }
       assignments[d.uid] = { nicheId: bestNiche, slotId: bestSlot };
+      if (def.kind === 'Predator' && !def.keywords.includes('Pack')) {
+        assignedPredNiches.add(bestNiche);
+      }
     }
     return { type: 'ASSIGN_DRIFT', player: pid, assignments };
   }
@@ -96,7 +108,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     return { type: 'MIGRATE_CREATURE', player: pid, creatureUid: dormantUnit.uid };
   }
 
-  // 4. Ambush straight from hand into an open Niche! (Genuine hidden-identity play!)
+  // 4. Ambush straight from hand into an open Niche! (Respecting 1-Predator territorial cap!)
   if (state.activeNiches.length > 0 && !isPolarBlizzardActive(state)) {
     const ambushers = me.hand
       .map((defId, idx) => ({ defId, idx, def: cardDef(defId) }))
@@ -105,7 +117,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     for (const amb of ambushers) {
       for (const nid of state.activeNiches) {
         const niche = NICHES[nid];
-        const slot = niche.slots.find(s => canAmbushIntoSlot(state, amb.defId, niche, s).ok);
+        const slot = niche.slots.find(s => canAmbushIntoSlot(state, amb.defId, niche, s, pid).ok);
         if (slot) {
           return {
             type: 'AMBUSH_FROM_HAND',
@@ -219,13 +231,13 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
   }
 
-  // 6. Play & Dock Creatures onto physical Food Sockets (prefer highest Forage/Threat, or Beaver Dam Engineer!)
+  // 6. Play & Dock Creatures onto physical Food Sockets (prefer highest Forage / AoE Threat, or Beaver Dam Engineer!)
   const creatureCandidates = me.hand
     .map((defId, idx) => ({ defId, idx, def: cardDef(defId) }))
     .filter(x => (x.def.kind === 'Prey' || x.def.kind === 'Predator') && canPlayCard(state, pid, x.idx).ok)
     .sort((a, b) => {
-      const aScore = (a.def.forage ?? 0) + (a.def.threat ?? 0) + (a.defId === 'beaver_dam_engineer' ? 4 : 0);
-      const bScore = (b.def.forage ?? 0) + (b.def.threat ?? 0) + (b.defId === 'beaver_dam_engineer' ? 4 : 0);
+      const aScore = (a.def.forage ?? 0) + (a.def.threat ?? 0) * 2 + (a.defId === 'beaver_dam_engineer' ? 4 : 0);
+      const bScore = (b.def.forage ?? 0) + (b.def.threat ?? 0) * 2 + (b.defId === 'beaver_dam_engineer' ? 4 : 0);
       return bScore - aScore;
     });
 
@@ -271,7 +283,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
   }
 
-  // 8. Contest Active Niches (skipping Acclimating creatures & Sealed Niches!)
+  // 8. Contest Active Niches (skipping Acclimating creatures, Sealed Niches & obeying 1-Predator cap!)
   if (state.activeNiches.length > 0) {
     const readyCreatures = me.board
       .filter(
@@ -285,7 +297,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
       .sort((a, b) => {
         const da = cardDef(a.defId);
         const db = cardDef(b.defId);
-        return (db.forage ?? 0) + (db.threat ?? 0) - ((da.forage ?? 0) + (da.threat ?? 0));
+        return (db.forage ?? 0) + (db.threat ?? 0) * 2 - ((da.forage ?? 0) + (da.threat ?? 0) * 2);
       });
 
     for (const c of readyCreatures) {
@@ -303,29 +315,32 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
         };
       }
 
-      // Score every valid (niche, slot) pair
+      // Score every valid (niche, slot) pair using v0.4 AoE Scare intuition
       let bestPick: { nicheId: string; slotId: string; score: number } | null = null;
       for (const nid of state.activeNiches) {
         const niche = NICHES[nid];
         const ev = evaluateNiche(state, nid, false);
+        const oppPreyCount = Object.keys(ev[oppId].preyBreakdowns).length;
         for (const slot of niche.slots) {
           const check = canCommitToSlot(state, pid, c, niche, slot);
           if (!check.ok) continue;
 
           let score = niche.biomassPool * 2;
           if (def.kind === 'Prey') {
+            const effRawF = (def.forage ?? 0) + (slot.bonusForage ?? 0);
             score += (slot.bonusForage ?? 0) * 3;
             if (slot.aspectBonusForage && def.aspects.some(a => slot.aspectBonusForage!.aspects.includes(a))) {
               score += slot.aspectBonusForage.bonus * 3;
             }
             if (slot.max === 1) score += 2;
-            if (ev[oppId].threat > ev[pid].threat + 1 && !slot.immuneToScare && !slot.protected) {
-              score -= 5;
+            // Avoid feeding a fragile Prey straight into lethal unshielded AoE Threat!
+            if (ev[pid].unshieldedThreat >= effRawF && !slot.immuneToScare && !slot.protected) {
+              score -= 7;
             }
           } else {
-            score += (slot.bonusThreat ?? 0) * 3;
-            if (ev[oppId].forage > 0) score += 8;
-            if (ev[pid].forage > 0 && ev[oppId].threat > 0) score += 5;
+            score += (slot.bonusThreat ?? 0) * 4;
+            if (oppPreyCount > 0) score += 5 + oppPreyCount * 3;
+            if (ev[pid].forage > 0 && ev[oppId].threat > 0) score += 6; // Bodyguarding own Prey!
             if (c.defId === 'orca_pod') score += 5; // Wave-Wash creates its own prey target!
           }
           if (!bestPick || score > bestPick.score) {
@@ -343,6 +358,51 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
           slotId: bestPick.slotId,
         };
       }
+    }
+  }
+
+  // 8b. Use Home Exert abilities on remaining Sheltered Predators (Sidewinder Rally, Secretary Bird Stomp, Archerfish Jet!)
+  const sidewinderHome = me.board.find(
+    u =>
+      u.defId === 'sidewinder' &&
+      u.location.zone === 'home' &&
+      isOrganismActive(state, u) &&
+      !u.exerted &&
+      !u.acclimating
+  );
+  if (sidewinderHome) {
+    const allyContestingPred = me.board.find(
+      u => u.uid !== sidewinderHome.uid && !u.stressed && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Predator'
+    );
+    if (allyContestingPred) {
+      return {
+        type: 'ACTIVATE_ABILITY',
+        player: pid,
+        sourceUid: sidewinderHome.uid,
+        targetUid: allyContestingPred.uid,
+      };
+    }
+  }
+
+  const snipePredHome = me.board.find(
+    u =>
+      (u.defId === 'secretary_bird' || u.defId === 'archerfish') &&
+      u.location.zone === 'home' &&
+      isOrganismActive(state, u) &&
+      !u.exerted &&
+      !u.acclimating
+  );
+  if (snipePredHome) {
+    const oppExposedPrey = opp.board.find(
+      u => !u.stressed && !u.faceDown && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Prey'
+    );
+    if (oppExposedPrey) {
+      return {
+        type: 'ACTIVATE_ABILITY',
+        player: pid,
+        sourceUid: snipePredHome.uid,
+        targetUid: oppExposedPrey.uid,
+      };
     }
   }
 

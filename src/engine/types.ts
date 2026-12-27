@@ -11,6 +11,7 @@ export type Keyword =
   | 'Hardy'
   | 'Swift'
   | 'Ambush'
+  | 'Pack'
   | 'Abundant'
   | 'Abundant 2'
   | 'Abundant 3'
@@ -306,6 +307,8 @@ export type NicheCombatStep =
       tempForage: number;
       slotBonus: number;
       weatherBonus: number;
+      rawForage?: number;
+      scarePenalty?: number;
       totalForageAdded: number;
       newSideForage: number;
       immuneToScare: boolean;
@@ -329,10 +332,20 @@ export type NicheCombatStep =
       p1Threat: number;
       p2Threat: number;
       canceledThreat: number;
-      /** P1's unshielded Threat breaking through against P2's Forage */
+      /** P1's breakthrough Threat sweeping across each of P2's Prey */
       p1Unshielded: number;
-      /** P2's unshielded Threat breaking through against P1's Forage */
+      /** P2's breakthrough Threat sweeping across each of P1's Prey */
       p2Unshielded: number;
+      /** Optional clash-dominance Stress (e.g. Snow Leopard / Orca Pod stressing defeated rival Predator) */
+      clashStress?: {
+        attacker: PlayerId;
+        defender: PlayerId;
+        targetUid: string;
+        targetName: string;
+        stressed: boolean;
+        hardyBlocked?: boolean;
+        reason: string;
+      };
     }
   | {
       type: 'scare_strike';
@@ -343,6 +356,16 @@ export type NicheCombatStep =
       forageAfter: number;
       immuneForage: number;
       overwhelmed: boolean;
+      /** Per-prey AoE scare breakdown (every opposing Prey individually loses scareAmount Forage!) */
+      affectedPrey: Array<{
+        uid: string;
+        defId: string;
+        name: string;
+        forageBefore: number;
+        forageAfter: number;
+        overwhelmed: boolean;
+        immune?: boolean;
+      }>;
     }
   | {
       type: 'prey_hunted';
@@ -496,12 +519,23 @@ export type GameAction =
   | { type: 'HARD_PASS'; player: PlayerId }
   | { type: 'ASSIGN_DRIFT'; player: PlayerId; assignments: Record<string, { nicheId: string; slotId: string }> };
 
+export interface NichePreyEval {
+  uid: string;
+  rawForage: number;
+  effectiveForage: number;
+  scareApplied: number;
+  overwhelmed: boolean;
+  immuneToScare: boolean;
+}
+
 export interface NichePlayerScore {
   forage: number;
   threat: number;
   unshieldedThreat: number;
   effectiveForage: number;
   overwhelmed: boolean;
+  overwhelmedPreyCount: number;
+  preyBreakdowns: Record<string, NichePreyEval>;
   unitUids: string[];
 }
 

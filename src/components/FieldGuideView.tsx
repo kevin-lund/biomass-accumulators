@@ -124,7 +124,7 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
       {section === 'niches' && (
         <div className="compendium-section">
           <p className="folio-copy" style={{ marginTop: 0 }}>
-            Gen 1 is Foundation Setup (no Niches). Starting Gen 2, Prey harvest Niche Biomass Pools (2 → 3–4 → 5–6) while Predators shield allies and hunt rival Prey for direct Hunt Bounty Biomass!
+            Gen 1 is Foundation Setup (no Niches). Starting Gen 2, each player may send 1 Territorial Predator per Niche (unless Pack): Predators clash 1v1 first (loser stays unscathed unless defeated by a Clash ability), then leftover Breakthrough Threat sweeps across every opposing Prey individually (−Threat to each Prey; any reduced to 0F is Hunted &amp; Stressed, earning the Predator a flat +1 Hunt Bounty Biomass). Surviving Prey then sum their remaining Forage to harvest the Niche Biomass Pool!
           </p>
           <div className="compendium-niche-grid">
             {Object.values(NICHES).map(n => (

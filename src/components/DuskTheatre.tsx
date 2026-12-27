@@ -94,17 +94,17 @@ function stepPhaseTag(step: NicheCombatStep | null): { tag: string; tone: string
     case 'weather_hit':
       return { tag: 'WEATHER IMPACT', tone: 'weather' };
     case 'prey_forage':
-      return { tag: 'PREY HARVEST', tone: 'forage' };
+      return { tag: 'SURVIVING HARVEST', tone: 'forage' };
     case 'predator_threat':
-      return { tag: 'PREDATOR LUNGE', tone: 'threat' };
+      return { tag: 'APEX PREDATOR', tone: 'threat' };
     case 'predator_clash':
-      return { tag: 'PREDATOR CLASH', tone: 'threat' };
+      return { tag: 'APEX STANDOFF', tone: 'threat' };
     case 'scare_strike':
-      return { tag: 'SCARE STRIKE', tone: 'scare' };
+      return { tag: 'AOE SCARE WAVE', tone: 'scare' };
     case 'prey_hunted':
       return { tag: step.isHazard ? 'NICHE HAZARD' : 'PREY HUNTED', tone: 'scare' };
     case 'hunt_bounty':
-      return { tag: 'HUNT BOUNTY', tone: 'bounty' };
+      return { tag: 'PREDATOR BOUNTY', tone: 'bounty' };
     case 'niche_verdict':
       return { tag: 'FINAL VERDICT', tone: 'verdict' };
   }
@@ -116,7 +116,7 @@ function describeCombatStep(
   playerNames: Record<PlayerId, string>,
   nicheName: string
 ): string {
-  if (!step) return `Zooming into ${nicheName} — organisms take their positions!`;
+  if (!step) return `Zooming into ${nicheName} — Predators face off first, then surviving Prey harvest!`;
   const actor = (pid: PlayerId) => (pid === localPlayer ? 'You' : playerNames[pid]);
   switch (step.type) {
     case 'ambush_flip':
@@ -128,11 +128,12 @@ function describeCombatStep(
     case 'prey_forage': {
       const extras: string[] = [];
       if (step.slotBonus > 0) extras.push(`+${step.slotBonus} ${step.slotLabel}`);
-      if (step.weatherBonus > 0) extras.push(`+${step.weatherBonus} Drought`);
-      if (step.tempForage < 0) extras.push(`${step.tempForage} Ambush`);
+      if (step.weatherBonus > 0) extras.push(`+${step.weatherBonus} Bonus`);
+      if (step.tempForage < 0) extras.push(`${step.tempForage} Debuff`);
       else if (step.tempForage > 0) extras.push(`+${step.tempForage} Buff`);
+      if ((step.scarePenalty ?? 0) > 0) extras.push(`-${step.scarePenalty} AoE Scare`);
       const extraText = extras.length > 0 ? ` (${extras.join(', ')})` : '';
-      return `${step.name} forages +${step.totalForageAdded}F${extraText} → ${actor(step.owner)} at ${step.newSideForage}F!`;
+      return `${step.name} harvests +${step.totalForageAdded}F${extraText} → ${actor(step.owner)} at ${step.newSideForage}F!`;
     }
     case 'predator_threat': {
       const extras: string[] = [];
@@ -140,32 +141,39 @@ function describeCombatStep(
       if (step.tempThreat > 0) extras.push(`+${step.tempThreat} Buff`);
       if (step.doubled) extras.push('×2 Frenzy');
       const extraText = extras.length > 0 ? ` (${extras.join(', ')})` : '';
-      return `${step.name} lunges for +${step.totalThreatAdded}T${extraText} → ${actor(step.owner)} at ${step.newSideThreat}T!`;
+      return `${step.name} stakes the Niche with ${step.totalThreatAdded}T${extraText}!`;
     }
     case 'predator_clash': {
       const myT = localPlayer === 'p1' ? step.p1Threat : step.p2Threat;
       const oppT = localPlayer === 'p1' ? step.p2Threat : step.p1Threat;
       const myBrk = localPlayer === 'p1' ? step.p1Unshielded : step.p2Unshielded;
       const oppBrk = localPlayer === 'p1' ? step.p2Unshielded : step.p1Unshielded;
+      const clashExtra = step.clashStress
+        ? ` · ${step.clashStress.stressed ? `${step.clashStress.targetName} Stressed!` : `${step.clashStress.targetName} shrugged off Clash (Hardy)!`}`
+        : '';
       if (step.canceledThreat > 0 && myBrk === 0 && oppBrk === 0) {
-        return `Predator Clash! ${myT}T vs ${oppT}T — all Threat shielded & canceled out!`;
+        return `Apex Standoff! ${myT}T vs ${oppT}T — all Threat canceled out!${clashExtra}`;
       }
       const brkText =
         myBrk > 0
-          ? `Your ${myBrk}T breaks through!`
+          ? `Your ${myBrk} AoE Threat breaks through (-${myBrk}F to each rival Prey)!`
           : oppBrk > 0
-            ? `${playerNames[otherPlayer(localPlayer)]}'s ${oppBrk}T breaks through!`
-            : 'No Threat breaks through.';
-      return `Predator Clash (${myT}T vs ${oppT}T · ${step.canceledThreat}T shielded) — ${brkText}`;
+            ? `${playerNames[otherPlayer(localPlayer)]}'s ${oppBrk} AoE Threat breaks through (-${oppBrk}F to each of your Prey)!`
+            : 'No Breakthrough Threat.';
+      return `Apex Standoff (${myT}T vs ${oppT}T · ${step.canceledThreat}T blocked) — ${brkText}${clashExtra}`;
     }
-    case 'scare_strike':
-      return `${actor(step.attacker)}'s ${step.scareAmount} Unshielded Threat slashes ${actor(step.defender)}'s Forage: ${step.forageBefore}F → ${step.forageAfter}F${step.overwhelmed ? ' (OVERWHELMED!)' : ''}!`;
+    case 'scare_strike': {
+      const perPrey = (step.affectedPrey ?? [])
+        .map(p => `${p.name} ${p.forageBefore}F→${p.forageAfter}F${p.overwhelmed ? ' (HUNTED!)' : p.immune ? ' (Safe)' : ''}`)
+        .join(' · ');
+      return `AoE Scare (-${step.scareAmount}F to each ${actor(step.defender)} Prey): ${perPrey || `${step.forageBefore}F → ${step.forageAfter}F`}`;
+    }
     case 'prey_hunted':
-      if (step.jellyShielded) return `${step.name} protected from Hunt by Bioluminescent Jelly!`;
+      if (step.jellyShielded) return `${step.name} protected from Hunt Stress (${step.reason})!`;
       if (step.hardyBlocked) return `${step.name} shrugged off Stress with Hardy!`;
       return step.isHazard
         ? `${step.name} caught in ${step.reason} and became Stressed!`
-        : `${step.name} was HUNTED & Stressed in ${nicheName}!`;
+        : `${step.name} was overwhelmed to 0F & Stressed in ${nicheName}!`;
     case 'hunt_bounty':
       return `${actor(step.owner)} claimed Predator Hunt Bounty: +${step.amount} Biomass (${step.reason})!`;
     case 'niche_verdict':
@@ -246,14 +254,22 @@ function computeShowdownSnapshot(
           myBreakthrough: localPlayer === 'p1' ? s.p1Unshielded : s.p2Unshielded,
           oppBreakthrough: localPlayer === 'p1' ? s.p2Unshielded : s.p1Unshielded,
         };
+        if (s.clashStress) {
+          if (s.clashStress.stressed) stressedMap[s.clashStress.targetUid] = 'CLASH DEFEAT!';
+          else if (s.clashStress.hardyBlocked) hardyMap[s.clashStress.targetUid] = true;
+        }
         break;
       case 'scare_strike':
-        if (s.defender === localPlayer) {
-          myForage = s.forageAfter;
-          if (s.overwhelmed) myOverwhelmed = true;
-        } else if (s.defender === oppId) {
-          oppForage = s.forageAfter;
-          if (s.overwhelmed) oppOverwhelmed = true;
+        for (const ap of s.affectedPrey ?? []) {
+          const drop = ap.forageAfter - ap.forageBefore;
+          if (drop < 0) {
+            forageDeltaMap[ap.uid] = (forageDeltaMap[ap.uid] ?? 0) + drop;
+          }
+        }
+        if (s.defender === localPlayer && s.overwhelmed) {
+          myOverwhelmed = true;
+        } else if (s.defender === oppId && s.overwhelmed) {
+          oppOverwhelmed = true;
         }
         break;
       case 'prey_hunted':
@@ -572,15 +588,42 @@ function NicheShowdownStage({
         );
         if (b2) nextBeams.push(b2);
       }
+      if (step.clashStress) {
+        const b3 = makeBeam(
+          `beam-${appliedIdx}-clash-stress`,
+          centerOf(tgtSel('clash-center')),
+          centerOf(uidSel(step.clashStress.targetUid)),
+          'scare',
+          step.clashStress.stressed ? 'CLASH DEFEAT!' : 'HARDY!'
+        );
+        if (b3) nextBeams.push(b3);
+      }
     } else if (step.type === 'scare_strike') {
-      const b = makeBeam(
-        `beam-${appliedIdx}`,
-        centerOf(tgtSel(`threat-${sideKey(step.attacker)}`)),
-        centerOf(tgtSel(`forage-${sideKey(step.defender)}`)),
-        'scare',
-        `-${step.scareAmount} SCARE`
-      );
-      if (b) nextBeams.push(b);
+      const origin = centerOf(tgtSel('clash-center')) ?? centerOf(tgtSel(`threat-${sideKey(step.attacker)}`));
+      if (step.affectedPrey && step.affectedPrey.length > 0) {
+        step.affectedPrey.forEach((ap, idx) => {
+          const lbl = ap.immune
+            ? 'SAFE'
+            : `${ap.forageBefore}F→${ap.forageAfter}F${ap.overwhelmed ? '!' : ''}`;
+          const b = makeBeam(
+            `beam-${appliedIdx}-aoe-${idx}`,
+            origin,
+            centerOf(uidSel(ap.uid)),
+            ap.immune ? 'forage' : 'scare',
+            lbl
+          );
+          if (b) nextBeams.push(b);
+        });
+      } else {
+        const b = makeBeam(
+          `beam-${appliedIdx}`,
+          centerOf(tgtSel(`threat-${sideKey(step.attacker)}`)),
+          centerOf(tgtSel(`forage-${sideKey(step.defender)}`)),
+          'scare',
+          `-${step.scareAmount} AOE`
+        );
+        if (b) nextBeams.push(b);
+      }
     } else if (step.type === 'prey_hunted') {
       const b = makeBeam(
         `beam-${appliedIdx}`,
@@ -685,11 +728,20 @@ function NicheShowdownStage({
       (active?.type === 'hunt_bounty' && active.sourceUids.includes(u.uid)) ||
       (active?.type === 'niche_verdict' && active.bonusPayouts.some(bp => bp.sourceUid === u.uid));
 
+    const scareHit =
+      active?.type === 'scare_strike' ? active.affectedPrey?.find(ap => ap.uid === u.uid) : undefined;
+    const clashHit =
+      active?.type === 'predator_clash' && active.clashStress?.targetUid === u.uid
+        ? active.clashStress
+        : undefined;
+
     const isHitTarget =
       (active?.type === 'ambush_flip' && active.targetUid === u.uid) ||
       (active?.type === 'drift_drop' && active.targetUid === u.uid) ||
       (active?.type === 'weather_hit' && active.targetUid === u.uid) ||
-      (active?.type === 'prey_hunted' && active.uid === u.uid);
+      (active?.type === 'prey_hunted' && active.uid === u.uid) ||
+      Boolean(scareHit && !scareHit.immune) ||
+      Boolean(clashHit);
 
     const stressStamp = snap.stressedMap[u.uid];
     const forageDebuff = snap.forageDeltaMap[u.uid] ?? 0;
@@ -703,8 +755,16 @@ function NicheShowdownStage({
       popText = `+${active.totalForageAdded}F!`;
       popTone = 'forage';
     } else if (active?.type === 'predator_threat' && active.uid === u.uid) {
-      popText = `+${active.totalThreatAdded}T!`;
+      popText = `${active.totalThreatAdded}T!`;
       popTone = 'threat';
+    } else if (clashHit) {
+      popText = clashHit.stressed ? 'CLASH DEFEAT!' : 'HARDY!';
+      popTone = clashHit.stressed ? 'scare' : 'bounty';
+    } else if (scareHit) {
+      popText = scareHit.immune
+        ? 'IMMUNE!'
+        : `${scareHit.forageBefore}F → ${scareHit.forageAfter}F${scareHit.overwhelmed ? '!' : ''}`;
+      popTone = scareHit.immune ? 'bounty' : 'scare';
     } else if (justFlipped) {
       popText = active.bonusDawnDraw ? 'AMBUSH · +1 DRAW!' : 'AMBUSH!';
       popTone = 'ambush';
@@ -718,7 +778,7 @@ function NicheShowdownStage({
       popText = active.stressed ? 'SANDSTORM!' : 'HARDY!';
       popTone = active.stressed ? 'scare' : 'bounty';
     } else if (active?.type === 'prey_hunted' && active.uid === u.uid) {
-      popText = active.stressed ? (active.isHazard ? 'HAZARD!' : 'HUNTED!') : active.jellyShielded ? 'JELLY SHIELD!' : 'HARDY!';
+      popText = active.stressed ? (active.isHazard ? 'HAZARD!' : 'HUNTED!') : active.jellyShielded ? 'SHIELDED!' : 'HARDY!';
       popTone = active.stressed ? 'scare' : 'bounty';
     } else if (active?.type === 'hunt_bounty' && active.sourceUids[0] === u.uid) {
       popText = `+${active.amount} BIO!`;

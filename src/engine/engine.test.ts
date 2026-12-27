@@ -6,6 +6,7 @@ import {
   applyAction,
   canCommitToSlot,
   canMigrateCreature,
+  computeNichePoolSplit,
   createGame,
   getHandRefillTarget,
   getLampreyPenalty,
@@ -129,7 +130,7 @@ test('Ambush from hand hides card identity until Dusk, then flips, awards Biomas
   state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
   state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
 
-  assert.equal(state.players.p2.biomass, 2, 'Mara should have permanently accumulated +2 Biomass from Sunlit Clearing');
+  assert.equal(state.players.p2.biomass, 3, 'Mara should have permanently accumulated +3 Biomass from Sunlit Clearing (2F + 1F Lush Patch carries full 3-Bio Pool)');
   assert.equal(state.generation, 3);
   assert.equal(state.players.p2.epoch, 2, 'Gen 3 Dawn should automatically evolve to Epoch II');
   assert.ok(state.players.p2.hand.length >= 7, `Expected Refill 6 + Bonus Dawn Draws (>=7), got ${state.players.p2.hand.length}`);
@@ -199,7 +200,7 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
       location: { zone: 'home' },
     },
     {
-      uid: 'p1-jerboa', defId: 'jerboa', owner: 'p1', hostUids: ['p1-scrub'],
+      uid: 'p1-jerboa', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'lush_patch' },
     },
@@ -238,13 +239,13 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
   const nr = report.niches[0];
   const types = nr.combatSteps.map(s => s.type);
 
-  // Expected exact v0.4 sequence:
-  // 1. ambush_flip (Anglerfish hits Jerboa -2F -> Jerboa rawF = 2-2+1 = 1F)
+  // Expected exact sequence:
+  // 1. ambush_flip (Anglerfish hits Horned Lizard -2F -> rawF = 2-2+1 = 1F)
   // 2. predator_threat (Emperor Scorpion 2+1=3T, Anglerfish 2T)
   // 3. predator_clash (3T vs 2T -> 2 canceled, P1 breaks through with 1 AoE Threat!)
   // 4. scare_strike (P1 1 AoE hits P2 Krill: 2F -> 1F, survives unscathed!)
-  // 5. prey_forage (Jerboa 1F, Krill post-scare 1F!)
-  // 6. niche_verdict (1F vs 1F -> P1 wins on Initiative tiebreaker!)
+  // 5. prey_forage (Horned Lizard 1F, Krill post-scare 1F!)
+  // 6. niche_verdict (1F vs 1F -> v0.6 Tie: Shared Grazing 1-1, no Utility Bounty!)
   assert.deepEqual(types, [
     'ambush_flip',
     'predator_threat',
@@ -281,9 +282,10 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
 
   const verdict = nr.combatSteps[7];
   assert.equal(verdict.type, 'niche_verdict');
-  assert.equal(verdict.winner, 'p1');
-  assert.equal(verdict.tiebreakerUsed, true);
-  assert.equal(verdict.biomassAwarded, 2);
+  assert.equal(verdict.winner, null);
+  assert.equal(verdict.p1PoolHarvest, 1);
+  assert.equal(verdict.p2PoolHarvest, 1);
+  assert.equal(verdict.unharvestedPool, 1);
 
   // Also test Predator AoE overwhelm -> prey_hunted + flat hunt_bounty (Sidewinder 1T + 1T tree_line = 2T hits 2F Krill -> 0F!)
   let state2 = createGame({
@@ -977,6 +979,74 @@ test('v0.5 Option 2 Strategic Mana Payment avoids Parched Plants, honors explici
   assert.equal(state.players.p1.board.find(u => u.uid === 'p1-safe')!.exerted, false, 'Unselected safe Plant must stay Ready');
   assert.equal(state.players.p1.bonusMana.A, 1, 'Leftover +1A change from Megaflora must float in bonusMana!');
 });
+
+test('v0.6 Margin Sweep, Shared Grazing, Carrying Capacity, Gorge X (above cap on win), and Scavenge (above cap on loss)', () => {
+  // 1) Pure Pool Split math across every key scenario
+  const close4 = computeNichePoolSplit(4, 5, 4);
+  assert.equal(close4.winner, 'p1');
+  assert.equal(close4.margin, 1);
+  assert.equal(close4.marginSweep.p1, 1);
+  assert.equal(close4.sharedGrazing.p1, 2);
+  assert.equal(close4.sharedGrazing.p2, 1);
+  assert.equal(close4.poolHarvest.p1, 3);
+  assert.equal(close4.poolHarvest.p2, 1);
+  assert.equal(close4.unharvestedPool, 0);
+
+  const sweep4 = computeNichePoolSplit(4, 6, 2);
+  assert.equal(sweep4.poolHarvest.p1, 4);
+  assert.equal(sweep4.poolHarvest.p2, 0);
+
+  const tie4 = computeNichePoolSplit(4, 4, 4);
+  assert.equal(tie4.winner, null);
+  assert.equal(tie4.poolHarvest.p1, 2);
+  assert.equal(tie4.poolHarvest.p2, 2);
+
+  // Carrying Capacity: lone 2F scout in a 4-Bio Niche can only haul 2 Bio!
+  const capped = computeNichePoolSplit(4, 2, 0);
+  assert.equal(capped.winner, 'p1');
+  assert.equal(capped.poolHarvest.p1, 2);
+  assert.equal(capped.unharvestedPool, 2);
+
+  // 2) Full Dusk Payout: P1 (Camel 4F + Horned Lizard 2F Gorge 1 = 6F) vs P2 (Beaver 4F + Jerboa 1F Scavenge = 5F) in Blooming Oasis (Pool 4)
+  // Margin = 1 -> Pool splits 3-1! P1 also triggers Horned Lizard Gorge +1 (above cap -> 4 Bio total!)
+  // P2 also triggers Jerboa Scavenge +1 (above cap -> 2 Bio total!)
+  let state = createGame({
+    p1Name: 'Aris',
+    p2Name: 'Bramble',
+    p1Biologist: 'aris',
+    p2Biologist: 'bramble',
+    seed: 906,
+  });
+  state.generation = 4;
+  state.activeNiches = ['blooming_oasis'];
+  state.initiative = 'p1';
+  state.activePlayer = 'p1';
+  state.players.p1.board = [
+    { uid: 'p1-scrub', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-scrub2', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-camel', defId: 'dromedary_camel', owner: 'p1', hostUids: ['p1-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
+    { uid: 'p1-lizard', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
+  ];
+  state.players.p2.board = [
+    { uid: 'p2-fern', defId: 'canopy_fern', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-scrub', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-beaver', defId: 'beaver_dam_engineer', owner: 'p2', hostUids: ['p2-fern'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
+    { uid: 'p2-jerboa', defId: 'jerboa', owner: 'p2', hostUids: ['p2-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
+  ];
+
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+
+  const nr = state.lastDuskReport!.niches[0];
+  assert.equal(nr.winner, 'p1');
+  assert.equal(nr.p1.poolHarvest, 3, 'P1 takes 3 from 4-Bio Pool (Margin 1 + Graze 2)');
+  assert.equal(nr.p2.poolHarvest, 1, 'P2 takes 1 from 4-Bio Pool (Shared Grazing)');
+  assert.equal(nr.p1.gorgeBio, 1, 'Horned Lizard Gorge +1 triggers on winning side');
+  assert.equal(nr.p2.scavengeBio, 1, 'Jerboa Scavenge +1 triggers on losing side');
+  assert.equal(state.players.p1.biomass, 4, 'P1 total = 3 Pool + 1 Gorge (above cap!) = 4 Bio');
+  assert.equal(state.players.p2.biomass, 2, 'P2 total = 1 Shared Grazing + 1 Scavenge (above cap!) = 2 Bio');
+});
+
 
 
 

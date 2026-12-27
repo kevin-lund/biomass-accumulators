@@ -6,8 +6,10 @@ import {
   canMigrateCreature,
   canPlayCard,
   cardDef,
+  computeNichePoolSplit,
   countDependentsOnHost,
   evaluateNiche,
+  getGorgeValue,
   getSlotOccupants,
   hasPredatorInNiche,
   isNicheLocked,
@@ -267,7 +269,9 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
       const scoreDef = (d: typeof a.def) => {
         if (d.id === 'sea_lamprey') return 6.5;
         if (d.id === 'cuckoo_usurper') return 4.2;
-        return (d.forage ?? 0) + (d.threat ?? 0) * 2 + (d.id === 'beaver_dam_engineer' ? 4 : 0);
+        const gorgeBonus = getGorgeValue(d) * 1.7;
+        const scavBonus = d.keywords.includes('Scavenge') ? 1.2 : 0;
+        return (d.forage ?? 0) + gorgeBonus + scavBonus + (d.threat ?? 0) * 2 + (d.id === 'beaver_dam_engineer' ? 4 : 0);
       };
       return scoreDef(b.def) - scoreDef(a.def);
     });
@@ -363,8 +367,11 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
         };
       }
 
-      // Score every valid (niche, slot) pair using v0.4 AoE Scare intuition
+      // Score every valid (niche, slot) pair using v0.6 Margin Sweep + Shared Grazing + Gorge/Scavenge intuition!
       let bestPick: { nicheId: string; slotId: string; score: number } | null = null;
+      const gorgeVal = getGorgeValue(def);
+      const isScavenger = def.keywords.includes('Scavenge');
+
       for (const nid of state.activeNiches) {
         const niche = NICHES[nid];
         const ev = evaluateNiche(state, nid, false);
@@ -373,17 +380,41 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
           const check = canCommitToSlot(state, pid, c, niche, slot);
           if (!check.ok) continue;
 
-          let score = niche.biomassPool * 2;
+          let score = niche.biomassPool * 1.2;
           if (def.kind === 'Prey') {
-            const effRawF = (def.forage ?? 0) + (slot.bonusForage ?? 0);
-            score += (slot.bonusForage ?? 0) * 3;
-            if (slot.aspectBonusForage && def.aspects.some(a => slot.aspectBonusForage!.aspects.includes(a))) {
-              score += slot.aspectBonusForage.bonus * 3;
+            const aspectBonus =
+              slot.aspectBonusForage && def.aspects.some(a => slot.aspectBonusForage!.aspects.includes(a))
+                ? slot.aspectBonusForage.bonus
+                : 0;
+            const effRawF = (def.forage ?? 0) + c.tempForage + (slot.bonusForage ?? 0) + aspectBonus;
+            const immune = Boolean(slot.immuneToScare || c.defId === 'axolotl_matriarch');
+            const netF = immune ? effRawF : Math.max(0, effRawF - ev[pid].unshieldedThreat);
+
+            // Exact marginal Biomass swing (my gain + rival denied!) under Margin Sweep + Shared Grazing + Carrying Capacity
+            const curMyF = ev[pid].effectiveForage;
+            const curOppF = ev[oppId].effectiveForage;
+            const proj =
+              pid === 'p1'
+                ? computeNichePoolSplit(niche.biomassPool, curMyF + netF, curOppF)
+                : computeNichePoolSplit(niche.biomassPool, curOppF, curMyF + netF);
+            const myDelta = proj.poolHarvest[pid] - ev[pid].poolHarvest;
+            const oppDelta = ev[oppId].poolHarvest - proj.poolHarvest[oppId];
+            score += (myDelta + oppDelta) * 3.5;
+
+            if (slot.max === 1) score += 1.5;
+
+            // Capitalizer (Gorge) loves piling into a Niche we project to WIN (if it survives Scare!)
+            if (gorgeVal > 0 && netF > 0 && proj.winner === pid) {
+              score += gorgeVal * 5;
             }
-            if (slot.max === 1) score += 2;
+            // Opportunist (Scavenge) loves sneaking into a Niche we are NOT winning where no lethal Scare awaits!
+            if (isScavenger && netF > 0 && proj.winner !== pid) {
+              score += 4.5;
+            }
+
             // Avoid feeding a fragile Prey straight into lethal unshielded AoE Threat!
-            if (ev[pid].unshieldedThreat >= effRawF && !slot.immuneToScare && !slot.protected) {
-              score -= 7;
+            if (ev[pid].unshieldedThreat >= effRawF && !immune && !slot.protected) {
+              score -= 9;
             }
           } else {
             score += (slot.bonusThreat ?? 0) * 4;

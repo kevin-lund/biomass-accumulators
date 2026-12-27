@@ -1,8 +1,8 @@
-# Biomass Accumulators — Living Game Design Document (v0.5)
+# Biomass Accumulators — Living Game Design Document (v0.6)
 
 > [!NOTE]
-> **Status:** v0.5 Ecosystem Mechanics Overhaul & Strategic Mana Payment  
-> Introduces the **3-Tier Stress System** (`Parched` Plants + Dormant dependents, 1-Generation Dusk-Stressed Prey, and Rest-&-Feed Predator recovery requiring ≥1 Sheltered Prey), **On-Board `Invasive` Parasites** (`Cuckoo Usurper` & `Sea Lamprey` physically clogging rival sockets with ecological starvation counterplay), **Strict Socket Lock + `Nomadic` Migration + Aspect Succession** (`Diamondback` Outcompete, `Riptide Shift` Bounce, `Crushing Depth` Aristocrats), and **Option 2 Strategic Mana Payment** (1-click smart-highlighted Flora + Floating Mana Crystals with manual swap and Megaflora leftover change floating).
+> **Status:** v0.6 Margin Sweep, Shared Grazing, Carrying Capacity, `Gorge` & `Scavenge`  
+> Replaces brutal Winner-Take-All Niche scoring with **Margin Sweep + Shared Grazing** (every Pool take strictly capped by surviving **Forage Carrying Capacity**), and splits Prey into three distinct strategic roles: high-Forage **Contesters**, fragile **`Gorge X` Capitalizers** (`+X` bonus Biomass above the Pool cap when winning & surviving `>0F`), and **`Scavenge` Opportunists** (`+1` bonus Biomass above the Pool cap when not winning & surviving `>0F`). Builds on v0.5's 3-Tier Stress, `Parched` Plants, On-Board Parasites, `Nomadic` Migration, Aspect Succession, and Option 2 Strategic Mana Payment.
 
 ---
 
@@ -53,7 +53,7 @@
 | **Sheltered / Exposed** | `Sheltered` = safe at Home in your food chain (and nurses wounded Predators above it!). `Exposed` = committed to a central **Niche** for the Generation. |
 | **Forage / Threat** | `Forage` (Prey) claims a Niche's Biomass Pool. `Threat` (Predator) shields allied Prey, suppresses opposing Forage, and earns **Hunt Bounty Biomass** when overwhelming rival Prey. *(Rare tanks like `Territorial Hippo` carry **Defensive Threat**—shielding allied Prey without dealing Scare.)* |
 
-### Core Keywords (v0.5)
+### Core Keywords (v0.6)
 1. **Verdant — `Symbiosis`:** Rewards intact food chains and allied board presence (`Strangler Fig` Climax Biomass, `Leafcutter Column` herd bonus, `Mycelial Bloom` anti-Dormancy Adaptation).
 2. **Arid — `Fierce`:** Aggressive tempo payoff—gains bonus Forage/Threat, sting debuffs, or burst Biomass when contesting Niches or claiming Named Slots first.
 3. **Aquatic — `Drift`:** Commit a Creature **face-up** to the central Currents without choosing a Niche yet; assign it to any open Niche simultaneously at Dusk *(hides **destination**, zero deduction leak)*.
@@ -63,6 +63,8 @@
 7. **Structural — `Abundant`:** Host organism has **`2` Food Sockets** instead of `1` (max 2 sockets per host to keep tabletop food chains clean and legible).
 8. **Mobility — `Nomadic`:** Food sockets are strictly locked by default (creating meaningful early-vs-late ecosystem slot tension). Only **`Nomadic`** creatures (`Dromedary Camel`, `Desert Ostrich`, `Krill Swarm`, `Mountain Goat`, `Arctic Fox`, `Orca Pod`) or unanchored `Ambush` arrivals may use **Migrate** to shift sockets!
 9. **Parasitic — `Invasive`:** Enters play **directly on the opponent's board** (`Cuckoo Usurper` on rival Plant, `Sea Lamprey` on rival Prey), physically clogging an open Food Socket and cursing its host (`Cuckoo` grants caster `+1 Bonus Dawn Draw` when host Plant is Exerted; `Lamprey` inflicts `-1F` & Siphons `1 Biomass` when host Prey Contests). **Ecological Counterplay:** Stressing the host immediately starves and detaches the Parasite to its caster's discard pile; `Cleanse` effects also purge Parasites!
+10. **Capitalizer — `Gorge X`:** If you **win** this Niche and this Prey survives (`>0F`), harvest **`+X` bonus Biomass ABOVE the Niche Pool cap** (`Leafcutter Column`, `Horned Lizard`, `Mountain Goat` = `Gorge 1`; `Axolotl Matriarch` = `Gorge 2`). Rewards pairing fragile Capitalizers with high-Forage Contesters and Predator escorts!
+11. **Opportunist — `Scavenge`:** If you do **not** win this Niche and this Prey survives (`>0F`), still harvest **`+1` bonus Biomass ABOVE the Niche Pool cap** (`Jerboa`, `Adélie Pebble Thief`)—cannot be shut out by Margin Sweep unless hunted to `0F`!
 
 ---
 
@@ -130,33 +132,34 @@ flowchart LR
      1. **Reveals & Weather:** `Drift` drops, `Ambush` flips (docking Home afterward), `Polar Blizzard` / `Sandstorm` / `Monsoon Flood` ticks.
      2. **Apex Standoff (1v1 Predator Clash):** Both sides' Predators collide with magnified Threat numbers (`1T–4T`). Opposing Threats subtract 1-for-1 (`Breakthrough = max(0, Enemy Threat − Your Threat − Defensive Shields)`), displaying Breakthrough Threat prominently over the losing side. Losing Predator stays unscathed unless beaten by a Clash-Dominance Predator (`Snow Leopard`, `Orca Pod` by `2+T`).
      3. **AoE Scare Wave & Flat Predator Hunt Bounty:** Breakthrough Threat sweeps across **every opposing Prey individually** (`Effective Forage = max(0, Raw Forage − Breakthrough)`). Any Prey hitting **`0F`** is Overwhelmed & **Dusk-Stressed (`HUNTED!`, misses next Generation)**; Predator collects a **flat `+1` Hunt Bounty Biomass** (plus `Sidewinder` / `Polar Bear` / Dr. Solis III bonuses).
-     4. **Surviving Prey Vertical Bar Harvest:** Each surviving Prey (`Effective Forage > 0`) tallies one-by-one into twin **vertical Forage bars** on the left of the Niche; highest bar claims the **Biomass Pool** + Utility Bonus + Siphon/Multiplier bonuses (`Axolotl`, `Sea Lamprey`, Vance III, Frost III, Bramble III).
+     4. **Surviving Prey Vertical Bar Harvest — Margin Sweep, Shared Grazing & Carrying Capacity (v0.6):** Every Pool take is **strictly capped by that player's surviving `Effective Forage`** (Carrying Capacity). The Winner (strictly higher Forage) exclusively claims the **Utility Bounty** and sweeps **`1` Biomass per point of Lead (`Margin`)** first; any remaining Pool splits round-robin via **Shared Grazing** (exact ties split evenly `floor(Pool / 2)` each with no Utility Bounty). Finally, surviving **`Gorge X`** Prey on the winning side and surviving **`Scavenge`** Prey on any non-winning side pop bonus Biomass **above the Pool cap**, alongside Siphon/Engine bonuses (`Sea Lamprey`, Vance III, Frost III, Bramble III).
 
 4. **Census (Win Check — Keep Your Hand!):**
    - First player to reach **≥ 20 Accumulated Biomass** (1v1) or **≥ 22 Biomass** (4P FFA) wins! Players keep all unplayed cards in hand into the next Generation.
 
 ---
 
-## 5. Power Budget System & Card Forge Studio (v0.5)
+## 5. Power Budget System & Card Forge Studio (v0.6)
 
 Every card is audited by a deterministic **Power Budget Dictionary** (`src/engine/powerBudget.ts`, CLI `bun run budget`) and editable live inside the in-app **Card Forge Studio** (`#forge`):
 
-- **Convex Mana Budget & AoE Threat Calibration:** Higher-mana cards earn quadratically larger Power Budgets (`manaLinear + manaQuad` above `2M`). **AoE Threat** is valued at **`2.05 BP/pt`** plus **`+0.35 BP`** Apex Dominance above `2T`, **Defensive AoE Shield** at **`1.50 BP/pt`**, **`Nomadic`** at **`0.65 BP`**, **`Invasive`** at **`0.85 BP`**, and **`Abundant`** (2nd Food Socket) at **`1.10 BP`**.
+- **Convex Mana Budget & Keyword Calibration:** Higher-mana cards earn quadratically larger Power Budgets (`manaLinear + manaQuad` above `2M`). **AoE Threat** is valued at **`2.05 BP/pt`** plus **`+0.35 BP`** Apex Dominance above `2T`, **Defensive AoE Shield** at **`1.50 BP/pt`**, **`Gorge 1`** at **`1.45 BP`**, **`Gorge 2`** at **`3.00 BP`**, **`Scavenge`** at **`1.15 BP`**, **`Nomadic`** at **`0.65 BP`**, **`Invasive`** at **`0.85 BP`**, and **`Abundant`** (2nd Food Socket) at **`1.10 BP`**.
 - **Tether, Prereq & Succession Credits:** Food sockets required, aspect pip density, `entersExerted` tempo tax, `min_healthy_plants` / `min_healthy_prey` / `healthy_creature` prerequisites, and Pack tier gating all contribute transparently to **Cost BP**, balanced against **Value BP** (`Forage`, `AoE Threat`, `Defensive Threat`, `Abundant`, Keywords, Parasite curses, Parch disruption, and Succession modals).
 - **Live Dev Studio (`#forge`):** 3-pane `100dvh` studio with full library filtering, live `CardFrame` multi-variant preview, real-time Cost vs. Value breakdown bars, interactive `0M→7M` convex scatter plot, 70-painting **Art Picker** (including all Expansion Art Vault paintings), live Formula Tuner, and 1-click TypeScript/JSON export.
 
 ---
 
-## 6. Empirical Playtest & Balance Telemetry (v0.5)
+## 6. Empirical Playtest & Balance Telemetry (v0.6)
 
-| Parameter | v0.5 Target / Observed | Notes |
+| Parameter | v0.6 Target / Observed | Notes |
 | :--- | :--- | :--- |
-| **Target Match Length** | **6–8 Generations** *(60-game AI sim avg: **6.20 Gens**)* | 3-Tier Stress + Acclimating + 20 Biomass goal hits the exact sweet spot |
-| **First-Player Balance** | **P1 Winrate: `51.7%`** *(0 stalls across 60 games)* | Virtually dead-even initiative equity |
+| **Target Match Length** | **6–8 Generations** *(60-game AI sim avg: **6.15 Gens**)* | Margin Sweep + Shared Grazing + Carrying Capacity hits crisp 6-Gen pacing |
+| **First-Player Balance** | **P1 Winrate: `53.3%`** *(0 stalls across 60 games)* | Near-even initiative equity |
 | **Biomass Win Goal** | **20** (1v1) · **22** (4P FFA) | Keeps Epoch III Apex cards & Climax engines decisive |
-| **Predator / Prey Stat Scale** | **Predators `1T–4T`** · **Prey `2F–6F`** | Tight breakpoints make `+1T`/`-1F` tricks & `1T` bodyguards razor-sharp |
+| **Niche Biomass Pools** | **Epoch I: `3`** · **Epoch II: `4`** · **Epoch III: `5–6`** · **Timber Pond: `2`** | Scaled so Shared Grazing shines from Gen 2 onward |
+| **Predator / Prey Stat Scale** | **Predators `1T–4T`** · **Prey `1F–6F`** | Contesters (`3F–6F`) pair with fragile `1F–2F` `Gorge`/`Scavenge` specialists |
 | **Card Pool** | **59 Unique Cards** (+ Tokens) across **4 Biologists** | All 5 Aspects (`V, A, Q, F, U`) fully playable |
-| **4-Biologist Round-Robin (60 Games)** | `Aris` **60.0%** · `Mara` **56.7%** · `Linnea` **46.7%** · `Bramble` **36.7%** | Rock-paper-scissors triangle (`Linnea > Aris > Bramble`, `Mara > Linnea`, `Mara = Bramble`) |
+| **4-Biologist Round-Robin (60 Games)** | `Aris` **60.0%** · `Mara` **56.7%** · `Linnea` **43.3%** · `Bramble` **40.0%** | Tightest parity yet — 3 of 6 matchups literally `5–5`! |
 | **Deck & Pack Split** | **`10 / 10 / 10 = 30` cards** | Fixed Epoch Evolution at Gen 3 & Gen 6 (`Refill 5 → 6 → 7`) |
 | **`Abundant` Cap** | **Strictly Max `2` Food Sockets** | Clean board geometry and zero 3-way tether clutter |
 

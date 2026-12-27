@@ -44,6 +44,9 @@ const ALL_KEYWORDS: Keyword[] = [
   'Drought-Hardy',
   'Invasive',
   'Abundant',
+  'Gorge 1',
+  'Gorge 2',
+  'Scavenge',
   'Fierce',
   'Symbiosis',
 ];

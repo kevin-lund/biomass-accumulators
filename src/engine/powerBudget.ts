@@ -120,6 +120,9 @@ export const POWER_BUDGET_CONFIG = {
       Nomadic: 0.65, // Can Migrate between open Healthy Food Sockets in Daylight!
       'Drought-Hardy': 0.55, // Immune to Stressed host Plant
       Invasive: 0.85, // Enters on rival board clogging a Food Socket (cannot Contest)
+      'Gorge 1': 1.45, // Capitalizer: +1 bonus Biomass above Pool cap if winning Niche & surviving (>0F)
+      'Gorge 2': 3.0, // Apex Capitalizer: +2 bonus Biomass above Pool cap if winning Niche & surviving (>0F)
+      Scavenge: 1.15, // Opportunist: +1 bonus Biomass above Pool cap if NOT winning Niche & surviving (>0F)
       // Flavor/structural keywords whose exact mechanical effects are valued via effect tags/sockets:
       Fierce: 0.0,
       Symbiosis: 0.0,
@@ -375,7 +378,7 @@ export const CARD_BUDGET_ANNOTATIONS: Record<string, CardBudgetAnnotation> = {
   riptide_shift: { effectTags: ['displace_slot_or_retreat', 'bounce_friendly_socket_modal'] },
   hydrothermal_vent: { effectTags: ['climax_symbiosis_bio_1'] },
   axolotl_matriarch: {
-    effectTags: ['immune_scare_stress', 'conditional_win_bio_1', 'refresh_plants_2'],
+    effectTags: ['immune_scare_stress', 'refresh_plants_2'],
   },
   giant_squid: { effectTags: ['ambush_or_drift_stress_predator'] },
   crushing_depth: { effectTags: ['stress_rival_sheltered_any', 'siphon_bio_1', 'aristocrats_decompose_discount'] },

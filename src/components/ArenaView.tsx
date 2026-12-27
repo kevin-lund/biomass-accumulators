@@ -1402,10 +1402,18 @@ export function ArenaView({
                       intent?.kind === 'force_target' && intent.defId === 'glacier_seal' && !nicheSealed;
                     const myScore = ev[localPlayer].effectiveForage;
                     const oppScore = ev[oppId].effectiveForage;
+                    const myProjBio = ev[localPlayer].poolHarvest + ev[localPlayer].gorgeBio + ev[localPlayer].scavengeBio;
+                    const oppProjBio = ev[oppId].poolHarvest + ev[oppId].gorgeBio + ev[oppId].scavengeBio;
                     const totalScore = Math.max(1, myScore + oppScore);
                     const myPct = myScore === 0 && oppScore === 0 ? 50 : Math.round((myScore / totalScore) * 100);
                     const leaderText =
-                      ev.winner === localPlayer ? 'YOU LEAD' : ev.winner === oppId ? 'RIVAL LEADS' : 'CONTESTED';
+                      ev.winner === localPlayer
+                        ? `YOU +${myProjBio}B${oppProjBio > 0 ? ` · R+${oppProjBio}` : ''}`
+                        : ev.winner === oppId
+                          ? `RIVAL +${oppProjBio}B${myProjBio > 0 ? ` · Y+${myProjBio}` : ''}`
+                          : myScore > 0
+                            ? `TIED · +${myProjBio}B / +${oppProjBio}B`
+                            : 'CONTESTED';
                     const leaderCls =
                       ev.winner === localPlayer ? 'lead-me' : ev.winner === oppId ? 'lead-opp' : 'lead-tie';
 
@@ -1599,8 +1607,12 @@ export function ArenaView({
                         </div>
 
                         <div className="niche-tug-bar">
-                          <span className="tug-side tug-me" title={ev[oppId].unshieldedThreat > 0 ? `Your Predator breaks through for -${ev[oppId].unshieldedThreat}F AoE to every rival Prey!` : undefined}>
+                          <span
+                            className="tug-side tug-me"
+                            title={`Projected Harvest: ${ev[localPlayer].poolHarvest}/${niche.biomassPool} Pool (Sweep ${ev[localPlayer].marginSweepBio} + Graze ${ev[localPlayer].sharedGrazingBio})${ev[localPlayer].gorgeBio > 0 ? ` + ${ev[localPlayer].gorgeBio} Gorge` : ''}${ev[localPlayer].scavengeBio > 0 ? ` + ${ev[localPlayer].scavengeBio} Scavenge` : ''}`}
+                          >
                             You <strong>{myScore}F</strong>
+                            {myProjBio > 0 && <span className="tug-proj-bio"> +{myProjBio}B</span>}
                             {ev[localPlayer].threat > 0 ? ` · ${ev[localPlayer].threat}T` : ''}
                             {ev[oppId].unshieldedThreat > 0 ? ` (⚡-${ev[oppId].unshieldedThreat})` : ''}
                             {ev[localPlayer].overwhelmed ? ' ⚠' : ''}
@@ -1608,10 +1620,14 @@ export function ArenaView({
                           <div className="tug-track">
                             <div className="tug-fill-me" style={{ width: `${myPct}%` }} />
                           </div>
-                          <span className="tug-side tug-opp" title={ev[localPlayer].unshieldedThreat > 0 ? `Rival Predator breaks through for -${ev[localPlayer].unshieldedThreat}F AoE to each of your Prey!` : undefined}>
+                          <span
+                            className="tug-side tug-opp"
+                            title={`Rival Projected Harvest: ${ev[oppId].poolHarvest}/${niche.biomassPool} Pool (Sweep ${ev[oppId].marginSweepBio} + Graze ${ev[oppId].sharedGrazingBio})${ev[oppId].gorgeBio > 0 ? ` + ${ev[oppId].gorgeBio} Gorge` : ''}${ev[oppId].scavengeBio > 0 ? ` + ${ev[oppId].scavengeBio} Scavenge` : ''}`}
+                          >
                             {ev[oppId].overwhelmed ? '⚠ ' : ''}
                             {ev[localPlayer].unshieldedThreat > 0 ? `(⚡-${ev[localPlayer].unshieldedThreat}) ` : ''}
                             {ev[oppId].threat > 0 ? `${ev[oppId].threat}T · ` : ''}
+                            {oppProjBio > 0 && <span className="tug-proj-bio opp">+{oppProjBio}B </span>}
                             <strong>{oppScore}F</strong> Rival
                           </span>
                         </div>

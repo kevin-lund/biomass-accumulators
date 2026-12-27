@@ -1389,6 +1389,100 @@ export function getLampreyPenalty(state: GameState, owner: PlayerId, preyUid: st
   ).length;
 }
 
+export function getGorgeValue(def: CardDefinition): number {
+  if (def.keywords.includes('Gorge 2')) return 2;
+  if (def.keywords.includes('Gorge 1')) return 1;
+  return 0;
+}
+
+/**
+ * v0.6 Margin Sweep + Shared Grazing + Carrying Capacity:
+ * - Strictly higher surviving Forage wins Utility Bounty & Margin Sweep (tie = null winner, even split).
+ * - Every player's Pool harvest is strictly capped by their surviving Effective Forage (Carrying Capacity).
+ * - Winner sweeps 1 Biomass per point of Lead (Margin = fW - fL) first.
+ * - Remaining Pool splits round-robin (+1 each, Winner first) until empty or Carrying Capacity reached.
+ */
+export function computeNichePoolSplit(
+  pool: number,
+  p1Forage: number,
+  p2Forage: number
+): {
+  winner: PlayerId | null;
+  margin: number;
+  poolHarvest: Record<PlayerId, number>;
+  marginSweep: Record<PlayerId, number>;
+  sharedGrazing: Record<PlayerId, number>;
+  unharvestedPool: number;
+} {
+  const f1 = Math.max(0, p1Forage);
+  const f2 = Math.max(0, p2Forage);
+  const poolHarvest: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  const marginSweep: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  const sharedGrazing: Record<PlayerId, number> = { p1: 0, p2: 0 };
+
+  if (f1 === 0 && f2 === 0) {
+    return { winner: null, margin: 0, poolHarvest, marginSweep, sharedGrazing, unharvestedPool: pool };
+  }
+
+  // Exact Tie (>0F each): no Margin Sweep, no Utility Bounty; split Shared Grazing evenly (capped by Forage)!
+  if (f1 === f2) {
+    const each = Math.min(f1, Math.floor(pool / 2));
+    sharedGrazing.p1 = each;
+    sharedGrazing.p2 = each;
+    poolHarvest.p1 = each;
+    poolHarvest.p2 = each;
+    return {
+      winner: null,
+      margin: 0,
+      poolHarvest,
+      marginSweep,
+      sharedGrazing,
+      unharvestedPool: Math.max(0, pool - each * 2),
+    };
+  }
+
+  const wPid: PlayerId = f1 > f2 ? 'p1' : 'p2';
+  const lPid: PlayerId = otherPlayer(wPid);
+  const fW = wPid === 'p1' ? f1 : f2;
+  const fL = lPid === 'p1' ? f1 : f2;
+  const margin = fW - fL;
+
+  let rem = pool;
+
+  // Step 1: Margin Sweep (1 Biomass per point of Lead, capped by Pool and Winner Carrying Capacity)
+  const sweep = Math.min(rem, margin, fW);
+  marginSweep[wPid] = sweep;
+  poolHarvest[wPid] += sweep;
+  rem -= sweep;
+
+  // Step 2: Shared Grazing (round-robin +1 Winner -> +1 Runner-Up while Pool remains & under Carrying Capacity)
+  while (rem > 0) {
+    let dealt = false;
+    if (rem > 0 && poolHarvest[wPid] < fW) {
+      sharedGrazing[wPid] += 1;
+      poolHarvest[wPid] += 1;
+      rem -= 1;
+      dealt = true;
+    }
+    if (rem > 0 && poolHarvest[lPid] < fL) {
+      sharedGrazing[lPid] += 1;
+      poolHarvest[lPid] += 1;
+      rem -= 1;
+      dealt = true;
+    }
+    if (!dealt) break;
+  }
+
+  return {
+    winner: wPid,
+    margin,
+    poolHarvest,
+    marginSweep,
+    sharedGrazing,
+    unharvestedPool: rem,
+  };
+}
+
 export function evaluateNiche(state: GameState, nicheId: string, revealHidden: boolean): NicheEvaluation {
   const niche = NICHES[nicheId];
   const scores: Record<PlayerId, NicheEvaluation['p1']> = {
@@ -1401,6 +1495,11 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
       overwhelmedPreyCount: 0,
       preyBreakdowns: {},
       unitUids: [],
+      poolHarvest: 0,
+      marginSweepBio: 0,
+      sharedGrazingBio: 0,
+      gorgeBio: 0,
+      scavengeBio: 0,
     },
     p2: {
       forage: 0,
@@ -1411,6 +1510,11 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
       overwhelmedPreyCount: 0,
       preyBreakdowns: {},
       unitUids: [],
+      poolHarvest: 0,
+      marginSweepBio: 0,
+      sharedGrazingBio: 0,
+      gorgeBio: 0,
+      scavengeBio: 0,
     },
   };
 
@@ -1445,7 +1549,7 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
 
   const defensiveShield: Record<PlayerId, number> = { p1: 0, p2: 0 };
   const scareReduction: Record<PlayerId, number> = { p1: 0, p2: 0 };
-  const preyRawList: Record<PlayerId, Array<{ uid: string; rawForage: number; immuneToScare: boolean }>> = {
+  const preyRawList: Record<PlayerId, Array<{ uid: string; defId: string; rawForage: number; immuneToScare: boolean }>> = {
     p1: [],
     p2: [],
   };
@@ -1468,7 +1572,7 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
 
       if (def.kind === 'Prey') {
         const immune = Boolean(slot?.immuneToScare || u.defId === 'axolotl_matriarch');
-        preyRawList[pid].push({ uid: u.uid, rawForage: rawF, immuneToScare: immune });
+        preyRawList[pid].push({ uid: u.uid, defId: u.defId, rawForage: rawF, immuneToScare: immune });
         scores[pid].forage += rawF;
         if (def.defensiveThreat) {
           defensiveShield[pid] += def.defensiveThreat;
@@ -1516,15 +1620,33 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
     scores[pid].overwhelmed = overwhelmedCount > 0;
   }
 
-  // ONLY Effective Forage > 0 harvests the Niche Biomass Pool! (Predators score via flat Hunt Bounty!)
-  let winner: PlayerId | null = null;
-  if (scores.p1.effectiveForage > scores.p2.effectiveForage) winner = 'p1';
-  else if (scores.p2.effectiveForage > scores.p1.effectiveForage) winner = 'p2';
-  else if (scores.p1.effectiveForage > 0 && scores.p1.effectiveForage === scores.p2.effectiveForage) {
-    winner = state.firstPassedThisGen ?? state.initiative;
+  // v0.6 Margin Sweep + Shared Grazing + Carrying Capacity + Gorge / Scavenge!
+  const split = computeNichePoolSplit(niche.biomassPool, scores.p1.effectiveForage, scores.p2.effectiveForage);
+  for (const pid of ['p1', 'p2'] as PlayerId[]) {
+    scores[pid].poolHarvest = split.poolHarvest[pid];
+    scores[pid].marginSweepBio = split.marginSweep[pid];
+    scores[pid].sharedGrazingBio = split.sharedGrazing[pid];
+
+    for (const item of preyRawList[pid]) {
+      const bd = scores[pid].preyBreakdowns[item.uid];
+      if (!bd || bd.effectiveForage <= 0) continue;
+      const def = cardDef(item.defId);
+      if (split.winner === pid) {
+        scores[pid].gorgeBio += getGorgeValue(def);
+      } else if (def.keywords.includes('Scavenge')) {
+        scores[pid].scavengeBio += 1;
+      }
+    }
   }
 
-  return { nicheId, p1: scores.p1, p2: scores.p2, winner };
+  return {
+    nicheId,
+    p1: scores.p1,
+    p2: scores.p2,
+    winner: split.winner,
+    margin: split.margin,
+    unharvestedPool: split.unharvestedPool,
+  };
 }
 
 // ===== TURN & PHASE TRANSITIONS =====
@@ -2238,24 +2360,54 @@ function resolveDuskAndCensus(state: GameState): void {
       }
     }
 
-    // BEAT 5: Verdict, Harvest Payout & Niche Hazard Stress
+    // BEAT 5: v0.6 Margin Sweep + Shared Grazing + Carrying Capacity + Gorge / Scavenge + Niche Hazard Stress
     let outcomeText = `${niche.name} went unharvested.`;
     let utilityNote: string | undefined;
     const bonusPayouts: Array<{
+      owner: PlayerId;
       label: string;
       amount: number;
       isSiphon?: boolean;
+      isGorge?: boolean;
+      isScavenge?: boolean;
       sourceUid?: string;
       sourceDefId?: string;
     }> = [];
+
+    // 5a) Pay out Pool Harvest (Margin Sweep + Shared Grazing, capped by each side's surviving Forage!)
+    for (const pid of ['p1', 'p2'] as PlayerId[]) {
+      const take = evalRes[pid].poolHarvest;
+      if (take > 0) {
+        const isWin = evalRes.winner === pid;
+        const tag = isWin
+          ? evalRes[pid].sharedGrazingBio > 0
+            ? `${niche.name} Harvest (Sweep ${evalRes[pid].marginSweepBio} + Graze ${evalRes[pid].sharedGrazingBio})`
+            : `${niche.name} Harvest (Sweep)`
+          : `${niche.name} Shared Grazing`;
+        awardBiomass(state, pid, take, tag, biomassGains);
+      }
+    }
 
     if (evalRes.winner) {
       const wPid = evalRes.winner;
       const lPid = otherPlayer(wPid);
       const winnerPlayer = state.players[wPid];
-      outcomeText = `${winnerPlayer.name} harvested ${niche.name} (${evalRes[wPid].effectiveForage}F vs ${evalRes[lPid].effectiveForage}F)!`;
-      awardBiomass(state, wPid, niche.biomassPool, `${niche.name} Harvest`, biomassGains);
-      bountyNotes.unshift(`+${niche.biomassPool} Biomass`);
+      const loserPlayer = state.players[lPid];
+      const wTake = evalRes[wPid].poolHarvest;
+      const lTake = evalRes[lPid].poolHarvest;
+
+      outcomeText =
+        lTake > 0
+          ? `${winnerPlayer.name} won ${niche.name} (${evalRes[wPid].effectiveForage}F vs ${evalRes[lPid].effectiveForage}F) — Pool split ${wTake}–${lTake}!`
+          : evalRes.unharvestedPool > 0
+            ? `${winnerPlayer.name} won ${niche.name} (${evalRes[wPid].effectiveForage}F vs ${evalRes[lPid].effectiveForage}F) — harvested ${wTake}/${niche.biomassPool} Bio (Forage cap)!`
+            : `${winnerPlayer.name} swept ${niche.name} (${evalRes[wPid].effectiveForage}F vs ${evalRes[lPid].effectiveForage}F) for +${wTake} Bio!`;
+
+      bountyNotes.unshift(
+        lTake > 0
+          ? `${winnerPlayer.name} +${wTake} / ${loserPlayer.name} +${lTake} Bio`
+          : `+${wTake}/${niche.biomassPool} Bio`
+      );
 
       const utilNote = grantNicheUtility(state, wPid, niche);
       if (utilNote) {
@@ -2271,27 +2423,39 @@ function resolveDuskAndCensus(state: GameState): void {
         bountyNotes.push(mNote);
       }
 
-      // Axolotl Matriarch: +1 bonus Biomass & Refresh 2 Plants!
-      const axolotlUnit = winnerPlayer.board.find(
-        u => !u.stressed && u.defId === 'axolotl_matriarch' && u.location.zone === 'niche' && u.location.nicheId === nicheId
-      );
-      if (axolotlUnit) {
-        awardBiomass(state, wPid, 1, 'Axolotl Matriarch Multiplier', biomassGains);
-        let refreshed = 0;
-        for (const p of winnerPlayer.board) {
-          if (!p.stressed && p.exerted && (p.isWasteland || cardDef(p.defId).kind === 'Plant') && refreshed < 2) {
-            p.exerted = false;
-            refreshed += 1;
+      // v0.6 Gorge X (Capitalizer Prey on Winning Side, surviving >0F — ABOVE Pool cap!)
+      for (const u of winnerPlayer.board) {
+        if (u.stressed || u.parasiteFor || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
+        const def = cardDef(u.defId);
+        if (def.kind !== 'Prey') continue;
+        const bd = evalRes[wPid].preyBreakdowns[u.uid];
+        if (!bd || bd.effectiveForage <= 0) continue;
+        const gorgeVal = getGorgeValue(def);
+        if (gorgeVal > 0) {
+          awardBiomass(state, wPid, gorgeVal, `${def.name} Gorge +${gorgeVal}`, biomassGains);
+          let extraSuffix = '';
+          // Axolotl Matriarch also Refreshes 2 Plants when winning a Niche!
+          if (u.defId === 'axolotl_matriarch') {
+            let refreshed = 0;
+            for (const p of winnerPlayer.board) {
+              if (!p.stressed && p.exerted && (p.isWasteland || cardDef(p.defId).kind === 'Plant') && refreshed < 2) {
+                p.exerted = false;
+                refreshed += 1;
+              }
+            }
+            if (refreshed > 0) extraSuffix = ` & Refreshed ${refreshed} Plants`;
           }
+          const gLabel = `${def.name}: Gorge +${gorgeVal} Bio${extraSuffix}`;
+          bountyNotes.push(gLabel);
+          bonusPayouts.push({
+            owner: wPid,
+            label: gLabel,
+            amount: gorgeVal,
+            isGorge: true,
+            sourceUid: u.uid,
+            sourceDefId: u.defId,
+          });
         }
-        const axLabel = `Axolotl: +1 Bio${refreshed > 0 ? ` & Refreshed ${refreshed} Plants` : ''}`;
-        bountyNotes.push(axLabel);
-        bonusPayouts.push({
-          label: axLabel,
-          amount: 1,
-          sourceUid: axolotlUnit.uid,
-          sourceDefId: axolotlUnit.defId,
-        });
       }
 
       // Dr. Mara Vance Epoch III (Twilight Siphon): +1 Siphon Biomass when Ambush or Drift creature wins!
@@ -2308,6 +2472,7 @@ function resolveDuskAndCensus(state: GameState): void {
           siphonBiomass(state, wPid, 1, 'Dr. Vance Twilight Siphon', biomassGains);
           bountyNotes.push('Twilight Siphon +1 Bio');
           bonusPayouts.push({
+            owner: wPid,
             label: 'Twilight Siphon +1 Bio',
             amount: 1,
             isSiphon: true,
@@ -2322,12 +2487,44 @@ function resolveDuskAndCensus(state: GameState): void {
         awardBiomass(state, wPid, 2, 'Dr. Frost Glacial Dominance', biomassGains);
         bountyNotes.push('Glacial Dominance +2 Bio');
         bonusPayouts.push({
+          owner: wPid,
           label: 'Glacial Dominance +2 Bio',
           amount: 2,
         });
       }
+    } else if (evalRes.p1.effectiveForage > 0 && evalRes.p1.effectiveForage === evalRes.p2.effectiveForage) {
+      const each = evalRes.p1.poolHarvest;
+      outcomeText =
+        each > 0
+          ? `${niche.name} tied (${evalRes.p1.effectiveForage}F–${evalRes.p2.effectiveForage}F) — Shared Grazing +${each} Bio each!`
+          : `${niche.name} tied (${evalRes.p1.effectiveForage}F–${evalRes.p2.effectiveForage}F) — no Utility Bounty.`;
+      bountyNotes.unshift(`Tie · +${each} Bio each`);
+      addLog(state, `Dusk — ${outcomeText}`);
     } else {
       addLog(state, `Dusk — ${niche.name} went unharvested.`);
+    }
+
+    // v0.6 Scavenge (Opportunist Prey on any NON-winning side, surviving >0F — ABOVE Pool cap!)
+    for (const pid of ['p1', 'p2'] as PlayerId[]) {
+      if (evalRes.winner === pid) continue;
+      for (const u of state.players[pid].board) {
+        if (u.stressed || u.parasiteFor || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
+        const def = cardDef(u.defId);
+        if (def.kind !== 'Prey' || !def.keywords.includes('Scavenge')) continue;
+        const bd = evalRes[pid].preyBreakdowns[u.uid];
+        if (!bd || bd.effectiveForage <= 0) continue;
+        awardBiomass(state, pid, 1, `${def.name} Scavenge`, biomassGains);
+        const sLabel = `${def.name}: Scavenge +1 Bio (${state.players[pid].name})`;
+        bountyNotes.push(sLabel);
+        bonusPayouts.push({
+          owner: pid,
+          label: `${def.name}: Scavenge +1 Bio`,
+          amount: 1,
+          isScavenge: true,
+          sourceUid: u.uid,
+          sourceDefId: u.defId,
+        });
+      }
     }
 
     // v0.5 Sea Lamprey On-Board Parasite Siphon: whenever its host Prey Contests a Niche, its caster Siphons 1 Biomass!
@@ -2340,15 +2537,14 @@ function resolveDuskAndCensus(state: GameState): void {
         if (host) {
           siphonBiomass(state, par.parasiteFor, 1, `Sea Lamprey Parasite (${cardDef(host.defId).name})`, biomassGains);
           bountyNotes.push(`Lamprey Parasite Siphon +1 Bio (${state.players[par.parasiteFor].name})`);
-          if (evalRes.winner === par.parasiteFor) {
-            bonusPayouts.push({
-              label: 'Lamprey Parasite Siphon +1 Bio',
-              amount: 1,
-              isSiphon: true,
-              sourceUid: par.uid,
-              sourceDefId: par.defId,
-            });
-          }
+          bonusPayouts.push({
+            owner: par.parasiteFor,
+            label: 'Lamprey Parasite Siphon +1 Bio',
+            amount: 1,
+            isSiphon: true,
+            sourceUid: par.uid,
+            sourceDefId: par.defId,
+          });
         }
       }
     }
@@ -2389,18 +2585,22 @@ function resolveDuskAndCensus(state: GameState): void {
       }
     }
 
-    const tiebreakerUsed =
-      evalRes.winner !== null &&
-      evalRes.p1.effectiveForage > 0 &&
-      evalRes.p1.effectiveForage === evalRes.p2.effectiveForage;
-
     combatSteps.push({
       type: 'niche_verdict',
       winner: evalRes.winner,
       p1EffectiveForage: evalRes.p1.effectiveForage,
       p2EffectiveForage: evalRes.p2.effectiveForage,
-      tiebreakerUsed,
-      biomassAwarded: evalRes.winner ? niche.biomassPool : 0,
+      tiebreakerUsed: false,
+      biomassAwarded: evalRes.winner ? evalRes[evalRes.winner].poolHarvest : evalRes.p1.poolHarvest,
+      biomassPool: niche.biomassPool,
+      margin: evalRes.margin,
+      p1PoolHarvest: evalRes.p1.poolHarvest,
+      p2PoolHarvest: evalRes.p2.poolHarvest,
+      p1MarginSweep: evalRes.p1.marginSweepBio,
+      p2MarginSweep: evalRes.p2.marginSweepBio,
+      p1SharedGrazing: evalRes.p1.sharedGrazingBio,
+      p2SharedGrazing: evalRes.p2.sharedGrazingBio,
+      unharvestedPool: evalRes.unharvestedPool,
       utilityNote,
       bonusPayouts,
       outcomeText,
@@ -2412,6 +2612,8 @@ function resolveDuskAndCensus(state: GameState): void {
       biomassPool: niche.biomassPool,
       bountyLabel: niche.bountyLabel,
       winner: evalRes.winner,
+      margin: evalRes.margin,
+      unharvestedPool: evalRes.unharvestedPool,
       outcomeText,
       bountySummary: bountyNotes.filter(Boolean).join(' · ') || undefined,
       p1: {
@@ -2421,6 +2623,11 @@ function resolveDuskAndCensus(state: GameState): void {
         effectiveForage: evalRes.p1.effectiveForage,
         overwhelmed: evalRes.p1.overwhelmed,
         huntBountyBio: huntBioEarned.p1,
+        poolHarvest: evalRes.p1.poolHarvest,
+        marginSweepBio: evalRes.p1.marginSweepBio,
+        sharedGrazingBio: evalRes.p1.sharedGrazingBio,
+        gorgeBio: evalRes.p1.gorgeBio,
+        scavengeBio: evalRes.p1.scavengeBio,
         units: sideUnits.p1,
       },
       p2: {
@@ -2430,6 +2637,11 @@ function resolveDuskAndCensus(state: GameState): void {
         effectiveForage: evalRes.p2.effectiveForage,
         overwhelmed: evalRes.p2.overwhelmed,
         huntBountyBio: huntBioEarned.p2,
+        poolHarvest: evalRes.p2.poolHarvest,
+        marginSweepBio: evalRes.p2.marginSweepBio,
+        sharedGrazingBio: evalRes.p2.sharedGrazingBio,
+        gorgeBio: evalRes.p2.gorgeBio,
+        scavengeBio: evalRes.p2.scavengeBio,
         units: sideUnits.p2,
       },
       combatSteps,
@@ -2467,7 +2679,7 @@ function resolveDuskAndCensus(state: GameState): void {
         });
       });
       if (hasFullChain) {
-        awardBiomass(state, pid, 2, 'Prof. Bramble Climax Bloom (3-Tier Chain)', biomassGains);
+        awardBiomass(state, pid, 1, 'Prof. Bramble Climax Bloom (3-Tier Chain)', biomassGains);
       }
     }
   }

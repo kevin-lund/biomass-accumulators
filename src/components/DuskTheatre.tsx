@@ -208,9 +208,19 @@ function describeCombatStep(
       const scareNote = (step.scarePenalty ?? 0) > 0 ? ` (after -${step.scarePenalty} Scare)` : '';
       return `${step.name} adds +${step.totalForageAdded}F${scareNote} to ${actor(step.owner)}'s Harvest Bar → ${step.newSideForage}F!`;
     }
-    case 'niche_verdict':
-      if (!step.winner) return `${nicheName} went Unharvested — 0 Effective Forage.`;
-      return `${actor(step.winner)} wins the Harvest Bar & claims +${step.biomassAwarded} Biomass${step.tiebreakerUsed ? ' (Initiative Tiebreaker)' : ''}!`;
+    case 'niche_verdict': {
+      if (!step.winner) {
+        if (step.p1PoolHarvest > 0) {
+          return `Tied Harvest Bar! Shared Grazing awards +${step.p1PoolHarvest} Biomass each.`;
+        }
+        return `${nicheName} went Unharvested — 0 Effective Forage.`;
+      }
+      const winVerb = step.winner === localPlayer ? 'win' : 'wins';
+      const oppTake = step.winner === 'p1' ? step.p2PoolHarvest : step.p1PoolHarvest;
+      return oppTake > 0
+        ? `${actor(step.winner)} ${winVerb} ${nicheName} — Pool splits +${step.biomassAwarded} / +${oppTake} Biomass!`
+        : `${actor(step.winner)} ${winVerb} the Harvest Bar & claims +${step.biomassAwarded}/${step.biomassPool} Biomass!`;
+    }
   }
 }
 
@@ -970,6 +980,19 @@ function NicheShowdownStage({
               {active.bonusDawnDraw ? 'AMBUSH · +1 DRAW!' : 'AMBUSH!'}
             </div>
           )}
+          {snap.verdict &&
+            (() => {
+              const bp = snap.verdict.bonusPayouts.find(b => b.sourceUid === u.uid && (b.isGorge || b.isScavenge));
+              if (!bp) return null;
+              return (
+                <div
+                  key={`v-bp-${u.uid}`}
+                  className={`prey-harvest-bonus-coin ${bp.isGorge ? 'coin-gorge' : 'coin-scavenge'}`}
+                >
+                  {bp.isGorge ? `✦ GORGE +${bp.amount}B` : `✦ SCAVENGE +${bp.amount}B`}
+                </div>
+              );
+            })()}
         </div>
       </div>
     );
@@ -997,12 +1020,53 @@ function NicheShowdownStage({
   const isMyVBarPulsing = snap.activeStep?.type === 'prey_forage' && snap.activeStep.owner === localPlayer;
   const isOppVBarPulsing = snap.activeStep?.type === 'prey_forage' && snap.activeStep.owner === oppId;
 
+  const myVerdictPool = snap.verdict
+    ? localPlayer === 'p1'
+      ? snap.verdict.p1PoolHarvest
+      : snap.verdict.p2PoolHarvest
+    : 0;
+  const oppVerdictPool = snap.verdict
+    ? oppId === 'p1'
+      ? snap.verdict.p1PoolHarvest
+      : snap.verdict.p2PoolHarvest
+    : 0;
+  const myVerdictSweep = snap.verdict
+    ? localPlayer === 'p1'
+      ? snap.verdict.p1MarginSweep
+      : snap.verdict.p2MarginSweep
+    : 0;
+  const oppVerdictSweep = snap.verdict
+    ? oppId === 'p1'
+      ? snap.verdict.p1MarginSweep
+      : snap.verdict.p2MarginSweep
+    : 0;
+  const myVerdictGraze = snap.verdict
+    ? localPlayer === 'p1'
+      ? snap.verdict.p1SharedGrazing
+      : snap.verdict.p2SharedGrazing
+    : 0;
+  const oppVerdictGraze = snap.verdict
+    ? oppId === 'p1'
+      ? snap.verdict.p1SharedGrazing
+      : snap.verdict.p2SharedGrazing
+    : 0;
+
   const verdictSealText = snap.verdict
     ? snap.verdict.winner === localPlayer
-      ? `YOU HARVESTED +${snap.verdict.biomassAwarded} BIO`
+      ? oppVerdictPool > 0
+        ? `YOU WIN · SPLIT +${myVerdictPool} / +${oppVerdictPool} BIO`
+        : snap.verdict.unharvestedPool > 0
+          ? `YOU HARVESTED +${myVerdictPool}/${snap.verdict.biomassPool} BIO (FORAGE CAP)`
+          : `YOU SWEPT +${myVerdictPool} BIO`
       : snap.verdict.winner === oppId
-        ? `RIVAL HARVESTED +${snap.verdict.biomassAwarded} BIO`
-        : 'UNHARVESTED'
+        ? myVerdictPool > 0
+          ? `RIVAL WINS · SPLIT +${oppVerdictPool} / +${myVerdictPool} BIO`
+          : snap.verdict.unharvestedPool > 0
+            ? `RIVAL HARVESTED +${oppVerdictPool}/${snap.verdict.biomassPool} BIO`
+            : `RIVAL SWEPT +${oppVerdictPool} BIO`
+        : myVerdictPool > 0
+          ? `TIED · GRAZED +${myVerdictPool} BIO EACH`
+          : 'UNHARVESTED'
     : null;
   const verdictSealCls = snap.verdict
     ? snap.verdict.winner === localPlayer
@@ -1052,8 +1116,8 @@ function NicheShowdownStage({
           aria-label="Vertical Forage Harvest Bars"
         >
           <div className="vbars-header">
-            <span className="vbars-eyebrow">FORAGE HARVEST</span>
-            <strong className="font-display vbars-niche-pool">★ +{niche.biomassPool} BIO</strong>
+            <span className="vbars-eyebrow">MARGIN SWEEP &amp; GRAZE</span>
+            <strong className="font-display vbars-niche-pool">★ POOL {niche.biomassPool} BIO</strong>
           </div>
 
           <div className="vbars-columns">
@@ -1071,7 +1135,10 @@ function NicheShowdownStage({
                   {snap.myForage}F
                 </div>
               </div>
-              <div className="vbar-label">YOU</div>
+              <div className="vbar-label">
+                <span>YOU</span>
+                {snap.verdict && myVerdictPool > 0 && <span className="vbar-bio-sub">+{myVerdictPool}B</span>}
+              </div>
             </div>
 
             {/* RIVAL VERTICAL BAR */}
@@ -1088,16 +1155,41 @@ function NicheShowdownStage({
                   {snap.oppForage}F
                 </div>
               </div>
-              <div className="vbar-label">{playerNames[oppId].split(' ')[0]}</div>
+              <div className="vbar-label">
+                <span>{playerNames[oppId].split(' ')[0]}</span>
+                {snap.verdict && oppVerdictPool > 0 && <span className="vbar-bio-sub">+{oppVerdictPool}B</span>}
+              </div>
             </div>
           </div>
 
-          {/* Compact Hunt Bounty Ledger at foot of Left Panel */}
+          {/* Margin Sweep, Shared Grazing & Hunt Bounty Ledger at foot of Left Panel */}
           <div className="vbars-bounty-footer" data-showdown-target="bounty-box">
-            {snap.myHuntBio > 0 && <span className="vbar-bounty-chip mine">⚔ You Hunt +{snap.myHuntBio}B</span>}
-            {snap.oppHuntBio > 0 && <span className="vbar-bounty-chip theirs">⚔ Rival Hunt +{snap.oppHuntBio}B</span>}
-            {snap.myHuntBio === 0 && snap.oppHuntBio === 0 && (
-              <span className="vbar-bounty-hint">Higher bar wins Niche</span>
+            {snap.verdict ? (
+              <>
+                {snap.verdict.margin > 0 && (
+                  <span className="vbar-split-chip">
+                    Lead +{snap.verdict.margin}F → Sweep +{Math.max(myVerdictSweep, oppVerdictSweep)}B
+                  </span>
+                )}
+                {(myVerdictGraze > 0 || oppVerdictGraze > 0) && (
+                  <span className="vbar-split-chip chip-graze">
+                    Graze: You +{myVerdictGraze} · Rival +{oppVerdictGraze}
+                  </span>
+                )}
+                {snap.verdict.unharvestedPool > 0 && (
+                  <span className="vbar-split-chip chip-cap">
+                    {snap.verdict.unharvestedPool}B left (Forage Cap)
+                  </span>
+                )}
+              </>
+            ) : (
+              <>
+                {snap.myHuntBio > 0 && <span className="vbar-bounty-chip mine">⚔ You Hunt +{snap.myHuntBio}B</span>}
+                {snap.oppHuntBio > 0 && <span className="vbar-bounty-chip theirs">⚔ Rival Hunt +{snap.oppHuntBio}B</span>}
+                {snap.myHuntBio === 0 && snap.oppHuntBio === 0 && (
+                  <span className="vbar-bounty-hint">Lead sweeps · Remainder grazes</span>
+                )}
+              </>
             )}
           </div>
         </aside>
@@ -1140,7 +1232,10 @@ function NicheShowdownStage({
                       <span className="sb-payout-chip">{snap.verdict.utilityNote}</span>
                     )}
                     {snap.verdict.bonusPayouts.map((bp, i) => (
-                      <span key={i} className={`sb-payout-chip ${bp.isSiphon ? 'chip-siphon' : 'chip-bonus'}`}>
+                      <span
+                        key={i}
+                        className={`sb-payout-chip ${bp.isSiphon ? 'chip-siphon' : bp.isGorge ? 'chip-gorge' : bp.isScavenge ? 'chip-scavenge' : 'chip-bonus'}`}
+                      >
                         ✦ {bp.label}
                       </span>
                     ))}

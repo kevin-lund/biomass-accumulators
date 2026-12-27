@@ -8197,4 +8197,99 @@ img {
   color: #fee2e2;
 }
 
+/* ==========================================================================
+   v0.6 MARGIN SWEEP, SHARED GRAZING, GORGE & SCAVENGE UI
+   ========================================================================== */
+.tug-proj-bio {
+  color: #fde047;
+  font-weight: 800;
+  font-family: var(--font-mono);
+}
+
+.tug-proj-bio.opp {
+  color: #fca5a5;
+}
+
+.prey-harvest-bonus-coin {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  z-index: 22;
+  pointer-events: none;
+}
+
+.vbar-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.vbar-bio-sub {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.prey-harvest-bonus-coin.coin-gorge {
+  background: linear-gradient(180deg, #fde047, #ca8a04);
+  border: 2px solid #fef9c3;
+  color: #1c1306;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), 0 4px 12px rgba(0, 0, 0, 0.75);
+}
+
+.prey-harvest-bonus-coin.coin-scavenge {
+  background: linear-gradient(180deg, #38bdf8, #0369a1);
+  border: 2px solid #e0f2fe;
+  color: #f0f9ff;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.75), 0 4px 12px rgba(0, 0, 0, 0.75);
+}
+
+.vbar-split-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  color: #fef08a;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.vbar-split-chip.chip-graze {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+}
+
+.vbar-split-chip.chip-cap {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.45);
+  color: #cbd5e1;
+}
+
+.sb-payout-chip.chip-gorge {
+  background: linear-gradient(180deg, rgba(161, 98, 7, 0.92), rgba(113, 63, 18, 0.95));
+  border-color: #fde047;
+  color: #fef9c3;
+}
+
+.sb-payout-chip.chip-scavenge {
+  background: linear-gradient(180deg, rgba(3, 105, 161, 0.92), rgba(12, 74, 110, 0.95));
+  border-color: #7dd3fc;
+  color: #e0f2fe;
+}
+
+
 

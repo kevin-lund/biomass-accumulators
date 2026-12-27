@@ -17,7 +17,10 @@ export type Keyword =
   | 'Abundant 2'
   | 'Abundant 3'
   | 'Invasive'
-  | 'Drought-Hardy';
+  | 'Drought-Hardy'
+  | 'Gorge 1'
+  | 'Gorge 2'
+  | 'Scavenge';
 
 export type FoodRequirement =
   | { kind: 'none' }
@@ -407,11 +410,23 @@ export type NicheCombatStep =
       p2EffectiveForage: number;
       tiebreakerUsed: boolean;
       biomassAwarded: number;
+      biomassPool: number;
+      margin: number;
+      p1PoolHarvest: number;
+      p2PoolHarvest: number;
+      p1MarginSweep: number;
+      p2MarginSweep: number;
+      p1SharedGrazing: number;
+      p2SharedGrazing: number;
+      unharvestedPool: number;
       utilityNote?: string;
       bonusPayouts: Array<{
+        owner: PlayerId;
         label: string;
         amount: number;
         isSiphon?: boolean;
+        isGorge?: boolean;
+        isScavenge?: boolean;
         sourceUid?: string;
         sourceDefId?: string;
       }>;
@@ -425,6 +440,11 @@ export interface DuskNicheSideReport {
   effectiveForage: number;
   overwhelmed: boolean;
   huntBountyBio: number;
+  poolHarvest: number;
+  marginSweepBio: number;
+  sharedGrazingBio: number;
+  gorgeBio: number;
+  scavengeBio: number;
   units: DuskNicheUnitSummary[];
 }
 
@@ -434,6 +454,8 @@ export interface DuskNicheReport {
   biomassPool: number;
   bountyLabel: string;
   winner: PlayerId | null;
+  margin: number;
+  unharvestedPool: number;
   outcomeText: string;
   bountySummary?: string;
   p1: DuskNicheSideReport;
@@ -567,6 +589,11 @@ export interface NichePlayerScore {
   overwhelmedPreyCount: number;
   preyBreakdowns: Record<string, NichePreyEval>;
   unitUids: string[];
+  poolHarvest: number;
+  marginSweepBio: number;
+  sharedGrazingBio: number;
+  gorgeBio: number;
+  scavengeBio: number;
 }
 
 export interface NicheEvaluation {
@@ -574,4 +601,6 @@ export interface NicheEvaluation {
   p1: NichePlayerScore;
   p2: NichePlayerScore;
   winner: PlayerId | null;
+  margin: number;
+  unharvestedPool: number;
 }

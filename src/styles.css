@@ -7049,3 +7049,847 @@ img {
 .tabletop-viewport.weather-monsoon .tabletop-frame {
   box-shadow: inset 0 0 80px rgba(16, 185, 129, 0.22), 0 18px 46px rgba(0, 0, 0, 0.75);
 }
+
+/* ============================================================================
+   v0.4 NICHE SHOWDOWN REWORK:
+   Twin Vertical Harvest Bars (Left) + Predator Collision Column + Prey AoE Stage
+   ============================================================================ */
+
+.showdown-arena.showdown-v4 {
+  display: grid;
+  grid-template-columns: 162px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 14px;
+  --base-card-scale: 0.49;
+}
+
+@media (min-height: 820px) {
+  .showdown-arena.showdown-v4 {
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 16px;
+    padding: 10px 18px;
+    --base-card-scale: 0.65;
+  }
+}
+
+/* ----- LEFT COLUMN: TWIN VERTICAL FORAGE HARVEST BARS ----- */
+.showdown-vertical-bars-panel {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 10px 9px;
+  border-radius: 13px;
+  background: linear-gradient(175deg, rgba(28, 20, 13, 0.92), rgba(14, 10, 6, 0.95));
+  border: 2px solid var(--brass-mid);
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 223, 159, 0.2),
+    0 10px 28px rgba(0, 0, 0, 0.72);
+  transition: box-shadow 0.28s ease, border-color 0.28s ease, transform 0.28s ease;
+  min-height: 0;
+}
+
+.showdown-vertical-bars-panel.is-spotlight {
+  border-color: #f5df9f;
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 223, 159, 0.42),
+    0 0 28px rgba(234, 179, 8, 0.35),
+    0 12px 32px rgba(0, 0, 0, 0.78);
+}
+
+.vbars-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  border-bottom: 1px solid rgba(200, 162, 86, 0.32);
+  padding-bottom: 6px;
+}
+
+.vbars-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--brass-hi);
+}
+
+.vbars-niche-pool {
+  font-size: 0.86rem;
+  color: #fde68a;
+  letter-spacing: 0.04em;
+}
+
+.vbars-columns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 2px 4px;
+}
+
+.vbar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+}
+
+.vbar-crown-slot {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.vbar-crown {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #facc15, #b45309);
+  color: #1c1205;
+  border: 1px solid #fef08a;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+  animation: crownPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes crownPop {
+  0% { opacity: 0; transform: scale(0.5) translateY(4px); }
+  70% { opacity: 1; transform: scale(1.12) translateY(-1px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.vbar-crown.crown-opp {
+  background: linear-gradient(180deg, #f87171, #991b1b);
+  color: #fff5f5;
+  border-color: #fecaca;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.65);
+}
+
+.vbar-track {
+  position: relative;
+  flex: 1;
+  width: 44px;
+  min-height: 110px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(10, 7, 5, 0.94), rgba(22, 16, 10, 0.88));
+  border: 2px solid rgba(200, 162, 86, 0.55);
+  box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.vbar-col.is-leading .vbar-track {
+  border-color: #facc15;
+  box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.7), 0 0 16px rgba(250, 204, 21, 0.38);
+}
+
+.vbar-col.is-pulsing .vbar-track {
+  transform: scale(1.07);
+  border-color: #6ee7b7;
+  box-shadow: 0 0 22px rgba(52, 211, 153, 0.8);
+}
+
+.vbar-col.side-opp.is-pulsing .vbar-track {
+  border-color: #fca5a5;
+  box-shadow: 0 0 22px rgba(248, 113, 113, 0.8);
+}
+
+.vbar-ticks {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    to top,
+    rgba(245, 223, 159, 0.16) 0px,
+    rgba(245, 223, 159, 0.16) 1px,
+    transparent 1px,
+    transparent 20%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.vbar-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0 0 8px 8px;
+  transition: height 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+
+.vbar-fill.fill-me {
+  background: linear-gradient(180deg, #6ee7b7 0%, #10b981 32%, #047857 100%);
+  box-shadow: 0 -4px 16px rgba(52, 211, 153, 0.72);
+}
+
+.vbar-fill.fill-opp {
+  background: linear-gradient(180deg, #fca5a5 0%, #ef4444 34%, #991b1b 100%);
+  box-shadow: 0 -4px 16px rgba(248, 113, 113, 0.72);
+}
+
+.vbar-fill-shine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.vbar-live-val {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 11, 7, 0.9);
+  border: 1px solid rgba(245, 223, 159, 0.55);
+  color: #fffaf0;
+  white-space: nowrap;
+  z-index: 4;
+  transition: bottom 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+
+.vbar-col.is-pulsing .vbar-live-val {
+  transform: translateX(-50%) scale(1.24);
+  border-color: #fde68a;
+}
+
+.vbar-live-val.val-me { color: #a7f3d0; }
+.vbar-live-val.val-opp { color: #fecaca; }
+
+.vbar-label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f3e4c2;
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vbars-bounty-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(200, 162, 86, 0.3);
+  text-align: center;
+}
+
+.vbar-bounty-chip {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.vbar-bounty-chip.mine {
+  background: linear-gradient(180deg, #eab308, #a16207);
+  color: #1c1306;
+  border: 1px solid #fef08a;
+}
+
+.vbar-bounty-chip.theirs {
+  background: rgba(185, 28, 28, 0.88);
+  color: #fee2e2;
+  border: 1px solid #fca5a5;
+}
+
+.vbar-bounty-hint {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  color: rgba(235, 220, 195, 0.65);
+}
+
+/* ----- RIGHT MAIN STAGE: NARRATION + PREY ARENA + PREDATOR COLLISION COLUMN ----- */
+.showdown-main-stage {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+}
+
+.showdown-top-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: linear-gradient(165deg, rgba(30, 21, 13, 0.92), rgba(16, 11, 7, 0.94));
+  border: 1.5px solid var(--brass-mid);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.58);
+  flex-shrink: 0;
+}
+
+.showdown-top-banner .showdown-narration-text {
+  flex: 1;
+  text-align: left;
+  font-size: 0.82rem;
+}
+
+.showdown-bounty-pill {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(180, 83, 9, 0.32);
+  border: 1px solid rgba(245, 223, 159, 0.45);
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.showdown-battlefield {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.showdown-battlefield.has-predators {
+  grid-template-columns: minmax(0, 1fr) 216px;
+}
+
+@media (min-height: 820px) {
+  .showdown-battlefield.has-predators {
+    grid-template-columns: minmax(0, 1fr) 246px;
+  }
+}
+
+.showdown-battlefield.prey-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* PREY ARENA (TOP RIVAL PREY / CENTER DIVIDER / BOTTOM YOUR PREY) */
+.showdown-prey-arena {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+}
+
+.prey-half {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 12px;
+  background: rgba(16, 12, 8, 0.34);
+  border: 1px solid rgba(200, 162, 86, 0.22);
+  padding: 5px 10px 8px;
+  min-height: 0;
+  transition: background 0.28s ease, border-color 0.28s ease;
+}
+
+.showdown-v4.focus-scare .prey-half,
+.showdown-v4.focus-harvest .prey-half {
+  background: rgba(20, 15, 10, 0.5);
+  border-color: rgba(245, 223, 159, 0.38);
+}
+
+.half-tag {
+  position: absolute;
+  left: 8px;
+  top: 7px;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(15, 11, 7, 0.85);
+  border: 1px solid rgba(200, 162, 86, 0.4);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.half-tag.tag-me { border-color: rgba(52, 211, 153, 0.6); }
+.half-tag.tag-rival { border-color: rgba(248, 113, 113, 0.6); }
+
+.half-tag span {
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--brass-hi);
+}
+
+.half-tag strong {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  color: #fffaf0;
+}
+
+.showdown-cards-line.prey-line {
+  padding: 0 12px 0 84px;
+  gap: 14px;
+}
+
+.prey-horizon-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 2px 8px;
+}
+
+.horizon-rule-line {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.horizon-rule-line::before,
+.horizon-rule-line::after {
+  content: '';
+  flex: 1;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(200, 162, 86, 0.55), transparent);
+}
+
+.horizon-rule-name {
+  font-size: 0.86rem;
+  color: #f5df9f;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+/* ----- GIANT BREAKTHROUGH THREAT BANNER (IN-FLOW ABOVE LOSING PREY ROW — ZERO OVERLAP!) ----- */
+.breakthrough-threat-banner {
+  position: relative;
+  z-index: 24;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 14px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(185, 28, 28, 0.96), rgba(127, 29, 29, 0.98));
+  border: 2px solid #fca5a5;
+  box-shadow:
+    0 0 0 1.5px rgba(254, 202, 202, 0.25),
+    0 0 24px rgba(239, 68, 68, 0.85),
+    0 6px 18px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+  flex-shrink: 0;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.breakthrough-threat-banner.anim-brk-arrive {
+  animation: brkArriveSlam 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes brkArriveSlam {
+  0% { opacity: 0; transform: scale(1.75); }
+  65% { opacity: 1; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1.04); }
+}
+
+.breakthrough-threat-banner.is-blasting {
+  transform: scale(1.08);
+  border-color: #fef08a;
+  box-shadow:
+    0 0 34px rgba(239, 68, 68, 0.98),
+    0 0 16px rgba(250, 204, 21, 0.78);
+  animation: brkBlastPulse 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes brkBlastPulse {
+  from { transform: scale(1.04); }
+  to { transform: scale(1.1); }
+}
+
+.breakthrough-threat-banner.is-spent {
+  opacity: 0.52;
+  transform: scale(0.9);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+.brk-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(254, 240, 138, 0.18);
+  border: 1.5px solid #fde68a;
+  color: #fef08a;
+}
+
+.brk-body {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.1;
+}
+
+.brk-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #fecaca;
+}
+
+.brk-big-num {
+  font-family: var(--font-mono);
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* ----- RIGHT COLUMN: PREDATOR APEX STANDOFF & PHYSICAL COLLISION ----- */
+.showdown-predator-column {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(40, 20, 14, 0.62), rgba(22, 12, 8, 0.72));
+  border: 1.5px solid rgba(245, 158, 11, 0.36);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.28s ease, box-shadow 0.28s ease;
+  min-height: 0;
+}
+
+.showdown-predator-column.is-spotlight {
+  border-color: #fbbf24;
+  box-shadow:
+    inset 0 0 28px rgba(245, 158, 11, 0.22),
+    0 0 30px rgba(245, 158, 11, 0.38);
+}
+
+.pred-col-half {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.pred-empty-slot {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: rgba(235, 215, 185, 0.48);
+  border: 1px dashed rgba(245, 158, 11, 0.28);
+  padding: 10px 14px;
+  border-radius: 9px;
+  text-align: center;
+}
+
+.pred-clash-point {
+  position: relative;
+  z-index: 25;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clash-vs-sigil {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: rgba(245, 223, 159, 0.72);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(18, 12, 8, 0.82);
+  border: 1px solid rgba(200, 162, 86, 0.4);
+}
+
+.clash-equation-medallion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 10px;
+  background: linear-gradient(165deg, #b45309, #7c2d12);
+  border: 2px solid #fde68a;
+  box-shadow: 0 0 26px rgba(245, 158, 11, 0.75), 0 6px 18px rgba(0, 0, 0, 0.78);
+  text-align: center;
+}
+
+.clash-equation-medallion.is-impact-burst {
+  animation: clashEquationBurst 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes clashEquationBurst {
+  0% { opacity: 0; transform: scale(0.35) rotate(-8deg); filter: brightness(2); }
+  55% { opacity: 1; transform: scale(1.22) rotate(2deg); filter: brightness(1.3); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(1); }
+}
+
+.clash-eq-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #fef3c7;
+}
+
+.clash-eq-math {
+  font-family: var(--font-mono);
+  font-size: 1.12rem;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* PHYSICAL PREDATOR CARD COLLISION ANIMATIONS */
+.showdown-card-slot.is-predator-card.is-spotlight {
+  transform: scale(1.07);
+  z-index: 16;
+}
+
+.showdown-card-slot.is-predator-card.side-opp.is-colliding {
+  z-index: 22;
+  animation: predatorCollideDown 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.showdown-card-slot.is-predator-card.side-me.is-colliding {
+  z-index: 22;
+  animation: predatorCollideUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes predatorCollideDown {
+  0% { transform: translateY(0) scale(1.06); }
+  22% { transform: translateY(-10px) scale(1.1); }
+  45% { transform: translateY(52px) scale(1.16) rotate(2deg); filter: brightness(1.35); }
+  65% { transform: translateY(8px) scale(1.04) rotate(-2deg); }
+  100% { transform: translateY(0) scale(1.06) rotate(0deg); filter: brightness(1); }
+}
+
+@keyframes predatorCollideUp {
+  0% { transform: translateY(0) scale(1.06); }
+  22% { transform: translateY(10px) scale(1.1); }
+  45% { transform: translateY(-52px) scale(1.16) rotate(-2deg); filter: brightness(1.35); }
+  65% { transform: translateY(-8px) scale(1.04) rotate(2deg); }
+  100% { transform: translateY(0) scale(1.06) rotate(0deg); filter: brightness(1); }
+}
+
+/* SPOTLIGHT / RECESS EMPHASIS TRANSITIONS */
+.showdown-card-slot.is-recessed {
+  opacity: 0.42;
+  transform: scale(0.91);
+  filter: saturate(0.7);
+}
+
+.showdown-card-slot.is-prey-spotlight {
+  transform: scale(1.07);
+  z-index: 14;
+}
+
+.showdown-card-slot.is-prey-spotlight.is-harvest-lunge {
+  transform: translateX(-14px) scale(1.14);
+  z-index: 20;
+}
+
+/* VISCERAL STRESSED ANIMATION WHEN PREY HITS 0F */
+.showdown-card-slot.anim-stress-crash {
+  z-index: 21;
+  animation: preyStressCrash 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes preyStressCrash {
+  0% { transform: scale(1.08) rotate(0deg); filter: brightness(1.5); }
+  18% { transform: translateX(-10px) scale(1.04) rotate(-6deg); filter: sepia(0.5) hue-rotate(-30deg) brightness(1.2); }
+  36% { transform: translateX(10px) scale(0.98) rotate(5deg); }
+  54% { transform: translateX(-6px) scale(0.95) rotate(-7deg); }
+  75% { transform: translateX(4px) scale(0.93) rotate(-4deg); }
+  100% { transform: scale(0.92) rotate(-5deg); filter: grayscale(0.85) brightness(0.7); }
+}
+
+.showdown-card-slot.is-stressed-out {
+  transform: scale(0.92) rotate(-4deg);
+}
+
+/* ----- MASSIVE EXPANDED THREAT & FORAGE MEDALLIONS ON CARDS ----- */
+.stat-megabadge {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 14px;
+  font-family: var(--font-mono);
+  font-weight: 900;
+  z-index: 16;
+  pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.82);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.24s ease, background 0.24s ease, border-color 0.24s ease;
+}
+
+.stat-megabadge.is-mega-expanded {
+  padding: 5px 14px;
+  border-width: 2.5px;
+  border-style: solid;
+  transform: translateX(-50%) scale(1.16);
+}
+
+.stat-megabadge.is-mega-expanded .mega-num {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.stat-megabadge.is-mega-expanded .mega-unit {
+  font-size: 0.92rem;
+  opacity: 0.92;
+}
+
+.stat-megabadge.is-mega-compact {
+  padding: 2px 9px;
+  border-width: 1.5px;
+  border-style: solid;
+  transform: translateX(-50%) scale(0.92);
+}
+
+.stat-megabadge.is-mega-compact .mega-num {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.stat-megabadge.is-mega-compact .mega-unit {
+  font-size: 0.68rem;
+}
+
+.stat-megabadge.badge-threat {
+  background: linear-gradient(165deg, #ea580c, #991b1b);
+  border-color: #fde68a;
+  color: #fffbeb;
+  box-shadow: 0 0 22px rgba(245, 158, 11, 0.72), 0 6px 18px rgba(0, 0, 0, 0.82);
+}
+
+.stat-megabadge.badge-forage {
+  background: linear-gradient(165deg, #10b981, #065f46);
+  border-color: #a7f3d0;
+  color: #ecfdf5;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.65), 0 6px 18px rgba(0, 0, 0, 0.82);
+}
+
+.stat-megabadge.badge-forage.is-reduced {
+  background: linear-gradient(165deg, #d97706, #92400e);
+  border-color: #fde68a;
+  color: #fffbeb;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.7), 0 6px 18px rgba(0, 0, 0, 0.82);
+}
+
+.stat-megabadge.badge-forage.is-zeroed {
+  background: linear-gradient(165deg, #dc2626, #7f1d1d);
+  border-color: #fecaca;
+  color: #fff5f5;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.9), 0 6px 18px rgba(0, 0, 0, 0.85);
+}
+
+.stat-megabadge.is-pulsing-stat {
+  transform: translateX(-50%) scale(1.3);
+}
+
+.stat-megabadge.anim-stat-tick-down {
+  animation: statTickDown 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes statTickDown {
+  0% { transform: translateX(-50%) scale(1.42); filter: brightness(1.8); }
+  45% { transform: translateX(-50%) scale(0.88) rotate(-4deg); }
+  100% { transform: translateX(-50%) scale(1.16) rotate(0deg); filter: brightness(1); }
+}
+
+.mega-reduction-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  gap: 2px;
+}
+
+.mega-old-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: rgba(255, 240, 220, 0.82);
+}
+
+.mega-minus {
+  font-style: normal;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.85);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+.mega-new-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+/* PREDATOR +1 BIO COLLECTED TROPHY COIN */
+.predator-bounty-coin {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #facc15, #a16207);
+  border: 2px solid #fef9c3;
+  color: #1c1306;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 900;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.85), 0 4px 14px rgba(0, 0, 0, 0.75);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.predator-bounty-coin.is-just-collected {
+  animation: stampSlam 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.showdown-slot-chip.chip-pred {
+  background: rgba(180, 83, 9, 0.9);
+  color: #fef3c7;
+}
+

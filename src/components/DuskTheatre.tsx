@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { cardDef, otherPlayer } from '../engine/engine';
+import { otherPlayer } from '../engine/engine';
 import type {
   DuskNicheReport,
   DuskNicheUnitSummary,
@@ -22,6 +22,16 @@ type TheatreStage =
   | { kind: 'niche'; id: string; label: string; niche: DuskNicheReport }
   | { kind: 'census'; id: string; label: string };
 
+type ShowdownFocusMode = 'staging' | 'predator' | 'scare' | 'bounty' | 'harvest' | 'verdict';
+
+interface ScareReductionInfo {
+  before: number;
+  after: number;
+  delta: number;
+  overwhelmed: boolean;
+  immune: boolean;
+}
+
 interface ShowdownSnapshot {
   myForage: number;
   oppForage: number;
@@ -32,18 +42,27 @@ interface ShowdownSnapshot {
   myOverwhelmed: boolean;
   oppOverwhelmed: boolean;
   clashInfo: {
+    myThreat: number;
+    oppThreat: number;
     canceled: number;
     myBreakthrough: number;
     oppBreakthrough: number;
+    losingSide: 'me' | 'opp' | null;
+    breakthroughAmt: number;
   } | null;
   revealedUids: Set<string>;
   activatedUids: Set<string>;
+  harvestedUids: Set<string>;
   stressedMap: Record<string, string>;
   hardyMap: Record<string, boolean>;
   jellyMap: Record<string, boolean>;
-  forageDeltaMap: Record<string, number>;
+  ambushForageDelta: Record<string, number>;
+  scareReductionMap: Record<string, ScareReductionInfo>;
+  predatorLiveThreat: Record<string, number>;
+  huntedUids: string[];
   verdict: Extract<NicheCombatStep, { type: 'niche_verdict' }> | null;
   activeStep: NicheCombatStep | null;
+  focusMode: ShowdownFocusMode;
   preyComboCount: number;
 }
 
@@ -63,25 +82,47 @@ function stepDurationMs(step: NicheCombatStep | null, speed: 1 | 2): number {
   const base = !step
     ? 440
     : step.type === 'ambush_flip'
-      ? 980
+      ? 960
       : step.type === 'drift_drop'
         ? 860
         : step.type === 'weather_hit'
           ? 860
-          : step.type === 'prey_forage'
+          : step.type === 'predator_threat'
             ? 700
-            : step.type === 'predator_threat'
-              ? 740
-              : step.type === 'predator_clash'
-                ? 940
-                : step.type === 'scare_strike'
-                  ? 840
-                  : step.type === 'prey_hunted'
-                    ? 840
-                    : step.type === 'hunt_bounty'
-                      ? 800
+            : step.type === 'predator_clash'
+              ? 1350
+              : step.type === 'scare_strike'
+                ? 1250
+                : step.type === 'prey_hunted'
+                  ? 860
+                  : step.type === 'hunt_bounty'
+                    ? 940
+                    : step.type === 'prey_forage'
+                      ? 760
                       : 0; // verdict rests cleanly until user clicks Next
   return Math.round(base / speed);
+}
+
+function stepFocusMode(step: NicheCombatStep | null): ShowdownFocusMode {
+  if (!step) return 'staging';
+  switch (step.type) {
+    case 'ambush_flip':
+    case 'drift_drop':
+    case 'weather_hit':
+      return 'staging';
+    case 'predator_threat':
+    case 'predator_clash':
+      return 'predator';
+    case 'scare_strike':
+    case 'prey_hunted':
+      return 'scare';
+    case 'hunt_bounty':
+      return 'bounty';
+    case 'prey_forage':
+      return 'harvest';
+    case 'niche_verdict':
+      return 'verdict';
+  }
 }
 
 function stepPhaseTag(step: NicheCombatStep | null): { tag: string; tone: string } {
@@ -93,18 +134,18 @@ function stepPhaseTag(step: NicheCombatStep | null): { tag: string; tone: string
       return { tag: 'CURRENTS DROP', tone: 'ambush' };
     case 'weather_hit':
       return { tag: 'WEATHER IMPACT', tone: 'weather' };
-    case 'prey_forage':
-      return { tag: 'SURVIVING HARVEST', tone: 'forage' };
     case 'predator_threat':
-      return { tag: 'APEX PREDATOR', tone: 'threat' };
+      return { tag: 'ACT 1 · PREDATOR THREAT', tone: 'threat' };
     case 'predator_clash':
-      return { tag: 'APEX STANDOFF', tone: 'threat' };
+      return { tag: 'ACT 1 · PREDATOR CLASH', tone: 'threat' };
     case 'scare_strike':
-      return { tag: 'AOE SCARE WAVE', tone: 'scare' };
+      return { tag: 'ACT 2 · AOE SCARE', tone: 'scare' };
     case 'prey_hunted':
-      return { tag: step.isHazard ? 'NICHE HAZARD' : 'PREY HUNTED', tone: 'scare' };
+      return { tag: step.isHazard ? 'NICHE HAZARD' : 'ACT 2 · PREY STRESSED', tone: 'scare' };
     case 'hunt_bounty':
-      return { tag: 'PREDATOR BOUNTY', tone: 'bounty' };
+      return { tag: 'ACT 2 · PREDATOR BOUNTY', tone: 'bounty' };
+    case 'prey_forage':
+      return { tag: 'ACT 3 · FORAGE HARVEST', tone: 'forage' };
     case 'niche_verdict':
       return { tag: 'FINAL VERDICT', tone: 'verdict' };
   }
@@ -116,7 +157,7 @@ function describeCombatStep(
   playerNames: Record<PlayerId, string>,
   nicheName: string
 ): string {
-  if (!step) return `Zooming into ${nicheName} — Predators face off first, then surviving Prey harvest!`;
+  if (!step) return `Entering ${nicheName} — Predators clash first, then surviving Prey fill the Harvest Bars!`;
   const actor = (pid: PlayerId) => (pid === localPlayer ? 'You' : playerNames[pid]);
   switch (step.type) {
     case 'ambush_flip':
@@ -125,23 +166,13 @@ function describeCombatStep(
       return `${actor(step.owner)}: ${step.name} lands from Currents into ${step.slotLabel}${step.note ? ` — ${step.note}` : ''}!`;
     case 'weather_hit':
       return step.note;
-    case 'prey_forage': {
-      const extras: string[] = [];
-      if (step.slotBonus > 0) extras.push(`+${step.slotBonus} ${step.slotLabel}`);
-      if (step.weatherBonus > 0) extras.push(`+${step.weatherBonus} Bonus`);
-      if (step.tempForage < 0) extras.push(`${step.tempForage} Debuff`);
-      else if (step.tempForage > 0) extras.push(`+${step.tempForage} Buff`);
-      if ((step.scarePenalty ?? 0) > 0) extras.push(`-${step.scarePenalty} AoE Scare`);
-      const extraText = extras.length > 0 ? ` (${extras.join(', ')})` : '';
-      return `${step.name} harvests +${step.totalForageAdded}F${extraText} → ${actor(step.owner)} at ${step.newSideForage}F!`;
-    }
     case 'predator_threat': {
       const extras: string[] = [];
       if (step.slotBonus > 0) extras.push(`+${step.slotBonus} ${step.slotLabel}`);
       if (step.tempThreat > 0) extras.push(`+${step.tempThreat} Buff`);
       if (step.doubled) extras.push('×2 Frenzy');
       const extraText = extras.length > 0 ? ` (${extras.join(', ')})` : '';
-      return `${step.name} stakes the Niche with ${step.totalThreatAdded}T${extraText}!`;
+      return `${step.name} enters the standoff with ${step.totalThreatAdded} Threat${extraText}!`;
     }
     case 'predator_clash': {
       const myT = localPlayer === 'p1' ? step.p1Threat : step.p2Threat;
@@ -149,36 +180,37 @@ function describeCombatStep(
       const myBrk = localPlayer === 'p1' ? step.p1Unshielded : step.p2Unshielded;
       const oppBrk = localPlayer === 'p1' ? step.p2Unshielded : step.p1Unshielded;
       const clashExtra = step.clashStress
-        ? ` · ${step.clashStress.stressed ? `${step.clashStress.targetName} Stressed!` : `${step.clashStress.targetName} shrugged off Clash (Hardy)!`}`
+        ? ` · ${step.clashStress.stressed ? `${step.clashStress.targetName} Stressed!` : `${step.clashStress.targetName} resisted (Hardy)!`}`
         : '';
-      if (step.canceledThreat > 0 && myBrk === 0 && oppBrk === 0) {
-        return `Apex Standoff! ${myT}T vs ${oppT}T — all Threat canceled out!${clashExtra}`;
+      if (myBrk === 0 && oppBrk === 0) {
+        return `Predators Collide! ${myT}T − ${oppT}T = 0 — all Threat canceled!${clashExtra}`;
       }
-      const brkText =
-        myBrk > 0
-          ? `Your ${myBrk} AoE Threat breaks through (-${myBrk}F to each rival Prey)!`
-          : oppBrk > 0
-            ? `${playerNames[otherPlayer(localPlayer)]}'s ${oppBrk} AoE Threat breaks through (-${oppBrk}F to each of your Prey)!`
-            : 'No Breakthrough Threat.';
-      return `Apex Standoff (${myT}T vs ${oppT}T · ${step.canceledThreat}T blocked) — ${brkText}${clashExtra}`;
+      if (myBrk > 0) {
+        return `Predators Collide! ${myT}T − ${oppT}T = ${myBrk} Breakthrough Threat looms over ${playerNames[otherPlayer(localPlayer)]}!${clashExtra}`;
+      }
+      return `Predators Collide! ${oppT}T − ${myT}T = ${oppBrk} Breakthrough Threat looms over your Prey!${clashExtra}`;
     }
     case 'scare_strike': {
       const perPrey = (step.affectedPrey ?? [])
-        .map(p => `${p.name} ${p.forageBefore}F→${p.forageAfter}F${p.overwhelmed ? ' (HUNTED!)' : p.immune ? ' (Safe)' : ''}`)
+        .map(p => `${p.name} ${p.forageBefore}→${p.forageAfter}F${p.overwhelmed ? ' (0F!)' : ''}`)
         .join(' · ');
-      return `AoE Scare (-${step.scareAmount}F to each ${actor(step.defender)} Prey): ${perPrey || `${step.forageBefore}F → ${step.forageAfter}F`}`;
+      return `Remaining -${step.scareAmount} Threat hits every ${actor(step.defender)} Prey: ${perPrey}`;
     }
     case 'prey_hunted':
-      if (step.jellyShielded) return `${step.name} protected from Hunt Stress (${step.reason})!`;
+      if (step.jellyShielded) return `${step.name} protected from Stress (${step.reason})!`;
       if (step.hardyBlocked) return `${step.name} shrugged off Stress with Hardy!`;
       return step.isHazard
         ? `${step.name} caught in ${step.reason} and became Stressed!`
-        : `${step.name} was overwhelmed to 0F & Stressed in ${nicheName}!`;
+        : `${step.name} hit 0 Forage and became STRESSED!`;
     case 'hunt_bounty':
-      return `${actor(step.owner)} claimed Predator Hunt Bounty: +${step.amount} Biomass (${step.reason})!`;
+      return `${actor(step.owner)}'s Predator collects +${step.amount} Biomass (${step.reason})!`;
+    case 'prey_forage': {
+      const scareNote = (step.scarePenalty ?? 0) > 0 ? ` (after -${step.scarePenalty} Scare)` : '';
+      return `${step.name} adds +${step.totalForageAdded}F${scareNote} to ${actor(step.owner)}'s Harvest Bar → ${step.newSideForage}F!`;
+    }
     case 'niche_verdict':
       if (!step.winner) return `${nicheName} went Unharvested — 0 Effective Forage.`;
-      return `${actor(step.winner)} harvested ${nicheName} for +${step.biomassAwarded} Biomass${step.tiebreakerUsed ? ' (Initiative Tiebreaker)' : ''}!`;
+      return `${actor(step.winner)} wins the Harvest Bar & claims +${step.biomassAwarded} Biomass${step.tiebreakerUsed ? ' (Initiative Tiebreaker)' : ''}!`;
   }
 }
 
@@ -203,10 +235,14 @@ function computeShowdownSnapshot(
 
   const revealedUids = new Set<string>();
   const activatedUids = new Set<string>();
+  const harvestedUids = new Set<string>();
   const stressedMap: Record<string, string> = {};
   const hardyMap: Record<string, boolean> = {};
   const jellyMap: Record<string, boolean> = {};
-  const forageDeltaMap: Record<string, number> = {};
+  const ambushForageDelta: Record<string, number> = {};
+  const scareReductionMap: Record<string, ScareReductionInfo> = {};
+  const predatorLiveThreat: Record<string, number> = {};
+  const huntedUids: string[] = [];
 
   const limit = Math.min(appliedIdx, steps.length - 1);
   for (let i = 0; i <= limit; i++) {
@@ -215,10 +251,10 @@ function computeShowdownSnapshot(
       case 'ambush_flip':
         revealedUids.add(s.uid);
         if (s.targetUid && s.forageDelta) {
-          forageDeltaMap[s.targetUid] = (forageDeltaMap[s.targetUid] ?? 0) + s.forageDelta;
+          ambushForageDelta[s.targetUid] = (ambushForageDelta[s.targetUid] ?? 0) + s.forageDelta;
         }
         if (s.targetUid && s.stressedTarget) {
-          stressedMap[s.targetUid] = 'Ambush Stress!';
+          stressedMap[s.targetUid] = 'AMBUSH STRESS!';
         }
         if (s.targetUid && s.hardyBlocked) {
           hardyMap[s.targetUid] = true;
@@ -227,53 +263,60 @@ function computeShowdownSnapshot(
       case 'drift_drop':
         revealedUids.add(s.uid);
         if (s.targetUid && s.stressedTarget) {
-          stressedMap[s.targetUid] = 'Ambush Stress!';
+          stressedMap[s.targetUid] = 'AMBUSH STRESS!';
         }
         if (s.targetUid && s.hardyBlocked) {
           hardyMap[s.targetUid] = true;
         }
         break;
       case 'weather_hit':
-        if (s.stressed) stressedMap[s.targetUid] = `${s.weatherName}!`;
+        if (s.stressed) stressedMap[s.targetUid] = `${s.weatherName.toUpperCase()}!`;
         if (s.hardyBlocked) hardyMap[s.targetUid] = true;
-        break;
-      case 'prey_forage':
-        preyComboCount += 1;
-        activatedUids.add(s.uid);
-        if (s.owner === localPlayer) myForage = s.newSideForage;
-        else oppForage = s.newSideForage;
         break;
       case 'predator_threat':
         activatedUids.add(s.uid);
+        predatorLiveThreat[s.uid] = s.totalThreatAdded;
         if (s.owner === localPlayer) myThreat = s.newSideThreat;
         else oppThreat = s.newSideThreat;
         break;
-      case 'predator_clash':
+      case 'predator_clash': {
+        const myT = localPlayer === 'p1' ? s.p1Threat : s.p2Threat;
+        const oppT = localPlayer === 'p1' ? s.p2Threat : s.p1Threat;
+        const myBrk = localPlayer === 'p1' ? s.p1Unshielded : s.p2Unshielded;
+        const oppBrk = localPlayer === 'p1' ? s.p2Unshielded : s.p1Unshielded;
         clashInfo = {
+          myThreat: myT,
+          oppThreat: oppT,
           canceled: s.canceledThreat,
-          myBreakthrough: localPlayer === 'p1' ? s.p1Unshielded : s.p2Unshielded,
-          oppBreakthrough: localPlayer === 'p1' ? s.p2Unshielded : s.p1Unshielded,
+          myBreakthrough: myBrk,
+          oppBreakthrough: oppBrk,
+          losingSide: myBrk > 0 ? 'opp' : oppBrk > 0 ? 'me' : null,
+          breakthroughAmt: Math.max(myBrk, oppBrk),
         };
         if (s.clashStress) {
           if (s.clashStress.stressed) stressedMap[s.clashStress.targetUid] = 'CLASH DEFEAT!';
           else if (s.clashStress.hardyBlocked) hardyMap[s.clashStress.targetUid] = true;
         }
         break;
+      }
       case 'scare_strike':
         for (const ap of s.affectedPrey ?? []) {
-          const drop = ap.forageAfter - ap.forageBefore;
-          if (drop < 0) {
-            forageDeltaMap[ap.uid] = (forageDeltaMap[ap.uid] ?? 0) + drop;
-          }
+          scareReductionMap[ap.uid] = {
+            before: ap.forageBefore,
+            after: ap.forageAfter,
+            delta: ap.forageBefore - ap.forageAfter,
+            overwhelmed: ap.overwhelmed,
+            immune: Boolean(ap.immune),
+          };
         }
-        if (s.defender === localPlayer && s.overwhelmed) {
-          myOverwhelmed = true;
-        } else if (s.defender === oppId && s.overwhelmed) {
-          oppOverwhelmed = true;
-        }
+        if (s.defender === localPlayer && s.overwhelmed) myOverwhelmed = true;
+        else if (s.defender === oppId && s.overwhelmed) oppOverwhelmed = true;
         break;
       case 'prey_hunted':
-        if (s.stressed) stressedMap[s.uid] = s.isHazard ? 'HAZARD!' : 'HUNTED!';
+        if (s.stressed) {
+          stressedMap[s.uid] = s.isHazard ? 'HAZARD!' : 'STRESSED!';
+          huntedUids.push(s.uid);
+        }
         if (s.hardyBlocked) hardyMap[s.uid] = true;
         if (s.jellyShielded) jellyMap[s.uid] = true;
         break;
@@ -281,11 +324,20 @@ function computeShowdownSnapshot(
         if (s.owner === localPlayer) myHuntBio += s.amount;
         else oppHuntBio += s.amount;
         break;
+      case 'prey_forage':
+        preyComboCount += 1;
+        activatedUids.add(s.uid);
+        harvestedUids.add(s.uid);
+        if (s.owner === localPlayer) myForage = s.newSideForage;
+        else oppForage = s.newSideForage;
+        break;
       case 'niche_verdict':
         verdict = s;
         break;
     }
   }
+
+  const activeStep = appliedIdx >= 0 && appliedIdx < steps.length ? steps[appliedIdx] : null;
 
   return {
     myForage,
@@ -299,12 +351,17 @@ function computeShowdownSnapshot(
     clashInfo,
     revealedUids,
     activatedUids,
+    harvestedUids,
     stressedMap,
     hardyMap,
     jellyMap,
-    forageDeltaMap,
+    ambushForageDelta,
+    scareReductionMap,
+    predatorLiveThreat,
+    huntedUids,
     verdict,
-    activeStep: appliedIdx >= 0 && appliedIdx < steps.length ? steps[appliedIdx] : null,
+    activeStep,
+    focusMode: stepFocusMode(activeStep),
     preyComboCount,
   };
 }
@@ -354,7 +411,7 @@ function NicheShowdownStage({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Reset when switching to a different Niche
+  // Reset cleanly when switching Niches
   useEffect(() => {
     setAppliedIdx(-1);
     setBeams([]);
@@ -373,7 +430,32 @@ function NicheShowdownStage({
     onVerdictReachedChange(isComplete);
   }, [isComplete, onVerdictReachedChange]);
 
-  // Auto-advance timer when unpaused and not yet finished
+  // Split units into Prey Lines & Predator Duelists on both sides!
+  const mySideReport = localPlayer === 'p1' ? niche.p1 : niche.p2;
+  const oppSideReport = oppId === 'p1' ? niche.p1 : niche.p2;
+
+  const myPrey = useMemo(() => mySideReport.units.filter(u => u.kind === 'Prey'), [mySideReport.units]);
+  const oppPrey = useMemo(() => oppSideReport.units.filter(u => u.kind === 'Prey'), [oppSideReport.units]);
+  const myPreds = useMemo(() => mySideReport.units.filter(u => u.kind === 'Predator'), [mySideReport.units]);
+  const oppPreds = useMemo(() => oppSideReport.units.filter(u => u.kind === 'Predator'), [oppSideReport.units]);
+  const hasAnyPredators = myPreds.length > 0 || oppPreds.length > 0;
+
+  // Dynamic card sizing so 1–5 Prey cards fit crisply without clipping
+  const maxPreyCount = Math.max(myPrey.length, oppPrey.length, 1);
+  const preyScaleMult = maxPreyCount <= 2 ? 1 : maxPreyCount === 3 ? 0.9 : maxPreyCount === 4 ? 0.78 : 0.68;
+
+  // Vertical Harvest Bar scale (consistent across whole showdown so bars grow smoothly!)
+  const maxBarScale = Math.max(
+    4,
+    mySideReport.effectiveForage,
+    oppSideReport.effectiveForage,
+    snap.myForage,
+    snap.oppForage
+  );
+  const myVBarPct = Math.min(100, Math.round((snap.myForage / maxBarScale) * 100));
+  const oppVBarPct = Math.min(100, Math.round((snap.oppForage / maxBarScale) * 100));
+
+  // Auto-advance timer when unpaused
   useEffect(() => {
     if (paused || isComplete) return;
     const delay = stepDurationMs(snap.activeStep, speed);
@@ -383,7 +465,7 @@ function NicheShowdownStage({
     return () => window.clearTimeout(id);
   }, [paused, isComplete, appliedIdx, snap.activeStep, speed, lastStepIdx]);
 
-  // Trigger crisp Web Audio choreography & screen-shake per combatStep
+  // Web Audio & micro screen-shake choreography
   useEffect(() => {
     const step = snap.activeStep;
     if (!step) return;
@@ -413,15 +495,20 @@ function NicheShowdownStage({
           shouldShake = true;
         }
         break;
-      case 'prey_forage':
-        sfx.forageChime(Math.max(0, snap.preyComboCount - 1));
-        break;
       case 'predator_threat':
         sfx.predatorLunge();
         break;
       case 'predator_clash':
-        if (step.canceledThreat > 0) sfx.shieldClang();
-        else sfx.predatorLunge();
+        if (step.canceledThreat > 0) {
+          sfx.shieldClang();
+          shouldShake = true;
+        } else {
+          sfx.predatorLunge();
+        }
+        if (step.clashStress?.stressed) {
+          window.setTimeout(() => sfx.stressCrack(), 260);
+          shouldShake = true;
+        }
         break;
       case 'scare_strike':
         sfx.scareSlash();
@@ -438,6 +525,9 @@ function NicheShowdownStage({
       case 'hunt_bounty':
         sfx.bountyChime();
         break;
+      case 'prey_forage':
+        sfx.forageChime(Math.max(0, snap.preyComboCount - 1));
+        break;
       case 'niche_verdict': {
         const outcome =
           step.winner === localPlayer ? 'win' : step.winner === oppId ? 'loss' : 'tie';
@@ -453,7 +543,7 @@ function NicheShowdownStage({
     }
   }, [appliedIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Measure DOM coordinates for directional SVG energy bolts / projectile trails
+  // Measure DOM coordinates for directional SVG energy bolts!
   useLayoutEffect(() => {
     const arena = arenaRef.current;
     if (!arena) return;
@@ -492,15 +582,7 @@ function NicheShowdownStage({
       const len = Math.hypot(dx, dy) || 1;
       const nx = -dy / len;
       const ny = dx / len;
-      let curve: number;
-      if (curveBias !== 0) {
-        curve = curveBias;
-      } else {
-        const mag = Math.min(44, len * 0.16);
-        // Prefer bowing outward toward the originating card's half so the beam stays clear of the center scoreboard
-        const desiredYSign = from.y > to.y ? 1 : -1;
-        curve = (ny * desiredYSign >= 0 ? 1 : -1) * mag;
-      }
+      const curve = curveBias !== 0 ? curveBias : Math.min(36, len * 0.14) * (from.y > to.y ? -1 : 1);
       return {
         id,
         x1: from.x,
@@ -516,6 +598,7 @@ function NicheShowdownStage({
 
     const nextBeams: ProjectileBeam[] = [];
     const uidSel = (uid: string) => `[data-showdown-uid="${uid}"]`;
+    const statSel = (uid: string) => `[data-showdown-stat="${uid}"]`;
     const tgtSel = (key: string) => `[data-showdown-target="${key}"]`;
     const sideKey = (pid: PlayerId) => (pid === localPlayer ? 'me' : 'opp');
 
@@ -528,130 +611,100 @@ function NicheShowdownStage({
             : step.hardyBlocked
               ? 'HARDY!'
               : undefined;
-      const b = makeBeam(
-        `beam-${appliedIdx}`,
-        centerOf(uidSel(step.uid)),
-        centerOf(uidSel(step.targetUid)),
-        'ambush',
-        lbl
-      );
+      const b = makeBeam(`beam-${appliedIdx}`, centerOf(uidSel(step.uid)), centerOf(uidSel(step.targetUid)), 'ambush', lbl);
       if (b) nextBeams.push(b);
     } else if (step.type === 'weather_hit') {
       const b = makeBeam(
         `beam-${appliedIdx}`,
-        centerOf(tgtSel('clash-center')),
+        centerOf(tgtSel('clash-center')) ?? centerOf(tgtSel('mid-stage')),
         centerOf(uidSel(step.targetUid)),
         'weather',
-        step.stressed ? 'SANDSTORM!' : 'HARDY!'
-      );
-      if (b) nextBeams.push(b);
-    } else if (step.type === 'prey_forage') {
-      const b = makeBeam(
-        `beam-${appliedIdx}`,
-        centerOf(uidSel(step.uid)),
-        centerOf(tgtSel(`forage-${sideKey(step.owner)}`)),
-        'forage',
-        `+${step.totalForageAdded}F`
-      );
-      if (b) nextBeams.push(b);
-    } else if (step.type === 'predator_threat') {
-      const b = makeBeam(
-        `beam-${appliedIdx}`,
-        centerOf(uidSel(step.uid)),
-        centerOf(tgtSel(`threat-${sideKey(step.owner)}`)),
-        'threat',
-        `+${step.totalThreatAdded}T`
+        step.stressed ? 'STRESSED!' : 'HARDY!'
       );
       if (b) nextBeams.push(b);
     } else if (step.type === 'predator_clash') {
-      const myT = localPlayer === 'p1' ? step.p1Threat : step.p2Threat;
-      const oppT = localPlayer === 'p1' ? step.p2Threat : step.p1Threat;
-      if (myT > 0) {
-        const b1 = makeBeam(
-          `beam-${appliedIdx}-me`,
-          centerOf(tgtSel('threat-me')),
+      // Beam from collision point to giant Breakthrough Threat hovering over losing side!
+      const loseSide = snap.clashInfo?.losingSide;
+      if (loseSide && snap.clashInfo && snap.clashInfo.breakthroughAmt > 0) {
+        const b = makeBeam(
+          `beam-${appliedIdx}-brk`,
           centerOf(tgtSel('clash-center')),
-          'threat',
-          `${myT}T`,
-          -22
+          centerOf(tgtSel(`breakthrough-${loseSide}`)),
+          'scare',
+          `-${snap.clashInfo.breakthroughAmt} AOE`
         );
-        if (b1) nextBeams.push(b1);
-      }
-      if (oppT > 0) {
-        const b2 = makeBeam(
-          `beam-${appliedIdx}-opp`,
-          centerOf(tgtSel('threat-opp')),
-          centerOf(tgtSel('clash-center')),
-          'threat',
-          `${oppT}T`,
-          22
-        );
-        if (b2) nextBeams.push(b2);
+        if (b) nextBeams.push(b);
       }
       if (step.clashStress) {
-        const b3 = makeBeam(
-          `beam-${appliedIdx}-clash-stress`,
+        const b2 = makeBeam(
+          `beam-${appliedIdx}-cstress`,
           centerOf(tgtSel('clash-center')),
           centerOf(uidSel(step.clashStress.targetUid)),
           'scare',
           step.clashStress.stressed ? 'CLASH DEFEAT!' : 'HARDY!'
         );
-        if (b3) nextBeams.push(b3);
+        if (b2) nextBeams.push(b2);
       }
     } else if (step.type === 'scare_strike') {
-      const origin = centerOf(tgtSel('clash-center')) ?? centerOf(tgtSel(`threat-${sideKey(step.attacker)}`));
-      if (step.affectedPrey && step.affectedPrey.length > 0) {
-        step.affectedPrey.forEach((ap, idx) => {
-          const lbl = ap.immune
-            ? 'SAFE'
-            : `${ap.forageBefore}F→${ap.forageAfter}F${ap.overwhelmed ? '!' : ''}`;
-          const b = makeBeam(
-            `beam-${appliedIdx}-aoe-${idx}`,
-            origin,
-            centerOf(uidSel(ap.uid)),
-            ap.immune ? 'forage' : 'scare',
-            lbl
-          );
-          if (b) nextBeams.push(b);
-        });
-      } else {
+      // Giant hovering Breakthrough Threat blasts crimson beams directly into EVERY opposing Prey's big Forage badge!
+      const defSide = sideKey(step.defender);
+      const origin =
+        centerOf(tgtSel(`breakthrough-${defSide}`)) ??
+        centerOf(tgtSel('clash-center')) ??
+        centerOf(tgtSel('mid-stage'));
+      for (let i = 0; i < (step.affectedPrey?.length ?? 0); i++) {
+        const ap = step.affectedPrey[i];
+        const targetPos = centerOf(statSel(ap.uid)) ?? centerOf(uidSel(ap.uid));
+        const lbl = ap.immune ? 'SAFE' : undefined;
         const b = makeBeam(
-          `beam-${appliedIdx}`,
-          centerOf(tgtSel(`threat-${sideKey(step.attacker)}`)),
-          centerOf(tgtSel(`forage-${sideKey(step.defender)}`)),
-          'scare',
-          `-${step.scareAmount} AOE`
+          `beam-${appliedIdx}-scare-${i}`,
+          origin,
+          targetPos,
+          ap.immune ? 'forage' : 'scare',
+          lbl,
+          (i % 2 === 0 ? 1 : -1) * 26
         );
         if (b) nextBeams.push(b);
       }
     } else if (step.type === 'prey_hunted') {
+      const defSide = sideKey(step.owner);
+      const origin = centerOf(tgtSel(`breakthrough-${defSide}`)) ?? centerOf(tgtSel('clash-center'));
       const b = makeBeam(
-        `beam-${appliedIdx}`,
-        centerOf(tgtSel('clash-center')),
+        `beam-${appliedIdx}-hunt`,
+        origin,
         centerOf(uidSel(step.uid)),
         'scare',
-        step.stressed ? (step.isHazard ? 'HAZARD!' : 'HUNTED!') : step.jellyShielded ? 'SHIELDED!' : 'HARDY!'
+        step.stressed ? (step.isHazard ? 'HAZARD!' : 'STRESSED!') : step.jellyShielded ? 'SHIELDED!' : 'HARDY!'
       );
       if (b) nextBeams.push(b);
     } else if (step.type === 'hunt_bounty') {
-      const tgt = centerOf(tgtSel(`bounty-${sideKey(step.owner)}`)) ?? centerOf(tgtSel(`forage-${sideKey(step.owner)}`));
-      step.sourceUids.forEach((suid, idx) => {
-        const b = makeBeam(
-          `beam-${appliedIdx}-${idx}`,
-          centerOf(uidSel(suid)),
-          tgt,
-          'bounty',
-          idx === 0 ? `+${step.amount} BIO` : undefined
-        );
-        if (b) nextBeams.push(b);
-      });
+      // Golden +1 BIO orb flies from the hunted Prey straight to the winning Predator!
+      const predUid = step.sourceUids[0];
+      const preyUid = snap.huntedUids[snap.huntedUids.length - 1];
+      const from = (preyUid ? centerOf(uidSel(preyUid)) : null) ?? centerOf(tgtSel('mid-stage'));
+      const to = (predUid ? centerOf(uidSel(predUid)) : null) ?? centerOf(tgtSel('bounty-box'));
+      const b = makeBeam(`beam-${appliedIdx}-bounty`, from, to, 'bounty', `+${step.amount} BIO`);
+      if (b) nextBeams.push(b);
+    } else if (step.type === 'prey_forage') {
+      // Golden/emerald Forage bolt flies from the Prey's big Forage badge straight into its Vertical Bar on the left!
+      const ownerSide = sideKey(step.owner);
+      const from = centerOf(statSel(step.uid)) ?? centerOf(uidSel(step.uid));
+      const to = centerOf(tgtSel(`vbar-${ownerSide}`));
+      const b = makeBeam(
+        `beam-${appliedIdx}-harvest`,
+        from,
+        to,
+        'forage',
+        `+${step.totalForageAdded}F`
+      );
+      if (b) nextBeams.push(b);
     } else if (step.type === 'niche_verdict' && step.bonusPayouts.length > 0) {
       step.bonusPayouts.forEach((bp, idx) => {
         if (!bp.sourceUid) return;
         const b = makeBeam(
           `beam-${appliedIdx}-bp-${idx}`,
           centerOf(uidSel(bp.sourceUid)),
-          centerOf(tgtSel('clash-center')),
+          centerOf(tgtSel('mid-stage')),
           bp.isSiphon ? 'ambush' : 'bounty',
           `+${bp.amount} BIO`
         );
@@ -660,37 +713,10 @@ function NicheShowdownStage({
     }
 
     setBeams(nextBeams);
-  }, [appliedIdx, snap.activeStep, localPlayer, niche.nicheId, resizeTick]);
-
-  const myUnits = localPlayer === 'p1' ? niche.p1.units : niche.p2.units;
-  const oppUnits = oppId === 'p1' ? niche.p1.units : niche.p2.units;
-
-  const myCardScaleMult = myUnits.length >= 5 ? 0.72 : myUnits.length === 4 ? 0.84 : 1;
-  const oppCardScaleMult = oppUnits.length >= 5 ? 0.72 : oppUnits.length === 4 ? 0.84 : 1;
-
-  const totalLiveForage = snap.myForage + snap.oppForage;
-  const myBarPct =
-    totalLiveForage === 0 ? 50 : Math.round((snap.myForage / totalLiveForage) * 100);
+  }, [appliedIdx, snap.activeStep, snap.clashInfo, localPlayer, niche.nicheId, resizeTick]);
 
   const phaseMeta = stepPhaseTag(snap.activeStep);
   const narration = describeCombatStep(snap.activeStep, localPlayer, playerNames, niche.nicheName);
-
-  const isMyForagePulsing =
-    (snap.activeStep?.type === 'prey_forage' && snap.activeStep.owner === localPlayer) ||
-    (snap.activeStep?.type === 'scare_strike' && snap.activeStep.defender === localPlayer);
-  const isOppForagePulsing =
-    (snap.activeStep?.type === 'prey_forage' && snap.activeStep.owner === oppId) ||
-    (snap.activeStep?.type === 'scare_strike' && snap.activeStep.defender === oppId);
-  const isMyForageHit =
-    snap.activeStep?.type === 'scare_strike' && snap.activeStep.defender === localPlayer;
-  const isOppForageHit =
-    snap.activeStep?.type === 'scare_strike' && snap.activeStep.defender === oppId;
-  const isMyThreatPulsing =
-    (snap.activeStep?.type === 'predator_threat' && snap.activeStep.owner === localPlayer) ||
-    snap.activeStep?.type === 'predator_clash';
-  const isOppThreatPulsing =
-    (snap.activeStep?.type === 'predator_threat' && snap.activeStep.owner === oppId) ||
-    snap.activeStep?.type === 'predator_clash';
 
   const handleManualStep = useCallback(() => {
     sfx.brassClick();
@@ -713,90 +739,40 @@ function NicheShowdownStage({
     if (paused) onTogglePause();
   }, [paused, onTogglePause]);
 
-  function renderShowdownCard(u: DuskNicheUnitSummary, side: 'me' | 'opp') {
+  // Render a Predator Champion card (with huge Threat medallion & collision animation!)
+  function renderPredatorCard(u: DuskNicheUnitSummary, side: 'me' | 'opp') {
     const active = snap.activeStep;
     const isHiddenAmbush = Boolean(u.wasFaceDown && !snap.revealedUids.has(u.uid));
     const isPendingDrift = Boolean(u.wasDrifting && !snap.revealedUids.has(u.uid));
     const justFlipped = active?.type === 'ambush_flip' && active.uid === u.uid;
     const justDrifted = active?.type === 'drift_drop' && active.uid === u.uid;
-
-    const isActivating =
-      (active?.type === 'prey_forage' && active.uid === u.uid) ||
-      (active?.type === 'predator_threat' && active.uid === u.uid) ||
-      justFlipped ||
-      justDrifted ||
-      (active?.type === 'hunt_bounty' && active.sourceUids.includes(u.uid)) ||
-      (active?.type === 'niche_verdict' && active.bonusPayouts.some(bp => bp.sourceUid === u.uid));
-
-    const scareHit =
-      active?.type === 'scare_strike' ? active.affectedPrey?.find(ap => ap.uid === u.uid) : undefined;
-    const clashHit =
-      active?.type === 'predator_clash' && active.clashStress?.targetUid === u.uid
-        ? active.clashStress
-        : undefined;
-
+    const isColliding = active?.type === 'predator_clash' && !snap.stressedMap[u.uid];
+    const isThreatLunge = active?.type === 'predator_threat' && active.uid === u.uid;
+    const isBountyWinner = active?.type === 'hunt_bounty' && active.sourceUids.includes(u.uid);
+    const clashHit = active?.type === 'predator_clash' && active.clashStress?.targetUid === u.uid ? active.clashStress : undefined;
     const isHitTarget =
+      Boolean(clashHit) ||
       (active?.type === 'ambush_flip' && active.targetUid === u.uid) ||
-      (active?.type === 'drift_drop' && active.targetUid === u.uid) ||
-      (active?.type === 'weather_hit' && active.targetUid === u.uid) ||
-      (active?.type === 'prey_hunted' && active.uid === u.uid) ||
-      Boolean(scareHit && !scareHit.immune) ||
-      Boolean(clashHit);
+      (active?.type === 'drift_drop' && active.targetUid === u.uid);
 
     const stressStamp = snap.stressedMap[u.uid];
-    const forageDebuff = snap.forageDeltaMap[u.uid] ?? 0;
     const hasHardy = snap.hardyMap[u.uid];
-    const hasJelly = snap.jellyMap[u.uid];
-    const alreadyActed = snap.activatedUids.has(u.uid) && !isActivating;
+    const displayThreat = snap.predatorLiveThreat[u.uid] ?? u.threat;
+    const showMegaThreat = !isHiddenAmbush && !isPendingDrift && (snap.focusMode === 'predator' || snap.focusMode === 'bounty' || Boolean(snap.clashInfo));
+    const isDimmed = snap.focusMode === 'scare' || snap.focusMode === 'harvest';
 
-    let popText: string | null = null;
-    let popTone = 'forage';
-    if (active?.type === 'prey_forage' && active.uid === u.uid) {
-      popText = `+${active.totalForageAdded}F!`;
-      popTone = 'forage';
-    } else if (active?.type === 'predator_threat' && active.uid === u.uid) {
-      popText = `${active.totalThreatAdded}T!`;
-      popTone = 'threat';
-    } else if (clashHit) {
-      popText = clashHit.stressed ? 'CLASH DEFEAT!' : 'HARDY!';
-      popTone = clashHit.stressed ? 'scare' : 'bounty';
-    } else if (scareHit) {
-      popText = scareHit.immune
-        ? 'IMMUNE!'
-        : `${scareHit.forageBefore}F → ${scareHit.forageAfter}F${scareHit.overwhelmed ? '!' : ''}`;
-      popTone = scareHit.immune ? 'bounty' : 'scare';
-    } else if (justFlipped) {
-      popText = active.bonusDawnDraw ? 'AMBUSH · +1 DRAW!' : 'AMBUSH!';
-      popTone = 'ambush';
-    } else if (justDrifted) {
-      popText = 'DRIFT LANDED!';
-      popTone = 'ambush';
-    } else if (active?.type === 'ambush_flip' && active.targetUid === u.uid) {
-      popText = active.forageDelta ? `${active.forageDelta}F!` : active.stressedTarget ? 'STRESSED!' : 'HARDY!';
-      popTone = active.hardyBlocked ? 'bounty' : 'scare';
-    } else if (active?.type === 'weather_hit' && active.targetUid === u.uid) {
-      popText = active.stressed ? 'SANDSTORM!' : 'HARDY!';
-      popTone = active.stressed ? 'scare' : 'bounty';
-    } else if (active?.type === 'prey_hunted' && active.uid === u.uid) {
-      popText = active.stressed ? (active.isHazard ? 'HAZARD!' : 'HUNTED!') : active.jellyShielded ? 'SHIELDED!' : 'HARDY!';
-      popTone = active.stressed ? 'scare' : 'bounty';
-    } else if (active?.type === 'hunt_bounty' && active.sourceUids[0] === u.uid) {
-      popText = `+${active.amount} BIO!`;
-      popTone = 'bounty';
-    }
-
-    const auraTone =
-      u.kind === 'Prey' ? 'aura-forage' : justFlipped || justDrifted ? 'aura-ambush' : 'aura-threat';
-
-    const cardClasses = [
+    const predClasses = [
       'showdown-card-slot',
+      'is-predator-card',
       `side-${side}`,
-      isActivating ? `is-activating ${auraTone}` : '',
+      snap.focusMode === 'predator' ? 'is-spotlight' : '',
+      isDimmed ? 'is-recessed' : '',
+      isThreatLunge || justFlipped || justDrifted || isBountyWinner ? 'is-activating aura-threat' : '',
+      isColliding ? 'is-colliding' : '',
       isHitTarget ? 'is-hit-target' : '',
       justFlipped ? 'anim-showdown-flip' : '',
       justDrifted ? 'anim-showdown-drift' : '',
       stressStamp ? 'is-stressed-out' : '',
-      alreadyActed ? 'has-acted' : '',
       isPendingDrift ? 'is-pending-drift' : '',
     ]
       .filter(Boolean)
@@ -806,13 +782,12 @@ function NicheShowdownStage({
       <div
         key={u.uid}
         data-showdown-uid={u.uid}
-        className={cardClasses}
-        style={{ '--card-count-mult': side === 'me' ? myCardScaleMult : oppCardScaleMult } as React.CSSProperties}
+        className={predClasses}
+        style={{ '--card-count-mult': 1.02 } as React.CSSProperties}
       >
         <div className="showdown-slot-ribbon">
           <span className="showdown-slot-name">{u.slotLabel}</span>
-          {u.immuneToScare && <span className="showdown-slot-chip chip-immune">🛡 SAFE</span>}
-          {forageDebuff < 0 && <span className="showdown-slot-chip chip-debuff">{forageDebuff}F</span>}
+          <span className="showdown-slot-chip chip-pred">PREDATOR</span>
         </div>
 
         <div className="showdown-card-frame-wrap">
@@ -823,7 +798,7 @@ function NicheShowdownStage({
                 <div className="showdown-back-overlay">
                   <span className="showdown-back-sigil">☾</span>
                   <strong className="font-display">HIDDEN AMBUSH</strong>
-                  <span>Revealing at Dusk…</span>
+                  <span>Revealing…</span>
                 </div>
               </div>
             ) : (
@@ -831,18 +806,196 @@ function NicheShowdownStage({
             )}
           </div>
 
+          {/* MASSIVE EXPANDED THREAT NUMBER OVERLAY */}
+          {showMegaThreat && (
+            <div
+              data-showdown-stat={u.uid}
+              className={`stat-megabadge badge-threat ${snap.focusMode === 'predator' ? 'is-mega-expanded' : 'is-mega-compact'} ${isThreatLunge || isColliding ? 'is-pulsing-stat' : ''}`}
+            >
+              <ThreatIcon size={snap.focusMode === 'predator' ? 20 : 14} />
+              <span className="mega-num">{displayThreat}</span>
+              <span className="mega-unit">T</span>
+            </div>
+          )}
+
+          {/* PREDATOR BOUNTY TROPHY BADGE (+1 BIO collected!) */}
+          {(isBountyWinner || (side === 'me' ? snap.myHuntBio > 0 : snap.oppHuntBio > 0)) && !stressStamp && (
+            <div className={`predator-bounty-coin ${isBountyWinner ? 'is-just-collected' : ''}`}>
+              +{side === 'me' ? snap.myHuntBio : snap.oppHuntBio} BIO
+            </div>
+          )}
+
           {stressStamp && <div className="showdown-stress-stamp">{stressStamp}</div>}
           {!stressStamp && hasHardy && <div className="showdown-save-stamp stamp-hardy">🛡 HARDY</div>}
-          {!stressStamp && hasJelly && <div className="showdown-save-stamp stamp-jelly">🛡 JELLY SHIELD</div>}
-          {popText && (
-            <div key={`${appliedIdx}-${u.uid}`} className={`showdown-impact-pop pop-${popTone}`}>
-              {popText}
+          {clashHit && (
+            <div key={`${appliedIdx}-${u.uid}`} className={`showdown-impact-pop ${clashHit.stressed ? 'pop-scare' : 'pop-bounty'}`}>
+              {clashHit.stressed ? 'CLASH DEFEAT!' : 'HARDY!'}
+            </div>
+          )}
+          {isBountyWinner && active?.type === 'hunt_bounty' && (
+            <div key={`${appliedIdx}-bio-${u.uid}`} className="showdown-impact-pop pop-bounty">
+              +{active.amount} BIO!
             </div>
           )}
         </div>
       </div>
     );
   }
+
+  // Render a Prey card (brought forward & emphasized in Act 2-3 with HUGE expanding Forage number & visible Scare reduction!)
+  function renderPreyCard(u: DuskNicheUnitSummary, side: 'me' | 'opp') {
+    const active = snap.activeStep;
+    const isHiddenAmbush = Boolean(u.wasFaceDown && !snap.revealedUids.has(u.uid));
+    const isPendingDrift = Boolean(u.wasDrifting && !snap.revealedUids.has(u.uid));
+    const justFlipped = active?.type === 'ambush_flip' && active.uid === u.uid;
+    const justDrifted = active?.type === 'drift_drop' && active.uid === u.uid;
+    const isHarvesting = active?.type === 'prey_forage' && active.uid === u.uid;
+    const scareReduction = snap.scareReductionMap[u.uid];
+    const isScareHitNow = active?.type === 'scare_strike' && Boolean(active.affectedPrey?.some(ap => ap.uid === u.uid));
+    const isHuntedNow = active?.type === 'prey_hunted' && active.uid === u.uid;
+    const isHitTarget =
+      isScareHitNow ||
+      isHuntedNow ||
+      (active?.type === 'ambush_flip' && active.targetUid === u.uid) ||
+      (active?.type === 'drift_drop' && active.targetUid === u.uid) ||
+      (active?.type === 'weather_hit' && active.targetUid === u.uid);
+
+    const stressStamp = snap.stressedMap[u.uid];
+    const hasHardy = snap.hardyMap[u.uid];
+    const hasJelly = snap.jellyMap[u.uid];
+    const alreadyHarvested = snap.harvestedUids.has(u.uid) && !isHarvesting;
+
+    // Live Forage number shown on the huge expanded Forage medallion:
+    const ambushMod = snap.ambushForageDelta[u.uid] ?? 0;
+    const preScareForage = Math.max(0, u.initialForage + ambushMod + (u.forage - (u.initialForage + (u.forage < u.initialForage ? u.forage - u.initialForage : 0))));
+    const baseRawForage = ambushMod !== 0 ? Math.max(0, u.initialForage + ambushMod) : u.forage;
+    const currentForage = scareReduction ? scareReduction.after : Math.max(0, Math.min(preScareForage, baseRawForage) === 0 && baseRawForage > 0 ? baseRawForage : baseRawForage);
+    const wasReduced = Boolean(scareReduction && scareReduction.delta > 0);
+    const hitZero = Boolean(scareReduction && scareReduction.overwhelmed);
+
+    const preyEmphasized = snap.focusMode === 'scare' || snap.focusMode === 'harvest';
+    const preyRecessed = snap.focusMode === 'predator';
+
+    const cardClasses = [
+      'showdown-card-slot',
+      'is-prey-card',
+      `side-${side}`,
+      preyEmphasized ? 'is-prey-spotlight' : '',
+      preyRecessed ? 'is-recessed' : '',
+      isHarvesting ? 'is-activating aura-forage is-harvest-lunge' : '',
+      justFlipped || justDrifted ? 'is-activating aura-ambush' : '',
+      isHitTarget ? 'is-hit-target' : '',
+      isHuntedNow && active?.type === 'prey_hunted' && active.stressed ? 'anim-stress-crash' : '',
+      justFlipped ? 'anim-showdown-flip' : '',
+      justDrifted ? 'anim-showdown-drift' : '',
+      stressStamp ? 'is-stressed-out' : '',
+      alreadyHarvested ? 'has-acted' : '',
+      isPendingDrift ? 'is-pending-drift' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    return (
+      <div
+        key={u.uid}
+        data-showdown-uid={u.uid}
+        className={cardClasses}
+        style={{ '--card-count-mult': preyScaleMult } as React.CSSProperties}
+      >
+        <div className="showdown-slot-ribbon">
+          <span className="showdown-slot-name">{u.slotLabel}</span>
+          {u.immuneToScare && <span className="showdown-slot-chip chip-immune">🛡 SAFE</span>}
+        </div>
+
+        <div className="showdown-card-frame-wrap">
+          <div className="showdown-card-scaler">
+            {isHiddenAmbush ? (
+              <div className="showdown-card-back">
+                <img src="/art/ui/lurk_card_back.webp" alt="Hidden Ambush" className="showdown-back-img" />
+                <div className="showdown-back-overlay">
+                  <span className="showdown-back-sigil">☾</span>
+                  <strong className="font-display">HIDDEN AMBUSH</strong>
+                  <span>Revealing…</span>
+                </div>
+              </div>
+            ) : (
+              <CardFrame defId={u.defId} variant="full" />
+            )}
+          </div>
+
+          {/* HUGE EXPANDED FORAGE NUMBER WITH VISIBLE SCARE REDUCTION! */}
+          {!isHiddenAmbush && !isPendingDrift && (
+            <div
+              data-showdown-stat={u.uid}
+              className={`stat-megabadge badge-forage ${preyEmphasized ? 'is-mega-expanded' : 'is-mega-compact'} ${wasReduced ? 'is-reduced' : ''} ${hitZero ? 'is-zeroed' : ''} ${isScareHitNow ? 'anim-stat-tick-down' : ''} ${isHarvesting ? 'is-pulsing-stat' : ''}`}
+            >
+              {wasReduced && scareReduction ? (
+                <div className="mega-reduction-stack">
+                  <span className="mega-old-val">
+                    <s>{scareReduction.before}</s>
+                    <em className="mega-minus">−{scareReduction.delta}</em>
+                  </span>
+                  <div className="mega-new-row">
+                    <ForageIcon size={preyEmphasized ? 16 : 12} />
+                    <span className="mega-num">{scareReduction.after}</span>
+                    <span className="mega-unit">F</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="mega-new-row">
+                  <ForageIcon size={preyEmphasized ? 18 : 13} />
+                  <span className="mega-num">{currentForage}</span>
+                  <span className="mega-unit">F</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {stressStamp && <div className="showdown-stress-stamp">{stressStamp}</div>}
+          {!stressStamp && hasHardy && <div className="showdown-save-stamp stamp-hardy">🛡 HARDY</div>}
+          {!stressStamp && hasJelly && <div className="showdown-save-stamp stamp-jelly">🛡 SHIELDED</div>}
+
+          {isHarvesting && active?.type === 'prey_forage' && (
+            <div key={`${appliedIdx}-f-${u.uid}`} className="showdown-impact-pop pop-forage">
+              +{active.totalForageAdded}F!
+            </div>
+          )}
+          {isScareHitNow && scareReduction && (
+            <div key={`${appliedIdx}-sc-${u.uid}`} className={`showdown-impact-pop ${scareReduction.immune ? 'pop-bounty' : 'pop-scare'}`}>
+              {scareReduction.immune ? 'SAFE!' : `−${scareReduction.delta}F!`}
+            </div>
+          )}
+          {justFlipped && active?.type === 'ambush_flip' && (
+            <div key={`${appliedIdx}-amb-${u.uid}`} className="showdown-impact-pop pop-ambush">
+              {active.bonusDawnDraw ? 'AMBUSH · +1 DRAW!' : 'AMBUSH!'}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Clash equation readout rendered right between the colliding Predators!
+  const clashEquationText = useMemo(() => {
+    if (!snap.clashInfo) return null;
+    const { myThreat, oppThreat, myBreakthrough, oppBreakthrough } = snap.clashInfo;
+    if (myThreat > 0 && oppThreat > 0) {
+      const hi = Math.max(myThreat, oppThreat);
+      const lo = Math.min(myThreat, oppThreat);
+      const rem = Math.max(myBreakthrough, oppBreakthrough);
+      return `${hi}T − ${lo}T = ${rem}T`;
+    }
+    const solo = Math.max(myThreat, oppThreat);
+    return `${solo}T UNOPPOSED`;
+  }, [snap.clashInfo]);
+
+  const myBarWinning =
+    snap.verdict ? snap.verdict.winner === localPlayer : snap.myForage > snap.oppForage;
+  const oppBarWinning =
+    snap.verdict ? snap.verdict.winner === oppId : snap.oppForage > snap.myForage;
+
+  const isMyVBarPulsing = snap.activeStep?.type === 'prey_forage' && snap.activeStep.owner === localPlayer;
+  const isOppVBarPulsing = snap.activeStep?.type === 'prey_forage' && snap.activeStep.owner === oppId;
 
   const verdictSealText = snap.verdict
     ? snap.verdict.winner === localPlayer
@@ -859,163 +1012,197 @@ function NicheShowdownStage({
         : 'seal-tie'
     : '';
 
+  // Render the giant hovering Breakthrough Threat banner over whichever side lost the Predator Clash!
+  function renderBreakthroughBanner(targetSide: 'me' | 'opp') {
+    if (!snap.clashInfo || snap.clashInfo.losingSide !== targetSide || snap.clashInfo.breakthroughAmt <= 0) {
+      return null;
+    }
+    const isScaringNow = snap.activeStep?.type === 'scare_strike';
+    const isFreshClash = snap.activeStep?.type === 'predator_clash';
+    const dimmedAfter = snap.focusMode === 'harvest' || snap.focusMode === 'verdict';
+    return (
+      <div
+        data-showdown-target={`breakthrough-${targetSide}`}
+        className={`breakthrough-threat-banner side-${targetSide} ${isFreshClash ? 'anim-brk-arrive' : ''} ${isScaringNow ? 'is-blasting' : ''} ${dimmedAfter ? 'is-spent' : ''}`}
+      >
+        <div className="brk-icon-wrap">
+          <ThreatIcon size={24} />
+        </div>
+        <div className="brk-body">
+          <span className="brk-eyebrow">REMAINING THREAT (AOE)</span>
+          <strong className="brk-big-num">−{snap.clashInfo.breakthroughAmt}F TO EACH PREY</strong>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="showdown-stage-shell">
       <div
         ref={arenaRef}
-        className={`showdown-arena ${shaking ? 'is-shaking' : ''} ${snap.verdict ? 'has-verdict' : ''}`}
+        className={`showdown-arena showdown-v4 focus-${snap.focusMode} ${shaking ? 'is-shaking' : ''} ${snap.verdict ? 'has-verdict' : ''}`}
       >
         {/* Atmospheric full-bleed Niche oil painting backdrop */}
         <img src={`/art/niches/${niche.nicheId}.webp`} alt="" className="showdown-bg-painting" aria-hidden="true" />
         <div className="showdown-bg-vignette" aria-hidden="true" />
 
-        {/* TOP ROW: RIVAL COMMITTED CREATURES */}
-        <section className="showdown-side-row side-rival" aria-label="Rival Organisms in Niche">
-          <div className="showdown-side-badge badge-rival">
-            <span className="side-badge-eyebrow">RIVAL</span>
-            <strong>{playerNames[oppId]}</strong>
+        {/* ===== LEFT COLUMN: TWIN VERTICAL HARVEST BARS ===== */}
+        <aside
+          className={`showdown-vertical-bars-panel ${snap.focusMode === 'harvest' || snap.focusMode === 'verdict' ? 'is-spotlight' : ''}`}
+          aria-label="Vertical Forage Harvest Bars"
+        >
+          <div className="vbars-header">
+            <span className="vbars-eyebrow">FORAGE HARVEST</span>
+            <strong className="font-display vbars-niche-pool">★ +{niche.biomassPool} BIO</strong>
           </div>
-          <div className="showdown-cards-line">
-            {oppUnits.length === 0 ? (
-              <div className="showdown-empty-roster">No Rival organisms committed here</div>
-            ) : (
-              oppUnits.map(u => renderShowdownCard(u, 'opp'))
+
+          <div className="vbars-columns">
+            {/* YOUR VERTICAL BAR */}
+            <div className={`vbar-col side-me ${myBarWinning ? 'is-leading' : ''} ${isMyVBarPulsing ? 'is-pulsing' : ''}`}>
+              <div className="vbar-crown-slot">
+                {myBarWinning && <span className="vbar-crown">{snap.verdict ? '👑 WIN' : '▲ LEAD'}</span>}
+              </div>
+              <div className="vbar-track" data-showdown-target="vbar-me">
+                <div className="vbar-ticks" aria-hidden="true" />
+                <div className="vbar-fill fill-me" style={{ height: `${myVBarPct}%` }}>
+                  <span className="vbar-fill-shine" />
+                </div>
+                <div className="vbar-live-val val-me" style={{ bottom: `calc(${Math.min(84, Math.max(4, myVBarPct))}% + 4px)` }}>
+                  {snap.myForage}F
+                </div>
+              </div>
+              <div className="vbar-label">YOU</div>
+            </div>
+
+            {/* RIVAL VERTICAL BAR */}
+            <div className={`vbar-col side-opp ${oppBarWinning ? 'is-leading' : ''} ${isOppVBarPulsing ? 'is-pulsing' : ''}`}>
+              <div className="vbar-crown-slot">
+                {oppBarWinning && <span className="vbar-crown crown-opp">{snap.verdict ? '👑 WIN' : '▲ LEAD'}</span>}
+              </div>
+              <div className="vbar-track" data-showdown-target="vbar-opp">
+                <div className="vbar-ticks" aria-hidden="true" />
+                <div className="vbar-fill fill-opp" style={{ height: `${oppVBarPct}%` }}>
+                  <span className="vbar-fill-shine" />
+                </div>
+                <div className="vbar-live-val val-opp" style={{ bottom: `calc(${Math.min(84, Math.max(4, oppVBarPct))}% + 4px)` }}>
+                  {snap.oppForage}F
+                </div>
+              </div>
+              <div className="vbar-label">{playerNames[oppId].split(' ')[0]}</div>
+            </div>
+          </div>
+
+          {/* Compact Hunt Bounty Ledger at foot of Left Panel */}
+          <div className="vbars-bounty-footer" data-showdown-target="bounty-box">
+            {snap.myHuntBio > 0 && <span className="vbar-bounty-chip mine">⚔ You Hunt +{snap.myHuntBio}B</span>}
+            {snap.oppHuntBio > 0 && <span className="vbar-bounty-chip theirs">⚔ Rival Hunt +{snap.oppHuntBio}B</span>}
+            {snap.myHuntBio === 0 && snap.oppHuntBio === 0 && (
+              <span className="vbar-bounty-hint">Higher bar wins Niche</span>
             )}
           </div>
-        </section>
+        </aside>
 
-        {/* CENTER BAND: PANORAMIC NICHE PLAQUE & LIVE FORAGE / PREDATOR SCOREBOARD */}
-        <section className="showdown-center-band" aria-label="Live Niche Combat Scoreboard">
-          <div className="showdown-narration-strip">
+        {/* ===== RIGHT MAIN STAGE: NARRATION + PREY LINES + COLLIDING PREDATOR DUEL ===== */}
+        <div className="showdown-main-stage">
+          {/* TOP NARRATION & NICHE BANNER */}
+          <div className="showdown-top-banner">
             <span className={`showdown-phase-badge tone-${phaseMeta.tone}`}>{phaseMeta.tag}</span>
             <span className="showdown-narration-text">{narration}</span>
+            <span className="showdown-bounty-pill">{niche.bountyLabel}</span>
           </div>
 
-          <div className="showdown-scoreboard-grid">
-            {/* LEFT: YOUR LIVE FORAGE & THREAT */}
-            <div className="scoreboard-side side-me">
-              <div className="sb-side-name">YOU</div>
-              <div className="sb-counters-row">
-                <div
-                  data-showdown-target="forage-me"
-                  className={`sb-counter counter-forage ${isMyForagePulsing ? 'is-pulsing' : ''} ${isMyForageHit ? 'is-slashed' : ''}`}
-                >
-                  <ForageIcon size={15} />
-                  <span className="sb-val">{snap.myForage}</span>
-                  <span className="sb-unit">F</span>
+          {/* TWO-LANE BATTLEFIELD: PREY ARENA (LEFT/CENTER) + PREDATOR CLASH COLUMN (RIGHT) */}
+          <div className={`showdown-battlefield ${hasAnyPredators ? 'has-predators' : 'prey-only'}`}>
+            {/* PREY ARENA (TOP = RIVAL PREY, MID = VERDICT/DIVIDER, BOTTOM = YOUR PREY) */}
+            <div className="showdown-prey-arena">
+              {/* RIVAL PREY ROW */}
+              <div className="prey-half half-rival" data-showdown-target="prey-zone-opp">
+                <div className="half-tag tag-rival">
+                  <span>RIVAL PREY</span>
+                  <strong>{playerNames[oppId]}</strong>
                 </div>
-                <div
-                  data-showdown-target="threat-me"
-                  className={`sb-counter counter-threat ${isMyThreatPulsing ? 'is-pulsing' : ''}`}
-                >
-                  <ThreatIcon size={15} />
-                  <span className="sb-val">{snap.myThreat}</span>
-                  <span className="sb-unit">T</span>
+                {renderBreakthroughBanner('opp')}
+                <div className="showdown-cards-line prey-line">
+                  {oppPrey.length === 0 ? (
+                    <div className="showdown-empty-roster">No Rival Prey here</div>
+                  ) : (
+                    oppPrey.map(u => renderPreyCard(u, 'opp'))
+                  )}
                 </div>
               </div>
-              <div className="sb-status-tags" data-showdown-target="bounty-me">
-                {snap.myOverwhelmed && <span className="sb-tag tag-hunted">⚠ OVERWHELMED</span>}
-                {snap.myHuntBio > 0 && <span className="sb-tag tag-bounty">⚔ HUNT +{snap.myHuntBio} BIO</span>}
+
+              {/* HORIZON CENTER DIVIDER / FINAL VERDICT SEAL */}
+              <div className="prey-horizon-divider" data-showdown-target="mid-stage">
+                {snap.verdict ? (
+                  <div className="sb-verdict-row">
+                    <span className={`showdown-verdict-seal ${verdictSealCls}`}>{verdictSealText}</span>
+                    {snap.verdict.utilityNote && (
+                      <span className="sb-payout-chip">{snap.verdict.utilityNote}</span>
+                    )}
+                    {snap.verdict.bonusPayouts.map((bp, i) => (
+                      <span key={i} className={`sb-payout-chip ${bp.isSiphon ? 'chip-siphon' : 'chip-bonus'}`}>
+                        ✦ {bp.label}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="horizon-rule-line">
+                    <span className="horizon-rule-name font-display">{niche.nicheName}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* YOUR PREY ROW */}
+              <div className="prey-half half-me" data-showdown-target="prey-zone-me">
+                <div className="half-tag tag-me">
+                  <span>YOUR PREY</span>
+                  <strong>You</strong>
+                </div>
+                {renderBreakthroughBanner('me')}
+                <div className="showdown-cards-line prey-line">
+                  {myPrey.length === 0 ? (
+                    <div className="showdown-empty-roster">No Prey sent here</div>
+                  ) : (
+                    myPrey.map(u => renderPreyCard(u, 'me'))
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* CENTER: PANORAMIC NICHE ART, LIVE TUG-OF-WAR METER, CLASH & VERDICT SEAL */}
-            <div className="scoreboard-center" data-showdown-target="clash-center">
-              <div className="sb-niche-title-row">
-                <h3 className="font-display sb-niche-name">{niche.nicheName}</h3>
-                <span className="sb-niche-pool">★ {niche.bountyLabel}</span>
-              </div>
+            {/* PREDATOR APEX STANDOFF COLUMN (DIRECTLY VERTICALLY ALIGNED SO CARDS COLLIDE!) */}
+            {hasAnyPredators && (
+              <div className={`showdown-predator-column ${snap.focusMode === 'predator' ? 'is-spotlight' : ''}`}>
+                <div className="pred-col-half half-rival">
+                  {oppPreds.length === 0 ? (
+                    <div className="pred-empty-slot">No Rival Predator</div>
+                  ) : (
+                    oppPreds.map(u => renderPredatorCard(u, 'opp'))
+                  )}
+                </div>
 
-              <div className="sb-tug-wrap">
-                <span className="sb-tug-num me">{snap.myForage}F</span>
-                <div className="sb-tug-track">
-                  <div className="sb-tug-fill-me" style={{ width: `${myBarPct}%` }} />
-                  <div className="sb-tug-midline" />
+                {/* COLLISION IMPACT BURST & SUBTRACTION EQUATION */}
+                <div className="pred-clash-point" data-showdown-target="clash-center">
+                  {snap.clashInfo ? (
+                    <div className={`clash-equation-medallion ${snap.activeStep?.type === 'predator_clash' ? 'is-impact-burst' : ''}`}>
+                      <span className="clash-eq-eyebrow">APEX CLASH</span>
+                      <strong className="clash-eq-math">{clashEquationText}</strong>
+                    </div>
+                  ) : (
+                    <div className="clash-vs-sigil">VS</div>
+                  )}
                 </div>
-                <span className="sb-tug-num opp">{snap.oppForage}F</span>
-              </div>
 
-              {snap.verdict ? (
-                <div className="sb-verdict-row">
-                  <span className={`showdown-verdict-seal ${verdictSealCls}`}>{verdictSealText}</span>
-                  {snap.verdict.utilityNote && (
-                    <span className="sb-payout-chip">{snap.verdict.utilityNote}</span>
+                <div className="pred-col-half half-me">
+                  {myPreds.length === 0 ? (
+                    <div className="pred-empty-slot">No Predator</div>
+                  ) : (
+                    myPreds.map(u => renderPredatorCard(u, 'me'))
                   )}
-                  {snap.verdict.bonusPayouts.map((bp, i) => (
-                    <span key={i} className={`sb-payout-chip ${bp.isSiphon ? 'chip-siphon' : 'chip-bonus'}`}>
-                      ✦ {bp.label}
-                    </span>
-                  ))}
-                </div>
-              ) : snap.clashInfo ? (
-                <div className={`sb-clash-readout ${snap.activeStep?.type === 'predator_clash' ? 'is-flashing' : ''}`}>
-                  {snap.clashInfo.canceled > 0 && (
-                    <span className="clash-chip chip-shield">🛡 {snap.clashInfo.canceled}T BLOCKED</span>
-                  )}
-                  {snap.clashInfo.myBreakthrough > 0 && (
-                    <span className="clash-chip chip-break-me">
-                      ⚔ YOU BREAK THROUGH +{snap.clashInfo.myBreakthrough} SCARE ▶
-                    </span>
-                  )}
-                  {snap.clashInfo.oppBreakthrough > 0 && (
-                    <span className="clash-chip chip-break-opp">
-                      ◀ RIVAL BREAKS THROUGH +{snap.clashInfo.oppBreakthrough} SCARE ⚔
-                    </span>
-                  )}
-                  {snap.clashInfo.myBreakthrough === 0 && snap.clashInfo.oppBreakthrough === 0 && (
-                    <span className="clash-chip chip-even">⚔ ALL THREAT CANCELED</span>
-                  )}
-                </div>
-              ) : (
-                <div className="sb-clash-hint">
-                  Prey harvest Forage first · Predators clash &amp; Scare second
-                </div>
-              )}
-            </div>
-
-            {/* RIGHT: RIVAL LIVE FORAGE & THREAT */}
-            <div className="scoreboard-side side-opp">
-              <div className="sb-side-name">{playerNames[oppId]}</div>
-              <div className="sb-counters-row">
-                <div
-                  data-showdown-target="threat-opp"
-                  className={`sb-counter counter-threat ${isOppThreatPulsing ? 'is-pulsing' : ''}`}
-                >
-                  <ThreatIcon size={15} />
-                  <span className="sb-val">{snap.oppThreat}</span>
-                  <span className="sb-unit">T</span>
-                </div>
-                <div
-                  data-showdown-target="forage-opp"
-                  className={`sb-counter counter-forage ${isOppForagePulsing ? 'is-pulsing' : ''} ${isOppForageHit ? 'is-slashed' : ''}`}
-                >
-                  <ForageIcon size={15} />
-                  <span className="sb-val">{snap.oppForage}</span>
-                  <span className="sb-unit">F</span>
                 </div>
               </div>
-              <div className="sb-status-tags" data-showdown-target="bounty-opp">
-                {snap.oppOverwhelmed && <span className="sb-tag tag-hunted">⚠ OVERWHELMED</span>}
-                {snap.oppHuntBio > 0 && <span className="sb-tag tag-bounty">⚔ HUNT +{snap.oppHuntBio} BIO</span>}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* BOTTOM ROW: YOUR COMMITTED CREATURES */}
-        <section className="showdown-side-row side-me" aria-label="Your Organisms in Niche">
-          <div className="showdown-side-badge badge-me">
-            <span className="side-badge-eyebrow">YOUR EXPEDITION</span>
-            <strong>You</strong>
-          </div>
-          <div className="showdown-cards-line">
-            {myUnits.length === 0 ? (
-              <div className="showdown-empty-roster">No organisms sent here</div>
-            ) : (
-              myUnits.map(u => renderShowdownCard(u, 'me'))
             )}
           </div>
-        </section>
+        </div>
 
         {/* DOM-MEASURED SVG ENERGY BOLTS & IMPACT RINGS */}
         <svg
@@ -1035,7 +1222,7 @@ function NicheShowdownStage({
                 <circle cx={b.x2} cy={b.y2} r={10} className="fx-impact-ring" />
                 <circle cx={b.x2} cy={b.y2} r={4.5} className="fx-impact-core" />
                 {b.label && (() => {
-                  const pillW = Math.max(66, Math.round(b.label.length * 7.8 + 18));
+                  const pillW = Math.max(62, Math.round(b.label.length * 8 + 18));
                   const px = 0.25 * b.x1 + 0.5 * b.cx + 0.25 * b.x2;
                   const py = 0.25 * b.y1 + 0.5 * b.cy + 0.25 * b.y2;
                   return (
@@ -1356,55 +1543,35 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
                 </div>
               )}
 
-              {!report.census.winner && (
-                <div className="dusk-dawn-feeding">
-                  <div className="dusk-feeding-head">
-                    <span className="folio-eyebrow">DAWN GEN {report.generation + 1} · KEEP HAND &amp; REFILL</span>
-                    <span className="dusk-feeding-hint">Plants Regrow · Auto-Relink · Fixed Epoch Evolution</span>
-                  </div>
-                  {report.dawnEvents.length === 0 ? (
-                    <div className="dusk-feeding-clean">
-                      ✓ All food chains stayed intact! Hands kept &amp; refilled for Generation {report.generation + 1}.
+              {report.dawnEvents.length > 0 && !report.census.winner && (
+                <div className="dusk-dawn-list">
+                  <span className="dawn-list-title">Dawn Recovery &amp; Evolution</span>
+                  {report.dawnEvents.map((ev, i) => (
+                    <div key={i} className={`dusk-dawn-item kind-${ev.kind}`}>
+                      {ev.text}
                     </div>
-                  ) : (
-                    <div className="dusk-feeding-list">
-                      {report.dawnEvents.map((ev, idx) => (
-                        <div
-                          key={idx}
-                          className={`dusk-feeding-pill kind-${ev.kind === 'dormant' ? 'starved' : 'recovered'}`}
-                        >
-                          {ev.defId && (
-                            <img src={`/art/cards/${ev.defId}.webp`} alt={cardDef(ev.defId).name} className="dusk-feeding-thumb" />
-                          )}
-                          <span>
-                            {ev.kind === 'evolved' ? '★ ' : ev.kind === 'dormant' ? '⚠ ' : '✦ '}
-                            {ev.text}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  ))}
                 </div>
               )}
             </div>
 
             <footer className="dusk-theatre-footer">
-              <span className="dusk-footer-note">
-                {report.census.winner ? 'Match Complete' : `Ready for Generation ${report.generation + 1}`}
-              </span>
-              <button
-                type="button"
-                id="btn-dusk-next"
-                className="folio-btn folio-btn-primary"
-                onClick={() => {
-                  sfx.brassClick();
-                  onClose();
-                }}
-              >
-                {report.census.winner
-                  ? 'View Final Climax →'
-                  : `Continue to Gen ${report.generation + 1} →`}
-              </button>
+              <div className="dusk-footer-hint">
+                {report.census.winner ? 'Match Complete' : `Next: Generation ${report.generation + 1} Daylight`}
+              </div>
+              <div className="dusk-footer-actions">
+                <button
+                  type="button"
+                  id="btn-dusk-next"
+                  className="folio-btn folio-btn-primary"
+                  onClick={() => {
+                    sfx.brassClick();
+                    onClose();
+                  }}
+                >
+                  {nextStageLabel}
+                </button>
+              </div>
             </footer>
           </>
         )}

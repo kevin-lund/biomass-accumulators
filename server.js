@@ -18,7 +18,7 @@ var BIOLOGISTS = {
     epochAbilities: [
       {
         name: "Burn-Botany (Epoch I)",
-        text: "1/Gen: Stress one of your Healthy Plants to gain +1 Arid Mana this Generation.",
+        text: "1/Gen: Stress one of your Healthy Plants to gain +1 Arid Energy this Generation.",
         isActiveButton: true,
         buttonLabel: "Burn Plant (+1A)"
       },
@@ -121,7 +121,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Any card face-down (1/Gen)",
-    rulesText: "Exert: +1 Colorless Mana. 0 Aspect Fixing, 0 Food Sockets.",
+    rulesText: "Exert: +1 Colorless Energy. 0 Aspect Fixing, 0 Food Sockets.",
     isToken: true
   },
   canopy_sprout: {
@@ -139,7 +139,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Reclaimed Flora Token",
-    rulesText: "Exert: +1 Verdant Mana. Opens 1 Verdant Food Socket for Prey.",
+    rulesText: "Exert: +1 Verdant Energy. Opens 1 Verdant Food Socket for Prey.",
     isToken: true
   },
   // ===== DECK A: DR. ARIS SOLIS (PURE ARID — SWIFT AGGRO & PREDATION BURN) =====
@@ -158,7 +158,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Arid Mana. Opens 1 Arid Food Socket for Prey."
+    rulesText: "Exert: +1 Arid Energy. Opens 1 Arid Food Socket for Prey."
   },
   prickly_pear: {
     id: "prickly_pear",
@@ -175,7 +175,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Symbiosis"],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Arid Mana. When Stressed during Daylight, gain +1 bonus Arid Mana!"
+    rulesText: "Exert: +1 Arid Energy. When Stressed during Daylight, gain +1 bonus Arid Energy!"
   },
   jerboa: {
     id: "jerboa",
@@ -242,7 +242,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Stress 1 Healthy Plant",
-    rulesText: "Stress one of your Healthy Plants: gain +2 Arid Mana this Generation."
+    rulesText: "Stress one of your Healthy Plants: gain +2 Arid Energy this Generation."
   },
   // Arid Pack II (Epoch II — Thriving)
   dromedary_camel: {
@@ -342,7 +342,7 @@ var CARDS = {
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: ["Symbiosis", "Abundant"],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Arid Mana. Dusk: +1 Bio if feeding 2 Healthy Prey!"
+    rulesText: "Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Arid Energy. Dusk: +1 Bio if feeding 2 Healthy Prey!"
   },
   bactrian_bull: {
     id: "bactrian_bull",
@@ -411,7 +411,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Aquatic Mana. Opens 1 Aquatic Food Socket for Prey."
+    rulesText: "Exert: +1 Aquatic Energy. Opens 1 Aquatic Food Socket for Prey."
   },
   cavern_moss: {
     id: "cavern_moss",
@@ -428,7 +428,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Umbral Mana. Opens 1 Umbral Food Socket for Prey."
+    rulesText: "Exert: +1 Umbral Energy. Opens 1 Umbral Food Socket for Prey."
   },
   krill_swarm: {
     id: "krill_swarm",
@@ -497,7 +497,7 @@ var CARDS = {
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: ["Abundant"],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Abundant (2 Q/U Food Sockets). Exert: +1 Aquatic or Umbral Mana."
+    rulesText: "Abundant (2 Q/U Food Sockets). Exert: +1 Aquatic or Umbral Energy."
   },
   bioluminescent_jelly: {
     id: "bioluminescent_jelly",
@@ -581,7 +581,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Predator", aspects: ["Q", "U"] },
     keywords: ["Symbiosis", "Abundant"],
     reqLabel: "Requires: Healthy Q/U Predator",
-    rulesText: "Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Mana (Q/U). Dusk: +1 Bio if feeding 2 Healthy Prey!"
+    rulesText: "Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Energy (Q/U). Dusk: +1 Bio if feeding 2 Healthy Prey!"
   },
   axolotl_matriarch: {
     id: "axolotl_matriarch",
@@ -598,7 +598,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Drift", "Gorge 2"],
     reqLabel: "Docks on: 1Q + 1U Plants",
-    rulesText: "Drift. Immune to Scare Stress. Gorge 2 (+2 extra Biomass if you win & survive >0F) & Refreshes 2 Plants!"
+    rulesText: "Drift. Immune to Scare Stress. Gorge 2 (+2 extra Biomass if you win & survive >0F) & +1 Energy next Dawn!"
   },
   giant_squid: {
     id: "giant_squid",
@@ -629,7 +629,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Predator", aspects: ["U"] },
     keywords: [],
     reqLabel: "Requires: Healthy U Predator",
-    rulesText: "Optional: Decompose 1 friendly Creature (-2M & open its socket!) OR Exert U Predator (-1M). Stress target Sheltered rival Organism & steal 1 Siphon Biomass!",
+    rulesText: "Optional: Decompose 1 friendly Creature (-2E & open its socket!) OR Exert U Predator (-1E). Stress target Sheltered rival Organism & steal 1 Siphon Biomass!",
     altExertCost: { creatureKind: "Predator", aspects: ["U"], discount: 1, mandatory: false }
   },
   abyssal_surge: {
@@ -663,7 +663,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Verdant Mana. Opens 1 Verdant Food Socket for Prey."
+    rulesText: "Exert: +1 Verdant Energy. Opens 1 Verdant Food Socket for Prey."
   },
   mossy_nurse_log: {
     id: "mossy_nurse_log",
@@ -681,7 +681,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Abundant"],
     reqLabel: "Pioneer Flora (Enters Exerted)",
-    rulesText: "Enters Exerted. Abundant (2 Verdant Food Sockets!). Exert: +1 Verdant Mana."
+    rulesText: "Enters Exerted. Abundant (2 Verdant Food Sockets!). Exert: +1 Verdant Energy."
   },
   leafcutter_ant: {
     id: "leafcutter_ant",
@@ -751,7 +751,7 @@ var CARDS = {
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: [],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Exert: +1 V/Q Mana, OR Snap-Trap target Exposed rival Prey in a Niche (-2 Forage; Stresses if \u22641F)!",
+    rulesText: "Exert: +1 V/Q Energy, OR Snap-Trap target Exposed rival Prey in a Niche (-2 Forage; Stresses if \u22641F)!",
     canExertAbility: true,
     exertAbilityLabel: "Snap-Trap (-2F)"
   },
@@ -852,7 +852,7 @@ var CARDS = {
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: ["Symbiosis", "Abundant"],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Verdant Mana. Dusk: +1 Bio if feeding 2 Healthy Prey!"
+    rulesText: "Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Verdant Energy. Dusk: +1 Bio if feeding 2 Healthy Prey!"
   },
   territorial_hippo: {
     id: "territorial_hippo",
@@ -885,7 +885,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Predator", aspects: ["V", "U", "A", "Q"] },
     keywords: ["Symbiosis"],
     reqLabel: "Requires: Healthy Predator",
-    rulesText: "Permanent Adaptation. Whenever a rival Creature becomes Stressed at Dusk, gain +1 Biomass and Refresh 1 Plant!"
+    rulesText: "Permanent Adaptation. Whenever a rival Creature becomes Stressed at Dusk, gain +1 Biomass and +1 Energy next Dawn!"
   },
   // ===== DECK D: DR. LINNEA FROST (FRIGID + QF/VF — HARDY PHALANX, FROST LOCKOUT & POLAR APEX) =====
   glacier_shelf: {
@@ -903,7 +903,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Frigid Mana. Opens 1 Frigid Food Socket for Prey."
+    rulesText: "Exert: +1 Frigid Energy. Opens 1 Frigid Food Socket for Prey."
   },
   lichen_tundra: {
     id: "lichen_tundra",
@@ -920,7 +920,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Hardy"],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Hardy (shrugs off first Stress each Gen!). Exert: +1 Frigid or Verdant Mana."
+    rulesText: "Hardy (shrugs off first Stress each Gen!). Exert: +1 Frigid or Verdant Energy."
   },
   adelie_thief: {
     id: "adelie_thief",
@@ -1034,7 +1034,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Permanent Adaptation",
-    rulesText: "Permanent Adaptation. At Dawn, Cleanse 1 Stressed organism (or purge 1 Parasite) & gain +1C Mana per Sheltered Creature (max +2M)."
+    rulesText: "Permanent Adaptation. At Dawn, Cleanse 1 Stressed organism (or purge 1 Parasite) & gain +1C Energy per Sheltered Creature (max +2E)."
   },
   glacier_seal: {
     id: "glacier_seal",
@@ -1068,7 +1068,7 @@ var CARDS = {
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: ["Hardy", "Abundant"],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Megaflora. Enters Exerted. Hardy. Abundant (2 Sockets). Exert: +2 Frigid Mana!"
+    rulesText: "Megaflora. Enters Exerted. Hardy. Abundant (2 Sockets). Exert: +2 Frigid Energy!"
   },
   polar_blizzard: {
     id: "polar_blizzard",
@@ -1307,8 +1307,8 @@ var NICHES = {
     name: "The Tidal Pool",
     epoch: 1,
     biomassPool: 3,
-    bountyLabel: "Pool: 3 Bio \xB7 Win: Cleanse 1 & Refresh 1 Plant",
-    bountyKey: "cleanse_1_refresh_1",
+    bountyLabel: "Pool: 3 Bio \xB7 Win: Cleanse 1 & +1 Energy next Dawn",
+    bountyKey: "cleanse_1_bonus_energy_1",
     slots: [
       { id: "shallow_rim", label: "Shallow Rim", role: "Any", max: 1, bonusForage: 1, bonusThreat: 1 },
       { id: "open_basin", label: "Open Basin", role: "Any", max: 99 }
@@ -1371,8 +1371,8 @@ var NICHES = {
     name: "The Timber Pond",
     epoch: 2,
     biomassPool: 2,
-    bountyLabel: "Pool: 2 Bio \xB7 Win: Refresh 1 Plant (Beaver Dam)",
-    bountyKey: "refresh_1_plant",
+    bountyLabel: "Pool: 2 Bio \xB7 Win: +1 Energy next Dawn (Beaver Dam)",
+    bountyKey: "bonus_energy_1",
     isConstructed: true,
     slots: [
       {
@@ -1478,6 +1478,7 @@ function createGame(opts) {
     plantsPlayedThisGen: 0,
     maxPlantsThisGen: 1,
     pendingBonusDawnDraw: 0,
+    pendingBonusDawnMana: 0,
     bonusMana: emptyBonusMana(),
     passed: false,
     epochAbilityUsedThisGen: false,
@@ -1942,7 +1943,7 @@ function spendManaPayment(state, player, payment, manaCost) {
   const leftover = Math.max(0, totalPaid - Math.max(0, manaCost));
   if (leftover > 0) {
     player.bonusMana[changeAspect] = (player.bonusMana[changeAspect] || 0) + leftover;
-    addLog(state, `${player.name} floated +${leftover}${changeAspect} leftover Mana for this Generation.`);
+    addLog(state, `${player.name} floated +${leftover}${changeAspect} leftover Energy for this Generation.`);
   }
 }
 function validateExplicitManaPayment(state, pid, manaCost, aspectPips, anyOfPip, selection) {
@@ -1964,7 +1965,7 @@ function validateExplicitManaPayment(state, pid, manaCost, aspectPips, anyOfPip,
   const bonusAvail = { ...player.bonusMana };
   for (const asp of selection.bonusAspects) {
     if ((bonusAvail[asp] || 0) <= 0) {
-      return { ok: false, reason: `No Floating ${asp} Mana available`, totalPaid: 0, needed: manaCost, leftoverChange: 0, triggersParched: false, triggersCuckoo: false, sources: [] };
+      return { ok: false, reason: `No Floating ${asp} Energy available`, totalPaid: 0, needed: manaCost, leftoverChange: 0, triggersParched: false, triggersCuckoo: false, sources: [] };
     }
     bonusAvail[asp] -= 1;
     chosen.push({ kind: "bonus", aspect: asp, aspects: asp === "C" ? [] : [asp], amount: 1, safetyRank: 0 });
@@ -1976,7 +1977,7 @@ function validateExplicitManaPayment(state, pid, manaCost, aspectPips, anyOfPip,
   if (totalPaid < manaCost) {
     return {
       ok: false,
-      reason: `Select ${manaCost - totalPaid} more Mana (${totalPaid}/${manaCost})`,
+      reason: `Select ${manaCost - totalPaid} more Energy (${totalPaid}/${manaCost})`,
       totalPaid,
       needed: manaCost,
       leftoverChange: 0,
@@ -2007,11 +2008,11 @@ function resolveManaPayment(state, pid, manaCost, aspectPips, anyOfPip, explicit
   if (manaCost <= 0 && aspectPips.length === 0 && !anyOfPip) return [];
   if (explicit) {
     const check = validateExplicitManaPayment(state, pid, manaCost, aspectPips, anyOfPip, explicit);
-    if (!check.ok) throw new Error(check.reason || "Invalid Mana selection");
+    if (!check.ok) throw new Error(check.reason || "Invalid Energy selection");
     return check.sources;
   }
   const auto = findManaPayment(state.players[pid], manaCost, aspectPips, anyOfPip, state);
-  if (!auto) throw new Error("Insufficient mana");
+  if (!auto) throw new Error("Insufficient Energy");
   return auto;
 }
 function canSatisfyPlayPrereq(state, pid, def) {
@@ -2076,7 +2077,7 @@ function canPlayCard(state, pid, handIndex, altExertUid, decomposeUid) {
     }
   }
   const payment = findManaPayment(player, effectiveManaCost, def.aspectPips, def.anyOfPip, state);
-  if (!payment) return { ok: false, reason: `Need ${effectiveManaCost} Mana (${def.aspectPips.join("") || "any"})` };
+  if (!payment) return { ok: false, reason: `Need ${effectiveManaCost} Energy (${def.aspectPips.join("") || "any"})` };
   if (def.kind === "Prey" || def.kind === "Predator") {
     const hosts = findValidHostUids(state, pid, defId);
     const outcompete = findOutcompeteCandidates(state, pid, defId);
@@ -2118,7 +2119,7 @@ function canAmbushFromHand(state, pid, handIndex) {
   const def = cardDef(defId);
   if (!def.keywords.includes("Ambush")) return { ok: false, reason: "Card does not have Ambush" };
   const payment = findManaPayment(player, def.manaCost, def.aspectPips, def.anyOfPip, state);
-  if (!payment) return { ok: false, reason: `Need ${def.manaCost} Mana` };
+  if (!payment) return { ok: false, reason: `Need ${def.manaCost} Energy` };
   return { ok: true };
 }
 function awardBiomass(state, pid, amount, reason, sink) {
@@ -2245,7 +2246,7 @@ function applyStress(state, unit, reason, isDaylight = true) {
   }
   if (isDaylight && unit.defId === "prickly_pear") {
     state.players[unit.owner].bonusMana.A += 1;
-    addLog(state, `Prickly Pear Cluster triggered (+1 Arid Mana) when Stressed!`);
+    addLog(state, `Prickly Pear Cluster triggered (+1 Arid Energy) when Stressed!`);
   }
   addLog(state, `${def.name} (${state.players[unit.owner].name}) became Stressed (${reason}).`);
   return true;
@@ -2612,10 +2613,7 @@ function applyDuskStressWithAdaptations(state, unit, reason, biomassGains) {
     );
     for (const _copy of cordycepsCopies) {
       awardBiomass(state, rival, 1, "Cordyceps Bloom Adaptation", biomassGains);
-      const exPlant = state.players[rival].board.find(
-        (p) => !p.stressed && p.exerted && (p.isWasteland || cardDef(p.defId).kind === "Plant")
-      );
-      if (exPlant) exPlant.exerted = false;
+      state.players[rival].pendingBonusDawnMana = (state.players[rival].pendingBonusDawnMana ?? 0) + 1;
     }
   }
   return true;
@@ -3195,14 +3193,8 @@ function resolveDuskAndCensus(state) {
           awardBiomass(state, wPid, gorgeVal, `${def.name} Gorge +${gorgeVal}`, biomassGains);
           let extraSuffix = "";
           if (u.defId === "axolotl_matriarch") {
-            let refreshed = 0;
-            for (const p of winnerPlayer.board) {
-              if (!p.stressed && p.exerted && (p.isWasteland || cardDef(p.defId).kind === "Plant") && refreshed < 2) {
-                p.exerted = false;
-                refreshed += 1;
-              }
-            }
-            if (refreshed > 0) extraSuffix = ` & Refreshed ${refreshed} Plants`;
+            winnerPlayer.pendingBonusDawnMana = (winnerPlayer.pendingBonusDawnMana ?? 0) + 1;
+            extraSuffix = " & +1 Energy next Dawn";
           }
           const gLabel = `${def.name}: Gorge +${gorgeVal} Bio${extraSuffix}`;
           bountyNotes.push(gLabel);
@@ -3464,26 +3456,26 @@ function grantNicheUtility(state, winner, niche) {
     case "bonus_draw_2":
       player.pendingBonusDawnDraw += 2;
       return "+2 Bonus Dawn Draw";
+    case "bonus_energy_1":
     case "refresh_1_plant": {
-      const exPlant = player.board.find((u) => !u.stressed && !u.parasiteFor && u.exerted && (u.isWasteland || cardDef(u.defId).kind === "Plant"));
-      if (exPlant) exPlant.exerted = false;
-      return "Refreshed 1 Plant";
+      player.pendingBonusDawnMana = (player.pendingBonusDawnMana ?? 0) + 1;
+      return "+1 Energy next Dawn";
     }
+    case "cleanse_1_bonus_energy_1":
     case "cleanse_1_refresh_1": {
       const cleaned = cleanseOneOrganism(state, winner);
-      const exPlant = player.board.find((u) => !u.stressed && !u.parasiteFor && u.exerted && (u.isWasteland || cardDef(u.defId).kind === "Plant"));
-      if (exPlant) exPlant.exerted = false;
-      return cleaned ?? "Refreshed 1 Plant";
+      player.pendingBonusDawnMana = (player.pendingBonusDawnMana ?? 0) + 1;
+      return cleaned ? `${cleaned} \xB7 +1 Energy next Dawn` : "+1 Energy next Dawn";
     }
+    case "cleanse_2_bonus_energy_1":
     case "cleanse_2_refresh_1": {
       const notes = [];
       for (let i = 0; i < 2; i++) {
         const res = cleanseOneOrganism(state, winner);
         if (res) notes.push(res);
       }
-      const exPlant = player.board.find((u) => !u.stressed && !u.parasiteFor && u.exerted && (u.isWasteland || cardDef(u.defId).kind === "Plant"));
-      if (exPlant) exPlant.exerted = false;
-      return notes.length > 0 ? notes.join(" \xB7 ") : "Refreshed 1 Plant";
+      player.pendingBonusDawnMana = (player.pendingBonusDawnMana ?? 0) + 1;
+      return notes.length > 0 ? `${notes.join(" \xB7 ")} \xB7 +1 Energy next Dawn` : "+1 Energy next Dawn";
     }
     case "biomass_only":
       return "";
@@ -3658,11 +3650,19 @@ function runAutomaticDawn(state, shelteredAtDusk = { p1: 0, p2: 0 }, shelteredUi
       if (cleaned || bonusC > 0) {
         const parts = [];
         if (cleaned) parts.push(cleaned);
-        if (bonusC > 0) parts.push(`+${bonusC}C Sheltered Mana`);
+        if (bonusC > 0) parts.push(`+${bonusC}C Sheltered Energy`);
         const msg = `Hibernation Den (${p.name}): ${parts.join(" \xB7 ")}`;
         addLog(state, msg);
         events.push({ owner: pid, defId: "hibernation_den", kind: "regrew", text: msg });
       }
+    }
+    const bankedEnergy = p.pendingBonusDawnMana ?? 0;
+    if (bankedEnergy > 0) {
+      p.bonusMana.C += bankedEnergy;
+      p.pendingBonusDawnMana = 0;
+      const msg = `${p.name} received +${bankedEnergy}C banked Energy from Dusk!`;
+      addLog(state, msg);
+      events.push({ owner: pid, defId: "tidal_pool", kind: "regrew", text: msg });
     }
     for (const u of p.board) {
       if (!u.stressed) u.exerted = false;
@@ -3864,7 +3864,7 @@ function applyActionCore(state, action) {
         defId,
         verb: def.tier === 3 ? "CULTIVATED MEGAFLORA" : "CULTIVATED FLORA",
         title: def.name,
-        subtitle: `+${def.manaOutput ?? 1} Mana \xB7 Opens ${def.supportCapacity ?? 1} Socket(s)${def.entersExerted ? " \xB7 Enters Exerted" : ""}`,
+        subtitle: `+${def.manaOutput ?? 1} Energy \xB7 Opens ${def.supportCapacity ?? 1} Socket(s)${def.entersExerted ? " \xB7 Enters Exerted" : ""}`,
         affectedUids: [unit.uid]
       });
       advanceTurn(state);
@@ -3880,14 +3880,14 @@ function applyActionCore(state, action) {
       unit.isWasteland = true;
       p.board.push(unit);
       p.plantsPlayedThisGen += 1;
-      addLog(state, `${p.name} pitched a card face-down as a Wasteland (+1 Colorless Mana, 0 Food Sockets).`);
+      addLog(state, `${p.name} pitched a card face-down as a Wasteland (+1 Colorless Energy, 0 Food Sockets).`);
       recordActionEvent(state, {
         player: action.player,
         kind: "play_wasteland",
         isFaceDownWasteland: true,
         verb: "PLAYED WASTELAND",
         title: "Face-Down Wasteland",
-        subtitle: "+1 Colorless Mana \xB7 0 Aspect Fixing \xB7 0 Food Sockets",
+        subtitle: "+1 Colorless Energy \xB7 0 Aspect Fixing \xB7 0 Food Sockets",
         affectedUids: [unit.uid]
       });
       advanceTurn(state);
@@ -4072,7 +4072,7 @@ function applyActionCore(state, action) {
         );
         if (sac) {
           decomposedName = cardDef(sac.defId).name;
-          decomposeOrganism(state, action.player, sac.uid, "Crushing Depth Aristocrats (-2M)");
+          decomposeOrganism(state, action.player, sac.uid, "Crushing Depth Aristocrats (-2E)");
           discount = 2;
         }
       } else if (def.altExertCost) {
@@ -4101,8 +4101,8 @@ function applyActionCore(state, action) {
             if (applyStress(state, targetPlant, "Flash Heat", true)) stressedUids.push(targetPlant.uid);
           }
           p.bonusMana.A += 2;
-          subtitle = "+2 Arid Mana this Generation";
-          addLog(state, `${p.name} cast Flash Heat (+2 Arid Mana)!`);
+          subtitle = "+2 Arid Energy this Generation";
+          addLog(state, `${p.name} cast Flash Heat (+2 Arid Energy)!`);
           break;
         }
         case "wildfire_regrowth": {
@@ -4450,13 +4450,13 @@ function applyActionCore(state, action) {
         p.epochAbilityUsedThisGen = true;
         const hit = applyStress(state, targetPlant, "Dr. Solis Burn-Botany", true);
         p.bonusMana.A += 1;
-        addLog(state, `Dr. Aris Solis burned ${cardDef(targetPlant.defId).name} for +1 Arid Mana!`);
+        addLog(state, `Dr. Aris Solis burned ${cardDef(targetPlant.defId).name} for +1 Arid Energy!`);
         recordActionEvent(state, {
           player: action.player,
           kind: "biologist",
           verb: "EPOCH I ABILITY",
           title: "Burn-Botany",
-          subtitle: `Stressed ${cardDef(targetPlant.defId).name} for +1 Arid Mana`,
+          subtitle: `Stressed ${cardDef(targetPlant.defId).name} for +1 Arid Energy`,
           affectedUids: [targetPlant.uid],
           stressedUids: hit ? [targetPlant.uid] : []
         });

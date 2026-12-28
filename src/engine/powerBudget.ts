@@ -268,8 +268,8 @@ export const EFFECT_TAG_LABELS: Record<EffectTag, string> = {
   draw_2: 'Draw 2 cards',
   bonus_dawn_draw_1: '+1 Bonus Dawn Draw',
   scout_ambush: 'Scout hidden Ambush',
-  temp_mana_2: '+2 Temporary Mana',
-  stress_plant_bonus_mana_1: '+1 Mana when Stressed',
+  temp_mana_2: '+2 Temporary Energy',
+  stress_plant_bonus_mana_1: '+1 Energy when Stressed',
   refresh_plant_1: 'Refresh 1 Plant',
   refresh_plants_2: 'Refresh 2 Plants',
   refresh_plants_3: 'Refresh 3 Plants',
@@ -305,7 +305,7 @@ export const EFFECT_TAG_LABELS: Record<EffectTag, string> = {
   stress_rival_sheltered_any: 'Stress Sheltered Rival Organism',
   outcompete_friendly_predator: 'Outcompete Friendly Pack I–II Predator (+1T)',
   bounce_friendly_socket_modal: 'Modal: Bounce Sheltered Ally to Hand',
-  aristocrats_decompose_discount: 'Optional: Decompose Friendly Creature (-2M)',
+  aristocrats_decompose_discount: 'Optional: Decompose Friendly Creature (-2E)',
   weather_arid_prey_plus_1f: 'Weather: Friendly Prey +1F',
   weather_sandstorm_sweep: 'Weather: Stress Weak Exposed Prey',
   weather_monsoon_flood: 'Weather: Shield ≥3F Prey & +1 Draw on Win',
@@ -482,7 +482,7 @@ export function evaluateCardBudget(
     costLines.push({ label: 'Card + Action floor', bp: cfg.cost.cardActionFloor });
     if (def.manaCost > 0) {
       costLines.push({
-        label: `Mana ${def.manaCost}M (convex)`,
+        label: `Energy ${def.manaCost}E (convex)`,
         bp: round2(evaluateManaBudget(def.manaCost, cfg)),
       });
     }
@@ -561,10 +561,10 @@ export function evaluateCardBudget(
   // ===== 2. VALUE OUTPUT (WHAT THE CARD SPENDS) =====
   if (isPlant) {
     const manaOut = def.manaOutput ?? 1;
-    if (manaOut >= 1) valueLines.push({ label: 'Base +1 Mana', bp: cfg.value.plantBaseMana });
+    if (manaOut >= 1) valueLines.push({ label: 'Base +1 Energy', bp: cfg.value.plantBaseMana });
     if (manaOut >= 2) {
       valueLines.push({
-        label: `Extra +${manaOut - 1} Mana ramp`,
+        label: `Extra +${manaOut - 1} Energy ramp`,
         bp: round2((manaOut - 1) * cfg.value.plantExtraMana),
       });
     }
@@ -627,7 +627,7 @@ export function evaluateCardBudget(
   // Optional alt exert discount value
   if (def.altExertCost && !def.altExertCost.mandatory && def.altExertCost.discount > 0) {
     valueLines.push({
-      label: `Optional -${def.altExertCost.discount}M alt exert`,
+      label: `Optional -${def.altExertCost.discount}E alt exert`,
       bp: round2(def.altExertCost.discount * cfg.value.optionalAltDiscountPerMana),
     });
   }
@@ -652,7 +652,7 @@ export function evaluateCardBudget(
 
   if (annotation.exertAbilityDiscount && annotation.exertAbilityDiscount > 0) {
     valueLines.push({
-      label: 'Requires Exert (forgoes Niche/Mana)',
+      label: 'Requires Exert (forgoes Niche/Energy)',
       bp: -annotation.exertAbilityDiscount,
     });
   }

@@ -18,7 +18,7 @@ export const BIOLOGISTS: Record<BiologistDef['id'], BiologistDef> = {
     epochAbilities: [
       {
         name: 'Burn-Botany (Epoch I)',
-        text: '1/Gen: Stress one of your Healthy Plants to gain +1 Arid Mana this Generation.',
+        text: '1/Gen: Stress one of your Healthy Plants to gain +1 Arid Energy this Generation.',
         isActiveButton: true,
         buttonLabel: 'Burn Plant (+1A)',
       },
@@ -122,7 +122,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: [],
     reqLabel: 'Any card face-down (1/Gen)',
-    rulesText: 'Exert: +1 Colorless Mana. 0 Aspect Fixing, 0 Food Sockets.',
+    rulesText: 'Exert: +1 Colorless Energy. 0 Aspect Fixing, 0 Food Sockets.',
     isToken: true,
   },
   canopy_sprout: {
@@ -140,7 +140,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: [],
     reqLabel: 'Reclaimed Flora Token',
-    rulesText: 'Exert: +1 Verdant Mana. Opens 1 Verdant Food Socket for Prey.',
+    rulesText: 'Exert: +1 Verdant Energy. Opens 1 Verdant Food Socket for Prey.',
     isToken: true,
   },
 
@@ -160,7 +160,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: [],
     reqLabel: 'Pioneer Flora (1/Gen)',
-    rulesText: 'Exert: +1 Arid Mana. Opens 1 Arid Food Socket for Prey.',
+    rulesText: 'Exert: +1 Arid Energy. Opens 1 Arid Food Socket for Prey.',
   },
   prickly_pear: {
     id: 'prickly_pear',
@@ -177,7 +177,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: ['Symbiosis'],
     reqLabel: 'Pioneer Flora (1/Gen)',
-    rulesText: 'Exert: +1 Arid Mana. When Stressed during Daylight, gain +1 bonus Arid Mana!',
+    rulesText: 'Exert: +1 Arid Energy. When Stressed during Daylight, gain +1 bonus Arid Energy!',
   },
   jerboa: {
     id: 'jerboa',
@@ -244,7 +244,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: [],
     reqLabel: 'Stress 1 Healthy Plant',
-    rulesText: 'Stress one of your Healthy Plants: gain +2 Arid Mana this Generation.',
+    rulesText: 'Stress one of your Healthy Plants: gain +2 Arid Energy this Generation.',
   },
 
   // Arid Pack II (Epoch II — Thriving)
@@ -346,7 +346,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'min_healthy_plants', count: 2 },
     keywords: ['Symbiosis', 'Abundant'],
     reqLabel: 'Requires: ≥2 Healthy Plants',
-    rulesText: 'Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Arid Mana. Dusk: +1 Bio if feeding 2 Healthy Prey!',
+    rulesText: 'Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Arid Energy. Dusk: +1 Bio if feeding 2 Healthy Prey!',
   },
   bactrian_bull: {
     id: 'bactrian_bull',
@@ -416,7 +416,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: [],
     reqLabel: 'Pioneer Flora (1/Gen)',
-    rulesText: 'Exert: +1 Aquatic Mana. Opens 1 Aquatic Food Socket for Prey.',
+    rulesText: 'Exert: +1 Aquatic Energy. Opens 1 Aquatic Food Socket for Prey.',
   },
   cavern_moss: {
     id: 'cavern_moss',
@@ -433,7 +433,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: [],
     reqLabel: 'Pioneer Flora (1/Gen)',
-    rulesText: 'Exert: +1 Umbral Mana. Opens 1 Umbral Food Socket for Prey.',
+    rulesText: 'Exert: +1 Umbral Energy. Opens 1 Umbral Food Socket for Prey.',
   },
   krill_swarm: {
     id: 'krill_swarm',
@@ -503,7 +503,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'min_healthy_plants', count: 2 },
     keywords: ['Abundant'],
     reqLabel: 'Requires: ≥2 Healthy Plants',
-    rulesText: 'Abundant (2 Q/U Food Sockets). Exert: +1 Aquatic or Umbral Mana.',
+    rulesText: 'Abundant (2 Q/U Food Sockets). Exert: +1 Aquatic or Umbral Energy.',
   },
   bioluminescent_jelly: {
     id: 'bioluminescent_jelly',
@@ -588,7 +588,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'healthy_creature', creatureKind: 'Predator', aspects: ['Q', 'U'] },
     keywords: ['Symbiosis', 'Abundant'],
     reqLabel: 'Requires: Healthy Q/U Predator',
-    rulesText: 'Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Mana (Q/U). Dusk: +1 Bio if feeding 2 Healthy Prey!',
+    rulesText: 'Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Energy (Q/U). Dusk: +1 Bio if feeding 2 Healthy Prey!',
   },
   axolotl_matriarch: {
     id: 'axolotl_matriarch',
@@ -605,7 +605,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: ['Drift', 'Gorge 2'],
     reqLabel: 'Docks on: 1Q + 1U Plants',
-    rulesText: 'Drift. Immune to Scare Stress. Gorge 2 (+2 extra Biomass if you win & survive >0F) & Refreshes 2 Plants!',
+    rulesText: 'Drift. Immune to Scare Stress. Gorge 2 (+2 extra Biomass if you win & survive >0F) & +1 Energy next Dawn!',
   },
   giant_squid: {
     id: 'giant_squid',
@@ -636,7 +636,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'healthy_creature', creatureKind: 'Predator', aspects: ['U'] },
     keywords: [],
     reqLabel: 'Requires: Healthy U Predator',
-    rulesText: 'Optional: Decompose 1 friendly Creature (-2M & open its socket!) OR Exert U Predator (-1M). Stress target Sheltered rival Organism & steal 1 Siphon Biomass!',
+    rulesText: 'Optional: Decompose 1 friendly Creature (-2E & open its socket!) OR Exert U Predator (-1E). Stress target Sheltered rival Organism & steal 1 Siphon Biomass!',
     altExertCost: { creatureKind: 'Predator', aspects: ['U'], discount: 1, mandatory: false },
   },
   abyssal_surge: {
@@ -671,7 +671,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: [],
     reqLabel: 'Pioneer Flora (1/Gen)',
-    rulesText: 'Exert: +1 Verdant Mana. Opens 1 Verdant Food Socket for Prey.',
+    rulesText: 'Exert: +1 Verdant Energy. Opens 1 Verdant Food Socket for Prey.',
   },
   mossy_nurse_log: {
     id: 'mossy_nurse_log',
@@ -689,7 +689,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: ['Abundant'],
     reqLabel: 'Pioneer Flora (Enters Exerted)',
-    rulesText: 'Enters Exerted. Abundant (2 Verdant Food Sockets!). Exert: +1 Verdant Mana.',
+    rulesText: 'Enters Exerted. Abundant (2 Verdant Food Sockets!). Exert: +1 Verdant Energy.',
   },
   leafcutter_ant: {
     id: 'leafcutter_ant',
@@ -760,7 +760,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'min_healthy_plants', count: 2 },
     keywords: [],
     reqLabel: 'Requires: ≥2 Healthy Plants',
-    rulesText: 'Exert: +1 V/Q Mana, OR Snap-Trap target Exposed rival Prey in a Niche (-2 Forage; Stresses if ≤1F)!',
+    rulesText: 'Exert: +1 V/Q Energy, OR Snap-Trap target Exposed rival Prey in a Niche (-2 Forage; Stresses if ≤1F)!',
     canExertAbility: true,
     exertAbilityLabel: 'Snap-Trap (-2F)',
   },
@@ -862,7 +862,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'min_healthy_plants', count: 2 },
     keywords: ['Symbiosis', 'Abundant'],
     reqLabel: 'Requires: ≥2 Healthy Plants',
-    rulesText: 'Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Verdant Mana. Dusk: +1 Bio if feeding 2 Healthy Prey!',
+    rulesText: 'Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Verdant Energy. Dusk: +1 Bio if feeding 2 Healthy Prey!',
   },
   territorial_hippo: {
     id: 'territorial_hippo',
@@ -895,7 +895,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'healthy_creature', creatureKind: 'Predator', aspects: ['V', 'U', 'A', 'Q'] },
     keywords: ['Symbiosis'],
     reqLabel: 'Requires: Healthy Predator',
-    rulesText: 'Permanent Adaptation. Whenever a rival Creature becomes Stressed at Dusk, gain +1 Biomass and Refresh 1 Plant!',
+    rulesText: 'Permanent Adaptation. Whenever a rival Creature becomes Stressed at Dusk, gain +1 Biomass and +1 Energy next Dawn!',
   },
 
   // ===== DECK D: DR. LINNEA FROST (FRIGID + QF/VF — HARDY PHALANX, FROST LOCKOUT & POLAR APEX) =====
@@ -914,7 +914,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: [],
     reqLabel: 'Pioneer Flora (1/Gen)',
-    rulesText: 'Exert: +1 Frigid Mana. Opens 1 Frigid Food Socket for Prey.',
+    rulesText: 'Exert: +1 Frigid Energy. Opens 1 Frigid Food Socket for Prey.',
   },
   lichen_tundra: {
     id: 'lichen_tundra',
@@ -931,7 +931,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: ['Hardy'],
     reqLabel: 'Pioneer Flora (1/Gen)',
-    rulesText: 'Hardy (shrugs off first Stress each Gen!). Exert: +1 Frigid or Verdant Mana.',
+    rulesText: 'Hardy (shrugs off first Stress each Gen!). Exert: +1 Frigid or Verdant Energy.',
   },
   adelie_thief: {
     id: 'adelie_thief',
@@ -1046,7 +1046,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'none' },
     keywords: [],
     reqLabel: 'Permanent Adaptation',
-    rulesText: 'Permanent Adaptation. At Dawn, Cleanse 1 Stressed organism (or purge 1 Parasite) & gain +1C Mana per Sheltered Creature (max +2M).',
+    rulesText: 'Permanent Adaptation. At Dawn, Cleanse 1 Stressed organism (or purge 1 Parasite) & gain +1C Energy per Sheltered Creature (max +2E).',
   },
   glacier_seal: {
     id: 'glacier_seal',
@@ -1081,7 +1081,7 @@ export const CARDS: Record<string, CardDefinition> = {
     playPrereq: { kind: 'min_healthy_plants', count: 2 },
     keywords: ['Hardy', 'Abundant'],
     reqLabel: 'Requires: ≥2 Healthy Plants',
-    rulesText: 'Megaflora. Enters Exerted. Hardy. Abundant (2 Sockets). Exert: +2 Frigid Mana!',
+    rulesText: 'Megaflora. Enters Exerted. Hardy. Abundant (2 Sockets). Exert: +2 Frigid Energy!',
   },
   polar_blizzard: {
     id: 'polar_blizzard',
@@ -1268,8 +1268,8 @@ export const NICHES: Record<string, NicheDef> = {
     name: 'The Tidal Pool',
     epoch: 1,
     biomassPool: 3,
-    bountyLabel: 'Pool: 3 Bio · Win: Cleanse 1 & Refresh 1 Plant',
-    bountyKey: 'cleanse_1_refresh_1',
+    bountyLabel: 'Pool: 3 Bio · Win: Cleanse 1 & +1 Energy next Dawn',
+    bountyKey: 'cleanse_1_bonus_energy_1',
     slots: [
       { id: 'shallow_rim', label: 'Shallow Rim', role: 'Any', max: 1, bonusForage: 1, bonusThreat: 1 },
       { id: 'open_basin', label: 'Open Basin', role: 'Any', max: 99 },
@@ -1332,8 +1332,8 @@ export const NICHES: Record<string, NicheDef> = {
     name: 'The Timber Pond',
     epoch: 2,
     biomassPool: 2,
-    bountyLabel: 'Pool: 2 Bio · Win: Refresh 1 Plant (Beaver Dam)',
-    bountyKey: 'refresh_1_plant',
+    bountyLabel: 'Pool: 2 Bio · Win: +1 Energy next Dawn (Beaver Dam)',
+    bountyKey: 'bonus_energy_1',
     isConstructed: true,
     slots: [
       {

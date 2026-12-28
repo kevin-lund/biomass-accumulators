@@ -125,9 +125,12 @@ export interface NicheDef {
   bountyKey:
     | 'bonus_draw_1'
     | 'cleanse_1_refresh_1'
+    | 'cleanse_1_bonus_energy_1'
     | 'bonus_draw_2'
     | 'cleanse_2_refresh_1'
+    | 'cleanse_2_bonus_energy_1'
     | 'refresh_1_plant'
+    | 'bonus_energy_1'
     | 'biomass_only';
   isConstructed?: boolean;
   slots: NicheSlotDef[];
@@ -169,6 +172,8 @@ export interface PlayerState {
   maxPlantsThisGen: number;
   /** Bonus cards drawn on top of Dawn Refill (e.g. from winning Dusk Draw Bounties!) */
   pendingBonusDawnDraw: number;
+  /** Banked Colorless Energy carried from Dusk rewards into the next Generation's Daylight */
+  pendingBonusDawnMana?: number;
   bonusMana: Record<Aspect | 'C', number>;
   passed: boolean;
   epochAbilityUsedThisGen: boolean;

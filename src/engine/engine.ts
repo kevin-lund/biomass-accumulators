@@ -138,6 +138,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     plantsPlayedThisGen: 0,
     maxPlantsThisGen: 1,
     pendingBonusDawnDraw: 0,
+    pendingBonusDawnMana: 0,
     bonusMana: emptyBonusMana(),
     passed: false,
     epochAbilityUsedThisGen: false,
@@ -849,7 +850,7 @@ function spendManaPayment(state: GameState, player: PlayerState, payment: ManaSo
   const leftover = Math.max(0, totalPaid - Math.max(0, manaCost));
   if (leftover > 0) {
     player.bonusMana[changeAspect] = (player.bonusMana[changeAspect] || 0) + leftover;
-    addLog(state, `${player.name} floated +${leftover}${changeAspect} leftover Mana for this Generation.`);
+    addLog(state, `${player.name} floated +${leftover}${changeAspect} leftover Energy for this Generation.`);
   }
 }
 
@@ -918,11 +919,11 @@ export function validateExplicitManaPayment(
     chosen.push(src);
   }
 
-  // Validate selected Floating / Bonus Mana crystals
+  // Validate selected Floating / Bonus Energy crystals
   const bonusAvail: Record<Aspect | 'C', number> = { ...player.bonusMana };
   for (const asp of selection.bonusAspects) {
     if ((bonusAvail[asp] || 0) <= 0) {
-      return { ok: false, reason: `No Floating ${asp} Mana available`, totalPaid: 0, needed: manaCost, leftoverChange: 0, triggersParched: false, triggersCuckoo: false, sources: [] };
+      return { ok: false, reason: `No Floating ${asp} Energy available`, totalPaid: 0, needed: manaCost, leftoverChange: 0, triggersParched: false, triggersCuckoo: false, sources: [] };
     }
     bonusAvail[asp] -= 1;
     chosen.push({ kind: 'bonus', aspect: asp, aspects: asp === 'C' ? [] : [asp], amount: 1, safetyRank: 0 });
@@ -936,7 +937,7 @@ export function validateExplicitManaPayment(
   if (totalPaid < manaCost) {
     return {
       ok: false,
-      reason: `Select ${manaCost - totalPaid} more Mana (${totalPaid}/${manaCost})`,
+      reason: `Select ${manaCost - totalPaid} more Energy (${totalPaid}/${manaCost})`,
       totalPaid,
       needed: manaCost,
       leftoverChange: 0,
@@ -975,11 +976,11 @@ function resolveManaPayment(
   if (manaCost <= 0 && aspectPips.length === 0 && !anyOfPip) return [];
   if (explicit) {
     const check = validateExplicitManaPayment(state, pid, manaCost, aspectPips, anyOfPip, explicit);
-    if (!check.ok) throw new Error(check.reason || 'Invalid Mana selection');
+    if (!check.ok) throw new Error(check.reason || 'Invalid Energy selection');
     return check.sources;
   }
   const auto = findManaPayment(state.players[pid], manaCost, aspectPips, anyOfPip, state);
-  if (!auto) throw new Error('Insufficient mana');
+  if (!auto) throw new Error('Insufficient Energy');
   return auto;
 }
 
@@ -1082,7 +1083,7 @@ export function canPlayCard(
   }
 
   const payment = findManaPayment(player, effectiveManaCost, def.aspectPips, def.anyOfPip, state);
-  if (!payment) return { ok: false, reason: `Need ${effectiveManaCost} Mana (${def.aspectPips.join('') || 'any'})` };
+  if (!payment) return { ok: false, reason: `Need ${effectiveManaCost} Energy (${def.aspectPips.join('') || 'any'})` };
 
   if (def.kind === 'Prey' || def.kind === 'Predator') {
     const hosts = findValidHostUids(state, pid, defId);
@@ -1135,7 +1136,7 @@ export function canAmbushFromHand(
   const def = cardDef(defId);
   if (!def.keywords.includes('Ambush')) return { ok: false, reason: 'Card does not have Ambush' };
   const payment = findManaPayment(player, def.manaCost, def.aspectPips, def.anyOfPip, state);
-  if (!payment) return { ok: false, reason: `Need ${def.manaCost} Mana` };
+  if (!payment) return { ok: false, reason: `Need ${def.manaCost} Energy` };
   return { ok: true };
 }
 
@@ -1291,7 +1292,7 @@ function applyStress(state: GameState, unit: BoardOrganism, reason: string, isDa
   // Prickly Pear Cluster triggers +1 Arid Mana when Stressed during Daylight!
   if (isDaylight && unit.defId === 'prickly_pear') {
     state.players[unit.owner].bonusMana.A += 1;
-    addLog(state, `Prickly Pear Cluster triggered (+1 Arid Mana) when Stressed!`);
+    addLog(state, `Prickly Pear Cluster triggered (+1 Arid Energy) when Stressed!`);
   }
   addLog(state, `${def.name} (${state.players[unit.owner].name}) became Stressed (${reason}).`);
   return true;
@@ -1767,10 +1768,7 @@ function applyDuskStressWithAdaptations(
     );
     for (const _copy of cordycepsCopies) {
       awardBiomass(state, rival, 1, 'Cordyceps Bloom Adaptation', biomassGains);
-      const exPlant = state.players[rival].board.find(
-        p => !p.stressed && p.exerted && (p.isWasteland || cardDef(p.defId).kind === 'Plant')
-      );
-      if (exPlant) exPlant.exerted = false;
+      state.players[rival].pendingBonusDawnMana = (state.players[rival].pendingBonusDawnMana ?? 0) + 1;
     }
   }
   return true;
@@ -2445,16 +2443,10 @@ function resolveDuskAndCensus(state: GameState): void {
         if (gorgeVal > 0) {
           awardBiomass(state, wPid, gorgeVal, `${def.name} Gorge +${gorgeVal}`, biomassGains);
           let extraSuffix = '';
-          // Axolotl Matriarch also Refreshes 2 Plants when winning a Niche!
+          // Axolotl Matriarch also banks +1 Energy for next Dawn when winning a Niche!
           if (u.defId === 'axolotl_matriarch') {
-            let refreshed = 0;
-            for (const p of winnerPlayer.board) {
-              if (!p.stressed && p.exerted && (p.isWasteland || cardDef(p.defId).kind === 'Plant') && refreshed < 2) {
-                p.exerted = false;
-                refreshed += 1;
-              }
-            }
-            if (refreshed > 0) extraSuffix = ` & Refreshed ${refreshed} Plants`;
+            winnerPlayer.pendingBonusDawnMana = (winnerPlayer.pendingBonusDawnMana ?? 0) + 1;
+            extraSuffix = ' & +1 Energy next Dawn';
           }
           const gLabel = `${def.name}: Gorge +${gorgeVal} Bio${extraSuffix}`;
           bountyNotes.push(gLabel);
@@ -2752,26 +2744,26 @@ function grantNicheUtility(state: GameState, winner: PlayerId, niche: NicheDef):
     case 'bonus_draw_2':
       player.pendingBonusDawnDraw += 2;
       return '+2 Bonus Dawn Draw';
+    case 'bonus_energy_1':
     case 'refresh_1_plant': {
-      const exPlant = player.board.find(u => !u.stressed && !u.parasiteFor && u.exerted && (u.isWasteland || cardDef(u.defId).kind === 'Plant'));
-      if (exPlant) exPlant.exerted = false;
-      return 'Refreshed 1 Plant';
+      player.pendingBonusDawnMana = (player.pendingBonusDawnMana ?? 0) + 1;
+      return '+1 Energy next Dawn';
     }
+    case 'cleanse_1_bonus_energy_1':
     case 'cleanse_1_refresh_1': {
       const cleaned = cleanseOneOrganism(state, winner);
-      const exPlant = player.board.find(u => !u.stressed && !u.parasiteFor && u.exerted && (u.isWasteland || cardDef(u.defId).kind === 'Plant'));
-      if (exPlant) exPlant.exerted = false;
-      return cleaned ?? 'Refreshed 1 Plant';
+      player.pendingBonusDawnMana = (player.pendingBonusDawnMana ?? 0) + 1;
+      return cleaned ? `${cleaned} · +1 Energy next Dawn` : '+1 Energy next Dawn';
     }
+    case 'cleanse_2_bonus_energy_1':
     case 'cleanse_2_refresh_1': {
       const notes: string[] = [];
       for (let i = 0; i < 2; i++) {
         const res = cleanseOneOrganism(state, winner);
         if (res) notes.push(res);
       }
-      const exPlant = player.board.find(u => !u.stressed && !u.parasiteFor && u.exerted && (u.isWasteland || cardDef(u.defId).kind === 'Plant'));
-      if (exPlant) exPlant.exerted = false;
-      return notes.length > 0 ? notes.join(' · ') : 'Refreshed 1 Plant';
+      player.pendingBonusDawnMana = (player.pendingBonusDawnMana ?? 0) + 1;
+      return notes.length > 0 ? `${notes.join(' · ')} · +1 Energy next Dawn` : '+1 Energy next Dawn';
     }
     case 'biomass_only':
       return '';
@@ -2978,11 +2970,21 @@ export function runAutomaticDawn(
       if (cleaned || bonusC > 0) {
         const parts: string[] = [];
         if (cleaned) parts.push(cleaned);
-        if (bonusC > 0) parts.push(`+${bonusC}C Sheltered Mana`);
+        if (bonusC > 0) parts.push(`+${bonusC}C Sheltered Energy`);
         const msg = `Hibernation Den (${p.name}): ${parts.join(' · ')}`;
         addLog(state, msg);
         events.push({ owner: pid, defId: 'hibernation_den', kind: 'regrew', text: msg });
       }
+    }
+
+    // 3c. Banked Energy from Dusk rewards (e.g. The Tidal Pool, The Timber Pond, Axolotl Matriarch, Cordyceps Bloom)
+    const bankedEnergy = p.pendingBonusDawnMana ?? 0;
+    if (bankedEnergy > 0) {
+      p.bonusMana.C += bankedEnergy;
+      p.pendingBonusDawnMana = 0;
+      const msg = `${p.name} received +${bankedEnergy}C banked Energy from Dusk!`;
+      addLog(state, msg);
+      events.push({ owner: pid, defId: 'tidal_pool', kind: 'regrew', text: msg });
     }
 
     // 4. Refresh Exerted on all Healthy organisms
@@ -3208,7 +3210,7 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         defId,
         verb: def.tier === 3 ? 'CULTIVATED MEGAFLORA' : 'CULTIVATED FLORA',
         title: def.name,
-        subtitle: `+${def.manaOutput ?? 1} Mana · Opens ${def.supportCapacity ?? 1} Socket(s)${def.entersExerted ? ' · Enters Exerted' : ''}`,
+        subtitle: `+${def.manaOutput ?? 1} Energy · Opens ${def.supportCapacity ?? 1} Socket(s)${def.entersExerted ? ' · Enters Exerted' : ''}`,
         affectedUids: [unit.uid],
       });
       advanceTurn(state);
@@ -3225,14 +3227,14 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
       unit.isWasteland = true;
       p.board.push(unit);
       p.plantsPlayedThisGen += 1;
-      addLog(state, `${p.name} pitched a card face-down as a Wasteland (+1 Colorless Mana, 0 Food Sockets).`);
+      addLog(state, `${p.name} pitched a card face-down as a Wasteland (+1 Colorless Energy, 0 Food Sockets).`);
       recordActionEvent(state, {
         player: action.player,
         kind: 'play_wasteland',
         isFaceDownWasteland: true,
         verb: 'PLAYED WASTELAND',
         title: 'Face-Down Wasteland',
-        subtitle: '+1 Colorless Mana · 0 Aspect Fixing · 0 Food Sockets',
+        subtitle: '+1 Colorless Energy · 0 Aspect Fixing · 0 Food Sockets',
         affectedUids: [unit.uid],
       });
       advanceTurn(state);
@@ -3446,7 +3448,7 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         );
         if (sac) {
           decomposedName = cardDef(sac.defId).name;
-          decomposeOrganism(state, action.player, sac.uid, 'Crushing Depth Aristocrats (-2M)');
+          decomposeOrganism(state, action.player, sac.uid, 'Crushing Depth Aristocrats (-2E)');
           discount = 2;
         }
       } else if (def.altExertCost) {
@@ -3489,8 +3491,8 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
             if (applyStress(state, targetPlant, 'Flash Heat', true)) stressedUids.push(targetPlant.uid);
           }
           p.bonusMana.A += 2;
-          subtitle = '+2 Arid Mana this Generation';
-          addLog(state, `${p.name} cast Flash Heat (+2 Arid Mana)!`);
+          subtitle = '+2 Arid Energy this Generation';
+          addLog(state, `${p.name} cast Flash Heat (+2 Arid Energy)!`);
           break;
         }
         case 'wildfire_regrowth': {
@@ -3931,13 +3933,13 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         p.epochAbilityUsedThisGen = true;
         const hit = applyStress(state, targetPlant, 'Dr. Solis Burn-Botany', true);
         p.bonusMana.A += 1;
-        addLog(state, `Dr. Aris Solis burned ${cardDef(targetPlant.defId).name} for +1 Arid Mana!`);
+        addLog(state, `Dr. Aris Solis burned ${cardDef(targetPlant.defId).name} for +1 Arid Energy!`);
         recordActionEvent(state, {
           player: action.player,
           kind: 'biologist',
           verb: 'EPOCH I ABILITY',
           title: 'Burn-Botany',
-          subtitle: `Stressed ${cardDef(targetPlant.defId).name} for +1 Arid Mana`,
+          subtitle: `Stressed ${cardDef(targetPlant.defId).name} for +1 Arid Energy`,
           affectedUids: [targetPlant.uid],
           stressedUids: hit ? [targetPlant.uid] : [],
         });

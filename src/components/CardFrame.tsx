@@ -188,8 +188,8 @@ export function CardFrame({
       .join(' ');
 
     const floraTooltip = isWasteland
-      ? 'Face-Down Wasteland · +1 Colorless Mana · 0 Aspect Fixing · 0 Food Sockets'
-      : `${def.name} · +${manaOut} Mana · ${socketUsed}/${socketTotal} Food Sockets${parched ? ' · ⚠ PARCHED (Exerting immediately Stresses this Plant!)' : ''}${hasCuckooHost ? ' · 🦠 Cuckoo Tax (Exerting grants rival +1 Bonus Dawn Draw!)' : ''} · ${def.rulesText}`;
+      ? 'Face-Down Wasteland · +1 Colorless Energy · 0 Aspect Fixing · 0 Food Sockets'
+      : `${def.name} · +${manaOut} Energy · ${socketUsed}/${socketTotal} Food Sockets${parched ? ' · ⚠ PARCHED (Exerting immediately Stresses this Plant!)' : ''}${hasCuckooHost ? ' · 🦠 Cuckoo Tax (Exerting grants rival +1 Bonus Dawn Draw!)' : ''} · ${def.rulesText}`;
 
     return (
       <div
@@ -223,9 +223,9 @@ export function CardFrame({
             )}
             <span
               className={`flora-mana-crystal ${stressed ? 'is-stressed' : exerted ? 'is-exerted' : 'is-ready'}`}
-              title={stressed ? 'Stressed (0 Mana, Links Snapped — regrows at Dawn)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Mana)`}
+              title={stressed ? 'Stressed (0 Energy, Links Snapped — regrows at Dawn)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Energy)`}
             >
-              {stressed ? '✕' : exerted ? 'EX' : `+${manaOut}M`}
+              {stressed ? '✕' : exerted ? 'EX' : `+${manaOut}E`}
             </span>
           </div>
         </div>
@@ -241,7 +241,7 @@ export function CardFrame({
 
         {manaSelected && (
           <div className={`flora-pay-ribbon ${parched ? 'is-warn-parched' : hasCuckooHost ? 'is-warn-cuckoo' : ''}`}>
-            {parched ? '⚠ PAY (STRESS!)' : hasCuckooHost ? '🦠 PAY (TAX!)' : `⚡ PAY +${manaOut}M`}
+            {parched ? '⚠ PAY (STRESS!)' : hasCuckooHost ? '🦠 PAY (TAX!)' : `⚡ PAY +${manaOut}E`}
           </div>
         )}
 
@@ -420,7 +420,7 @@ export function CardFrame({
               <span>1/G</span>
             </span>
           ) : (
-            <span className="f1-cost-coin" title={`${def.manaCost} total Plant Mana`}>
+            <span className="f1-cost-coin" title={`${def.manaCost} total Plant Energy`}>
               {def.manaCost}
             </span>
           )}
@@ -496,11 +496,11 @@ export function CardFrame({
         {isPlant && !isWasteland && (
           <span
             className="stat-emblem stat-plant"
-            title={`Produces +${def.manaOutput ?? 1} Mana · Opens ${def.supportCapacity ?? 1} Food Socket(s)`}
+            title={`Produces +${def.manaOutput ?? 1} Energy · Opens ${def.supportCapacity ?? 1} Food Socket(s)`}
           >
             <SproutIcon size={12} />
             <span className="stat-num">
-              +{def.manaOutput ?? 1}M · {def.supportCapacity ?? 1}S
+              +{def.manaOutput ?? 1}E · {def.supportCapacity ?? 1}S
             </span>
           </span>
         )}

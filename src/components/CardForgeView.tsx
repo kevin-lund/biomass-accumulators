@@ -738,7 +738,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 <option value="delta_desc">Sort: Δ% High → Low</option>
                 <option value="delta_asc">Sort: Δ% Low → High</option>
                 <option value="tier">Sort: Pack Tier</option>
-                <option value="mana">Sort: Mana Cost</option>
+                <option value="mana">Sort: Energy Cost</option>
                 <option value="name">Sort: Name</option>
               </select>
             </div>
@@ -771,7 +771,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                       ) : null}
                     </div>
                     <span className="forge-list-sub">
-                      P{c.tier} · {c.kind} · {c.manaCost}M
+                      P{c.tier} · {c.kind} · {c.manaCost}E
                     </span>
                   </div>
                   {aud && (
@@ -806,7 +806,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                   </span>
                 </div>
                 <div className="forge-deck-sub">
-                  P1 {d.avgManaByTier[1]}M · P2 {d.avgManaByTier[2]}M · P3 {d.avgManaByTier[3]}M · {d.overCount} OVER
+                  P1 {d.avgManaByTier[1]}E · P2 {d.avgManaByTier[2]}E · P3 {d.avgManaByTier[3]}E · {d.overCount} OVER
                 </div>
               </div>
             ))}
@@ -1033,14 +1033,14 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
               {/* Interactive SVG Convex Curve Scatter Plot */}
               <div className="forge-scatter-col">
                 <div className="forge-breakdown-head">
-                  <span>CONVEX MANA CURVE (0–7M)</span>
+                  <span>CONVEX ENERGY CURVE (0–7E)</span>
                   <span className="forge-scatter-hint">Click dot to inspect</span>
                 </div>
                 <svg
                   className="forge-scatter-svg"
                   viewBox={`0 0 ${scatterW} ${scatterH}`}
                   role="img"
-                  aria-label="Mana Cost vs Value BP Scatter Plot"
+                  aria-label="Energy Cost vs Value BP Scatter Plot"
                 >
                   {/* Grid lines */}
                   {[0, 4, 8, 12].map(bp => (
@@ -1059,10 +1059,10 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                   ))}
                   {[0, 1, 2, 3, 4, 5, 6, 7].map(m => (
                     <text key={m} x={mapX(m)} y={scatterH - 5} textAnchor="middle" className="scatter-axis-lbl">
-                      {m}M
+                      {m}E
                     </text>
                   ))}
-                  {/* Convex Base Mana Curve */}
+                  {/* Convex Base Energy Curve */}
                   <polyline points={curvePoints} className="scatter-curve-line" />
                   {/* All non-plant cards */}
                   {nonPlantAudits.map(a => {
@@ -1078,7 +1078,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                           setSelectedId(a.id);
                         }}
                       >
-                        <title>{`${a.name} (${a.manaCost}M) — Value ${a.valueBP} BP vs Budget ${a.budgetBP} BP (${a.deltaPct >= 0 ? '+' : ''}${a.deltaPct}%)`}</title>
+                        <title>{`${a.name} (${a.manaCost}E) — Value ${a.valueBP} BP vs Budget ${a.budgetBP} BP (${a.deltaPct >= 0 ? '+' : ''}${a.deltaPct}%)`}</title>
                         {isSel && <circle cx={cx} cy={cy} r={8} className="scatter-ring" />}
                         <circle
                           cx={cx}
@@ -1221,7 +1221,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
               {activeCard.kind !== 'Plant' ? (
                 <>
                   <div className="forge-stepper-row">
-                    <span>Mana Cost</span>
+                    <span>Energy Cost</span>
                     <div className="forge-stepper-controls">
                       <button
                         type="button"
@@ -1230,7 +1230,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                       >
                         −
                       </button>
-                      <strong id="editor-mana-val">{activeCard.manaCost}M</strong>
+                      <strong id="editor-mana-val">{activeCard.manaCost}E</strong>
                       <button
                         type="button"
                         className="forge-step-btn"
@@ -1315,7 +1315,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 </>
               ) : (
                 <div className="forge-muted-note">
-                  Flora cards cost your 1/Gen Flora drop (`0M`). Configure Mana Output &amp; Abundant below.
+                  Flora cards cost your 1/Gen Flora drop (`0E`). Configure Energy Output &amp; Abundant below.
                 </div>
               )}
 
@@ -1419,7 +1419,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
 
               {activeCard.kind === 'Plant' && (
                 <div className="forge-stepper-row">
-                  <span>Mana Output</span>
+                  <span>Energy Output</span>
                   <div className="forge-stepper-controls">
                     <button
                       type="button"
@@ -1428,7 +1428,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                     >
                       −
                     </button>
-                    <strong>+{activeCard.manaOutput ?? 1}M</strong>
+                    <strong>+{activeCard.manaOutput ?? 1}E</strong>
                     <button
                       type="button"
                       className="forge-step-btn"
@@ -1897,7 +1897,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                       >
                         −
                       </button>
-                      <strong>-{activeCard.altExertCost.discount}M</strong>
+                      <strong>-{activeCard.altExertCost.discount}E</strong>
                       <button
                         type="button"
                         className="forge-step-btn"
@@ -2058,7 +2058,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
 
           <div className="forge-formula-body">
             <div className="forge-formula-group">
-              <div className="forge-section-eyebrow">NON-LINEAR MANA CURVE</div>
+              <div className="forge-section-eyebrow">NON-LINEAR ENERGY CURVE</div>
               <FormulaSlider
                 label="Card + Action Floor"
                 value={formulaConfig.cost.cardActionFloor}
@@ -2070,7 +2070,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 }
               />
               <FormulaSlider
-                label="Mana Linear Slope"
+                label="Energy Linear Slope"
                 value={formulaConfig.cost.manaLinear}
                 min={0.6}
                 max={1.6}
@@ -2080,7 +2080,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 }
               />
               <FormulaSlider
-                label="Mana Convexity (Quad)"
+                label="Energy Convexity (Quad)"
                 value={formulaConfig.cost.manaQuad}
                 min={0}
                 max={0.35}
@@ -2090,7 +2090,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 }
               />
               <FormulaSlider
-                label="Convex Start Mana"
+                label="Convex Start Energy"
                 value={formulaConfig.cost.manaConvexStart}
                 min={0}
                 max={4}

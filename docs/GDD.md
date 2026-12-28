@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > **Status:** v0.6 Margin Sweep, Shared Grazing, Carrying Capacity, `Gorge` & `Scavenge`  
-> Replaces brutal Winner-Take-All Niche scoring with **Margin Sweep + Shared Grazing** (every Pool take strictly capped by surviving **Forage Carrying Capacity**), and splits Prey into three distinct strategic roles: high-Forage **Contesters**, fragile **`Gorge X` Capitalizers** (`+X` bonus Biomass above the Pool cap when winning & surviving `>0F`), and **`Scavenge` Opportunists** (`+1` bonus Biomass above the Pool cap when not winning & surviving `>0F`). Builds on v0.5's 3-Tier Stress, `Parched` Plants, On-Board Parasites, `Nomadic` Migration, Aspect Succession, and Option 2 Strategic Mana Payment.
+> Replaces brutal Winner-Take-All Niche scoring with **Margin Sweep + Shared Grazing** (every Pool take strictly capped by surviving **Forage Carrying Capacity**), and splits Prey into three distinct strategic roles: high-Forage **Contesters**, fragile **`Gorge X` Capitalizers** (`+X` bonus Biomass above the Pool cap when winning & surviving `>0F`), and **`Scavenge` Opportunists** (`+1` bonus Biomass above the Pool cap when not winning & surviving `>0F`). Builds on v0.5's 3-Tier Stress, `Parched` Plants, On-Board Parasites, `Nomadic` Migration, Aspect Succession, and Option 2 Strategic Energy Payment.
 
 ---
 
@@ -14,9 +14,9 @@
 1. **Visible, Physical Food Chains:** Organisms literally **dock and tether** onto the organisms feeding them (`Plant → Prey → Predator`), so breaking, clogging, or upgrading a link is immediately visible and strategically central.
 2. **Interactive Victory ("Niches = Combat, Direct Biomass = Burn"):** Creatures have **`0` passive Victory Points** just for sitting on your board. To win, your ecosystem must venture out to **harvest Niches, hunt rival Prey, or execute rare Aspect-specific Biomass engines**.
 3. **3-Tier Ecological Stress (Economy vs. Tempo vs. Defense):** Stress feels distinct at every trophic rung—**Plants** get *Parched* (far-reaching short-term stun that regrows at Dawn), **Prey** Hunted at Dusk miss a full Generation of contesting, and **Predators** require a Sheltered Prey at Home to rest and recover!
-4. **Escalating Deck Evolution & Tempo Pacing (`Acclimating`):** Your single 30-card deck evolves automatically across **3 Epochs** (Gen 1–2 Pioneer → Gen 3–5 Thriving → Gen 6+ Apex), scaling your **Dawn Hand Refill (`5 → 6 → 7`)** alongside a stretched `1–7M` Mana curve. Freshly played Creatures enter **Acclimating** (summoning sickness) until next Dawn—giving rivals a window to react, while making **`Swift`** and **`Ambush`** sharp tempo weapons.
+4. **Escalating Deck Evolution & Tempo Pacing (`Acclimating`):** Your single 30-card deck evolves automatically across **3 Epochs** (Gen 1–2 Pioneer → Gen 3–5 Thriving → Gen 6+ Apex), scaling your **Dawn Hand Refill (`5 → 6 → 7`)** alongside a stretched `1–7M` Energy curve. Freshly played Creatures enter **Acclimating** (summoning sickness) until next Dawn—giving rivals a window to react, while making **`Swift`** and **`Ambush`** sharp tempo weapons.
 5. **Measured Parity Breaks & Ecological Counterplay:** Each Aspect earns iconic, carefully costed ways to bend core rules—**Permanent Adaptations**, **Constructed Niches**, **Frost Lockouts**, **On-Board Invasive Parasites**, **Aspect Succession**, and **Hidden Ambushes**—each with tangible counterplay.
-6. **Ruthless Table Readability (4-Player Ready):** 1 active Epoch ability per Biologist, clean keyword vocabulary, icon-only **Trophic Pyramid** requirement badges, **`Abundant`** (max 2 Food Sockets per host), **Option 2 Inline Strategic Mana Payment**, and a **Hearthstone-style Zoomed Niche Resolution Showdown**.
+6. **Ruthless Table Readability (4-Player Ready):** 1 active Epoch ability per Biologist, clean keyword vocabulary, icon-only **Trophic Pyramid** requirement badges, **`Abundant`** (max 2 Food Sockets per host), **Option 2 Inline Strategic Energy Payment**, and a **Hearthstone-style Zoomed Niche Resolution Showdown**.
 
 ---
 
@@ -34,8 +34,8 @@
 | :--- | :--- |
 | **Aspect** | One of the 5 ecological affinities (`Verdant`, `Arid`, `Aquatic`, `Frigid`, `Umbral`). Each Organism and Force has 1 or 2 Aspects. |
 | **Organism** | Any living card on the board (`Plants`, `Prey`, and `Predators`). |
-| **Plant (Flora)** | Tier 1 Organism (`1/Gen` play limit). **Exerts** for Aspect Plant Mana (`+1M`, or `+2M` Megaflora whose leftover change floats as Bonus Mana Crystals) and opens **1–2 Food Socket(s)** above it to dock Prey. Enters Ready unless marked `entersExerted`. |
-| **Wasteland** | Any card from your hand played **face-down** as your `1/Gen` Flora play (`+1` Colorless Mana, **`0` Aspect fixing, `0` Food Sockets**). Prevents mana-screw without replacing real Plants. |
+| **Plant (Flora)** | Tier 1 Organism (`1/Gen` play limit). **Exerts** for Aspect Plant Energy (`+1M`, or `+2M` Megaflora whose leftover change floats as Bonus Energy Crystals) and opens **1–2 Food Socket(s)** above it to dock Prey. Enters Ready unless marked `entersExerted`. |
+| **Wasteland** | Any card from your hand played **face-down** as your `1/Gen` Flora play (`+1` Colorless Energy, **`0` Aspect fixing, `0` Food Sockets**). Prevents mana-screw without replacing real Plants. |
 | **Prey** | Tier 2 Creature. Physically **docks** onto a matching Plant socket; primary Niche **Harvesters** via **`Forage`**; opens **1–2 Predator Socket(s)** above it. |
 | **Predator** | Tier 3 Creature. Physically **docks** onto matching Prey socket(s); Niche **Hunters & Bodyguards** via **`Threat`** (shielding allied Prey and earning **Hunt Bounty Biomass** by overwhelming rival Prey). |
 | **Force** | Non-Organism spell (`Event` = one-shot, `Weather` = table-wide Generation effect, `Adaptation` = **permanent board aura**; arbitrary count allowed, balanced via cost). |
@@ -49,7 +49,7 @@
 | **Parched (Tier 1 Plant Trap)** | Opponent Plant disruption (`Scorching Drought`, `Snap Freeze` Plant mode) **Parches** a Plant: if already Exerted it **Stresses immediately**; otherwise it becomes armed (`Parched`) for the Generation and **immediately Stresses the moment you Exert it**! Eliminates stalling while making which Plant you Exert deeply strategic. |
 | **Stressed (3-Tier Rules)** | Deactivated state that snaps upward links and immediately starves/detaches any Parasite on that host:<br>• **Plants (Tier 1):** Always regrow automatically at the next Dawn; dependents go **Dormant** (NOT Stressed) and wake right back up.<br>• **Prey (Tier 2):** Daylight-Stressed Prey recover at upcoming Dawn if fed. **Dusk-Stressed Prey** (Hunted to `0F`, `Sandstorm`, `Frozen Pass` Hazard) skip the immediate Dawn and stay **Stressed for 1 full Generation**, then auto-recover at the following Dawn.<br>• **Predators (Tier 3 — Rest & Feed):** Skip immediate Dawn if Dusk-Stressed, and at Dawn **only recover if ≥1 linked Prey stayed Sheltered at Home** during the Generation that just ended (or via `Cleanse` / `Hibernation Den` / Dr. Frost II). |
 | **Unfed / Dormant** | State of a Creature whose lower Food Link snapped (its host became Stressed). Cannot Contest Niches, activate abilities, or satisfy Force prerequisites until its host recovers—or if **`Nomadic`**, until it Migrates to an open matching socket. |
-| **Exerted** | Used for Mana or an activated ability this Generation. **Still maintains its Food Links** and refreshes automatically at Dawn if Healthy. |
+| **Exerted** | Used for Energy or an activated ability this Generation. **Still maintains its Food Links** and refreshes automatically at Dawn if Healthy. |
 | **Sheltered / Exposed** | `Sheltered` = safe at Home in your food chain (and nurses wounded Predators above it!). `Exposed` = committed to a central **Niche** for the Generation. |
 | **Forage / Threat** | `Forage` (Prey) claims a Niche's Biomass Pool. `Threat` (Predator) shields allied Prey, suppresses opposing Forage, and earns **Hunt Bounty Biomass** when overwhelming rival Prey. *(Rare tanks like `Territorial Hippo` carry **Defensive Threat**—shielding allied Prey without dealing Scare.)* |
 
@@ -58,7 +58,7 @@
 2. **Arid — `Fierce`:** Aggressive tempo payoff—gains bonus Forage/Threat, sting debuffs, or burst Biomass when contesting Niches or claiming Named Slots first.
 3. **Aquatic — `Drift`:** Commit a Creature **face-up** to the central Currents without choosing a Niche yet; assign it to any open Niche simultaneously at Dusk *(hides **destination**, zero deduction leak)*.
 4. **Frigid — `Hardy`:** Shrugs off the first Stress it would take each Generation (and thrives under symmetric Weather / attrition).
-5. **Umbral — `Ambush`:** Play a Creature **face-down straight from your hand** directly into an open Niche slot (paying its Mana now and docking it onto an open Food Socket when it flips at Dusk; bypasses `Acclimating` and hides **identity** until Dusk!).
+5. **Umbral — `Ambush`:** Play a Creature **face-down straight from your hand** directly into an open Niche slot (paying its Energy now and docking it onto an open Food Socket when it flips at Dusk; bypasses `Acclimating` and hides **identity** until Dusk!).
 6. **Tempo — `Swift`:** Bypasses **`Acclimating`**—this Creature can Contest Niches, Drift, or activate Exert abilities the very Generation it enters play (visible on board, unlike hidden `Ambush`).
 7. **Structural — `Abundant`:** Host organism has **`2` Food Sockets** instead of `1` (max 2 sockets per host to keep tabletop food chains clean and legible).
 8. **Mobility — `Nomadic`:** Food sockets are strictly locked by default (creating meaningful early-vs-late ecosystem slot tension). Only **`Nomadic`** creatures (`Dromedary Camel`, `Desert Ostrich`, `Krill Swarm`, `Mountain Goat`, `Arctic Fox`, `Orca Pod`) or unanchored `Ambush` arrivals may use **Migrate** to shift sockets!
@@ -75,7 +75,7 @@ Every Aspect balances **Niche Contesting ("Combat")** with distinct **Parity Bre
 | Aspect | Food-Chain & Succession Identity | Niche Role ("Combat") | Signature Parity Breaks & Biomass Engines |
 | :--- | :--- | :--- | :--- |
 | **Verdant** | **`Symbiosis`**, **`Abundant`** 2-socket Flora, & Wasteland reclamation (`Canopy Sprout`) | Wide **Forage** herds + **`Territorial Hippo`** defensive wall + **`The Timber Pond`** Constructed Niche | **Constructed Niche** (`Beaver Dam Engineer`), Permanent **`Mycelial Bloom`** & **`Cordyceps Bloom`**, **Climax Grove** (`Strangler Fig`), **`Venus Flytrap`** Snap-Trap, **`Cuckoo Usurper`** Parasite |
-| **Arid** | **Lean & Scrappy + Outcompete** — `Drought-Hardy` Prey ignore Stressed Arid Plants; **`Diamondback Matriarch`** can *Outcompete* (Decompose) an earlier Pack I–II Predator to claim its Arid Prey socket (`+1T`) | **`Fierce`** first-mover grabs, **`Swift`** shock raiders, **`Nomadic`** herds, high-Threat Hunts | **Predation Burn** (`Sidewinder`, `Diamondback Matriarch`, Dr. Solis III), `Flash Heat` burst Mana ritual, `Scorching Drought` Parch |
+| **Arid** | **Lean & Scrappy + Outcompete** — `Drought-Hardy` Prey ignore Stressed Arid Plants; **`Diamondback Matriarch`** can *Outcompete* (Decompose) an earlier Pack I–II Predator to claim its Arid Prey socket (`+1T`) | **`Fierce`** first-mover grabs, **`Swift`** shock raiders, **`Nomadic`** herds, high-Threat Hunts | **Predation Burn** (`Sidewinder`, `Diamondback Matriarch`, Dr. Solis III), `Flash Heat` burst Energy ritual, `Scorching Drought` Parch |
 | **Aquatic** | **Fluid Redundancy + Bounce** — **`Riptide Shift`** modal can Bounce a Sheltered friendly Creature to hand to free its socket; `Drift` Currents & `Nomadic` `Krill Swarm` | **`Drift`** (hidden destination), **`Archerfish`** slot-denial, **`Orca Pod`** Wave-Wash | **Niche Multipliers** (`Axolotl Matriarch`), `Riptide Shift` Recall/Bounce, Daylight card draw (`Sonar Pulse`) |
 | **Frigid** | **`Hardy` & `Abundant` Phalanxes** — `Musk Ox Phalanx` & `Alpine Refuge` (`Abundant`), `Nomadic` `Mountain Goat` / `Arctic Fox` / `Orca Pod` | High-**Threat** Predator bodyguards (`Polar Bear`, `Snow Leopard`), **`Musk Ox`** Scare shield | **Frost Lockouts** (`Snap Freeze` Parch/Slot freeze, `Glacier Seal` Niche freeze), **`Hibernation Den`** Adaptation (Cleanse/Purge Parasite), **`Polar Blizzard`** Weather |
 | **Umbral** | **Aristocrats & On-Board Parasites** — **`Crushing Depth`** optional **Decompose friendly Creature (`-2M` & frees socket!)**; **`Sea Lamprey`** & **`Cuckoo Usurper`** clog rival sockets | **`Ambush`** (face-down **straight from hand** into Niches!) + **`Arctic Fox`** Shelter pierce | **Siphon / Drain** (`Sea Lamprey`, Dr. Vance III), `Crushing Depth` predator-gated removal |
@@ -84,7 +84,7 @@ Every Aspect balances **Niche Contesting ("Combat")** with distinct **Parity Bre
 Each Biologist swaps to **1 single active ability per Epoch** (losing the previous Epoch's ability when evolving at Gen 3 and Gen 6):
 
 1. **Dr. Aris Solis** *(Arid — Aggro Predation, Outcompete & Swift Raids)*
-   - **Epoch I (`Burn-Botany`):** `1/Gen` — Stress 1 of your Healthy Plants to gain **`+1 Arid Mana`**.
+   - **Epoch I (`Burn-Botany`):** `1/Gen` — Stress 1 of your Healthy Plants to gain **`+1 Arid Energy`**.
    - **Epoch II (`Desert Ambush`):** Passive — Your first Predator to claim an empty Named Slot each Generation gains **`+1 Threat`**.
    - **Epoch III (`Apex Trophy`):** Passive — Whenever your Predator overwhelms rival Prey at Dusk, gain **`+1` extra Hunt Bounty Biomass**.
 2. **Dr. Mara Vance** *(Aquatic / Umbral — Hidden Ambush, Drift, Bounce & Siphon)*
@@ -108,22 +108,22 @@ Each Biologist swaps to **1 single active ability per Epoch** (losing the previo
 
 ```mermaid
 flowchart LR
-    A["1. Dawn (3-Tier Recovery)<br/>Plants Regrow · Prey Check Skip Flag<br/>Predators Rest & Feed (≥1 Sheltered Prey)<br/>Sync Constructed Niches & Adaptations<br/>Fixed Epoch Evolution (Gen 3 & 6) · Refill (5→6→7)"] --> B["2. Daylight<br/>Option 2 Strategic Mana Payment<br/>Alternating 1-Action Turns<br/>(Flora / Dock / Force / Contest / Nomadic / Pass)"]
+    A["1. Dawn (3-Tier Recovery)<br/>Plants Regrow · Prey Check Skip Flag<br/>Predators Rest & Feed (≥1 Sheltered Prey)<br/>Sync Constructed Niches & Adaptations<br/>Fixed Epoch Evolution (Gen 3 & 6) · Refill (5→6→7)"] --> B["2. Daylight<br/>Option 2 Strategic Energy Payment<br/>Alternating 1-Action Turns<br/>(Flora / Dock / Force / Contest / Nomadic / Pass)"]
     B --> C["3. Zoomed Dusk Showdown<br/>Drop Drifters · Flip Ambushes · Weather<br/>1v1 Apex Standoff → Per-Prey AoE Scare<br/>Surviving Prey Harvest & Vertical Bars"]
     C --> D["4. Census<br/>Tally Permanent Biomass (Goal: 20)<br/>Keep Remaining Hand!"]
     D -->|No Winner| A
 ```
 
 1. **Dawn (Automatic 3-Tier Recovery, Zero Popup Spam):**
-   - **Clear Acclimating & Refresh:** Every Creature clears `Acclimating`; all Ready Plants & Creatures clear `Exerted` and `Parched`; floating Bonus Mana resets.
+   - **Clear Acclimating & Refresh:** Every Creature clears `Acclimating`; all Ready Plants & Creatures clear `Exerted` and `Parched`; floating Bonus Energy resets.
    - **Tier 1 (Plants):** All Stressed Plants regrow automatically to Healthy, waking any Dormant dependents right back up!
    - **Tier 2 (Prey):** Prey with `duskStressedSkipNextDawn` (Hunted at Dusk, `Sandstorm`, Hazard) clear the flag and remain **Stressed for 1 full Generation**; all other Stressed Prey recover to Healthy if fed.
    - **Tier 3 (Predators — Rest & Feed):** Predators with `duskStressedSkipNextDawn` stay Stressed for 1 Generation. Stressed Predators without the skip flag **only recover if ≥1 of their linked Prey hosts stayed Sheltered at Home** during the Generation that just ended (unless healed by `Hibernation Den`, `Tidal Pool`, or Dr. Frost II `Winter Reserve`).
    - **Strict Socket Lock:** No free automatic Dawn relinking—creatures stay anchored to their sockets unless `Nomadic`, bounced, decomposed, or outcompeted.
    - **Sync Constructed Niches & Fixed Epoch Evolution:** Sync `The Timber Pond`; at **Gen 3 Dawn** (Epoch II) and **Gen 6 Dawn** (Epoch III) unlock the next Pack, swap Biologist Epoch ability, and scale **Dawn Hand Refill (`5 → 6 → 7`)**.
 
-2. **Daylight & Option 2 Strategic Mana Payment:**
-   - **Option 2 Consistent Mana Picker:** Clicking any Mana-costing card in hand immediately **highlights the engine's smartest pre-selected Mana payment** right on your Flora bed and Floating Mana Crystals (automatically avoiding `Parched` Plants, `Cuckoo`-infested Plants, and Plants supporting vulnerable dependents). Click any Ready Plant or Floating Crystal to toggle/swap before confirming (`✓ Play / Next →`, clicking the selected hand card a second time, or pressing `Enter`). Leftover change from exerting a `+2M` Megaflora **floats as clickable Bonus Mana Crystals** beside your Flora row until Dusk!
+2. **Daylight & Option 2 Strategic Energy Payment:**
+   - **Option 2 Consistent Energy Picker:** Clicking any Energy-costing card in hand immediately **highlights the engine's smartest pre-selected Energy payment** right on your Flora bed and Floating Energy Crystals (automatically avoiding `Parched` Plants, `Cuckoo`-infested Plants, and Plants supporting vulnerable dependents). Click any Ready Plant or Floating Crystal to toggle/swap before confirming (`✓ Play / Next →`, clicking the selected hand card a second time, or pressing `Enter`). Leftover change from exerting a `+2M` Megaflora **floats as clickable Bonus Energy Crystals** beside your Flora row until Dusk!
    - Take 1 Action per Turn: **Cultivate Flora (`1/Gen`, Plant or face-down Wasteland)**, **Play & Dock Creature** (including On-Board Parasites or `Outcompete`), **Cast Force** (`Event`, `Weather`, or permanent `Adaptation`), **Contest / Drift / Ambush from Hand**, **Nomadic Migrate / Activate Ability**, or **Hard Pass** (first to pass claims Initiative).
 
 3. **Dusk (Zoomed Hearthstone-Style Animated Niche Showdown):**
@@ -143,7 +143,7 @@ flowchart LR
 
 Every card is audited by a deterministic **Power Budget Dictionary** (`src/engine/powerBudget.ts`, CLI `bun run budget`) and editable live inside the in-app **Card Forge Studio** (`#forge`):
 
-- **Convex Mana Budget & Keyword Calibration:** Higher-mana cards earn quadratically larger Power Budgets (`manaLinear + manaQuad` above `2M`). **AoE Threat** is valued at **`2.05 BP/pt`** plus **`+0.35 BP`** Apex Dominance above `2T`, **Defensive AoE Shield** at **`1.50 BP/pt`**, **`Gorge 1`** at **`1.45 BP`**, **`Gorge 2`** at **`3.00 BP`**, **`Scavenge`** at **`1.15 BP`**, **`Nomadic`** at **`0.65 BP`**, **`Invasive`** at **`0.85 BP`**, and **`Abundant`** (2nd Food Socket) at **`1.10 BP`**.
+- **Convex Energy Budget & Keyword Calibration:** Higher-mana cards earn quadratically larger Power Budgets (`manaLinear + manaQuad` above `2M`). **AoE Threat** is valued at **`2.05 BP/pt`** plus **`+0.35 BP`** Apex Dominance above `2T`, **Defensive AoE Shield** at **`1.50 BP/pt`**, **`Gorge 1`** at **`1.45 BP`**, **`Gorge 2`** at **`3.00 BP`**, **`Scavenge`** at **`1.15 BP`**, **`Nomadic`** at **`0.65 BP`**, **`Invasive`** at **`0.85 BP`**, and **`Abundant`** (2nd Food Socket) at **`1.10 BP`**.
 - **Tether, Prereq & Succession Credits:** Food sockets required, aspect pip density, `entersExerted` tempo tax, `min_healthy_plants` / `min_healthy_prey` / `healthy_creature` prerequisites, and Pack tier gating all contribute transparently to **Cost BP**, balanced against **Value BP** (`Forage`, `AoE Threat`, `Defensive Threat`, `Abundant`, Keywords, Parasite curses, Parch disruption, and Succession modals).
 - **Live Dev Studio (`#forge`):** 3-pane `100dvh` studio with full library filtering, live `CardFrame` multi-variant preview, real-time Cost vs. Value breakdown bars, interactive `0M→7M` convex scatter plot, 70-painting **Art Picker** (including all Expansion Art Vault paintings), live Formula Tuner, and 1-click TypeScript/JSON export.
 
@@ -171,7 +171,7 @@ Every card is audited by a deterministic **Power Budget Dictionary** (`src/engin
 - **Biologist Portraits:** **Quirky, zany field scientists painted in gritty traditional oil-on-canvas** (Rockwell/Leyendecker brushwork, realistic human features — strictly never glossy AI cartoon/Pixar).
 - **Behavioral Storytelling Mandate:** Every organism illustration depicts a **real biological behavior or ecological trivia** in action (eating, stalking, yawning, leaping, defending, stealing pebbles, snapping shockwaves, constructing dams) — zero stoic static portraits.
 - **Scene-First Anti-Cloned-Background Protocol:** Derive vantage point, scale, time of day, weather/lighting, micro-habitat, and color key directly from the organism's behavior using text-only Oil Style DNA (banning photography/lens jargon and never reusing full landscape images as style refs).
-- **Frame 1 (Antique Brass & Field-Specimen Plaque):** 4 distinct card silhouettes (**Plant/Megaflora**, **Prey**, **Predator**, **Force** porthole), icon-only **Trophic Pyramid** requirement strip, `Acclimating` brass clock overlay, `⚠ PARCHED` amber crackle badge, `PARASITE` / `CURSE` magenta seals, `WOUNDED` Rest-&-Feed Predator stamp, `⚡ PAY +XM` Option 2 Mana selection ribbons + Floating Mana Crystal tray, `❄ Hardy` frost ward, `❄ SEALED` / `❄ FROZEN` ice overlays, and `BEAVER DAM` constructed niche crest.
+- **Frame 1 (Antique Brass & Field-Specimen Plaque):** 4 distinct card silhouettes (**Plant/Megaflora**, **Prey**, **Predator**, **Force** porthole), icon-only **Trophic Pyramid** requirement strip, `Acclimating` brass clock overlay, `⚠ PARCHED` amber crackle badge, `PARASITE` / `CURSE` magenta seals, `WOUNDED` Rest-&-Feed Predator stamp, `⚡ PAY +XM` Option 2 Energy selection ribbons + Floating Energy Crystal tray, `❄ Hardy` frost ward, `❄ SEALED` / `❄ FROZEN` ice overlays, and `BEAVER DAM` constructed niche crest.
 
 ---
 

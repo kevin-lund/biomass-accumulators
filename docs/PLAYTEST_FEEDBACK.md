@@ -35,6 +35,11 @@ bun run reports -- --status RPT-XXXX fixed "Resolution summary"
 - **Investigation (`Seed 1944888022`, Gen 6, 67 actions):** Running `isOrganismDormant` on the exact captured state confirmed that stressing Mara's `Kelp Bed #2` (`#66`) **did** make both `Blind Cave Fish #2` and its linked `Abyssal Anglerfish #5` Dormant (`UNFED`). Mara's action `#67` committed her *second* `Abyssal Anglerfish #3` (fed by healthy `Krill Swarm #1`).
 - **Resolution:** Made `.tile-dormant-stamp` (`UNFED`) and `.state-dormant` borders dramatically louder/higher contrast so Unfed Predators & Prey pop across the board, and fixed a telemetry cap bug where `actionHistory.logLines` stopped capturing after `state.log`'s 90-line rolling cap.
 
+### [RPT-4LSS] Rework `The Tidal Pool` Win Utility & Rename Mana → Energy
+- **Category:** Balance / Design · **Status:** Fixed (v0.8.1)
+- **Note:** *"‘Cleanse 1 and refresh 1 plant’ does very, very little... Don't plants always refresh at the end of the generation anyway?"*
+- **Resolution:** Replaced Dusk-before-Dawn "Refresh Plant" no-ops on `The Tidal Pool`, `The Timber Pond`, `Axolotl Matriarch`, and `Cordyceps Bloom` with **`+1 Energy next Dawn`** (banked via `pendingBonusDawnMana` and delivered into `bonusMana.C` at Dawn), and renamed all player-facing **Mana** terminology & badges (`+1M` → `+1E`) to **Energy** across the entire UI, card copy, Card Forge, and GDD.
+
 ### [Manual-001] Multi-action creatures (Desert Ostrich, Rattlesnakes) unable to Contest Niches
 - **Category:** Bug · **Status:** Fixed (v0.7.1)
 - **Resolution:** Moved `.fauna-action-overlay` outside `.fauna-art-wrap`'s `overflow: hidden` and updated 1-click creature selection to immediately highlight valid Niche slots while floating secondary `✦ Ability` / `⇄ Migrate` brass pills cleanly above the card.
@@ -42,14 +47,6 @@ bun run reports -- --status RPT-XXXX fixed "Resolution summary"
 ---
 
 ## Logged Design, Art & Polish Backlog
-
-### [RPT-4LSS] Rework `The Tidal Pool` Epoch I Win Utility ("Cleanse 1 & Refresh 1 Plant")
-- **Category:** Balance / Design · **Status:** Logged (Needs design pick)
-- **Context (`Gen 2 E1`):** *"‘Cleanse 1 and refresh 1 plant’ does very, very little. And even less so at the start of the game. Don't plants always refresh at the end of the generation anyway? Cleanse is at least hypothetically useful, but it's atypical to need that on turn 2."*
-- **Notes:** Refreshing a Plant at Dusk is literally a no-op since all Plants refresh at Dawn right afterward. Candidate replacements for Epoch I win utility:
-  - Option A: `+1 Floating Any-Aspect Mana next Generation` (great tempo spike on Gen 3!)
-  - Option B: `Cleanse 1 & +1 Floating Colorless Mana next Gen`
-  - Option C: `Scout upcoming Niches & +1 Bonus Dawn Draw`
 
 ### [RPT-656M] Pare Back Low-Curve Card Complexity (Vanilla & French Vanilla Pack I)
 - **Category:** Balance / Design · **Status:** Logged

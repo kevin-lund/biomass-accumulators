@@ -181,7 +181,7 @@ export function formatGameLogMarkdown(state: GameState, localPlayer: PlayerId = 
   lines.push('', `## Detailed Action Timeline (${hist.length} actions)`);
   for (const h of hist) {
     const mana = h.manaPaid
-      ? ` · Mana: ${[...h.manaPaid.plants, ...h.manaPaid.bonus.map(b => `+${b}`)].join(', ')}`
+      ? ` · Energy: ${[...h.manaPaid.plants, ...h.manaPaid.bonus.map(b => `+${b}`)].join(', ')}`
       : '';
     const slot = h.nicheId ? ` @ ${NICHES[h.nicheId]?.name ?? h.nicheId}${h.slotId ? ` (${h.slotId})` : ''}` : '';
     const delta =

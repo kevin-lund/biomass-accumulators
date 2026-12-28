@@ -579,7 +579,7 @@ export function ArenaView({
   function confirmPayMana() {
     if (intent?.kind !== 'pay_mana') return;
     if (!payManaValidation?.ok) {
-      setErrorMsg(payManaValidation?.reason || 'Select enough Mana to pay for this card.');
+      setErrorMsg(payManaValidation?.reason || 'Select enough Energy to pay for this card.');
       return;
     }
     const manaPayment: ExplicitManaPayment = {
@@ -680,7 +680,7 @@ export function ArenaView({
     // Option 2 Speed Shortcut: clicking the already-selected card in pay_mana immediately confirms!
     if (intent?.kind === 'pay_mana' && intent.handIndex === handIndex) {
       if (payManaValidation?.ok) confirmPayMana();
-      else setErrorMsg(payManaValidation?.reason || 'Select enough Mana to pay for this card.');
+      else setErrorMsg(payManaValidation?.reason || 'Select enough Energy to pay for this card.');
       return;
     }
 
@@ -1369,7 +1369,7 @@ export function ArenaView({
                       </>
                     )}
                     {intent.kind === 'wasteland_pitch' && (
-                      <>Click any card in your hand to play it face-down as a <strong>Wasteland (+1 Colorless Mana)</strong></>
+                      <>Click any card in your hand to play it face-down as a <strong>Wasteland (+1 Colorless Energy)</strong></>
                     )}
                     {intent.kind === 'bio_mara_cycle' && (
                       <><strong>Abyssal Recon:</strong> Click any card in your hand to cycle (discard 1, draw 1)</>
@@ -1400,7 +1400,7 @@ export function ArenaView({
                               ? <>Archerfish Water Jet (-1 Forage this Dusk) — click an Exposed rival Prey</>
                               : <>Venom Strike (+1 Bio) — click an opponent&apos;s Exposed creature</>
                     )}
-                    {intent.kind === 'bio_aris_burn' && <>Burn-Botany — click one of your Healthy Plants (+1A Mana)</>}
+                    {intent.kind === 'bio_aris_burn' && <>Burn-Botany — click one of your Healthy Plants (+1A Energy)</>}
                     {intent.kind === 'bio_bramble_reclaim' && <>Reclaim Soil — click one of your face-down Wastelands to sprout a Verdant Plant!</>}
                     {intent.kind === 'bio_linnea_hardy' && <>Frost-Hardy Stock — click one of your Healthy Creatures to grant Hardy this Gen!</>}
                     {intent.kind === 'bio_mara_shift' &&
@@ -1761,18 +1761,18 @@ export function ArenaView({
             {/* ROW 7: YOUR FLORA SOIL BED (+ Option 2 Pay Mana Ribbon, Floating Mana Crystals, Carved Wasteland Tile) */}
             <div className={`trophic-zone zone-flora zone-my-flora ${intent?.kind === 'pay_mana' ? 'is-mana-selecting' : ''} ${hoveredHandKind === 'Plant' ? 'is-drop-hint' : ''}`}>
               {intent?.kind === 'pay_mana' && payManaDef && payManaValidation && (
-                <div className="flora-pay-mana-bar" role="region" aria-label="Mana Payment Controls">
+                <div className="flora-pay-mana-bar" role="region" aria-label="Energy Payment Controls">
                   <span className="toast-msg">
                     <strong>
                       {intent.mode === 'ambush' ? `☾ Ambush ${payManaDef.name}` : payManaDef.name}
                     </strong>
                     {' · '}
                     <span className={`mana-pay-counter ${payManaValidation.ok ? 'is-ok' : 'is-short'}`}>
-                      ⚡ {payManaValidation.totalPaid}/{payManaEffectiveCost}M
+                      ⚡ {payManaValidation.totalPaid}/{payManaEffectiveCost}E
                     </span>
                     {payManaValidation.leftoverChange > 0 && (
                       <span className="mana-pay-chip chip-change">
-                        ✨ +{payManaValidation.leftoverChange}M Floats
+                        ✨ +{payManaValidation.leftoverChange}E Floats
                       </span>
                     )}
                     {payManaValidation.triggersParched && (
@@ -1802,9 +1802,9 @@ export function ArenaView({
                             undefined
                           )
                         }
-                        title={`Exert ${cardDef(optionalCrushingPreds[0].defId).name} to reduce Mana cost by 1`}
+                        title={`Exert ${cardDef(optionalCrushingPreds[0].defId).name} to reduce Energy cost by 1`}
                       >
-                        {intent.altExertUid ? '✓ Exert U Pred (-1M)' : 'Exert U Pred (-1M)'}
+                        {intent.altExertUid ? '✓ Exert U Pred (-1E)' : 'Exert U Pred (-1E)'}
                       </button>
                     )}
                     {intent.defId === 'crushing_depth' && optionalCrushingDecompose.length > 0 && (
@@ -1820,11 +1820,11 @@ export function ArenaView({
                             updatePayManaCostModifier(undefined, next ? next.uid : undefined);
                           }
                         }}
-                        title="Aristocrats: Decompose a friendly Creature to free its socket and reduce Mana cost by 2"
+                        title="Aristocrats: Decompose a friendly Creature to free its socket and reduce Energy cost by 2"
                       >
                         {intent.decomposeUid
-                          ? `✓ Decompose ${cardDef(me.board.find(u => u.uid === intent.decomposeUid)?.defId ?? optionalCrushingDecompose[0].defId).name} (-2M)`
-                          : `Decompose ${cardDef(optionalCrushingDecompose[0].defId).name} (-2M)`}
+                          ? `✓ Decompose ${cardDef(me.board.find(u => u.uid === intent.decomposeUid)?.defId ?? optionalCrushingDecompose[0].defId).name} (-2E)`
+                          : `Decompose ${cardDef(optionalCrushingDecompose[0].defId).name} (-2E)`}
                       </button>
                     )}
                     {intent.mode === 'creature' && payManaOutcompeteCandidates.length > 0 && (
@@ -1872,10 +1872,10 @@ export function ArenaView({
                 </div>
               )}
               <div className="flora-row">
-                {/* Instant-read Ready Mana Gauge right beside your Flora */}
+                {/* Instant-read Ready Energy Gauge right beside your Flora */}
                 <div
                   className={`flora-ready-mana-gauge ${myMana.total > 0 ? 'has-mana' : 'is-spent'}`}
-                  title={`Available Mana Right Now: ${myMana.total} total (${formatManaBreakdown(myMana) || 'Colorless / Spent'})`}
+                  title={`Available Energy Right Now: ${myMana.total} total (${formatManaBreakdown(myMana) || 'Colorless / Spent'})`}
                 >
                   <div className="ready-mana-num-row">
                     <span className="ready-mana-bolt">◆</span>
@@ -1947,7 +1947,7 @@ export function ArenaView({
                 })}
 
                 {floatingCrystals.length > 0 && (
-                  <div className="floating-mana-tray" title="Floating Bonus Mana (persists until Dusk)">
+                  <div className="floating-mana-tray" title="Floating Bonus Energy (persists until Dusk)">
                     <span className="floating-mana-label">FLOAT</span>
                     <div className="floating-mana-chips">
                       {floatingCrystals.map(c => {
@@ -1968,8 +1968,8 @@ export function ArenaView({
                             onClick={() => isToggleable && toggleBonusInMana(c.aspect, isSelected)}
                             title={
                               isToggleable
-                                ? `Click to ${isSelected ? 'unselect' : 'spend'} floating +1${c.aspect} Mana`
-                                : `Floating +1${c.aspect} Mana (available until Dusk)`
+                                ? `Click to ${isSelected ? 'unselect' : 'spend'} floating +1${c.aspect} Energy`
+                                : `Floating +1${c.aspect} Energy (available until Dusk)`
                             }
                           >
                             <span className="crystal-gem">◆</span>
@@ -1991,13 +1991,13 @@ export function ArenaView({
                       sfx.brassClick();
                       setIntent(prev => (prev?.kind === 'wasteland_pitch' ? null : { kind: 'wasteland_pitch' }));
                     }}
-                    title="Play any card from hand face-down as a Wasteland (+1 Colorless Mana, 0 Aspect Fixing, 0 Food Sockets)"
+                    title="Play any card from hand face-down as a Wasteland (+1 Colorless Energy, 0 Aspect Fixing, 0 Food Sockets)"
                   >
                     <span className="soil-plus">◆</span>
                     <span className="soil-title">
                       {intent?.kind === 'wasteland_pitch' ? 'Pick Card…' : 'Wasteland'}
                     </span>
-                    <span className="soil-sub">Pitch → +1M</span>
+                    <span className="soil-sub">Pitch → +1E</span>
                   </button>
                 )}
               </div>
@@ -2047,7 +2047,7 @@ export function ArenaView({
                             disabledReason={
                               isPitchTarget
                                 ? intent?.kind === 'wasteland_pitch'
-                                  ? 'Click to play face-down (+1M)'
+                                  ? 'Click to play face-down (+1E)'
                                   : 'Click to Cycle'
                                 : !check.ok && !canAmbush
                                   ? check.reason

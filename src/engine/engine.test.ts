@@ -1080,6 +1080,31 @@ test('v0.7 structured actionHistory records cards, mana paid, targets, log lines
   assert.ok(hist[4].logLines.length >= 2, 'Dusk pass should capture emitted Dusk/Dawn logLines');
 });
 
+test('v0.8.1 The Tidal Pool awards Cleanse 1 & +1 banked Energy delivered at next Dawn', () => {
+  let state = createGame({
+    p1Name: 'Tester',
+    p2Name: 'Bot',
+    p1Biologist: 'aris',
+    p2Biologist: 'mara',
+    seed: 801,
+  });
+  state.generation = 2;
+  state.activeNiches = ['tidal_pool'];
+  state.players.p1.board = [
+    { uid: 'p1-scrub', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-lizard', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'tidal_pool', slotId: 'open_basin' } },
+    { uid: 'p1-wounded-pred', defId: 'sidewinder', owner: 'p1', hostUids: ['p1-lizard'], stressed: true, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+  state.players.p2.board = [];
 
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
 
-
+  const nr = state.lastDuskReport!.niches[0];
+  assert.equal(nr.winner, 'p1', 'P1 should win The Tidal Pool');
+  assert.ok((nr.bountySummary ?? '').includes('+1 Energy next Dawn'), `Expected +1 Energy next Dawn in bountySummary, got: ${nr.bountySummary}`);
+  const pred = state.players.p1.board.find(u => u.uid === 'p1-wounded-pred')!;
+  assert.equal(pred.stressed, false, 'The Tidal Pool should Cleanse the wounded Predator');
+  assert.equal(state.players.p1.bonusMana.C, 1, 'Banked +1C Energy from The Tidal Pool must arrive at next Dawn');
+  assert.equal(state.players.p1.pendingBonusDawnMana, 0, 'pendingBonusDawnMana must reset after Dawn delivery');
+});

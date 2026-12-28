@@ -58,7 +58,7 @@ export function extractGlossaryEntries(
           key: 'status-parched',
           label: 'Parched',
           tone: 'warn',
-          text: 'Exerting this Plant for Mana this Generation immediately Stresses it!',
+          text: 'Exerting this Plant for Energy this Generation immediately Stresses it!',
         });
       }
       if (boardUnit.stressed && def.kind === 'Predator') {
@@ -80,7 +80,7 @@ export function extractGlossaryEntries(
           key: 'status-stressed-plant',
           label: 'Stressed Plant',
           tone: 'warn',
-          text: 'Provides 0 Mana and disables dependent Prey until it regrows next Dawn.',
+          text: 'Provides 0 Energy and disables dependent Prey until it regrows next Dawn.',
         });
       } else if (gameState && isOrganismDormant(gameState, boardUnit)) {
         push({

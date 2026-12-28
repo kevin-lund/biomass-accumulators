@@ -118,10 +118,10 @@ export function BiologistMedallion({
           </div>
         </div>
 
-        {/* Mana, Refill Cap, & Status Strip */}
-        <div className="bio-mana-line" title={`Ready Plant Mana: ${manaTotal} ${manaBreakdown}`}>
+        {/* Energy, Refill Cap, & Status Strip */}
+        <div className="bio-mana-line" title={`Ready Plant Energy: ${manaTotal} ${manaBreakdown}`}>
           <span className="mana-gem-pill">
-            ◆ {manaTotal}M{manaBreakdown ? ` ${manaBreakdown}` : ''}
+            ◆ {manaTotal}E{manaBreakdown ? ` ${manaBreakdown}` : ''}
           </span>
           {!isLocal && typeof handCount === 'number' && (
             <span className="opp-hand-pill" title={`Opponent holds ${handCount} cards (Refill ${refillCap})`}>

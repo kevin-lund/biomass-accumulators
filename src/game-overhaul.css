@@ -4312,5 +4312,170 @@ button.deck-card-stack.is-clickable:hover .deck-top-card {
   font-weight: 800;
 }
 
+/* ============================================================================
+   INTERLOCKING TROPHIC EDGE SOCKETS & PLUGS
+   - Plant <-> Prey: Rounded U-Cup (Provider) <-> Rounded Dome Tab (Consumer)
+   - Prey <-> Predator: Sharp V-Notch (Provider) <-> Sharp V-Wedge Tooth (Consumer)
+   ============================================================================ */
+
+/* Allow Flora plates and Predator board tiles to display protruding/recessed edge connectors cleanly */
+.flora-plate {
+  overflow: visible !important;
+}
+
+.flora-plate-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+/* Keep Rival Flora names legible above downward-facing U-cups */
+.flora-plate.side-opponent .flora-plate-bottom {
+  bottom: 4px;
+}
+
+/* Keep Predator board tiles' notched corners on the inner art wrap so bottom/top V-wedge teeth never clip */
+.fauna-tile.frame-predator {
+  clip-path: none !important;
+  border-radius: 6px 6px 8px 8px;
+}
+
+.fauna-tile.frame-predator .fauna-art-wrap {
+  clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 8px, 100% 100%, 0% 100%, 0% 8px);
+}
+
+/* Megaflora gilded crown becomes twin golden finials flanking the top U-cup sockets */
+.f1-card.frame-megaflora .megaflora-crown {
+  width: 98px;
+  height: 9px;
+  top: -6px;
+  clip-path: polygon(0% 100%, 9% 12%, 22% 68%, 31% 100%, 69% 100%, 78% 68%, 91% 12%, 100% 100%);
+  z-index: 3;
+}
+
+/* Full cards allow bottom protruding plugs to show cleanly everywhere */
+.f1-card {
+  overflow: visible !important;
+}
+
+.tsock-rail {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 7;
+  pointer-events: auto;
+  line-height: 0;
+}
+
+.tsock-rail.tsock-size-full {
+  gap: 5px;
+}
+
+.tsock-rail.tsock-size-tile {
+  gap: 3px;
+}
+
+/* Female Provider Sockets sit recessed INTO the card border */
+.tsock-rail-provider.tsock-rail-top.tsock-size-full {
+  top: -2.5px;
+}
+
+.tsock-rail-provider.tsock-rail-top.tsock-size-tile {
+  top: -2px;
+}
+
+.tsock-rail-provider.tsock-rail-bottom.tsock-size-full {
+  bottom: -2.5px;
+}
+
+.tsock-rail-provider.tsock-rail-bottom.tsock-size-tile {
+  bottom: -2px;
+}
+
+/* Male Consumer Plugs protrude OUTWARD from the card border in the exact inverse shape */
+.tsock-rail-consumer.tsock-rail-bottom.tsock-size-full {
+  bottom: -11.5px;
+}
+
+.tsock-rail-consumer.tsock-rail-bottom.tsock-size-tile {
+  bottom: -9px;
+}
+
+.tsock-rail-consumer.tsock-rail-top.tsock-size-full {
+  top: -11.5px;
+}
+
+.tsock-rail-consumer.tsock-rail-top.tsock-size-tile {
+  top: -9px;
+}
+
+.tsock-unit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 140ms ease, filter 160ms ease;
+}
+
+.tsock-svg {
+  display: block;
+  overflow: visible;
+}
+
+.tsock-provider .tsock-svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.72));
+}
+
+.tsock-consumer .tsock-svg {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.76));
+}
+
+.tsock-consumer.tsock-edge-top .tsock-svg {
+  filter: drop-shadow(0 -2px 3px rgba(0, 0, 0, 0.76));
+}
+
+.tsock-provider.tsock-state-linked .tsock-svg {
+  filter:
+    drop-shadow(0 0 5px rgba(110, 231, 183, 0.58))
+    drop-shadow(0 1px 2px rgba(0, 0, 0, 0.78));
+}
+
+.tsock-provider.tsock-state-dead {
+  opacity: 0.52;
+}
+
+.tsock-provider.tsock-state-locked {
+  opacity: 0.84;
+}
+
+.tsock-provider.is-preview .tsock-svg {
+  animation: tsockPreviewPulse 1.05s ease-in-out infinite;
+}
+
+@keyframes tsockPreviewPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.7)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(110, 231, 183, 0.98)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+  }
+}
+
+.tsock-consumer.is-invasive .tsock-svg {
+  filter:
+    drop-shadow(0 0 4px rgba(248, 113, 113, 0.6))
+    drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+}
+
+/* Give Field Guide & Card Forge card grids clean vertical breathing room for bottom consumer tabs */
+.compendium-card-grid,
+.card-picker-grid {
+  row-gap: 22px;
+}
+
 
 

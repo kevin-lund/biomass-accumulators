@@ -1849,6 +1849,7 @@ export function ArenaView({
                       defId={u.defId}
                       boardUnit={u}
                       gameState={state}
+                      boardSide="opponent"
                       variant="flora"
                       targetable={targetable}
                       highlightSocket={candidateHostUids.has(u.uid)}
@@ -1874,6 +1875,7 @@ export function ArenaView({
                       defId={u.defId}
                       boardUnit={u}
                       gameState={state}
+                      boardSide="opponent"
                       variant="fauna"
                       targetable={targetable}
                       highlightSocket={candidateHostUids.has(u.uid)}
@@ -1899,6 +1901,7 @@ export function ArenaView({
                       defId={u.defId}
                       boardUnit={u}
                       gameState={state}
+                      boardSide="opponent"
                       variant="fauna"
                       targetable={targetable}
                       animClass={animMap[u.uid]}

@@ -9,6 +9,7 @@ import {
   SproutIcon,
   ThreatIcon,
 } from './Icons';
+import { TrophicEdgeSockets } from './TrophicSockets';
 
 const TIER_ROMAN: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III' };
 
@@ -23,6 +24,8 @@ interface CardFrameProps {
   forceDormant?: boolean;
   boardUnit?: BoardOrganism;
   gameState?: GameState;
+  /** 'player' (default): Provider sockets on top, Consumer plugs on bottom. 'opponent': flipped for Rival board rows. */
+  boardSide?: 'player' | 'opponent';
   playable?: boolean;
   actionable?: boolean;
   selected?: boolean;
@@ -53,6 +56,7 @@ export function CardFrame({
   forceDormant,
   boardUnit,
   gameState,
+  boardSide = 'player',
   playable,
   actionable,
   selected,
@@ -188,6 +192,7 @@ export function CardFrame({
     const manaOut = isFodder ? 0 : isPeat ? 1 : (def.manaOutput ?? 1);
     const plateClasses = [
       'flora-plate',
+      boardSide === 'opponent' ? 'side-opponent' : 'side-player',
       isMegaflora ? 'is-megaflora' : '',
       isPeat ? 'is-wasteland is-peat' : '',
       isFodder ? 'is-wasteland is-fodder' : '',
@@ -228,83 +233,86 @@ export function CardFrame({
         {...hoverHandlers}
         title={floraTooltip}
       >
-        {isMegaflora && <div className="flora-crown-pip" aria-hidden="true" />}
-        <img
-          src={artSrc}
-          alt={isFodder ? 'Fodder' : isPeat ? 'Peat' : def.name}
-          className="flora-plate-img"
-          loading="lazy"
+        <TrophicEdgeSockets
+          def={def}
+          size="tile"
+          boardSide={boardSide}
+          isPeat={isPeat}
+          isFodder={isFodder}
+          socketTotal={socketTotal}
+          socketUsed={socketUsed}
+          stressed={stressed}
+          highlightProvider={Boolean(highlightSocket || hostPreview)}
         />
-        <div className="flora-plate-scrim" />
 
-        <div className="flora-plate-top">
-          {isFodder ? (
-            <span className="wasteland-tag is-fodder-tag">◇ FODDER</span>
-          ) : isPeat ? (
-            <span className="wasteland-tag is-peat-tag">◆ PEAT</span>
-          ) : (
-            <AspectCoinGroup aspects={def.aspects} size={15} />
-          )}
-          <div className="flora-badges-right">
-            {!isPitchToken && def.biomass > 0 && !stressed && (
-              <span className="flora-bio-chip" title="Symbiosis Climax: +1 Biomass at Dusk if feeding ≥2 Healthy Prey">
-                +1B
-              </span>
-            )}
+        <div className="flora-plate-inner">
+          <img
+            src={artSrc}
+            alt={isFodder ? 'Fodder' : isPeat ? 'Peat' : def.name}
+            className="flora-plate-img"
+            loading="lazy"
+          />
+          <div className="flora-plate-scrim" />
+
+          <div className="flora-plate-top">
             {isFodder ? (
-              <span
-                className="flora-mana-crystal is-fodder-socket"
-                title="Fodder provides 0 Energy and 1 Neutral ◇ Food Socket (fills 2nd slot)"
-              >
-                1◇S
-              </span>
+              <span className="wasteland-tag is-fodder-tag">◇ FODDER</span>
+            ) : isPeat ? (
+              <span className="wasteland-tag is-peat-tag">◆ PEAT</span>
             ) : (
-              <span
-                className={`flora-mana-crystal ${stressed ? 'is-stressed' : exerted ? 'is-exerted' : 'is-ready'}`}
-                title={stressed ? 'Stressed (0 Energy, Links Snapped — regrows at Dawn)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Energy)`}
-              >
-                {stressed ? '✕' : exerted ? 'EX' : `+${manaOut}E`}
-              </span>
+              <AspectCoinGroup aspects={def.aspects} size={15} />
             )}
+            <div className="flora-badges-right">
+              {!isPitchToken && def.biomass > 0 && !stressed && (
+                <span className="flora-bio-chip" title="Symbiosis Climax: +1 Biomass at Dusk if feeding ≥2 Healthy Prey">
+                  +1B
+                </span>
+              )}
+              {isFodder ? (
+                <span
+                  className="flora-mana-crystal is-fodder-socket"
+                  title="Fodder provides 0 Energy and 1 Neutral ◇ Food Socket (fills 2nd slot)"
+                >
+                  1◇S
+                </span>
+              ) : (
+                <span
+                  className={`flora-mana-crystal ${stressed ? 'is-stressed' : exerted ? 'is-exerted' : 'is-ready'}`}
+                  title={stressed ? 'Stressed (0 Energy, Links Snapped — regrows at Dawn)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Energy)`}
+                >
+                  {stressed ? '✕' : exerted ? 'EX' : `+${manaOut}E`}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {parched && (
+            <div className="flora-parched-badge" title="Parched this Generation: Exerting this Plant immediately Stresses it!">
+              ⚠ PARCHED
+            </div>
+          )}
+
+          {!manaSelected && stressed && <div className="flora-stressed-stamp">STRESSED</div>}
+          {!manaSelected && !stressed && exerted && <div className="flora-exerted-stamp">EXERTED</div>}
+
+          {manaSelected && (
+            <div className={`flora-pay-ribbon ${parched ? 'is-warn-parched' : hasCuckooHost ? 'is-warn-cuckoo' : ''}`}>
+              {parched ? '⚠ PAY (STRESS!)' : hasCuckooHost ? '🦠 PAY (TAX!)' : `⚡ PAY +${manaOut}E`}
+            </div>
+          )}
+
+          {actionSlot && !manaSelected && !manaToggleable && <div className="flora-action-overlay">{actionSlot}</div>}
+
+          <div className="flora-plate-bottom">
+            <span className="flora-plate-name">{isFodder ? 'Fodder' : isPeat ? 'Peat' : def.name}</span>
           </div>
         </div>
-
-        {parched && (
-          <div className="flora-parched-badge" title="Parched this Generation: Exerting this Plant immediately Stresses it!">
-            ⚠ PARCHED
-          </div>
-        )}
 
         {hostPreview && !manaSelected && (
           <div className={`host-preview-pill is-${hostPreview}`}>
             {hostPreview === 'parasite' ? '🦠 INFEST' : '⬡ DOCK'}
           </div>
         )}
-
-        {!manaSelected && stressed && <div className="flora-stressed-stamp">STRESSED</div>}
-        {!manaSelected && !stressed && exerted && <div className="flora-exerted-stamp">EXERTED</div>}
-
-        {manaSelected && (
-          <div className={`flora-pay-ribbon ${parched ? 'is-warn-parched' : hasCuckooHost ? 'is-warn-cuckoo' : ''}`}>
-            {parched ? '⚠ PAY (STRESS!)' : hasCuckooHost ? '🦠 PAY (TAX!)' : `⚡ PAY +${manaOut}E`}
-          </div>
-        )}
-
-        {actionSlot && !manaSelected && !manaToggleable && <div className="flora-action-overlay">{actionSlot}</div>}
-
-        <div className="flora-plate-bottom">
-          <span className="flora-plate-name">{isFodder ? 'Fodder' : isPeat ? 'Peat' : def.name}</span>
-          {socketTotal > 0 && (
-            <span className="flora-cap-pips" title={`Food Sockets: ${socketUsed}/${socketTotal} Linked`}>
-              {Array.from({ length: socketTotal }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`cap-dot ${stressed ? 'is-dead' : i < socketUsed ? 'is-linked' : 'is-open'} ${isFodder ? 'is-neutral-dot' : ''}`}
-                />
-              ))}
-            </span>
-          )}
-        </div>
       </div>
     );
   }
@@ -313,6 +321,7 @@ export function CardFrame({
   if (resolvedVariant === 'fauna') {
     const tileClasses = [
       'fauna-tile',
+      boardSide === 'opponent' ? 'side-opponent' : 'side-player',
       silhouetteClass,
       `aspect-tint-${primaryAspect}`,
       actionable ? 'is-actionable' : '',
@@ -355,6 +364,20 @@ export function CardFrame({
         {...hoverHandlers}
         title={faunaTooltip}
       >
+        {/* Interlocking Provider Sockets & Consumer Plugs perched cleanly on top/bottom edges */}
+        <TrophicEdgeSockets
+          def={def}
+          size="tile"
+          boardSide={boardSide}
+          isParasite={isParasite}
+          socketTotal={socketTotal}
+          socketUsed={socketUsed}
+          stressed={stressed}
+          dormant={dormant}
+          acclimating={acclimating}
+          highlightProvider={Boolean(highlightSocket || hostPreview)}
+        />
+
         {/* Floating brass quick-action ribbon perched OUTSIDE overflow:hidden so it is never clipped! */}
         {actionSlot && <div className="fauna-action-overlay">{actionSlot}</div>}
 
@@ -381,22 +404,13 @@ export function CardFrame({
             )}
           </div>
 
-          {/* Top-Right: Rare Direct/Bonus Biomass Seal OR Prey Predator-Socket Pips */}
-          {!isParasite && def.biomass > 0 && !stressed ? (
+          {/* Top-Right: Rare Direct/Bonus Biomass Seal */}
+          {!isParasite && def.biomass > 0 && !stressed && (
             <div className="bio-hex-seal fauna-bio-seal" title="Direct/Bonus Biomass Ability">
               <span className="bio-hex-val">+{def.biomass}</span>
               <span className="bio-hex-lbl">BIO</span>
             </div>
-          ) : !isParasite && isPrey && socketTotal > 0 ? (
-            <div className="prey-socket-strip" title={`Predator Sockets: ${socketUsed}/${socketTotal} Linked`}>
-              {Array.from({ length: socketTotal }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`cap-dot ${stressed || dormant ? 'is-dead' : i < socketUsed ? 'is-linked' : 'is-open'}`}
-                />
-              ))}
-            </div>
-          ) : null}
+          )}
 
           {isParasite && <div className="tile-parasite-stamp">PARASITE</div>}
           {!isParasite && exerted && !stressed && <div className="tile-exerted-stamp">EXERTED</div>}
@@ -474,6 +488,19 @@ export function CardFrame({
       {...hoverHandlers}
       title={disabledReason || undefined}
     >
+      <TrophicEdgeSockets
+        def={def}
+        size="full"
+        boardSide="player"
+        isPeat={isPeat}
+        isFodder={isFodder}
+        isParasite={isParasite}
+        socketTotal={socketTotal}
+        socketUsed={socketUsed}
+        stressed={stressed}
+        dormant={dormant}
+        acclimating={acclimating}
+      />
       {isMegaflora && <div className="megaflora-crown" aria-hidden="true" />}
 
       {/* ZONE 1: Top Brass Header */}

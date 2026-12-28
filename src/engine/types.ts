@@ -179,6 +179,10 @@ export interface PlayerState {
   epochAbilityUsedThisGen: boolean;
   firstPredatorContestedThisGen: boolean;
   duskPeekNote?: string;
+  /** Telemetry counters incremented on Discard->Draw reshuffle & card draws for tactile UI animations */
+  lastReshuffleSeq?: number;
+  lastDrawSeq?: number;
+  lastDrawCount?: number;
 }
 
 export type Phase = 'daylight' | 'dusk_drift' | 'game_over';
@@ -481,6 +485,21 @@ export interface DuskDawnEvent {
   text: string;
 }
 
+export interface PlayerDawnSummary {
+  evolvedToEpoch?: 2 | 3;
+  previousAbilityName?: string;
+  newAbilityName?: string;
+  newAbilityText?: string;
+  newRefillCap: number;
+  guaranteedPackCardId?: string;
+  packCardIdsAdded: string[];
+  cardsDrawnCount: number;
+  didReshuffleDiscard: boolean;
+  bankedEnergyArrived: number;
+  regrownPlantUids: string[];
+  clearedAcclimatingUids: string[];
+}
+
 export interface DuskReport {
   generation: number;
   reveals: DuskRevealEvent[];
@@ -498,6 +517,7 @@ export interface DuskReport {
     tiedSuddenDeath?: boolean;
   };
   dawnEvents: DuskDawnEvent[];
+  dawnByPlayer?: Record<PlayerId, PlayerDawnSummary>;
 }
 
 export interface GameHistoryEntry {

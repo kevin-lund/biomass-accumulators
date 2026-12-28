@@ -28,9 +28,11 @@ interface CardFrameProps {
   selected?: boolean;
   targetable?: boolean;
   highlightSocket?: boolean;
-  /** Option 2 Mana UI: Plant is currently selected to pay Mana */
+  /** Hover-to-preview valid Host Socket when hovering a Creature/Parasite in hand */
+  hostPreview?: 'dock' | 'parasite' | null;
+  /** Option 2 Energy UI: Plant is currently selected to pay Energy */
   manaSelected?: boolean;
-  /** Option 2 Mana UI: Plant is Ready and clickable to toggle into Mana payment */
+  /** Option 2 Energy UI: Plant is Ready and clickable to toggle into Energy payment */
   manaToggleable?: boolean;
   animClass?: string;
   disabledReason?: string;
@@ -54,6 +56,7 @@ export function CardFrame({
   selected,
   targetable,
   highlightSocket,
+  hostPreview,
   manaSelected,
   manaToggleable,
   animClass,
@@ -176,6 +179,7 @@ export function CardFrame({
       `aspect-tint-${primaryAspect}`,
       targetable ? 'targetable' : '',
       highlightSocket ? 'is-socket-glow' : '',
+      hostPreview === 'dock' ? 'is-host-preview-dock' : hostPreview === 'parasite' ? 'is-host-preview-parasite' : '',
       manaSelected ? 'is-mana-selected' : '',
       manaToggleable && !manaSelected ? 'is-mana-toggleable' : '',
       parched ? 'state-parched' : '',
@@ -236,6 +240,12 @@ export function CardFrame({
           </div>
         )}
 
+        {hostPreview && !manaSelected && (
+          <div className={`host-preview-pill is-${hostPreview}`}>
+            {hostPreview === 'parasite' ? '🦠 INFEST' : '⬡ DOCK'}
+          </div>
+        )}
+
         {!manaSelected && stressed && <div className="flora-stressed-stamp">STRESSED</div>}
         {!manaSelected && !stressed && exerted && <div className="flora-exerted-stamp">EXERTED</div>}
 
@@ -274,6 +284,7 @@ export function CardFrame({
       selected ? 'selected' : '',
       targetable ? 'targetable' : '',
       highlightSocket ? 'is-socket-glow' : '',
+      hostPreview === 'dock' ? 'is-host-preview-dock' : hostPreview === 'parasite' ? 'is-host-preview-parasite' : '',
       isParasite ? 'state-parasite' : '',
       dormant ? 'state-dormant' : '',
       acclimating ? 'state-acclimating' : '',
@@ -311,6 +322,12 @@ export function CardFrame({
       >
         {/* Floating brass quick-action ribbon perched OUTSIDE overflow:hidden so it is never clipped! */}
         {actionSlot && <div className="fauna-action-overlay">{actionSlot}</div>}
+
+        {hostPreview && (
+          <div className={`host-preview-pill is-${hostPreview}`}>
+            {hostPreview === 'parasite' ? '🦠 INFEST' : '⬡ DOCK'}
+          </div>
+        )}
 
         <div className="fauna-art-wrap">
           <img src={artSrc} alt={def.name} className="fauna-art-img" loading="lazy" />

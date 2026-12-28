@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ASPECT_META, NICHES } from '../engine/cards';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ASPECT_META, CARDS, NICHES } from '../engine/cards';
 import {
   canAmbushFromHand,
   canAmbushIntoSlot,
@@ -31,6 +31,7 @@ import type {
   ExplicitManaPayment,
   GameAction,
   GameState,
+  PlayerDawnSummary,
   PlayerId,
 } from '../engine/types';
 import { sfx } from '../services/sfx';
@@ -42,12 +43,15 @@ import {
 } from '../services/feedbackService';
 import { CardFrame } from './CardFrame';
 import { DuskTheatre } from './DuskTheatre';
+import { EvolutionCeremony } from './EvolutionCeremony';
 import { FieldReportModal } from './FieldReportModal';
 import { FoodChainTethers } from './FoodChainTethers';
 import { KeywordGlossary } from './KeywordGlossary';
+import { TabletopFlightLayer, type TabletopFlight } from './TabletopFlightLayer';
 import { BiologistMedallion, DeckStackProp, PhaseDial } from './TabletopHud';
 
 const BIO_CYCLE_ORDER: BiologistId[] = ['aris', 'mara', 'bramble', 'linnea'];
+const ANIM_FAST_KEY = 'biomass_anim_fast';
 
 interface ArenaViewProps {
   state: GameState;
@@ -136,6 +140,13 @@ export function ArenaView({
   const [reportOpen, setReportOpen] = useState(false);
   const [reportToast, setReportToast] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => sfx.isMuted());
+  const [fastAnim, setFastAnim] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(ANIM_FAST_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [phaseBanner, setPhaseBanner] = useState<{ title: string; sub: string } | null>(null);
 
   const isMac =
@@ -146,6 +157,15 @@ export function ArenaView({
   const [animMap, setAnimMap] = useState<Record<string, string>>({});
   const [pulsingSlotKey, setPulsingSlotKey] = useState<string | null>(null);
   const [activeDuskReport, setActiveDuskReport] = useState<DuskReport | null>(null);
+  const [activeEvolution, setActiveEvolution] = useState<{ epoch: 2 | 3; dawn: PlayerDawnSummary } | null>(null);
+  const [flights, setFlights] = useState<TabletopFlight[]>([]);
+  const [myDeckShuffling, setMyDeckShuffling] = useState(false);
+  const [oppDeckShuffling, setOppDeckShuffling] = useState(false);
+  const [pileInspect, setPileInspect] = useState<{ owner: 'my' | 'opp'; kind: 'draw' | 'discard' } | null>(null);
+  const [turnHandoverFlash, setTurnHandoverFlash] = useState(false);
+  const [newlyDockedUids, setNewlyDockedUids] = useState<Set<string>>(() => new Set());
+  const [snappedHostUids, setSnappedHostUids] = useState<Set<string>>(() => new Set());
+  const [regrownHostUids, setRegrownHostUids] = useState<Set<string>>(() => new Set());
 
   const playmatRef = useRef<HTMLElement | null>(null);
   const prevBannerKeyRef = useRef<string>('');
@@ -154,6 +174,171 @@ export function ArenaView({
   const prevBoardRef = useRef<Map<string, BoardSnap>>(new Map());
   const spotlightTimerRef = useRef<number | null>(null);
   const animTimerRef = useRef<number | null>(null);
+  const flightSeqRef = useRef<number>(0);
+  const prevMyDrawSeqRef = useRef<number>(state.players[localPlayer].lastDrawSeq ?? 0);
+  const prevMyReshuffleSeqRef = useRef<number>(state.players[localPlayer].lastReshuffleSeq ?? 0);
+  const prevOppReshuffleSeqRef = useRef<number>(state.players[otherPlayer(localPlayer)].lastReshuffleSeq ?? 0);
+  const prevIsMyTurnRef = useRef<boolean>(state.activePlayer === localPlayer && state.phase === 'daylight');
+  const dealtMatchSeedRef = useRef<number | null>(null);
+
+  const speedScale = fastAnim ? 0.55 : 1;
+
+  const toggleFastAnim = () => {
+    setFastAnim(prev => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(ANIM_FAST_KEY, next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      sfx.brassClick();
+      return next;
+    });
+  };
+
+  const getAnchorCenter = useCallback((selector: string, fallbackX = 0.5, fallbackY = 0.5): { x: number; y: number } => {
+    const el = document.querySelector<HTMLElement>(selector);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 || r.height > 0) {
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+    }
+    return {
+      x: Math.round((typeof window !== 'undefined' ? window.innerWidth : 1440) * fallbackX),
+      y: Math.round((typeof window !== 'undefined' ? window.innerHeight : 900) * fallbackY),
+    };
+  }, []);
+
+  const launchFlights = useCallback(
+    (items: Omit<TabletopFlight, 'id'>[]) => {
+      if (items.length === 0) return;
+      const stamped: TabletopFlight[] = items.map(item => {
+        flightSeqRef.current += 1;
+        return {
+          ...item,
+          id: `fl-${flightSeqRef.current}`,
+          durationMs: Math.max(160, Math.round(item.durationMs * speedScale)),
+          delayMs: item.delayMs ? Math.round(item.delayMs * speedScale) : 0,
+        };
+      });
+      setFlights(prev => [...prev.slice(-24), ...stamped]);
+      const maxLife = Math.max(...stamped.map(s => (s.delayMs ?? 0) + s.durationMs)) + 120;
+      const ids = new Set(stamped.map(s => s.id));
+      window.setTimeout(() => {
+        setFlights(prev => prev.filter(f => !ids.has(f.id)));
+      }, maxLife);
+    },
+    [speedScale]
+  );
+
+  const triggerDeckRiffle = useCallback(
+    (who: 'my' | 'opp', playSfx = true) => {
+      if (who === 'my') setMyDeckShuffling(true);
+      else setOppDeckShuffling(true);
+      if (playSfx) sfx.deckRiffle(who === 'my' ? 10 : 7);
+      window.setTimeout(() => {
+        if (who === 'my') setMyDeckShuffling(false);
+        else setOppDeckShuffling(false);
+      }, Math.round(720 * speedScale));
+    },
+    [speedScale]
+  );
+
+  const fireDiscardToDeckSweep = useCallback(
+    (who: 'my' | 'opp') => {
+      const from = getAnchorCenter(`[data-discard-anchor="${who}"]`, 0.94, who === 'my' ? 0.85 : 0.25);
+      const to = getAnchorCenter(`[data-deck-anchor="${who}"]`, 0.94, who === 'my' ? 0.78 : 0.2);
+      const batch: Omit<TabletopFlight, 'id'>[] = [0, 1, 2].map(i => ({
+        kind: 'discard_to_deck',
+        fromX: from.x,
+        fromY: from.y,
+        toX: to.x,
+        toY: to.y,
+        arcLift: -32 - i * 8,
+        durationMs: 360,
+        delayMs: i * 65,
+        faceDown: true,
+        isRival: who === 'opp',
+      }));
+      launchFlights(batch);
+      window.setTimeout(() => triggerDeckRiffle(who, true), Math.round(220 * speedScale));
+    },
+    [getAnchorCenter, launchFlights, triggerDeckRiffle, speedScale]
+  );
+
+  const fireDealArcs = useCallback(
+    (count: number, startDelayMs = 0) => {
+      const n = Math.min(7, Math.max(1, count));
+      const from = getAnchorCenter('[data-deck-anchor="my"]', 0.93, 0.78);
+      const handCenter = getAnchorCenter('.hand-fan-dock', 0.5, 0.91);
+      const batch: Omit<TabletopFlight, 'id'>[] = [];
+      for (let i = 0; i < n; i++) {
+        const spread = (i - (n - 1) / 2) * 72;
+        const delayMs = startDelayMs + i * 78;
+        batch.push({
+          kind: 'card_deal',
+          fromX: from.x,
+          fromY: from.y,
+          toX: handCenter.x + spread,
+          toY: handCenter.y,
+          arcLift: -74 - Math.abs(i - (n - 1) / 2) * 10,
+          durationMs: 420,
+          delayMs,
+          faceDown: true,
+        });
+        window.setTimeout(() => sfx.cardDeal(i), Math.round(delayMs * speedScale));
+      }
+      launchFlights(batch);
+    },
+    [getAnchorCenter, launchFlights, speedScale]
+  );
+
+  const triggerDawnChoreography = useCallback(
+    (dawn: PlayerDawnSummary | undefined, skipInitialShuffle = false) => {
+      if (!dawn) return;
+      let dealDelay = 80;
+      if (dawn.didReshuffleDiscard && !skipInitialShuffle) {
+        fireDiscardToDeckSweep('my');
+        dealDelay = 520;
+      }
+      if (dawn.cardsDrawnCount > 0) {
+        fireDealArcs(dawn.cardsDrawnCount, dealDelay);
+      }
+      if (dawn.regrownPlantUids.length > 0) {
+        const regrowSet = new Set(dawn.regrownPlantUids);
+        setRegrownHostUids(regrowSet);
+        window.setTimeout(() => setRegrownHostUids(new Set()), 1350);
+      }
+      if (dawn.regrownPlantUids.length > 0 || dawn.clearedAcclimatingUids.length > 0) {
+        const nextDawnAnims: Record<string, string> = {};
+        for (const uid of dawn.regrownPlantUids) nextDawnAnims[uid] = 'anim-dawn-regrow';
+        for (const uid of dawn.clearedAcclimatingUids) nextDawnAnims[uid] = 'anim-dawn-wake';
+        setAnimMap(prev => ({ ...prev, ...nextDawnAnims }));
+        if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+        animTimerRef.current = window.setTimeout(() => setAnimMap({}), 1150);
+      }
+      if (dawn.bankedEnergyArrived > 0) {
+        const from = getAnchorCenter('.horizon-band', 0.5, 0.44);
+        const to = getAnchorCenter('[data-float-tray="my"]', 0.56, 0.8);
+        const orbs: Omit<TabletopFlight, 'id'>[] = Array.from({ length: Math.min(3, dawn.bankedEnergyArrived) }).map((_, i) => ({
+          kind: 'energy_orb',
+          fromX: from.x + (i - 0.5) * 18,
+          fromY: from.y,
+          toX: to.x,
+          toY: to.y,
+          arcLift: -48,
+          durationMs: 560,
+          delayMs: 160 + i * 90,
+          aspect: 'C',
+          label: '+1C',
+        }));
+        launchFlights(orbs);
+        window.setTimeout(() => sfx.energyOrb(2), Math.round(180 * speedScale));
+      }
+    },
+    [fireDealArcs, fireDiscardToDeckSweep, getAnchorCenter, launchFlights, speedScale]
+  );
 
   const oppId = otherPlayer(localPlayer);
   const me = state.players[localPlayer];
@@ -198,6 +383,10 @@ export function ArenaView({
     if (!hoveredHandDefId) return new Set<string>();
     return getCandidateHostUidsForCard(state, localPlayer, hoveredHandDefId);
   }, [hoveredHandDefId, state, localPlayer]);
+  const hoveredIsParasite = useMemo(
+    () => (hoveredHandDefId ? cardDef(hoveredHandDefId).keywords.includes('Invasive') : false),
+    [hoveredHandDefId]
+  );
 
   const myDrifters = useMemo(
     () => me.board.filter(u => !u.stressed && u.location.zone === 'drift'),
@@ -209,23 +398,101 @@ export function ArenaView({
     [me.board, opp.board]
   );
 
-  // Pause Solo AI while Dusk Theatre OR Quick Field Note pad is open so the board freezes on the exact state!
+  // Pause Solo AI while Dusk Theatre, Evolution Ceremony, OR Quick Field Note pad is open so the board freezes cleanly!
   useEffect(() => {
-    onRecapActiveChange?.(Boolean(activeDuskReport || reportOpen));
-  }, [activeDuskReport, reportOpen, onRecapActiveChange]);
+    onRecapActiveChange?.(Boolean(activeDuskReport || activeEvolution || reportOpen));
+  }, [activeDuskReport, activeEvolution, reportOpen, onRecapActiveChange]);
 
-  // Reset tracking cleanly on new match
+  // Reset tracking cleanly on new match + fire opening riffle & 5-card deal!
   useEffect(() => {
     if (state.generation === 1 && !state.lastDuskReport && (state.actionSeq ?? 0) === 0) {
       seenDuskGenRef.current = 0;
       prevActionSeqRef.current = 0;
       prevBoardRef.current = new Map();
+      prevMyDrawSeqRef.current = me.lastDrawSeq ?? 0;
+      prevMyReshuffleSeqRef.current = me.lastReshuffleSeq ?? 0;
+      prevOppReshuffleSeqRef.current = opp.lastReshuffleSeq ?? 0;
       setActiveDuskReport(null);
+      setActiveEvolution(null);
       setSpotlight(null);
       setAnimMap({});
       setPulsingSlotKey(null);
+      if (dealtMatchSeedRef.current !== state.seed) {
+        dealtMatchSeedRef.current = state.seed;
+        const t = window.setTimeout(() => {
+          triggerDeckRiffle('my', true);
+          fireDealArcs(Math.max(1, me.hand.length), 260);
+        }, 120);
+        return () => window.clearTimeout(t);
+      }
     }
-  }, [state.generation, state.lastDuskReport, state.actionSeq]);
+  }, [
+    state.seed,
+    state.generation,
+    state.lastDuskReport,
+    state.actionSeq,
+    me.hand.length,
+    me.lastDrawSeq,
+    me.lastReshuffleSeq,
+    opp.lastReshuffleSeq,
+    triggerDeckRiffle,
+    fireDealArcs,
+  ]);
+
+  // Watch mid-Daylight deck draws & Discard->Draw reshuffles (Sonar Pulse, Abyssal Recon, Wildfire Regrowth)
+  useEffect(() => {
+    const myDrawSeq = me.lastDrawSeq ?? 0;
+    const myReshuf = me.lastReshuffleSeq ?? 0;
+    const oppReshuf = opp.lastReshuffleSeq ?? 0;
+
+    const dawnOpen = Boolean(
+      activeDuskReport ||
+        activeEvolution ||
+        (state.lastDuskReport && state.lastDuskReport.generation > seenDuskGenRef.current)
+    );
+    if (dawnOpen) {
+      prevMyDrawSeqRef.current = myDrawSeq;
+      prevMyReshuffleSeqRef.current = myReshuf;
+      prevOppReshuffleSeqRef.current = oppReshuf;
+      return;
+    }
+
+    if (myReshuf > prevMyReshuffleSeqRef.current) {
+      prevMyReshuffleSeqRef.current = myReshuf;
+      fireDiscardToDeckSweep('my');
+    }
+    if (oppReshuf > prevOppReshuffleSeqRef.current) {
+      prevOppReshuffleSeqRef.current = oppReshuf;
+      fireDiscardToDeckSweep('opp');
+    }
+    if (myDrawSeq > prevMyDrawSeqRef.current && (state.actionSeq ?? 0) > 0) {
+      prevMyDrawSeqRef.current = myDrawSeq;
+      fireDealArcs(me.lastDrawCount ?? 1, 60);
+    }
+  }, [
+    me.lastDrawSeq,
+    me.lastDrawCount,
+    me.lastReshuffleSeq,
+    opp.lastReshuffleSeq,
+    state.actionSeq,
+    state.lastDuskReport,
+    activeDuskReport,
+    activeEvolution,
+    fireDiscardToDeckSweep,
+    fireDealArcs,
+  ]);
+
+  // Golden turn-handover edge sweep whenever initiative returns to you in Daylight
+  useEffect(() => {
+    const nowMyDaylight = isMyTurn && state.phase === 'daylight' && !activeDuskReport && !activeEvolution;
+    if (nowMyDaylight && !prevIsMyTurnRef.current && (state.actionSeq ?? 0) > 0) {
+      setTurnHandoverFlash(true);
+      const t = window.setTimeout(() => setTurnHandoverFlash(false), 720);
+      prevIsMyTurnRef.current = nowMyDaylight;
+      return () => window.clearTimeout(t);
+    }
+    prevIsMyTurnRef.current = nowMyDaylight;
+  }, [isMyTurn, state.phase, state.actionSeq, activeDuskReport, activeEvolution]);
 
   // Open Dusk Resolution Theatre when a Generation finishes
   useEffect(() => {
@@ -238,11 +505,24 @@ export function ArenaView({
     }
   }, [state.lastDuskReport]);
 
-  // Watch ActionEvents & Board Diffs for Action Spotlight + tactile animations
+  const handleCloseDuskTheatre = (rep: DuskReport) => {
+    setActiveDuskReport(null);
+    if (rep.census.winner) return;
+    const myDawn = rep.dawnByPlayer?.[localPlayer];
+    if (myDawn?.evolvedToEpoch) {
+      setActiveEvolution({ epoch: myDawn.evolvedToEpoch, dawn: myDawn });
+    } else {
+      triggerDawnChoreography(myDawn, false);
+    }
+  };
+
+  // Watch ActionEvents & Board Diffs for Action Spotlight + tactile animations + Rival ghost flights + Tether pulses
   useEffect(() => {
     const allUnits = [...state.players.p1.board, ...state.players.p2.board];
     const nextSnap = new Map<string, BoardSnap>();
     const nextAnim: Record<string, string> = {};
+    const freshDocked: string[] = [];
+    const freshSnappedHosts: string[] = [];
 
     for (const u of allUnits) {
       const snap: BoardSnap = { stressed: u.stressed, exerted: u.exerted, locKey: boardLocKey(u) };
@@ -251,9 +531,13 @@ export function ArenaView({
       if (!prev) {
         if (prevBoardRef.current.size > 0 || (state.actionSeq ?? 0) > 0) {
           nextAnim[u.uid] = 'anim-enter';
+          if (u.hostUids.length > 0) freshDocked.push(u.uid);
         }
       } else if (!prev.stressed && snap.stressed) {
         nextAnim[u.uid] = 'anim-stress';
+        if (u.isWasteland || cardDef(u.defId).kind === 'Plant' || cardDef(u.defId).kind === 'Prey') {
+          freshSnappedHosts.push(u.uid);
+        }
       } else if (!prev.exerted && snap.exerted) {
         nextAnim[u.uid] = 'anim-exert';
       } else if (prev.locKey !== snap.locKey && u.location.zone !== 'home') {
@@ -261,6 +545,17 @@ export function ArenaView({
       }
     }
     prevBoardRef.current = nextSnap;
+
+    if (freshDocked.length > 0) {
+      setNewlyDockedUids(new Set(freshDocked));
+      sfx.tetherDock();
+      window.setTimeout(() => setNewlyDockedUids(new Set()), 1000);
+    }
+    if (freshSnappedHosts.length > 0) {
+      setSnappedHostUids(new Set(freshSnappedHosts));
+      sfx.tetherSnap();
+      window.setTimeout(() => setSnappedHostUids(new Set()), 1150);
+    }
 
     if (Object.keys(nextAnim).length > 0) {
       setAnimMap(nextAnim);
@@ -271,13 +566,106 @@ export function ArenaView({
     const evt = state.lastActionEvent;
     if (evt && evt.seq > prevActionSeqRef.current) {
       prevActionSeqRef.current = evt.seq;
+      const isRival = evt.player !== localPlayer;
+      const duskPending = Boolean(state.lastDuskReport && state.lastDuskReport.generation > seenDuskGenRef.current);
 
-      if (evt.player !== localPlayer) {
+      if (isRival) {
         if (evt.stressedUids && evt.stressedUids.length > 0) sfx.stressCrack();
         else if (evt.kind === 'play_plant' || evt.kind === 'play_wasteland' || evt.kind === 'contest_niche') sfx.woodThud();
         else if (evt.kind === 'play_creature' || evt.kind === 'cast_force' || evt.kind === 'migrate') sfx.cardSlide();
         else if (evt.kind === 'ambush' || evt.kind === 'drift') sfx.cardFlip();
         else sfx.brassClick();
+
+        if (!duskPending) {
+          const oppOrigin = getAnchorCenter('[data-deck-anchor="opp"]', 0.92, 0.22);
+          if (evt.kind === 'play_plant' || evt.kind === 'play_wasteland') {
+            const dest = getAnchorCenter('.zone-opp-flora', 0.5, 0.14);
+            launchFlights([{
+              kind: 'hand_to_board',
+              fromX: oppOrigin.x,
+              fromY: oppOrigin.y,
+              toX: dest.x,
+              toY: dest.y,
+              durationMs: 420,
+              defId: evt.defId,
+              faceDown: evt.kind === 'play_wasteland',
+              flipMidair: evt.kind === 'play_wasteland',
+              isRival: true,
+            }]);
+          } else if (evt.kind === 'play_creature') {
+            const cKind = evt.defId ? cardDef(evt.defId).kind : 'Prey';
+            const dest = getAnchorCenter(cKind === 'Predator' ? '.zone-opp-predator' : '.zone-opp-prey', 0.5, 0.24);
+            launchFlights([{
+              kind: 'hand_to_board',
+              fromX: oppOrigin.x,
+              fromY: oppOrigin.y,
+              toX: dest.x,
+              toY: dest.y,
+              durationMs: 440,
+              defId: evt.defId,
+              isRival: true,
+            }]);
+          } else if (evt.kind === 'contest_niche' && evt.nicheId && evt.slotId) {
+            const srcUid = evt.affectedUids?.[0];
+            const from = srcUid ? getAnchorCenter(`[data-uid="${srcUid}"]`, 0.5, 0.24) : oppOrigin;
+            const dest = getAnchorCenter(`[data-niche-slot="${evt.nicheId}:${evt.slotId}"]`, 0.5, 0.44);
+            launchFlights([{
+              kind: 'creature_to_niche',
+              fromX: from.x,
+              fromY: from.y,
+              toX: dest.x,
+              toY: dest.y,
+              durationMs: 440,
+              defId: evt.defId,
+              isRival: true,
+            }]);
+          } else if (evt.kind === 'ambush' && evt.nicheId && evt.slotId) {
+            const dest = getAnchorCenter(`[data-niche-slot="${evt.nicheId}:${evt.slotId}"]`, 0.5, 0.44);
+            launchFlights([{
+              kind: 'creature_to_niche',
+              fromX: oppOrigin.x,
+              fromY: oppOrigin.y,
+              toX: dest.x,
+              toY: dest.y,
+              durationMs: 480,
+              faceDown: true,
+              flipMidair: true,
+              label: 'Ambush',
+              isRival: true,
+            }]);
+          } else if (evt.kind === 'drift') {
+            const srcUid = evt.affectedUids?.[0];
+            const from = srcUid ? getAnchorCenter(`[data-uid="${srcUid}"]`, 0.5, 0.24) : oppOrigin;
+            const dest = getAnchorCenter('.horizon-band', 0.5, 0.4);
+            launchFlights([{
+              kind: 'creature_to_niche',
+              fromX: from.x,
+              fromY: from.y,
+              toX: dest.x,
+              toY: dest.y,
+              durationMs: 440,
+              defId: evt.defId,
+              label: 'Drift',
+              isRival: true,
+            }]);
+          } else if (evt.kind === 'cast_force') {
+            const isAdapt = evt.defId ? cardDef(evt.defId).kind === 'Adaptation' : false;
+            const dest = isAdapt
+              ? getAnchorCenter('[data-bio-anchor="opp"]', 0.08, 0.2)
+              : getAnchorCenter('[data-discard-anchor="opp"]', 0.92, 0.28);
+            launchFlights([{
+              kind: 'force_cast',
+              fromX: oppOrigin.x,
+              fromY: oppOrigin.y,
+              toX: dest.x,
+              toY: dest.y,
+              arcLift: 90,
+              durationMs: 560,
+              defId: evt.defId,
+              isRival: true,
+            }]);
+          }
+        }
       } else if (evt.stressedUids && evt.stressedUids.length > 0) {
         sfx.stressCrack();
       }
@@ -287,7 +675,6 @@ export function ArenaView({
         window.setTimeout(() => setPulsingSlotKey(null), 1100);
       }
 
-      const isRival = evt.player !== localPlayer;
       const shouldShowSpotlight =
         isRival ||
         evt.kind === 'cast_force' ||
@@ -299,13 +686,13 @@ export function ArenaView({
         evt.kind === 'migrate' ||
         Boolean(evt.biomassDelta);
 
-      if (shouldShowSpotlight && !(state.lastDuskReport && state.lastDuskReport.generation > seenDuskGenRef.current)) {
+      if (shouldShowSpotlight && !duskPending) {
         setSpotlight(evt);
         if (spotlightTimerRef.current) window.clearTimeout(spotlightTimerRef.current);
         spotlightTimerRef.current = window.setTimeout(() => setSpotlight(null), isRival ? 1550 : 1050);
       }
     }
-  }, [state, localPlayer]);
+  }, [state, localPlayer, getAnchorCenter, launchFlights]);
 
   useEffect(() => {
     return () => {
@@ -370,8 +757,146 @@ export function ArenaView({
     return parts.join('');
   }
 
+  function launchEnergyPaymentOrbs(
+    manaPayment: ExplicitManaPayment | undefined,
+    targetCenter: { x: number; y: number },
+    leftoverChange = 0,
+    triggersParched = false
+  ) {
+    if (!manaPayment) return;
+    const orbBatch: Omit<TabletopFlight, 'id'>[] = [];
+    let orbIdx = 0;
+    for (const uid of manaPayment.plantUids) {
+      const unit = me.board.find(u => u.uid === uid);
+      const from = getAnchorCenter(`[data-uid="${uid}"]`, 0.5, 0.8);
+      const asp: Aspect | 'C' = unit && !unit.isWasteland ? (cardDef(unit.defId).aspects[0] ?? 'C') : 'C';
+      orbBatch.push({
+        kind: 'energy_orb',
+        fromX: from.x,
+        fromY: from.y,
+        toX: targetCenter.x,
+        toY: targetCenter.y,
+        arcLift: -38 - orbIdx * 8,
+        durationMs: 360,
+        delayMs: orbIdx * 55,
+        aspect: asp,
+      });
+      const idxCopy = orbIdx;
+      window.setTimeout(() => sfx.energyOrb(idxCopy), Math.round(orbIdx * 55 * speedScale));
+      orbIdx += 1;
+    }
+    const floatOrigin = getAnchorCenter('[data-float-tray="my"]', 0.58, 0.8);
+    for (const asp of manaPayment.bonusAspects) {
+      orbBatch.push({
+        kind: 'energy_orb',
+        fromX: floatOrigin.x,
+        fromY: floatOrigin.y,
+        toX: targetCenter.x,
+        toY: targetCenter.y,
+        arcLift: -42,
+        durationMs: 360,
+        delayMs: orbIdx * 55,
+        aspect: asp,
+      });
+      const idxCopy = orbIdx;
+      window.setTimeout(() => sfx.energyOrb(idxCopy), Math.round(orbIdx * 55 * speedScale));
+      orbIdx += 1;
+    }
+    if (leftoverChange > 0 && manaPayment.plantUids.length > 0) {
+      const megaUid = manaPayment.plantUids[manaPayment.plantUids.length - 1];
+      const megaFrom = getAnchorCenter(`[data-uid="${megaUid}"]`, 0.5, 0.8);
+      const megaUnit = me.board.find(u => u.uid === megaUid);
+      const asp: Aspect | 'C' = megaUnit && !megaUnit.isWasteland ? (cardDef(megaUnit.defId).aspects[0] ?? 'C') : 'C';
+      orbBatch.push({
+        kind: 'energy_orb',
+        fromX: megaFrom.x,
+        fromY: megaFrom.y,
+        toX: floatOrigin.x,
+        toY: floatOrigin.y,
+        arcLift: -46,
+        durationMs: 460,
+        delayMs: 140,
+        aspect: asp,
+        label: `+${leftoverChange}${asp}`,
+      });
+    }
+    if (triggersParched) {
+      window.setTimeout(() => sfx.parchedSizzle(), Math.round(120 * speedScale));
+    }
+    if (orbBatch.length > 0) launchFlights(orbBatch);
+  }
+
   function runAction(action: GameAction) {
     try {
+      // Launch immediate tactile flight from real DOM origin -> destination BEFORE state mutates!
+      if (action.player === localPlayer) {
+        if (action.type === 'PLAY_PLANT') {
+          const defId = me.hand[action.handIndex];
+          const from = getAnchorCenter(`[data-hand-slot="${action.handIndex}"]`, 0.5, 0.9);
+          const to = getAnchorCenter('.zone-my-flora', 0.5, 0.8);
+          launchFlights([{ kind: 'hand_to_board', fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, durationMs: 360, defId }]);
+        } else if (action.type === 'PLAY_WASTELAND') {
+          const from = getAnchorCenter(`[data-hand-slot="${action.handIndex}"]`, 0.5, 0.9);
+          const to = getAnchorCenter('.zone-my-flora', 0.54, 0.8);
+          launchFlights([{ kind: 'hand_to_board', fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, durationMs: 440, faceDown: true, flipMidair: true }]);
+        } else if (action.type === 'PLAY_CREATURE') {
+          const defId = me.hand[action.handIndex];
+          const def = defId ? cardDef(defId) : null;
+          const from = getAnchorCenter(`[data-hand-slot="${action.handIndex}"]`, 0.5, 0.9);
+          const isParasite = Boolean(def?.keywords.includes('Invasive'));
+          const to = isParasite
+            ? getAnchorCenter(def?.foodReq.kind === 'invasive_opponent_plant' ? '.zone-opp-flora' : '.zone-opp-prey', 0.5, 0.2)
+            : getAnchorCenter(def?.kind === 'Predator' ? '.zone-my-predator' : '.zone-my-prey', 0.5, 0.66);
+          launchFlights([{ kind: 'hand_to_board', fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, durationMs: 410, defId }]);
+          if (action.manaPayment) {
+            const pCheck = def ? validateExplicitManaPayment(state, localPlayer, def.manaCost, def.aspectPips, def.anyOfPip, action.manaPayment) : null;
+            launchEnergyPaymentOrbs(action.manaPayment, to, pCheck?.leftoverChange ?? 0, pCheck?.triggersParched ?? false);
+          }
+        } else if (action.type === 'CAST_FORCE') {
+          const defId = me.hand[action.handIndex];
+          const def = defId ? cardDef(defId) : null;
+          const from = getAnchorCenter(`[data-hand-slot="${action.handIndex}"]`, 0.5, 0.9);
+          const isAdapt = def?.kind === 'Adaptation';
+          const to = isAdapt
+            ? getAnchorCenter('[data-bio-anchor="my"]', 0.08, 0.78)
+            : getAnchorCenter('[data-discard-anchor="my"]', 0.93, 0.84);
+          launchFlights([{ kind: 'force_cast', fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, arcLift: -165, durationMs: 560, defId }]);
+          if (action.manaPayment) {
+            const mid = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.56 };
+            const pCheck = def ? validateExplicitManaPayment(state, localPlayer, def.manaCost, def.aspectPips, def.anyOfPip, action.manaPayment) : null;
+            launchEnergyPaymentOrbs(action.manaPayment, mid, pCheck?.leftoverChange ?? 0, pCheck?.triggersParched ?? false);
+          }
+        } else if (action.type === 'AMBUSH_FROM_HAND') {
+          const from = getAnchorCenter(`[data-hand-slot="${action.handIndex}"]`, 0.5, 0.9);
+          const to = getAnchorCenter(`[data-niche-slot="${action.nicheId}:${action.slotId}"]`, 0.5, 0.44);
+          launchFlights([{ kind: 'creature_to_niche', fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, durationMs: 480, faceDown: true, flipMidair: true, label: 'Ambush' }]);
+          if (action.manaPayment) {
+            const defId = me.hand[action.handIndex];
+            const def = defId ? cardDef(defId) : null;
+            const pCheck = def ? validateExplicitManaPayment(state, localPlayer, def.manaCost, def.aspectPips, def.anyOfPip, action.manaPayment) : null;
+            launchEnergyPaymentOrbs(action.manaPayment, to, pCheck?.leftoverChange ?? 0, pCheck?.triggersParched ?? false);
+          }
+        } else if (action.type === 'CONTEST_NICHE') {
+          const u = me.board.find(x => x.uid === action.creatureUid);
+          const from = getAnchorCenter(`[data-uid="${action.creatureUid}"]`, 0.5, 0.66);
+          const to = action.useDrift
+            ? getAnchorCenter('.horizon-band', 0.5, 0.4)
+            : getAnchorCenter(`[data-niche-slot="${action.nicheId}:${action.slotId}"]`, 0.5, 0.44);
+          launchFlights([
+            {
+              kind: 'creature_to_niche',
+              fromX: from.x,
+              fromY: from.y,
+              toX: to.x,
+              toY: to.y,
+              durationMs: 410,
+              defId: u?.defId,
+              label: action.useDrift ? 'Drift' : undefined,
+            },
+          ]);
+        }
+      }
+
       setErrorMsg(null);
       setIntent(null);
       setSelectedUnitUid(null);
@@ -1032,6 +1557,7 @@ export function ArenaView({
         actionable={isActionable}
         targetable={targetable}
         highlightSocket={candidateHostUids.has(u.uid)}
+        hostPreview={candidateHostUids.has(u.uid) ? (hoveredIsParasite ? 'parasite' : 'dock') : null}
         animClass={animMap[u.uid]}
         selected={isContestSelected || isMenuOpen}
         onClick={
@@ -1089,7 +1615,7 @@ export function ArenaView({
   }
 
   return (
-    <div className={`tabletop-viewport ${weatherClass}`}>
+    <div className={`tabletop-viewport ${weatherClass} ${turnHandoverFlash ? 'is-turn-handover' : ''} ${fastAnim ? 'is-fast-anim' : ''}`}>
       <div className="tabletop-frame">
         {/* Ambient living weather atmosphere particles / vignette */}
         <div className="weather-atmosphere" aria-hidden="true" />
@@ -1144,6 +1670,15 @@ export function ArenaView({
             title={muted ? 'Unmute Sound' : 'Mute Sound'}
           >
             {muted ? '🔇' : '🔊'}
+          </button>
+          <button
+            type="button"
+            id="btn-toggle-anim-speed"
+            className={`dock-btn ${fastAnim ? 'dock-btn-gold' : ''}`}
+            onClick={toggleFastAnim}
+            title={fastAnim ? 'Fast Animations Enabled — click for Standard (1×) pacing' : 'Standard (1×) Animations — click for Fast pacing'}
+          >
+            {fastAnim ? '⚡ Fast' : '1×'}
           </button>
           {mode === 'solo' && onSwitchSoloBiologist && (
             <button
@@ -1271,6 +1806,9 @@ export function ArenaView({
               containerRef={playmatRef}
               state={state}
               focusedUid={hoverPreview?.boardUnit?.uid ?? selectedUnitUid ?? (intent?.kind === 'contest' ? intent.creatureUid : undefined)}
+              newlyDockedUids={newlyDockedUids}
+              snappedHostUids={snappedHostUids}
+              regrownHostUids={regrownHostUids}
             />
 
             {/* ROW 1: RIVAL FLORA SOIL BED (OPEN TERRAIN — NO BOX) */}
@@ -1287,6 +1825,7 @@ export function ArenaView({
                       variant="flora"
                       targetable={targetable}
                       highlightSocket={candidateHostUids.has(u.uid)}
+                      hostPreview={candidateHostUids.has(u.uid) ? (hoveredIsParasite ? 'parasite' : 'dock') : null}
                       animClass={animMap[u.uid]}
                       onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
                       onInspect={() => !u.isWasteland && setPinnedInspect({ defId: u.defId, boardUnit: u })}
@@ -1311,6 +1850,7 @@ export function ArenaView({
                       variant="fauna"
                       targetable={targetable}
                       highlightSocket={candidateHostUids.has(u.uid)}
+                      hostPreview={candidateHostUids.has(u.uid) ? (hoveredIsParasite ? 'parasite' : 'dock') : null}
                       animClass={animMap[u.uid]}
                       onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
                       onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
@@ -1605,6 +2145,7 @@ export function ArenaView({
                               <button
                                 key={slot.id}
                                 type="button"
+                                data-niche-slot={`${nid}:${slot.id}`}
                                 disabled={!canPlace}
                                 className={`niche-slot-pill ${canPlace ? 'can-place' : ''} ${canPlaceAmbush ? 'can-ambush' : ''} ${canFreezeSlot ? 'can-freeze' : ''} ${isLocked ? 'is-locked' : ''} ${slotFrozen ? 'is-frozen-slot' : ''} ${isRecentClaim ? 'is-recent-claim' : ''}`}
                                 title={`${slot.label} (${slot.role}${slotBonus ? ` · ${slotBonus}` : ''})`}
@@ -1875,6 +2416,7 @@ export function ArenaView({
                 {/* Instant-read Ready Energy Gauge right beside your Flora */}
                 <div
                   className={`flora-ready-mana-gauge ${myMana.total > 0 ? 'has-mana' : 'is-spent'}`}
+                  data-float-tray="my"
                   title={`Available Energy Right Now: ${myMana.total} total (${formatManaBreakdown(myMana) || 'Colorless / Spent'})`}
                 >
                   <div className="ready-mana-num-row">
@@ -1927,6 +2469,7 @@ export function ArenaView({
                       manaSelected={manaSelected}
                       manaToggleable={manaToggleable}
                       highlightSocket={candidateHostUids.has(u.uid)}
+                      hostPreview={candidateHostUids.has(u.uid) ? (hoveredIsParasite ? 'parasite' : 'dock') : null}
                       animClass={animMap[u.uid]}
                       onClick={
                         manaToggleable
@@ -2028,6 +2571,7 @@ export function ArenaView({
                     return (
                       <div
                         key={`${defId}-${idx}`}
+                        data-hand-slot={idx}
                         className={`hand-fan-slot ${isPlayableNow ? 'is-playable' : ''} ${isPitchTarget ? 'is-pitch-target' : ''} ${isManaSelectedCard ? 'is-mana-paying' : ''}`}
                         style={
                           {
@@ -2036,7 +2580,10 @@ export function ArenaView({
                             zIndex: isManaSelectedCard ? 30 : idx + 1,
                           } as React.CSSProperties
                         }
-                        onMouseEnter={() => setHoveredHandDefId(defId)}
+                        onMouseEnter={() => {
+                          setHoveredHandDefId(defId);
+                          sfx.hoverWhisper();
+                        }}
                         onMouseLeave={() => setHoveredHandDefId(null)}
                       >
                         <div className="hand-card-scaler">
@@ -2095,10 +2642,16 @@ export function ArenaView({
               />
               <DeckStackProp
                 label="Rival Deck"
+                ownerKey="opp"
                 drawCount={opp.drawPile.length}
                 discardCount={opp.discardPile.length}
                 epoch={opp.epoch}
                 compact
+                isShuffling={oppDeckShuffling}
+                onClickDiscard={() => {
+                  sfx.brassClick();
+                  setPileInspect({ owner: 'opp', kind: 'discard' });
+                }}
               />
             </div>
 
@@ -2151,9 +2704,19 @@ export function ArenaView({
             <div className="rail-bottom-group">
               <DeckStackProp
                 label="Your Deck"
+                ownerKey="my"
                 drawCount={me.drawPile.length}
                 discardCount={me.discardPile.length}
                 epoch={me.epoch}
+                isShuffling={myDeckShuffling}
+                onClickDraw={() => {
+                  sfx.brassClick();
+                  setPileInspect({ owner: 'my', kind: 'draw' });
+                }}
+                onClickDiscard={() => {
+                  sfx.brassClick();
+                  setPileInspect({ owner: 'my', kind: 'discard' });
+                }}
               />
 
               <button
@@ -2250,7 +2813,7 @@ export function ArenaView({
         )}
 
         {/* PHASE TRANSITION BANNER */}
-        {phaseBanner && !activeDuskReport && (
+        {phaseBanner && !activeDuskReport && !activeEvolution && (
           <div className="phase-banner-overlay" aria-live="polite">
             <div className="phase-banner-plaque">
               <div className="phase-banner-title">{phaseBanner.title}</div>
@@ -2512,9 +3075,104 @@ export function ArenaView({
             report={activeDuskReport}
             localPlayer={localPlayer}
             playerNames={{ p1: state.players.p1.name, p2: state.players.p2.name }}
-            onClose={() => setActiveDuskReport(null)}
+            onClose={() => handleCloseDuskTheatre(activeDuskReport)}
           />
         )}
+
+        {/* FLAGSHIP EPOCH EVOLUTION CEREMONY (GEN 3 -> EPOCH II · GEN 6 -> EPOCH III) */}
+        {activeEvolution && !activeDuskReport && (
+          <EvolutionCeremony
+            biologistId={me.biologistId}
+            epoch={activeEvolution.epoch}
+            dawn={activeEvolution.dawn}
+            fastMode={fastAnim}
+            onTriggerDeckRiffle={() => triggerDeckRiffle('my', false)}
+            onComplete={() => {
+              const dawnCopy = activeEvolution.dawn;
+              setActiveEvolution(null);
+              triggerDawnChoreography(dawnCopy, true);
+            }}
+          />
+        )}
+
+        {/* CLICKABLE DRAW PILE (SORTED/ANONYMIZED) & DISCARD PILE INSPECTOR DRAWER */}
+        {pileInspect && (() => {
+          const targetPlayer = pileInspect.owner === 'my' ? me : opp;
+          const isDraw = pileInspect.kind === 'draw';
+          const rawCards = isDraw ? targetPlayer.drawPile : [...targetPlayer.discardPile].reverse();
+          // Always sort Draw Pile by (tier, manaCost, name) so exact shuffled draw order is never leaked!
+          const displayCards = isDraw
+            ? [...rawCards].sort((a, b) => {
+                const da = CARDS[a];
+                const db = CARDS[b];
+                return (da?.tier ?? 1) - (db?.tier ?? 1) || (da?.manaCost ?? 0) - (db?.manaCost ?? 0) || (da?.name ?? a).localeCompare(db?.name ?? b);
+              })
+            : rawCards;
+          const title = isDraw
+            ? `${pileInspect.owner === 'my' ? 'Your' : opp.name + "'s"} Draw Library (${displayCards.length})`
+            : `${pileInspect.owner === 'my' ? 'Your' : opp.name + "'s"} Discard Pile (${displayCards.length})`;
+          const subtitle = isDraw
+            ? 'Sorted by Pack & Energy Cost (shuffled draw order hidden)'
+            : 'Most recently played / decomposed cards first';
+          return (
+            <div
+              className="folio-backdrop"
+              id="pile-inspect-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label={title}
+              onClick={() => setPileInspect(null)}
+            >
+              <div className="folio-modal pile-drawer-modal" onClick={e => e.stopPropagation()}>
+                <header className="pile-drawer-head">
+                  <div>
+                    <span className="folio-eyebrow">
+                      {isDraw ? `EPOCH ${targetPlayer.epoch === 1 ? 'I' : targetPlayer.epoch === 2 ? 'II' : 'III'} LIBRARY` : 'DECOMPOSED & CAST'}
+                    </span>
+                    <h2 className="font-display folio-title" style={{ margin: '2px 0 0' }}>{title}</h2>
+                    <p className="pile-drawer-sub">{subtitle}</p>
+                  </div>
+                  <button
+                    type="button"
+                    id="btn-close-pile-drawer"
+                    className="folio-btn"
+                    onClick={() => {
+                      sfx.brassClick();
+                      setPileInspect(null);
+                    }}
+                  >
+                    ✕ Close
+                  </button>
+                </header>
+                {displayCards.length === 0 ? (
+                  <div className="pile-drawer-empty">
+                    {isDraw
+                      ? 'Draw Library is empty — next draw will reshuffle your Discard Pile!'
+                      : 'No cards in Discard Pile yet.'}
+                  </div>
+                ) : (
+                  <div className="pile-drawer-grid">
+                    {displayCards.map((defId, i) => (
+                      <div key={`${defId}-${i}`} className="pile-drawer-card-wrap">
+                        <CardFrame
+                          defId={defId}
+                          variant="full"
+                          onInspect={() => {
+                            setPileInspect(null);
+                            setPinnedInspect({ defId });
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* UNIFIED GPU-ACCELERATED TABLETOP FLIGHT LAYER (DEALS, RESHUFFLES, PLAYS, NICHES, ENERGY ORBS) */}
+        <TabletopFlightLayer flights={flights} />
 
         {/* DUSK DRIFT ASSIGNMENT FOLIO */}
         {state.phase === 'dusk_drift' && (

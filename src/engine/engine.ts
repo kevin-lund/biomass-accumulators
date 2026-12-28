@@ -19,6 +19,7 @@ import type {
   NicheDef,
   NicheEvaluation,
   NicheSlotDef,
+  PlayerDawnSummary,
   PlayerId,
   PlayerState,
 } from './types';
@@ -93,18 +94,27 @@ export function emptyBonusMana(): Record<Aspect | 'C', number> {
 
 function drawCards(state: GameState, player: PlayerState, count: number): number {
   let drawn = 0;
+  let reshuffled = false;
   for (let i = 0; i < count; i++) {
     if (player.hand.length >= MAX_HAND_LIMIT) break;
     if (player.drawPile.length === 0) {
       if (player.discardPile.length === 0) break;
       player.drawPile = shuffleInPlace([...player.discardPile], state);
       player.discardPile = [];
+      reshuffled = true;
     }
     const card = player.drawPile.pop();
     if (card) {
       player.hand.push(card);
       drawn += 1;
     }
+  }
+  if (reshuffled) {
+    player.lastReshuffleSeq = (player.lastReshuffleSeq ?? 0) + 1;
+  }
+  if (drawn > 0) {
+    player.lastDrawSeq = (player.lastDrawSeq ?? 0) + 1;
+    player.lastDrawCount = drawn;
   }
   return drawn;
 }
@@ -143,6 +153,9 @@ export function createGame(opts: CreateGameOptions): GameState {
     passed: false,
     epochAbilityUsedThisGen: false,
     firstPredatorContestedThisGen: false,
+    lastReshuffleSeq: 0,
+    lastDrawSeq: 0,
+    lastDrawCount: 0,
   });
 
   const state: GameState = {
@@ -2814,6 +2827,7 @@ function runCensusAndAdvanceDawn(
   }
 
   // Keep unplayed cards in hand! Clear temporary per-Gen counters, Weather, Locks & Acclimating
+  const clearedAcclimatingByPlayer: Record<PlayerId, string[]> = { p1: [], p2: [] };
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const p = state.players[pid];
     p.bonusMana = emptyBonusMana();
@@ -2823,6 +2837,9 @@ function runCensusAndAdvanceDawn(
     p.epochAbilityUsedThisGen = false;
     p.firstPredatorContestedThisGen = false;
     for (const u of p.board) {
+      if (u.acclimating && !u.stressed) {
+        clearedAcclimatingByPlayer[pid].push(u.uid);
+      }
       u.tempForage = 0;
       u.tempThreat = 0;
       u.doubleThreatThisDusk = false;
@@ -2844,8 +2861,29 @@ function runCensusAndAdvanceDawn(
 
   // Advance Generation -> Automatic Dawn (3-Tier Stress Recovery, Adaptations, Fixed Epoch Evolution, Escalating Refill 5->6->7)!
   state.generation += 1;
-  const dawnEvents = runAutomaticDawn(state, shelteredAtDusk, shelteredUidsAtDusk);
+  const dawnByPlayer: Record<PlayerId, PlayerDawnSummary> = {
+    p1: {
+      newRefillCap: getHandRefillTarget(state.players.p1.epoch),
+      packCardIdsAdded: [],
+      cardsDrawnCount: 0,
+      didReshuffleDiscard: false,
+      bankedEnergyArrived: 0,
+      regrownPlantUids: [],
+      clearedAcclimatingUids: [...clearedAcclimatingByPlayer.p1],
+    },
+    p2: {
+      newRefillCap: getHandRefillTarget(state.players.p2.epoch),
+      packCardIdsAdded: [],
+      cardsDrawnCount: 0,
+      didReshuffleDiscard: false,
+      bankedEnergyArrived: 0,
+      regrownPlantUids: [],
+      clearedAcclimatingUids: [...clearedAcclimatingByPlayer.p2],
+    },
+  };
+  const dawnEvents = runAutomaticDawn(state, shelteredAtDusk, shelteredUidsAtDusk, dawnByPlayer);
   report.dawnEvents = dawnEvents;
+  report.dawnByPlayer = dawnByPlayer;
   state.lastDuskReport = report;
 
   dealNichesForGeneration(state);
@@ -2859,18 +2897,21 @@ function runCensusAndAdvanceDawn(
 export function runAutomaticDawn(
   state: GameState,
   shelteredAtDusk: Record<PlayerId, number> = { p1: 0, p2: 0 },
-  shelteredUidsAtDusk: Set<string> = new Set()
+  shelteredUidsAtDusk: Set<string> = new Set(),
+  outDawnByPlayer?: Record<PlayerId, PlayerDawnSummary>
 ): DuskDawnEvent[] {
   const events: DuskDawnEvent[] = [];
 
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const p = state.players[pid];
+    const summary = outDawnByPlayer?.[pid];
 
     // 1. TIER 1 (PLANTS): Always regrow automatically at Dawn! (Dormant dependents above immediately wake up!)
     for (const u of p.board) {
       if (!u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && u.stressed) {
         u.stressed = false;
         u.duskStressedSkipNextDawn = false;
+        summary?.regrownPlantUids.push(u.uid);
         events.push({
           owner: pid,
           defId: u.defId,
@@ -2966,6 +3007,7 @@ export function runAutomaticDawn(
       const bonusC = Math.min(2, shelteredAtDusk[pid] ?? 0);
       if (bonusC > 0) {
         p.bonusMana.C += bonusC;
+        if (summary) summary.bankedEnergyArrived += bonusC;
       }
       if (cleaned || bonusC > 0) {
         const parts: string[] = [];
@@ -2982,6 +3024,7 @@ export function runAutomaticDawn(
     if (bankedEnergy > 0) {
       p.bonusMana.C += bankedEnergy;
       p.pendingBonusDawnMana = 0;
+      if (summary) summary.bankedEnergyArrived += bankedEnergy;
       const msg = `${p.name} received +${bankedEnergy}C banked Energy from Dusk!`;
       addLog(state, msg);
       events.push({ owner: pid, defId: 'tidal_pool', kind: 'regrew', text: msg });
@@ -2994,45 +3037,69 @@ export function runAutomaticDawn(
 
     // 5. Fixed Epoch Evolution (Gen 3 -> Epoch II, Gen 6 -> Epoch III) with 1 guaranteed draw from new Pack!
     if (state.generation >= 3 && p.epoch < 2) {
+      const prevBioAb = BIOLOGISTS[p.biologistId].epochAbilities[p.epoch - 1];
       p.epoch = 2;
       if (p.pack2.length > 0) {
         shuffleInPlace(p.pack2, state);
+        if (summary) summary.packCardIdsAdded = [...p.pack2];
         const guaranteed = p.pack2.pop()!;
+        if (summary) summary.guaranteedPackCardId = guaranteed;
         if (p.hand.length < MAX_HAND_LIMIT) p.hand.push(guaranteed);
         else p.drawPile.push(guaranteed);
         p.drawPile.push(...p.pack2);
         p.pack2 = [];
         shuffleInPlace(p.drawPile, state);
       }
-      const bioAb = BIOLOGISTS[p.biologistId].epochAbilities[1].name;
-      const msg = `${p.name} evolved to Epoch II! (Refill → 6 · Active: ${bioAb})`;
+      const nextBioAb = BIOLOGISTS[p.biologistId].epochAbilities[1];
+      if (summary) {
+        summary.evolvedToEpoch = 2;
+        summary.previousAbilityName = prevBioAb.name;
+        summary.newAbilityName = nextBioAb.name;
+        summary.newAbilityText = nextBioAb.text;
+        summary.newRefillCap = getHandRefillTarget(2);
+      }
+      const msg = `${p.name} evolved to Epoch II! (Refill → 6 · Active: ${nextBioAb.name})`;
       addLog(state, msg);
       events.push({ owner: pid, kind: 'evolved', text: msg });
     } else if (state.generation >= 6 && p.epoch < 3) {
+      const prevBioAb = BIOLOGISTS[p.biologistId].epochAbilities[p.epoch - 1];
       p.epoch = 3;
       if (p.pack3.length > 0) {
         shuffleInPlace(p.pack3, state);
+        if (summary) summary.packCardIdsAdded = [...p.pack3];
         const guaranteed = p.pack3.pop()!;
+        if (summary) summary.guaranteedPackCardId = guaranteed;
         if (p.hand.length < MAX_HAND_LIMIT) p.hand.push(guaranteed);
         else p.drawPile.push(guaranteed);
         p.drawPile.push(...p.pack3);
         p.pack3 = [];
         shuffleInPlace(p.drawPile, state);
       }
-      const bioAb = BIOLOGISTS[p.biologistId].epochAbilities[2].name;
-      const msg = `${p.name} evolved to Epoch III! (Refill → 7 · Active: ${bioAb})`;
+      const nextBioAb = BIOLOGISTS[p.biologistId].epochAbilities[2];
+      if (summary) {
+        summary.evolvedToEpoch = 3;
+        summary.previousAbilityName = prevBioAb.name;
+        summary.newAbilityName = nextBioAb.name;
+        summary.newAbilityText = nextBioAb.text;
+        summary.newRefillCap = getHandRefillTarget(3);
+      }
+      const msg = `${p.name} evolved to Epoch III! (Refill → 7 · Active: ${nextBioAb.name})`;
       addLog(state, msg);
       events.push({ owner: pid, kind: 'evolved', text: msg });
     }
 
     // 6. Escalating Dawn Hand Refill (5 -> 6 -> 7) + Pending Dusk Bonus Draw!
     const refillTarget = getHandRefillTarget(p.epoch);
+    if (summary) summary.newRefillCap = refillTarget;
     const neededForRefill = Math.max(0, refillTarget - p.hand.length);
     const totalToDraw = neededForRefill + p.pendingBonusDawnDraw;
     p.pendingBonusDawnDraw = 0;
+    const reshuffleBefore = p.lastReshuffleSeq ?? 0;
     if (totalToDraw > 0) {
-      drawCards(state, p, totalToDraw);
+      const drawnCount = drawCards(state, p, totalToDraw);
+      if (summary) summary.cardsDrawnCount = drawnCount;
     }
+    if (summary) summary.didReshuffleDiscard = (p.lastReshuffleSeq ?? 0) > reshuffleBefore;
   }
 
   return events;

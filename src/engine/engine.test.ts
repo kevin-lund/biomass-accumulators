@@ -1108,3 +1108,54 @@ test('v0.8.1 The Tidal Pool awards Cleanse 1 & +1 banked Energy delivered at nex
   assert.equal(state.players.p1.bonusMana.C, 1, 'Banked +1C Energy from The Tidal Pool must arrive at next Dawn');
   assert.equal(state.players.p1.pendingBonusDawnMana, 0, 'pendingBonusDawnMana must reset after Dawn delivery');
 });
+
+test('v0.9 deterministic Dawn, Evolution Ceremony, and mid-Daylight reshuffle telemetry', () => {
+  let state = createGame({
+    p1Name: 'Tester',
+    p2Name: 'Bot',
+    p1Biologist: 'aris',
+    p2Biologist: 'mara',
+    seed: 901,
+  });
+  state.generation = 2;
+  state.activeNiches = ['tidal_pool'];
+  state.players.p1.hand = ['jerboa'];
+  state.players.p1.board = [
+    { uid: 'p1-stressed-scrub', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: true, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-scrub-ok', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-acclim-lizard', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub-ok'], stressed: false, exerted: false, acclimating: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+  state.players.p1.pendingBonusDawnMana = 1;
+
+  // Trigger Gen 2 -> Gen 3 Epoch II Evolution!
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+
+  const dawn = state.lastDuskReport?.dawnByPlayer?.p1;
+  assert.ok(dawn, 'DuskReport must include dawnByPlayer.p1');
+  assert.equal(dawn!.evolvedToEpoch, 2, 'Gen 2 -> 3 must record evolvedToEpoch = 2');
+  assert.ok(dawn!.previousAbilityName?.includes('Burn-Botany'), 'Must record outgoing Epoch I ability');
+  assert.ok(dawn!.newAbilityName?.includes('Desert Ambush'), 'Must record incoming Epoch II ability');
+  assert.equal(dawn!.newRefillCap, 6, 'Epoch II refill cap must be 6');
+  assert.ok(dawn!.guaranteedPackCardId, 'Must record guaranteed Pack II card ID');
+  assert.ok(dawn!.packCardIdsAdded.length >= 6, 'Must record full Pack II card list shuffled in');
+  assert.equal(dawn!.bankedEnergyArrived, 1, 'Must record banked Dusk Energy arriving at Dawn');
+  assert.deepEqual(dawn!.regrownPlantUids, ['p1-stressed-scrub'], 'Must record regrown Plant UIDs');
+  assert.deepEqual(dawn!.clearedAcclimatingUids, ['p1-acclim-lizard'], 'Must record Creatures waking from Acclimating');
+  assert.ok(dawn!.cardsDrawnCount >= 1, 'Must record Dawn refill draw count');
+
+  // Verify mid-Daylight reshuffle telemetry via Mara's Abyssal Recon cycle when drawPile is empty
+  state.players.p2.epoch = 1;
+  state.players.p2.epochAbilityUsedThisGen = false;
+  state.players.p2.drawPile = [];
+  state.players.p2.discardPile = ['kelp_bed', 'krill_swarm'];
+  state.players.p2.hand = ['cavern_moss'];
+  const reshufBefore = state.players.p2.lastReshuffleSeq ?? 0;
+  const drawBefore = state.players.p2.lastDrawSeq ?? 0;
+  state.activePlayer = 'p2';
+  state = applyAction(state, { type: 'BIOLOGIST_ACTION', player: 'p2', discardHandIndex: 0 });
+  assert.equal(state.players.p2.lastReshuffleSeq, reshufBefore + 1, 'Empty drawPile cycle must bump lastReshuffleSeq');
+  assert.equal(state.players.p2.lastDrawSeq, drawBefore + 1, 'Mid-Daylight draw must bump lastDrawSeq');
+  assert.equal(state.players.p2.lastDrawCount, 1, 'Mid-Daylight draw must record lastDrawCount = 1');
+});
+

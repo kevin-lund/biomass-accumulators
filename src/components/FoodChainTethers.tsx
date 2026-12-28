@@ -4,6 +4,8 @@ import type { GameState, PlayerId } from '../engine/types';
 
 interface TetherLine {
   id: string;
+  childUid: string;
+  hostUid: string;
   x1: number;
   y1: number;
   x2: number;
@@ -11,15 +13,26 @@ interface TetherLine {
   kind: 'plant_prey' | 'prey_pred' | 'invasive' | 'broken';
   highlighted: boolean;
   dimmed: boolean;
+  pulseKind?: 'dock' | 'snap' | 'regrow';
 }
 
 interface FoodChainTethersProps {
   containerRef: React.RefObject<HTMLElement | null>;
   state: GameState;
   focusedUid?: string | null;
+  newlyDockedUids?: Set<string>;
+  snappedHostUids?: Set<string>;
+  regrownHostUids?: Set<string>;
 }
 
-export function FoodChainTethers({ containerRef, state, focusedUid }: FoodChainTethersProps) {
+export function FoodChainTethers({
+  containerRef,
+  state,
+  focusedUid,
+  newlyDockedUids,
+  snappedHostUids,
+  regrownHostUids,
+}: FoodChainTethersProps) {
   const [lines, setLines] = useState<TetherLine[]>([]);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
@@ -67,6 +80,26 @@ export function FoodChainTethers({ containerRef, state, focusedUid }: FoodChainT
       }
     }
 
+    // Expand snappedHostUids / regrownHostUids upward so Plant -> Prey -> Predator cascade glows cleanly!
+    const expandCascade = (seeds?: Set<string>): Set<string> => {
+      const out = new Set<string>(seeds ?? []);
+      if (out.size === 0) return out;
+      const allUnits = [...state.players.p1.board, ...state.players.p2.board];
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const u of allUnits) {
+          if (!out.has(u.uid) && u.hostUids.some(h => out.has(h))) {
+            out.add(u.uid);
+            changed = true;
+          }
+        }
+      }
+      return out;
+    };
+    const snappedCascade = expandCascade(snappedHostUids);
+    const regrownCascade = expandCascade(regrownHostUids);
+
     const nextLines: TetherLine[] = [];
     for (const pid of ['p1', 'p2'] as PlayerId[]) {
       for (const u of state.players[pid].board) {
@@ -100,8 +133,15 @@ export function FoodChainTethers({ containerRef, state, focusedUid }: FoodChainT
           const highlighted = Boolean(focusedUid && connected.has(u.uid) && connected.has(hostUid));
           const dimmed = Boolean(focusedUid && !highlighted);
 
+          let pulseKind: TetherLine['pulseKind'];
+          if (snappedCascade.has(hostUid)) pulseKind = 'snap';
+          else if (newlyDockedUids?.has(u.uid)) pulseKind = 'dock';
+          else if (regrownCascade.has(hostUid) && alive) pulseKind = 'regrow';
+
           nextLines.push({
             id: `${u.uid}->${hostUid}`,
+            childUid: u.uid,
+            hostUid,
             x1,
             y1,
             x2,
@@ -109,6 +149,7 @@ export function FoodChainTethers({ containerRef, state, focusedUid }: FoodChainT
             kind,
             highlighted,
             dimmed,
+            pulseKind,
           });
         }
       }
@@ -116,7 +157,7 @@ export function FoodChainTethers({ containerRef, state, focusedUid }: FoodChainT
 
     setSize({ w: cRect.width, h: cRect.height });
     setLines(nextLines);
-  }, [containerRef, state, focusedUid]);
+  }, [containerRef, state, focusedUid, newlyDockedUids, snappedHostUids, regrownHostUids]);
 
   useLayoutEffect(() => {
     recompute();
@@ -169,6 +210,7 @@ export function FoodChainTethers({ containerRef, state, focusedUid }: FoodChainT
           `tether-${l.kind}`,
           l.highlighted ? 'is-highlighted' : '',
           l.dimmed ? 'is-dimmed' : '',
+          l.pulseKind ? `pulse-${l.pulseKind}` : '',
         ]
           .filter(Boolean)
           .join(' ');
@@ -177,9 +219,15 @@ export function FoodChainTethers({ containerRef, state, focusedUid }: FoodChainT
           <g key={l.id} className={cls}>
             <path d={d} className="tether-shadow" />
             <path d={d} className="tether-glow" filter="url(#tetherSoftGlow)" />
-            <path d={d} className="tether-core" />
+            <path d={d} className="tether-core" pathLength={100} />
             {l.kind !== 'broken' && <path d={d} className="tether-flow" />}
+            {l.pulseKind && (
+              <path d={d} className={`tether-pulse-beam beam-${l.pulseKind}`} pathLength={100} />
+            )}
             <circle cx={l.x1} cy={l.y1} r={3.6} className="tether-dot" />
+            {l.pulseKind === 'dock' && (
+              <circle cx={l.x1} cy={l.y1} r={10} className="tether-root-burst" />
+            )}
             <circle cx={l.x2} cy={l.y2} r={3.2} className="tether-dot tether-dot-tip" />
             {l.kind === 'broken' && (
               <g transform={`translate(${midX}, ${midY})`}>

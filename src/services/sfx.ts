@@ -415,6 +415,261 @@ class TabletopSfx {
       osc.stop(start + 0.46);
     });
   }
+
+  /** Slay-the-Spire style rapid multi-tap cardstock riffle shuffle */
+  deckRiffle(taps = 10): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const count = Math.max(4, Math.min(16, taps));
+    for (let i = 0; i < count; i++) {
+      const t = now + i * 0.032 + (i % 2 === 0 ? 0 : 0.006);
+      const dur = 0.028;
+      const bufSize = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let j = 0; j < bufSize; j++) {
+        data[j] = (Math.random() * 2 - 1) * Math.sin((j / bufSize) * Math.PI);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1600 + i * 110, t);
+      filter.Q.value = 2.2;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.075, t + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(t);
+      noise.stop(t + dur + 0.005);
+    }
+    // Final crisp deck square-up snap
+    const snapT = now + count * 0.034;
+    const snap = ctx.createOscillator();
+    const sGain = ctx.createGain();
+    snap.type = 'triangle';
+    snap.frequency.setValueAtTime(210, snapT);
+    snap.frequency.exponentialRampToValueAtTime(84, snapT + 0.07);
+    sGain.gain.setValueAtTime(0.001, snapT);
+    sGain.gain.linearRampToValueAtTime(0.11, snapT + 0.008);
+    sGain.gain.exponentialRampToValueAtTime(0.001, snapT + 0.085);
+    snap.connect(sGain);
+    sGain.connect(ctx.destination);
+    snap.start(snapT);
+    snap.stop(snapT + 0.095);
+  }
+
+  /** Crisp ascending cardstock flick per dealt card from deck -> hand */
+  cardDeal(index = 0): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.068;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.4);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1750 + Math.min(index, 7) * 180, now);
+    filter.frequency.exponentialRampToValueAtTime(3200 + Math.min(index, 7) * 160, now + dur);
+    filter.Q.value = 1.9;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.072, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + dur + 0.01);
+  }
+
+  /** Warm brass-and-glass harmonic swell for Epoch II / III Evolution Ceremony */
+  evolutionFanfare(epoch: 2 | 3 = 2): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = epoch === 3 ? [293.66, 440, 554.37, 659.25, 880] : [261.63, 392, 493.88, 587.33];
+    notes.forEach((f, idx) => {
+      const t = now + idx * 0.095;
+      const osc = ctx.createOscillator();
+      const glass = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      glass.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      glass.frequency.setValueAtTime(f * 2, t);
+
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.085, t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
+
+      osc.connect(gain);
+      glass.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      glass.start(t);
+      osc.stop(t + 0.76);
+      glass.stop(t + 0.76);
+    });
+  }
+
+  /** Pitched crystal chime as an Energy orb streaks from Flora to a played card */
+  energyOrb(index = 0): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const scale = [523.25, 659.25, 783.99, 987.77, 1174.66];
+    const freq = scale[Math.min(Math.max(0, index), scale.length - 1)];
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.12, now + 0.14);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.068, now + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.21);
+  }
+
+  /** Warm organic root-chime when a Creature docks onto its Food-Chain Host */
+  tetherDock(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [329.63, 493.88].forEach((f, i) => {
+      const t = now + i * 0.045;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.04, t + 0.16);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.065, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    });
+  }
+
+  /** Taut-vine snap when a Food-Chain link breaks from a Stressed Host */
+  tetherSnap(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(115, now + 0.13);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1100, now);
+    filter.Q.value = 1.8;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.095, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  /** Dry crackle/sizzle when a Parched Plant trap springs on Exert */
+  parchedSizzle(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.22;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      const env = Math.pow(1 - i / bufSize, 0.9);
+      const crackle = Math.random() > 0.92 ? 1.8 : 0.55;
+      data[i] = (Math.random() * 2 - 1) * env * crackle;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(2400, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + dur + 0.02);
+  }
+
+  private lastHoverAt = 0;
+
+  /** Rate-limited subtle linen whisper on hand-card hover */
+  hoverWhisper(): void {
+    const nowMs = Date.now();
+    if (nowMs - this.lastHoverAt < 95) return;
+    this.lastHoverAt = nowMs;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.036;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufSize) * Math.PI);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2300, now);
+    filter.Q.value = 1.4;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.024, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + dur + 0.005);
+  }
 }
 
 export const sfx = new TabletopSfx();

@@ -40,6 +40,11 @@ bun run reports -- --status RPT-XXXX fixed "Resolution summary"
 - **Note:** *"‘Cleanse 1 and refresh 1 plant’ does very, very little... Don't plants always refresh at the end of the generation anyway?"*
 - **Resolution:** Replaced Dusk-before-Dawn "Refresh Plant" no-ops on `The Tidal Pool`, `The Timber Pond`, `Axolotl Matriarch`, and `Cordyceps Bloom` with **`+1 Energy next Dawn`** (banked via `pendingBonusDawnMana` and delivered into `bonusMana.C` at Dawn), and renamed all player-facing **Mana** terminology & badges (`+1M` → `+1E`) to **Energy** across the entire UI, card copy, Card Forge, and GDD.
 
+### [RPT-5NUW] Top-to-Bottom Tactility, Deck Riffle Shuffles & Epoch Evolution Ceremony
+- **Category:** UX / Polish · **Status:** Fixed (v0.9)
+- **Note:** *"I want card shuffle animations, and lots of other things to make the cards feel more tactile... riffle animation like Slay the Spire... see my new pack of cards prominently come down and get shuffled into my library."*
+- **Resolution:** Built deterministic Dawn/Evolution/Reshuffle telemetry (`dawnByPlayer`, `lastReshuffleSeq`, `lastDrawSeq`), the flagship **Epoch Evolution Ceremony** (`EvolutionCeremony.tsx` — Biologist ability swap, Refill `5→6→7`, fanned Pack preview with `★ GUARANTEED TO HAND`, and library riffle merge), **2-half Slay-the-Spire Deck Riffle Shuffles** + dynamic stack thickness + clickable Draw/Discard drawers (`TabletopHud.tsx`), unified GPU **Tabletop Flight Layer** (`TabletopFlightLayer.tsx` — deals, reshuffles, plays, 180° Wasteland/Ambush flips, Force swoops, Niche lunges, Rival ghost flights, Energy orbs), **Hover-to-Preview Host Sockets**, **SVG Tether Dock/Snap/Regrow pulses**, **Biomass roll-up + delta pips**, expanded Web Audio foley (`sfx.ts`), and a persistent `1× / ⚡ Fast` animation speed toggle.
+
 ### [Manual-001] Multi-action creatures (Desert Ostrich, Rattlesnakes) unable to Contest Niches
 - **Category:** Bug · **Status:** Fixed (v0.7.1)
 - **Resolution:** Moved `.fauna-action-overlay` outside `.fauna-art-wrap`'s `overflow: hidden` and updated 1-click creature selection to immediately highlight valid Niche slots while floating secondary `✦ Ability` / `⇄ Migrate` brass pills cleanly above the card.
@@ -51,12 +56,7 @@ bun run reports -- --status RPT-XXXX fixed "Resolution summary"
 ### [RPT-656M] Pare Back Low-Curve Card Complexity (Vanilla & French Vanilla Pack I)
 - **Category:** Balance / Design · **Status:** Logged
 - **Note:** *"Every card has multiple things going on. Especially for lower curve cards, we should pare back the complexity massively. Vanilla and French Vanilla creatures are fine."*
-- **Notes:** Audit Pack I (1–2M) cards across all 4 Biologists so early drops have crisp Vanilla or single-keyword French Vanilla identities, reserving multi-line triggers for Pack II–III payoffs.
-
-### [RPT-5NUW] Tactile Card Movement, Deck Riffle Shuffles & Evolution Pack Ceremony
-- **Category:** UX / Polish · **Status:** Logged
-- **Note:** *"I want card shuffle animations, and lots of other things to make the cards feel more tactile. I should see my deck get shuffled (or at least a basic riffle animation like Slay the Spire) and then see the cards leave the deck. This should also happen when I evolve. I should see my new pack of cards prominently come down and get shuffled into my library."*
-- **Notes:** Dedicated game-feel sprint: Slay-the-Spire riffle deck shuffle animation, physical draw-from-deck → hand fan flight arcs, hand → discard sweeps, and a celebratory Gen 3 / Gen 6 **Evolution Pack Shuffle Ceremony** showing the new Epoch pack fanning down and zipping into your Draw Deck.
+- **Notes:** Audit Pack I (1–2E) cards across all 4 Biologists so early drops have crisp Vanilla or single-keyword French Vanilla identities, reserving multi-line triggers for Pack II–III payoffs.
 
 ### [RPT-HYX3] Biologist Portrait Framing & Pose Variety
 - **Category:** Art / UX · **Status:** Logged

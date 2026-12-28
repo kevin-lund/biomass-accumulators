@@ -403,7 +403,7 @@ export function extractBiologistExplainerEntries(
     },
     {
       key: 'bio-refill',
-      label: `Epoch ${epoch === 1 ? 'I' : epoch === 2 ? 'II' : 'III'} · Draw +1/Gen`,
+      label: `Epoch ${epoch === 1 ? 'I' : epoch === 2 ? 'II' : 'III'} · Draw +${epoch === 1 ? 1 : 2}/Gen`,
       tone: 'info',
       text: `Draw 1 card each Dawn. Evolves automatically at Gen 3 (Epoch II) & Gen 6 (Epoch III): swaps your Biologist ability, draws 1 guaranteed Pack card, injects the rest into your Draw Pile, and grants 1 Free Rummage.`,
     },

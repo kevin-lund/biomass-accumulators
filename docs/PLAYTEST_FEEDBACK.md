@@ -59,6 +59,36 @@ bun run reports -- --status RPT-XXXX fixed "Resolution summary"
 - **Category:** Bug · **Status:** Fixed (v0.7.1)
 - **Resolution:** Moved `.fauna-action-overlay` outside `.fauna-art-wrap`'s `overflow: hidden` and updated 1-click creature selection to immediately highlight valid Niche slots while floating secondary `✦ Ability` / `⇄ Migrate` brass pills cleanly above the card.
 
+### [RPT-KDPK / RPT-RJLG / RPT-QSD4 / RPT-5DPY / RPT-RHC2 / RPT-SXY6] 4-Track Power Budget & Balance Audit Overhaul
+- **Category:** Balance / Architecture · **Status:** Fixed (v0.13)
+- **Notes:** Banned active combat/removal abilities on Plants (`Venus Flytrap`), removed multi-curve-breakers (`Secretary Bird`, `Arctic Fox`), required a real downside on `1-Socket` creatures (`Jerboa`), and split power budgeting into separate card-type tracks.
+- **Resolution:** Rebuilt `src/engine/powerBudget.ts` & `CardForgeView.tsx` into 4 dedicated Tracks (**Flora**, **Prey**, **Predator**, **Phenomenon**) with explicit Pack I–III allowances, shallower `Enters Exerted` Flora scaling (`0.00` on `0E`), `2-Socket` baselines with heavy `1-Socket` surcharges, `STACKED_CURVE_BREAKERS` penalties, and `PLANT_ACTIVE_ABILITY` guardrails. Reworked `Venus Flytrap` (passive `+1C` on rival Daylight Stress, zero active removal), `Secretary Bird` (`2E · 2T · Swift · 2-Socket`), `Arctic Fox` (`3E · 2T · Ambush · Displace · 2-Socket`), `Jerboa` (`0` Predator Sockets — cannot host Predators), `Mossy Nurse-Log` (`≥1 Plant`), `Flooded Grotto` (`Enters Exerted`), `Lichen Tundra` (`Pure F · Hardy · Enters Exerted`), `Musk Ox Phalanx` (`4E · 4F · Hardy`), `Snowy Owl` (`+Hardy`), and `Diamondback Matriarch` (`5E`).
+
+### [RPT-3P6Z] Draw `1 → 2` & Pack I Plant Density
+- **Category:** Balance / Design · **Status:** Fixed (v0.13)
+- **Note:** *"We've still got some real card draw problems, especially when it comes to plant screw... Maybe we could get away with draw 2? Maybe only starting in tier 2?"*
+- **Resolution:** Upgraded Dawn Draw to **`1/Gen` in Epoch I → `2/Gen` starting in Epoch II** (`getHandRefillTarget`), bumped every Biologist's Pack I starter deck to **6 Plants / 12 cards (50% Flora)**, and guaranteed **`≥2` Plants** in every opening 5-card hand.
+
+### [RPT-MKE7] `The Tidal Pool` Energy-Only Win Bounty
+- **Category:** Balance · **Status:** Fixed (v0.13)
+- **Note:** *"Tidal pool should reward just an energy and no cleanse"*
+- **Resolution:** Updated `NICHES.tidal_pool` to `bountyKey: 'bonus_energy_1'` (`Pool: 3 Bio · Win: +1 Energy next Dawn`) and updated unit tests.
+
+### [RPT-N9VT] `Ambush` Prey/Predator Telegraphing & Board Host Counterplay
+- **Category:** Balance / UX · **Status:** Fixed (v0.13)
+- **Note:** *"Ambush probably needs to telegraph whether its a predator or prey. It should probably also show where it is on the board, and which creatures its attached to."*
+- **Resolution:** `AMBUSH_FROM_HAND` now requires and immediately docks onto open Host Socket(s) on the board, rendering a face-down dashed **Prey** or **Predator** shadow tile (`CardFrame` `hideIdentity`) physically tethered to its Host(s) so opponents can snap the tether by stressing a Host before Dusk, while Niche tokens telegraph **`? Prey`** vs **`? Pred`**.
+
+### [RPT-L9T5] Prominent 2-Level Card Borders
+- **Category:** UX · **Status:** Fixed (v0.13)
+- **Note:** *"Card border differences aren't prominent enough."*
+- **Resolution:** Upgraded outer borders in `src/game-overhaul.css` to bold `4px` **Emerald Botanical** (Plants), **Burnished Bronze** (Creatures), and **Forged Obsidian-Silver** (Phenomena) frames, with `3.5px` high-contrast inner subtype borders (**Gold** Prey arch, **Crimson** Predator notch, **Gilded** Megaflora, **Amber** Event, **Sky** Weather, **Emerald** Adaptation).
+
+### [RPT-G5WW] Slower Default Animations & Granular 4-Step Speed Control
+- **Category:** UX · **Status:** Fixed (v0.13)
+- **Note:** *"Animations are too fast across the board. Slow them down significantly and then add some more granularity to the speed toggle."*
+- **Resolution:** Slowed default `1×` durations by ~`1.45×` across Tabletop Flights, Solo AI turns, Dusk Niche Showdown beats, and Evolution Ceremony, and upgraded the toolbar & Dusk Showdown speed toggles to 4 persisted steps: **`0.5×` (Relaxed) · `1×` (Standard) · `1.5×` (Brisk) · `2.5×` (Turbo)**.
+
 ---
 
 ## Logged Design, Art & Polish Backlog

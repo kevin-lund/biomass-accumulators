@@ -338,7 +338,7 @@ export function DeckStackProp({
         data-deck-anchor={ownerKey}
         disabled={!clickableDraw}
         onClick={onClickDraw}
-        title={`${label}: ${drawCount} in Draw Pile · Epoch ${EPOCH_ROMAN[epoch - 1]} (Draw +1/Gen)${clickableDraw ? ' — Click to inspect remaining cards' : ''}`}
+        title={`${label}: ${drawCount} in Draw Pile · Epoch ${EPOCH_ROMAN[epoch - 1]} (Draw +${getHandRefillTarget(epoch)}/Gen)${clickableDraw ? ' — Click to inspect remaining cards' : ''}`}
       >
         {Array.from({ length: thicknessLayers }).map((_, idx) => {
           const depth = thicknessLayers - idx;

@@ -323,18 +323,6 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
   }
 
-  const flytrap = me.board.find(
-    u => u.defId === 'venus_flytrap' && isOrganismActive(state, u) && !u.exerted && !u.parched
-  );
-  if (flytrap) {
-    const oppPreyExposed = opp.board.find(
-      u => !u.stressed && !u.parasiteFor && !u.faceDown && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Prey'
-    );
-    if (oppPreyExposed) {
-      return { type: 'ACTIVATE_ABILITY', player: pid, sourceUid: flytrap.uid, targetUid: oppPreyExposed.uid };
-    }
-  }
-
   // 7b. Dr. Linnea Frost Epoch I: Grant Hardy to an active non-Hardy Creature before contesting!
   if (!me.epochAbilityUsedThisGen && me.biologistId === 'linnea' && me.epoch === 1) {
     const target = me.board.find(

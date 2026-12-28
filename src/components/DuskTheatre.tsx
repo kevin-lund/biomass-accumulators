@@ -12,10 +12,15 @@ import { CardFrame } from './CardFrame';
 import { ForageIcon, ThreatIcon } from './Icons';
 import { AnchoredExplainer, extractGlossaryEntries, type GlossaryEntry } from './KeywordGlossary';
 
+export type AnimSpeed = 0.5 | 1 | 1.5 | 2.5;
+const SPEED_CYCLE: AnimSpeed[] = [0.5, 1, 1.5, 2.5];
+
 interface DuskTheatreProps {
   report: DuskReport;
   localPlayer: PlayerId;
   playerNames: Record<PlayerId, string>;
+  initialSpeed?: AnimSpeed;
+  onChangeSpeed?: (next: AnimSpeed) => void;
   onClose: () => void;
 }
 
@@ -79,27 +84,27 @@ interface ProjectileBeam {
   label?: string;
 }
 
-function stepDurationMs(step: NicheCombatStep | null, speed: 1 | 2): number {
+function stepDurationMs(step: NicheCombatStep | null, speed: AnimSpeed): number {
   const base = !step
-    ? 440
+    ? 600
     : step.type === 'ambush_flip'
-      ? 960
+      ? 1300
       : step.type === 'drift_drop'
-        ? 860
+        ? 1150
         : step.type === 'weather_hit'
-          ? 860
+          ? 1150
           : step.type === 'predator_threat'
-            ? 700
+            ? 960
             : step.type === 'predator_clash'
-              ? 1350
+              ? 1820
               : step.type === 'scare_strike'
-                ? 1250
+                ? 1680
                 : step.type === 'prey_hunted'
-                  ? 860
+                  ? 1180
                   : step.type === 'hunt_bounty'
-                    ? 940
+                    ? 1260
                     : step.type === 'prey_forage'
-                      ? 760
+                      ? 1040
                       : 0; // verdict rests cleanly until user clicks Next
   return Math.round(base / speed);
 }
@@ -381,7 +386,7 @@ interface NicheShowdownStageProps {
   niche: DuskNicheReport;
   localPlayer: PlayerId;
   playerNames: Record<PlayerId, string>;
-  speed: 1 | 2;
+  speed: AnimSpeed;
   paused: boolean;
   onToggleSpeed: () => void;
   onTogglePause: () => void;
@@ -1384,12 +1389,12 @@ function NicheShowdownStage({
           <button
             type="button"
             id="btn-showdown-speed"
-            className={`folio-btn btn-sm ${speed === 2 ? 'btn-active-brass' : ''}`}
+            className={`folio-btn btn-sm ${speed !== 1 ? 'btn-active-brass' : ''}`}
             onClick={() => {
               sfx.brassClick();
               onToggleSpeed();
             }}
-            title="Toggle animation playback speed"
+            title="Cycle playback speed: 0.5× (Relaxed) → 1× (Standard) → 1.5× (Brisk) → 2.5× (Turbo)"
           >
             {speed}× Speed
           </button>
@@ -1465,7 +1470,14 @@ function NicheShowdownStage({
   );
 }
 
-export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskTheatreProps) {
+export function DuskTheatre({
+  report,
+  localPlayer,
+  playerNames,
+  initialSpeed = 1,
+  onChangeSpeed,
+  onClose,
+}: DuskTheatreProps) {
   const oppId = otherPlayer(localPlayer);
 
   const { stages, emptyNiches } = useMemo(() => {
@@ -1493,9 +1505,22 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
   }, [report]);
 
   const [stageIdx, setStageIdx] = useState(0);
-  const [speed, setSpeed] = useState<1 | 2>(1);
+  const [speed, setSpeed] = useState<AnimSpeed>(initialSpeed);
   const [paused, setPaused] = useState(false);
   const [, setVerdictReached] = useState(false);
+
+  useEffect(() => {
+    setSpeed(initialSpeed);
+  }, [initialSpeed]);
+
+  const cycleSpeed = () => {
+    setSpeed(prev => {
+      const idx = SPEED_CYCLE.indexOf(prev);
+      const next = SPEED_CYCLE[(idx + 1) % SPEED_CYCLE.length];
+      onChangeSpeed?.(next);
+      return next;
+    });
+  };
 
   const currentStage = stages[Math.min(stageIdx, stages.length - 1)];
   const isLastStage = stageIdx >= stages.length - 1;
@@ -1591,7 +1616,7 @@ export function DuskTheatre({ report, localPlayer, playerNames, onClose }: DuskT
             playerNames={playerNames}
             speed={speed}
             paused={paused}
-            onToggleSpeed={() => setSpeed(s => (s === 1 ? 2 : 1))}
+            onToggleSpeed={cycleSpeed}
             onTogglePause={() => setPaused(p => !p)}
             onVerdictReachedChange={setVerdictReached}
             onNextStage={handleNextStage}

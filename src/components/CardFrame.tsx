@@ -26,6 +26,8 @@ interface CardFrameProps {
   gameState?: GameState;
   /** 'player' (default): Provider sockets on top, Consumer plugs on bottom. 'opponent': flipped for Rival board rows. */
   boardSide?: 'player' | 'opponent';
+  /** True for rival face-down Ambushers on board: hides card identity while telegraphing Prey vs Predator & host tethers! */
+  hideIdentity?: boolean;
   playable?: boolean;
   actionable?: boolean;
   selected?: boolean;
@@ -57,6 +59,7 @@ export function CardFrame({
   boardUnit,
   gameState,
   boardSide = 'player',
+  hideIdentity = false,
   playable,
   actionable,
   selected,
@@ -319,6 +322,69 @@ export function CardFrame({
 
   // ===== VARIANT 2: COMPACT ART-FIRST FAUNA SPECIMEN TILE =====
   if (resolvedVariant === 'fauna') {
+    if (hideIdentity) {
+      const hiddenKind = isPredator ? 'Predator' : 'Prey';
+      const hiddenDef: CardDefinition = {
+        ...def,
+        name: hiddenKind === 'Predator' ? 'Predator Ambush' : 'Prey Ambush',
+        aspects: [],
+        supportCapacity: 0,
+        foodReq: {
+          kind: hiddenKind === 'Predator' ? 'prey' : 'plant',
+          count: Math.max(1, boardUnit?.hostUids.length ?? 1),
+          aspectChoices: [],
+        },
+        keywords: ['Ambush'],
+        rulesText: '',
+      };
+      const hiddenClasses = [
+        'fauna-tile',
+        'is-hidden-ambush-tile',
+        hiddenKind === 'Predator' ? 'frame-creature frame-predator sub-predator is-hidden-predator' : 'frame-creature frame-prey sub-prey is-hidden-prey',
+        boardSide === 'opponent' ? 'side-opponent' : 'side-player',
+        targetable ? 'targetable' : '',
+        animClass ?? '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return (
+        <div
+          data-uid={boardUnit?.uid}
+          className={hiddenClasses}
+          onClick={targetable && onClick ? e => { e.stopPropagation(); onClick(); } : undefined}
+          title={`Hidden Rival ${hiddenKind} Ambush — tethered to its Host(s) here. Stress a Host to snap its tether before Dusk!`}
+        >
+          <TrophicEdgeSockets
+            def={hiddenDef}
+            size="tile"
+            boardSide={boardSide}
+            socketTotal={0}
+            socketUsed={0}
+          />
+          <div className="fauna-art-wrap">
+            <img src="/art/ui/lurk_card_back.webp" alt={`Hidden ${hiddenKind} Ambush`} className="fauna-art-img" loading="lazy" />
+            <div className="fauna-art-scrim" />
+            <div className="fauna-top-left">
+              <span className={`tile-state-chip state-lurking is-kind-${hiddenKind.toLowerCase()}`}>
+                ☾ {hiddenKind === 'Predator' ? 'PREDATOR' : 'PREY'}
+              </span>
+            </div>
+            <div className="fauna-bottom-bar">
+              <div className="fauna-title-col">
+                <div className="fauna-name">Hidden Ambush</div>
+                <div className="fauna-kws">
+                  <span className="kw-pill">Face-Down</span>
+                </div>
+              </div>
+              <span className={`stat-emblem stat-mini ${hiddenKind === 'Predator' ? 'stat-threat' : 'stat-forage'}`}>
+                ?
+              </span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     const tileClasses = [
       'fauna-tile',
       boardSide === 'opponent' ? 'side-opponent' : 'side-player',

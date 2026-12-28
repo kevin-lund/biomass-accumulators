@@ -8,7 +8,7 @@ interface EvolutionCeremonyProps {
   biologistId: BiologistDef['id'];
   epoch: 2 | 3;
   dawn: PlayerDawnSummary;
-  fastMode: boolean;
+  animSpeed: number;
   onTriggerDeckRiffle: () => void;
   onComplete: () => void;
 }
@@ -19,7 +19,7 @@ const EPOCH_TITLES: Record<2 | 3, { roman: string; name: string; subtitle: strin
   2: {
     roman: 'II',
     name: 'THRIVING EPOCH',
-    subtitle: 'Evolution Pack II Injected into Draw Pile · Free Rummage Unlocked',
+    subtitle: 'Draw +2/Gen Unlocked · Pack II Injected into Draw Pile · Free Rummage',
   },
   3: {
     roman: 'III',
@@ -32,7 +32,7 @@ export function EvolutionCeremony({
   biologistId,
   epoch,
   dawn,
-  fastMode,
+  animSpeed,
   onTriggerDeckRiffle,
   onComplete,
 }: EvolutionCeremonyProps) {
@@ -81,19 +81,19 @@ export function EvolutionCeremony({
   };
 
   useEffect(() => {
-    const scale = fastMode ? 0.52 : 1;
+    const scale = 1.45 / Math.max(0.4, animSpeed);
     sfx.evolutionFanfare(epoch);
 
     const tFlip = window.setTimeout(() => {
       setPortraitFlipped(true);
       sfx.cardFlip();
-    }, Math.round(360 * scale));
+    }, Math.round(420 * scale));
 
     const t1 = window.setTimeout(() => {
       setBeat('pack_fan');
       sfx.cardFlip();
-      window.setTimeout(() => sfx.cardSlide(), Math.round(140 * scale));
-    }, Math.round(1150 * scale));
+      window.setTimeout(() => sfx.cardSlide(), Math.round(160 * scale));
+    }, Math.round(1350 * scale));
 
     const t2 = window.setTimeout(() => {
       setBeat('merge_riffle');
@@ -102,12 +102,12 @@ export function EvolutionCeremony({
         riffleFiredRef.current = true;
         onTriggerDeckRiffle();
       }
-      window.setTimeout(() => sfx.deckRiffle(12), Math.round(140 * scale));
-    }, Math.round(2250 * scale));
+      window.setTimeout(() => sfx.deckRiffle(12), Math.round(160 * scale));
+    }, Math.round(2650 * scale));
 
     const t3 = window.setTimeout(() => {
       finish();
-    }, Math.round(3250 * scale));
+    }, Math.round(3750 * scale));
 
     return () => {
       window.clearTimeout(tFlip);
@@ -116,7 +116,7 @@ export function EvolutionCeremony({
       window.clearTimeout(t3);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [epoch, fastMode]);
+  }, [epoch, animSpeed]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -134,7 +134,7 @@ export function EvolutionCeremony({
 
   return (
     <div
-      className={`evolution-ceremony-backdrop beat-${beat} ${closing ? 'is-closing' : ''} ${fastMode ? 'is-fast' : ''}`}
+      className={`evolution-ceremony-backdrop beat-${beat} ${closing ? 'is-closing' : ''} ${animSpeed >= 2.5 ? 'is-fast' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={`Epoch ${meta.roman} Evolution Ceremony`}

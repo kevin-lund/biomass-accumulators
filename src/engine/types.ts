@@ -90,6 +90,8 @@ export interface BoardOrganism {
   parasiteFor?: PlayerId;
   /** v0.5 Cuckoo Usurper 1/Gen guard when its host Plant is Exerted */
   cuckooTriggeredThisGen?: boolean;
+  /** v0.13 Venus Flytrap 1/Gen passive guard when a rival creature is Stressed in Daylight */
+  flytrapTriggeredThisGen?: boolean;
   stressed: boolean;
   exerted: boolean;
   hardyUsedThisGen: boolean;
@@ -615,6 +617,7 @@ export type GameAction =
       handIndex: number;
       nicheId: string;
       slotId: string;
+      hostUids?: string[];
       manaPayment?: ExplicitManaPayment;
     }
   | { type: 'MIGRATE_CREATURE'; player: PlayerId; creatureUid: string; hostUids?: string[] }

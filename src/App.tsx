@@ -162,7 +162,15 @@ export function App() {
       (soloState.phase === 'dusk_drift' && soloState.activePlayer === 'p2');
 
     if (aiNeedsToAct) {
-      const delayMs = soloState.phase === 'daylight' ? 1050 : 580;
+      let speed = 1;
+      try {
+        const raw = Number(window.localStorage.getItem('ba_anim_speed_v2'));
+        if (raw === 0.5 || raw === 1 || raw === 1.5 || raw === 2.5) speed = raw;
+      } catch {
+        speed = 1;
+      }
+      const baseMs = soloState.phase === 'daylight' ? 1450 : 840;
+      const delayMs = Math.max(360, Math.round(baseMs / speed));
       aiTimerRef.current = window.setTimeout(() => {
         setSoloState(prev => {
           if (prev.phase === 'game_over') return prev;

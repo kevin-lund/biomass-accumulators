@@ -205,12 +205,12 @@ var CARDS = {
     aspectPips: ["A"],
     biomass: 0,
     forage: 1,
-    supportCapacity: 1,
+    supportCapacity: 0,
     foodReq: { kind: "plant", count: 1, aspectChoices: ["A"] },
     playPrereq: { kind: "none" },
     keywords: ["Scavenge"],
     reqLabel: "Docks on: 1A Plant",
-    rulesText: ""
+    rulesText: "Cannot host Predators."
   },
   horned_lizard: {
     id: "horned_lizard",
@@ -383,7 +383,7 @@ var CARDS = {
     kind: "Predator",
     aspects: ["A"],
     tier: 3,
-    manaCost: 4,
+    manaCost: 5,
     aspectPips: ["A", "A"],
     biomass: 1,
     threat: 3,
@@ -509,11 +509,12 @@ var CARDS = {
     biomass: 0,
     supportCapacity: 2,
     manaOutput: 1,
+    entersExerted: true,
     foodReq: { kind: "none" },
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: ["Abundant"],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: ""
+    rulesText: "Enters Exerted."
   },
   bioluminescent_jelly: {
     id: "bioluminescent_jelly",
@@ -694,9 +695,9 @@ var CARDS = {
     manaOutput: 1,
     entersExerted: true,
     foodReq: { kind: "none" },
-    playPrereq: { kind: "none" },
+    playPrereq: { kind: "min_healthy_plants", count: 1 },
     keywords: ["Abundant"],
-    reqLabel: "Pioneer Flora (Enters Exerted)",
+    reqLabel: "Requires: \u22651 Healthy Plant",
     rulesText: "Enters Exerted."
   },
   leafcutter_ant: {
@@ -739,14 +740,14 @@ var CARDS = {
     kind: "Predator",
     aspects: ["V", "A"],
     tier: 1,
-    manaCost: 1,
+    manaCost: 2,
     aspectPips: ["V"],
     biomass: 0,
-    threat: 1,
-    foodReq: { kind: "prey", count: 1, aspectChoices: ["V", "A"] },
+    threat: 2,
+    foodReq: { kind: "prey", count: 2, aspectCount: 1, aspectChoices: ["V", "A"] },
     playPrereq: { kind: "none" },
     keywords: ["Swift"],
-    reqLabel: "Docks on: 1V or 1A Prey",
+    reqLabel: "Docks on: 1V/A + 1\u25C7 Prey",
     rulesText: ""
   },
   // Verdant Pack II (Epoch II — Thriving)
@@ -761,13 +762,12 @@ var CARDS = {
     biomass: 0,
     supportCapacity: 1,
     manaOutput: 1,
+    entersExerted: true,
     foodReq: { kind: "none" },
-    playPrereq: { kind: "min_healthy_plants", count: 2 },
+    playPrereq: { kind: "none" },
     keywords: [],
-    reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Exert: Snap-Trap Exposed rival Prey (-2 Forage; Stresses if \u22641F).",
-    canExertAbility: true,
-    exertAbilityLabel: "Snap-Trap (-2F)"
+    reqLabel: "Epoch II Flora (Enters Exerted)",
+    rulesText: "Enters Exerted. Passive (1/Gen): When a rival creature is Stressed in Daylight, +1C Energy."
   },
   beaver_dam_engineer: {
     id: "beaver_dam_engineer",
@@ -923,18 +923,19 @@ var CARDS = {
     id: "lichen_tundra",
     name: "Lichen Tundra Mat",
     kind: "Plant",
-    aspects: ["V", "F"],
+    aspects: ["F"],
     tier: 1,
     manaCost: 0,
     aspectPips: [],
     biomass: 0,
     supportCapacity: 1,
     manaOutput: 1,
+    entersExerted: true,
     foodReq: { kind: "none" },
     playPrereq: { kind: "none" },
     keywords: ["Hardy"],
-    reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: ""
+    reqLabel: "Pioneer Flora (Enters Exerted)",
+    rulesText: "Enters Exerted."
   },
   adelie_thief: {
     id: "adelie_thief",
@@ -995,11 +996,11 @@ var CARDS = {
     manaCost: 4,
     aspectPips: ["F", "F"],
     biomass: 0,
-    forage: 5,
-    supportCapacity: 2,
+    forage: 4,
+    supportCapacity: 1,
     foodReq: { kind: "plant", count: 2, aspectCount: 1, aspectChoices: ["F"] },
     playPrereq: { kind: "none" },
-    keywords: ["Hardy", "Abundant", "Displace"],
+    keywords: ["Hardy"],
     reqLabel: "Docks on: 1F + 1\u25C7 Plants",
     rulesText: "Reduces incoming AoE Scare here by 1 & shields allied Prey from Hunt Stress."
   },
@@ -1015,7 +1016,7 @@ var CARDS = {
     threat: 2,
     foodReq: { kind: "prey", count: 2, aspectCount: 1, aspectChoices: ["F"] },
     playPrereq: { kind: "none" },
-    keywords: ["Swift"],
+    keywords: ["Swift", "Hardy"],
     reqLabel: "Docks on: 1F + 1\u25C7 Prey",
     rulesText: ""
   },
@@ -1029,10 +1030,10 @@ var CARDS = {
     aspectPips: ["F"],
     biomass: 0,
     threat: 2,
-    foodReq: { kind: "prey", count: 1, aspectChoices: ["F", "U"] },
+    foodReq: { kind: "prey", count: 2, aspectCount: 1, aspectChoices: ["F", "U"] },
     playPrereq: { kind: "none" },
-    keywords: ["Ambush"],
-    reqLabel: "Docks on: 1F or 1U Prey",
+    keywords: ["Ambush", "Displace"],
+    reqLabel: "Docks on: 1F/U + 1\u25C7 Prey",
     rulesText: "Hunts pierce Protected slots."
   },
   hibernation_den: {
@@ -1154,6 +1155,8 @@ var STARTER_DECKS = {
       "desert_scrub",
       "desert_scrub",
       "desert_scrub",
+      "desert_scrub",
+      "prickly_pear",
       "prickly_pear",
       "jerboa",
       "jerboa",
@@ -1191,6 +1194,8 @@ var STARTER_DECKS = {
     pack1: [
       "kelp_bed",
       "kelp_bed",
+      "kelp_bed",
+      "cavern_moss",
       "cavern_moss",
       "cavern_moss",
       "krill_swarm",
@@ -1230,12 +1235,14 @@ var STARTER_DECKS = {
       "canopy_fern",
       "canopy_fern",
       "canopy_fern",
+      "canopy_fern",
       "mossy_nurse_log",
       "mossy_nurse_log",
       "leafcutter_ant",
       "leafcutter_ant",
       "leafcutter_ant",
       "leafcutter_ant",
+      "secretary_bird",
       "secretary_bird"
     ],
     pack2: [
@@ -1268,8 +1275,10 @@ var STARTER_DECKS = {
       "glacier_shelf",
       "glacier_shelf",
       "glacier_shelf",
+      "glacier_shelf",
       "lichen_tundra",
       "lichen_tundra",
+      "adelie_thief",
       "adelie_thief",
       "adelie_thief",
       "mountain_goat",
@@ -1321,8 +1330,8 @@ var NICHES = {
     name: "The Tidal Pool",
     epoch: 1,
     biomassPool: 3,
-    bountyLabel: "Pool: 3 Bio \xB7 Win: Cleanse 1 & +1 Energy next Dawn",
-    bountyKey: "cleanse_1_bonus_energy_1",
+    bountyLabel: "Pool: 3 Bio \xB7 Win: +1 Energy next Dawn",
+    bountyKey: "bonus_energy_1",
     slots: [
       { id: "shallow_rim", label: "Shallow Rim", role: "Any", max: 1, bonusForage: 1, bonusThreat: 1 },
       { id: "open_basin", label: "Open Basin", role: "Any", max: 99 }
@@ -1435,8 +1444,8 @@ function cardDef(defId) {
   if (!def) throw new Error(`Unknown card definition: ${defId}`);
   return def;
 }
-function getHandRefillTarget(_epoch) {
-  return DAWN_DRAW_COUNT;
+function getHandRefillTarget(epoch) {
+  return epoch === 1 ? DAWN_DRAW_COUNT : 2;
 }
 function isFodderUnit(unit) {
   return unit.pitchKind === "fodder" || unit.defId === "fodder_patch";
@@ -1490,14 +1499,21 @@ function drawCards(state, player, count) {
   return drawn;
 }
 function ensureOpeningPlant(state, player) {
-  if (player.hand.some((id) => cardDef(id).kind === "Plant")) return;
-  const plantIdx = player.drawPile.findIndex((id) => cardDef(id).kind === "Plant");
-  if (plantIdx === -1 || player.hand.length === 0) return;
-  const [plant] = player.drawPile.splice(plantIdx, 1);
-  const swappedOut = player.hand.pop();
-  player.hand.push(plant);
-  player.drawPile.push(swappedOut);
-  shuffleInPlace(player.drawPile, state);
+  const minOpeningPlants = 2;
+  let plantCount = player.hand.filter((id) => cardDef(id).kind === "Plant").length;
+  let swapped = false;
+  while (plantCount < minOpeningPlants) {
+    const plantIdx = player.drawPile.findIndex((id) => cardDef(id).kind === "Plant");
+    const nonPlantHandIdx = player.hand.findIndex((id) => cardDef(id).kind !== "Plant");
+    if (plantIdx === -1 || nonPlantHandIdx === -1) break;
+    const [plant] = player.drawPile.splice(plantIdx, 1);
+    const [swappedOut] = player.hand.splice(nonPlantHandIdx, 1);
+    player.hand.push(plant);
+    player.drawPile.push(swappedOut);
+    plantCount += 1;
+    swapped = true;
+  }
+  if (swapped) shuffleInPlace(player.drawPile, state);
 }
 function createGame(opts) {
   const seed = opts.seed ?? Math.floor(Date.now() % 1e6);
@@ -1678,7 +1694,6 @@ function isOrganismDormant(state, unit, visited = /* @__PURE__ */ new Set()) {
   const def = cardDef(unit.defId);
   if (def.kind === "Plant") return false;
   if (def.foodReq.kind === "none") return false;
-  if (unit.ambushedFromHand && unit.faceDown) return false;
   if (def.kind === "Prey" && hasAdaptation(state, unit.owner, "mycelial_bloom")) {
     const hasHealthyPlant = state.players[unit.owner].board.some(
       (p) => !p.isWasteland && !p.stressed && cardDef(p.defId).kind === "Plant"
@@ -2231,6 +2246,13 @@ function canAmbushFromHand(state, pid, handIndex) {
   if (!def.keywords.includes("Ambush")) return { ok: false, reason: "Card does not have Ambush" };
   const payment = findManaPayment(player, def.manaCost, def.aspectPips, def.anyOfPip, state);
   if (!payment) return { ok: false, reason: `Need ${def.manaCost} Energy` };
+  const hosts = findValidHostUids(state, pid, defId);
+  if (!hosts) {
+    return {
+      ok: false,
+      reason: `Needs open ${def.foodReq.kind === "prey" ? "Prey" : "Plant"} socket(s) to dock Ambush`
+    };
+  }
   return { ok: true };
 }
 function awardBiomass(state, pid, amount, reason, sink) {
@@ -2358,6 +2380,16 @@ function applyStress(state, unit, reason, isDaylight = true) {
   if (isDaylight && unit.defId === "prickly_pear") {
     state.players[unit.owner].bonusMana.A += 1;
     addLog(state, `Prickly Pear Cluster triggered (+1 Arid Energy) when Stressed!`);
+  }
+  if (isDaylight && def.kind !== "Plant") {
+    const rival = state.players[otherPlayer(unit.owner)];
+    for (const plant of rival.board) {
+      if (plant.defId === "venus_flytrap" && !plant.stressed && !plant.flytrapTriggeredThisGen) {
+        plant.flytrapTriggeredThisGen = true;
+        rival.bonusMana.C += 1;
+        addLog(state, `Venus Flytrap (${rival.name}) digested Stressed rival ${def.name} (+1C Energy)!`);
+      }
+    }
   }
   addLog(state, `${def.name} (${state.players[unit.owner].name}) became Stressed (${reason}).`);
   return true;
@@ -3517,13 +3549,14 @@ function resolveDuskAndCensus(state) {
       u.driftChosenNicheId = null;
       if (u.ambushedFromHand) {
         u.ambushedFromHand = false;
-        const hosts = findValidHostUids(state, pid, u.defId, u.uid);
-        if (hosts) {
-          u.hostUids = hosts;
-          addLog(state, `${cardDef(u.defId).name} returned Home and docked onto your food chain.`);
-        } else {
-          u.hostUids = [];
-          addLog(state, `${cardDef(u.defId).name} returned Home without an open Food Socket (Dormant).`);
+        if (u.hostUids.length === 0) {
+          const hosts = findValidHostUids(state, pid, u.defId, u.uid);
+          if (hosts) {
+            u.hostUids = hosts;
+            addLog(state, `${cardDef(u.defId).name} returned Home and docked onto your food chain.`);
+          } else {
+            addLog(state, `${cardDef(u.defId).name} returned Home without an open Food Socket (Dormant).`);
+          }
         }
       }
     }
@@ -3636,6 +3669,7 @@ function runCensusAndAdvanceDawn(state, report, startP1, startP2, shelteredAtDus
       u.tempHardy = false;
       u.parched = false;
       u.cuckooTriggeredThisGen = false;
+      u.flytrapTriggeredThisGen = false;
     }
   }
   state.activeWeather = [];
@@ -3819,10 +3853,10 @@ function runAutomaticDawn(state, shelteredAtDusk = { p1: 0, p2: 0 }, shelteredUi
         summary.previousAbilityName = prevBioAb.name;
         summary.newAbilityName = nextBioAb.name;
         summary.newAbilityText = nextBioAb.text;
-        summary.newRefillCap = DAWN_DRAW_COUNT;
+        summary.newRefillCap = getHandRefillTarget(p.epoch);
         summary.evolutionRummageAvailable = true;
       }
-      const msg = `${p.name} evolved to Epoch II! (+1 Pack II Card \xB7 Free Rummage \xB7 Active: ${nextBioAb.name})`;
+      const msg = `${p.name} evolved to Epoch II! (Draw 2/Gen \xB7 +1 Pack II Card \xB7 Free Rummage \xB7 Active: ${nextBioAb.name})`;
       addLog(state, msg);
       events.push({ owner: pid, kind: "evolved", text: msg });
     } else if (state.generation >= 6 && p.epoch < 3) {
@@ -3847,15 +3881,18 @@ function runAutomaticDawn(state, shelteredAtDusk = { p1: 0, p2: 0 }, shelteredUi
         summary.previousAbilityName = prevBioAb.name;
         summary.newAbilityName = nextBioAb.name;
         summary.newAbilityText = nextBioAb.text;
-        summary.newRefillCap = DAWN_DRAW_COUNT;
+        summary.newRefillCap = getHandRefillTarget(p.epoch);
         summary.evolutionRummageAvailable = true;
       }
       const msg = `${p.name} evolved to Epoch III! (+1 Pack III Card \xB7 Free Rummage \xB7 Active: ${nextBioAb.name})`;
       addLog(state, msg);
       events.push({ owner: pid, kind: "evolved", text: msg });
     }
-    if (summary) summary.newRefillCap = DAWN_DRAW_COUNT;
-    const totalToDraw = DAWN_DRAW_COUNT + p.pendingBonusDawnDraw;
+    const baseDrawCap = getHandRefillTarget(p.epoch);
+    const evolvedThisDawn = Boolean(summary?.evolvedToEpoch);
+    if (summary) summary.newRefillCap = baseDrawCap;
+    const libraryDraws = evolvedThisDawn ? Math.max(1, baseDrawCap - 1) : baseDrawCap;
+    const totalToDraw = libraryDraws + p.pendingBonusDawnDraw;
     p.pendingBonusDawnDraw = 0;
     const reshuffleBefore = p.lastReshuffleSeq ?? 0;
     if (totalToDraw > 0) {
@@ -4240,26 +4277,41 @@ function applyActionCore(state, action) {
       if (!slot) throw new Error("Invalid Slot");
       const slotCheck = canAmbushIntoSlot(state, defId, niche, slot, action.player);
       if (!slotCheck.ok) throw new Error(slotCheck.reason);
+      let chosenHosts = null;
+      if (action.hostUids && action.hostUids.length > 0) {
+        if (!validateExplicitHostUids(state, action.player, defId, action.hostUids)) {
+          throw new Error("Selected host(s) cannot feed this Ambush creature");
+        }
+        chosenHosts = [...action.hostUids];
+      } else {
+        chosenHosts = findValidHostUids(state, action.player, defId);
+      }
+      if (!chosenHosts) throw new Error("No open Food Socket(s) to anchor Ambush");
       const payment = resolveManaPayment(state, action.player, def.manaCost, def.aspectPips, def.anyOfPip, action.manaPayment);
       spendManaPayment(state, p, payment, def.manaCost);
       p.hand.splice(action.handIndex, 1);
-      const unit = makeBoardUnit(state, action.player, defId, []);
+      const unit = makeBoardUnit(state, action.player, defId, chosenHosts);
       unit.ambushedFromHand = true;
       unit.faceDown = true;
       unit.acclimating = false;
       unit.location = { zone: "niche", nicheId: niche.id, slotId: slot.id };
       p.board.push(unit);
-      addLog(state, `${p.name} played an Ambush face-down from hand into ${niche.name} (${slot.label})!`);
+      const hostNames = chosenHosts.map((id) => resolveUnitLabel(state, id) ?? id).join(" + ");
+      const kindLabel = def.kind === "Predator" ? "Predator" : "Prey";
+      addLog(
+        state,
+        `${p.name} played a hidden ${kindLabel} Ambush docked onto ${hostNames} \u2192 ${niche.name} (${slot.label})!`
+      );
       recordActionEvent(state, {
         player: action.player,
         kind: "ambush",
         isHiddenAmbush: true,
-        verb: "AMBUSH FROM HAND",
-        title: "Hidden Ambush",
-        subtitle: `Played face-down into ${niche.name} \xB7 ${slot.label}`,
+        verb: `${kindLabel.toUpperCase()} AMBUSH`,
+        title: `Hidden ${kindLabel} Ambush`,
+        subtitle: `Docked on ${hostNames} \u2192 ${niche.name} \xB7 ${slot.label}`,
         nicheId: niche.id,
         slotId: slot.id,
-        affectedUids: [unit.uid]
+        affectedUids: [unit.uid, ...chosenHosts]
       });
       advanceTurn(state);
       return state;
@@ -4583,28 +4635,6 @@ function applyActionCore(state, action) {
           subtitle = hit ? `Stressed ${cardDef(target.defId).name} & gained +1 Biomass!` : `Hardy blocked Stress \xB7 +1 Biomass!`;
         } else {
           addLog(state, `${p.name} exerted Diamondback Matriarch (no Exposed target).`);
-        }
-      } else if (src.defId === "venus_flytrap") {
-        const target = opp.board.find(
-          (u) => u.uid === action.targetUid && !u.stressed && !u.parasiteFor && !u.faceDown && u.location.zone === "niche" && cardDef(u.defId).kind === "Prey"
-        ) ?? opp.board.find(
-          (u) => !u.stressed && !u.parasiteFor && !u.faceDown && u.location.zone === "niche" && cardDef(u.defId).kind === "Prey"
-        );
-        if (target) {
-          affectedUids.push(target.uid);
-          target.tempForage -= 2;
-          const tDef = cardDef(target.defId);
-          const remainingForage = (tDef.forage ?? 0) + target.tempForage;
-          if (remainingForage <= 1) {
-            const hit = applyStress(state, target, "Venus Flytrap Snap-Trap", true);
-            if (hit) stressedUids.push(target.uid);
-            subtitle = hit ? `Snapped ${tDef.name} (-2F \u2192 Stressed!)` : `Snapped ${tDef.name} (-2F \xB7 Hardy resisted Stress)`;
-          } else {
-            subtitle = `Snapped ${tDef.name} (-2 Forage)`;
-          }
-          addLog(state, `${p.name} triggered Venus Flytrap Snap-Trap on ${tDef.name} (-2F)!`);
-        } else {
-          addLog(state, `${p.name} exerted Venus Flytrap (no Exposed rival Prey).`);
         }
       } else if (src.defId === "archerfish") {
         const target = opp.board.find(

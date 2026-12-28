@@ -2750,37 +2750,38 @@
    - INNER ART WINDOW BORDER differentiates subtype: Prey | Predator | Megaflora | Event | Weather | Adaptation
    ============================================================================ */
 
-/* --- MAJOR TYPE 1: FLORA / PLANTS (Double-Fillet Botanical Plate Outer Frame) --- */
+/* --- MAJOR TYPE 1: FLORA / PLANTS (Bold Carved Botanical Emerald-Gold Outer Frame) --- */
 .f1-card.frame-plant {
-  border-radius: 6px 6px 12px 12px !important;
+  border-radius: 5px 5px 14px 14px !important;
   clip-path: none !important;
-  border: 2.5px solid #2e6039 !important;
+  border: 4px solid #2b8a4e !important;
   box-shadow:
-    inset 0 0 0 1.5px rgba(226, 206, 138, 0.72),
-    0 6px 16px rgba(0, 0, 0, 0.52);
+    inset 0 0 0 2px rgba(217, 249, 157, 0.72),
+    0 0 0 1px #102a1a,
+    0 8px 18px rgba(0, 0, 0, 0.58) !important;
 }
 
-/* --- MAJOR TYPE 2: CREATURES (Unified Specimen Outer Frame for Prey & Predator) --- */
+/* --- MAJOR TYPE 2: CREATURES (Warm Burnished Bronze & Leather Outer Frame) --- */
 .f1-card.frame-creature,
 .f1-card.frame-prey,
 .f1-card.frame-predator {
-  border-radius: 12px !important;
+  border-radius: 13px !important;
   clip-path: none !important;
-  border: 2.5px solid #6b4b22 !important;
+  border: 4px solid #b8732a !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 244, 212, 0.6),
-    inset 0 0 0 1px rgba(48, 30, 12, 0.35),
-    0 6px 16px rgba(0, 0, 0, 0.52);
+    inset 0 0 0 2px rgba(254, 215, 170, 0.58),
+    0 0 0 1px #2b1808,
+    0 8px 18px rgba(0, 0, 0, 0.58) !important;
 }
 
-/* --- MAJOR TYPE 3: PHENOMENA (Beveled Obsidian-Silver Outer Frame for Event/Weather/Adaptation) --- */
+/* --- MAJOR TYPE 3: PHENOMENA (Forged Obsidian-Silver Chamfered Outer Frame) --- */
 .f1-card.frame-force {
-  border-radius: 4px !important;
-  clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0% calc(100% - 8px), 0% 8px) !important;
-  border: 2.5px solid #9db4d0 !important;
+  border-radius: 3px !important;
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0% calc(100% - 10px), 0% 10px) !important;
+  border: 4px solid #cbd5e1 !important;
   box-shadow:
-    inset 0 0 0 1.5px rgba(24, 34, 48, 0.62),
-    0 6px 18px rgba(0, 0, 0, 0.6);
+    inset 0 0 0 2.5px rgba(15, 23, 42, 0.88),
+    0 8px 20px rgba(0, 0, 0, 0.68) !important;
 }
 
 /* --- INNER ART WINDOW: FULL 4:3 CANVAS FOR ALL CARDS (NO TINY PORTHOLE!) --- */
@@ -2794,52 +2795,53 @@
   height: auto !important;
   aspect-ratio: 4 / 3 !important;
   border-radius: 4px !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25) !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.32) !important;
 }
 
-/* Subtype Inner Borders */
+/* Bold Subtype Inner Art-Window Borders */
 .f1-card.sub-plant .f1-art-window {
   border-radius: 4px !important;
-  border: 2px solid #35663e !important;
+  border: 3px solid #2c7a46 !important;
+  box-shadow: 0 0 0 1px rgba(187, 247, 208, 0.45) !important;
 }
 
 .f1-card.sub-megaflora .f1-art-window {
-  border-radius: 16px 16px 4px 4px !important;
-  border: 2.5px solid #f4d378 !important;
-  box-shadow: 0 0 0 1px #7c5212, inset 0 0 10px rgba(250, 214, 110, 0.35) !important;
+  border-radius: 18px 18px 4px 4px !important;
+  border: 3.5px solid #facc15 !important;
+  box-shadow: 0 0 0 1.5px #7c5212, inset 0 0 12px rgba(250, 214, 110, 0.42) !important;
 }
 
 .f1-card.sub-prey .f1-art-window {
   border-radius: 44% 44% 6px 6px / 18% 18% 6px 6px !important;
   clip-path: none !important;
-  border: 2.5px solid #9e762d !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 245, 214, 0.45) !important;
+  border: 3.5px solid #eab308 !important;
+  box-shadow: 0 0 0 1px rgba(254, 240, 138, 0.55), inset 0 0 0 1px rgba(255, 245, 214, 0.5) !important;
 }
 
 .f1-card.sub-predator .f1-art-window {
   border-radius: 2px !important;
-  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 12px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0% calc(100% - 6px), 0% 12px) !important;
-  border: 2.5px solid #992620 !important;
-  box-shadow: 0 0 0 1px rgba(252, 165, 165, 0.45) !important;
+  clip-path: polygon(13px 0%, calc(100% - 13px) 0%, 100% 13px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0% calc(100% - 7px), 0% 13px) !important;
+  border: 3.5px solid #dc2626 !important;
+  box-shadow: 0 0 0 1.5px rgba(252, 165, 165, 0.65), inset 0 0 10px rgba(153, 27, 27, 0.35) !important;
 }
 
 .f1-card.sub-event .f1-art-window {
   border-radius: 3px !important;
-  clip-path: polygon(8px 0%, 100% 0%, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0% 100%, 0% 8px) !important;
-  border: 2.5px solid #d97706 !important;
+  clip-path: polygon(9px 0%, 100% 0%, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0% 100%, 0% 9px) !important;
+  border: 3.5px solid #f59e0b !important;
 }
 
 .f1-card.sub-weather .f1-art-window {
-  border-radius: 14px 14px 4px 4px !important;
+  border-radius: 16px 16px 4px 4px !important;
   clip-path: none !important;
-  border: 2.5px solid #38bdf8 !important;
+  border: 3.5px solid #38bdf8 !important;
 }
 
 .f1-card.sub-adaptation .f1-art-window {
   border-radius: 6px !important;
   clip-path: none !important;
-  border: 2.5px solid #10b981 !important;
-  box-shadow: 0 0 0 1px #fde68a !important;
+  border: 3.5px solid #10b981 !important;
+  box-shadow: 0 0 0 1.5px #fde68a !important;
 }
 
 @media (max-height: 780px) {
@@ -4475,6 +4477,46 @@ button.deck-card-stack.is-clickable:hover .deck-top-card {
 .compendium-card-grid,
 .card-picker-grid {
   row-gap: 22px;
+}
+
+/* ============================================================================
+   RPT-N9VT: HIDDEN AMBUSH BOARD SHADOW TILES & NICHE PREY/PREDATOR TELEGRAPH
+   ============================================================================ */
+.fauna-tile.is-hidden-ambush-tile {
+  border-style: dashed;
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.35), 0 8px 18px rgba(0, 0, 0, 0.78);
+}
+
+.fauna-tile.is-hidden-prey {
+  border-color: #38bdf8 !important;
+}
+
+.fauna-tile.is-hidden-predator {
+  border-color: #f87171 !important;
+}
+
+.tile-state-chip.is-kind-prey {
+  background: rgba(14, 116, 144, 0.92);
+  border-color: #7dd3fc;
+  color: #f0f9ff;
+}
+
+.tile-state-chip.is-kind-predator {
+  background: rgba(153, 27, 27, 0.92);
+  border-color: #fca5a5;
+  color: #fef2f2;
+}
+
+.occ-token.is-lurk-prey {
+  border-color: #38bdf8 !important;
+  background: linear-gradient(180deg, rgba(14, 64, 92, 0.94), rgba(10, 35, 56, 0.96)) !important;
+  color: #e0f2fe !important;
+}
+
+.occ-token.is-lurk-predator {
+  border-color: #f87171 !important;
+  background: linear-gradient(180deg, rgba(112, 22, 34, 0.94), rgba(62, 12, 22, 0.96)) !important;
+  color: #fee2e2 !important;
 }
 
 

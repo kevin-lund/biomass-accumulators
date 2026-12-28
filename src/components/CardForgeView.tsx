@@ -50,7 +50,7 @@ const ALL_KEYWORDS: Keyword[] = [
   'Fierce',
   'Symbiosis',
 ];
-const ALL_EXTRA_COSTS: Array<{ key: keyof PowerBudgetConfig['cost']['extraCosts']; label: string }> = [
+const ALL_EXTRA_COSTS: Array<{ key: keyof PowerBudgetConfig['shared']['extraCosts']; label: string }> = [
   { key: 'stressOwnPlant', label: 'Stress Own Plant' },
   { key: 'mandatoryExertPredator', label: 'Mandatory Exert Predator' },
   { key: 'mandatoryExertPrey', label: 'Mandatory Exert Prey' },
@@ -190,7 +190,9 @@ function deepMergeRecords<T extends Record<string, unknown>>(base: T, override: 
 
 function mergeBudgetConfig(saved?: Partial<PowerBudgetConfig>): PowerBudgetConfig {
   const base = cloneDefaultBudgetConfig();
-  if (!saved || typeof saved !== 'object') return base;
+  if (!saved || typeof saved !== 'object' || !saved.flora || !saved.prey || !saved.predator || !saved.phenomenon) {
+    return base;
+  }
   return deepMergeRecords(
     base as unknown as Record<string, unknown>,
     saved as unknown as Record<string, unknown>
@@ -588,12 +590,19 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
 
   const curvePoints = useMemo(() => {
     const pts: string[] = [];
+    const tr = activeAudit.track === 'flora' ? 'prey' : activeAudit.track;
+    const floor =
+      tr === 'predator'
+        ? formulaConfig.predator.baseFloor
+        : tr === 'phenomenon'
+          ? formulaConfig.phenomenon.oneShotFloor
+          : formulaConfig.prey.baseFloor;
     for (let m = 0; m <= 7; m += 0.25) {
-      const bp = formulaConfig.cost.cardActionFloor + evaluateManaBudget(m, formulaConfig);
+      const bp = floor + evaluateManaBudget(m, formulaConfig, tr);
       pts.push(`${mapX(m).toFixed(1)},${mapY(bp).toFixed(1)}`);
     }
     return pts.join(' ');
-  }, [formulaConfig]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [formulaConfig, activeAudit.track]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nonPlantAudits = useMemo(() => allAudits.filter(a => a.kind !== 'Plant'), [allAudits]);
   const draftCount = Object.keys(draftCards).length + Object.keys(draftAnnotations).length;
@@ -897,10 +906,16 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                     </strong>
                   </div>
                   <div className="forge-meta-line">
+                    <span>Budget Track</span>
+                    <strong id="forge-active-track">{activeAudit.trackLabel}</strong>
+                  </div>
+                  <div className="forge-meta-line">
                     <span>Sockets</span>
                     <strong>
                       {activeCard.kind === 'Plant' || activeCard.kind === 'Prey'
-                        ? `${activeCard.supportCapacity ?? 1} ${isAbundant ? '(Abundant)' : '(Standard)'}`
+                        ? (activeCard.supportCapacity ?? 1) === 0
+                          ? '0 (Cannot Host)'
+                          : `${activeCard.supportCapacity ?? 1} ${isAbundant ? '(Abundant)' : '(Standard)'}`
                         : '0'}
                     </strong>
                   </div>
@@ -1336,7 +1351,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                           updateAnnotation({ extraCostTags: next });
                         }}
                       >
-                        {ec.label} (+{(formulaConfig.cost.extraCosts[ec.key] ?? 0).toFixed(2)})
+                        {ec.label} (+{(formulaConfig.shared.extraCosts[ec.key] ?? 0).toFixed(2)})
                       </button>
                     );
                   })}
@@ -1346,11 +1361,11 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
 
             {/* 3. STATS & ABUNDANT */}
             <fieldset className="forge-fieldset">
-              <legend>3 · Stats &amp; Abundant</legend>
+              <legend>3 · Stats &amp; Sockets</legend>
               {activeCard.kind === 'Prey' && (
                 <>
                   <div className="forge-stepper-row">
-                    <span>Forage ({formulaConfig.value.foragePoint} BP / pt)</span>
+                    <span>Forage ({formulaConfig.prey.foragePoint} BP / pt)</span>
                     <div className="forge-stepper-controls">
                       <button
                         type="button"
@@ -1385,7 +1400,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
               {activeCard.kind === 'Predator' && (
                 <>
                   <div className="forge-stepper-row">
-                    <span>Threat ({formulaConfig.value.threatPoint} BP / pt)</span>
+                    <span>Threat ({formulaConfig.predator.threatPoint} BP / pt)</span>
                     <div className="forge-stepper-controls">
                       <button
                         type="button"
@@ -1424,7 +1439,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                     <button
                       type="button"
                       className="forge-step-btn"
-                      onClick={() => updateCard({ manaOutput: Math.max(1, (activeCard.manaOutput ?? 1) - 1) })}
+                      onClick={() => updateCard({ manaOutput: Math.max(0, (activeCard.manaOutput ?? 1) - 1) })}
                     >
                       −
                     </button>
@@ -1440,10 +1455,10 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 </div>
               )}
 
-              {(activeCard.kind === 'Plant' || activeCard.kind === 'Prey') && (
+              {activeCard.kind === 'Plant' && (
                 <div className="forge-stepper-row">
                   <span>
-                    Abundant (+{formulaConfig.value.abundantSecondSocket.toFixed(2)} BP)
+                    Abundant (+{formulaConfig.flora.abundantSecondSocket.toFixed(2)} BP)
                   </span>
                   <button
                     type="button"
@@ -1453,6 +1468,39 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                   >
                     {isAbundant ? '✦ Abundant (2 Sockets)' : 'Standard (1 Socket)'}
                   </button>
+                </div>
+              )}
+
+              {activeCard.kind === 'Prey' && (
+                <div className="forge-stepper-row">
+                  <span>Predator Sockets</span>
+                  <div className="forge-chip-grid">
+                    {[
+                      { val: 0, label: `0 (Burrower −${formulaConfig.prey.zeroPredatorSocketsCredit.toFixed(2)})` },
+                      { val: 1, label: '1 (Std)' },
+                      { val: 2, label: `2 (Abundant +${formulaConfig.prey.abundantSecondSocket.toFixed(2)})` },
+                    ].map(opt => {
+                      const curCap = activeCard.supportCapacity ?? 1;
+                      const on = curCap === opt.val;
+                      return (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          className={`forge-chip-btn ${on ? 'is-on' : ''}`}
+                          onClick={() => {
+                            sfx.brassClick();
+                            const kws: Keyword[] = activeCard.keywords.filter(
+                              k => k !== 'Abundant' && k !== 'Abundant 2' && k !== 'Abundant 3'
+                            );
+                            if (opt.val === 2) kws.push('Abundant');
+                            updateCard({ supportCapacity: opt.val, keywords: kws });
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -1689,8 +1737,12 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                       : activeCard.keywords.includes(kw);
                   const bp =
                     kw === 'Abundant'
-                      ? formulaConfig.value.abundantSecondSocket
-                      : (formulaConfig.value.keywords[kw] ?? 0);
+                      ? activeCard.kind === 'Plant'
+                        ? formulaConfig.flora.abundantSecondSocket
+                        : formulaConfig.prey.abundantSecondSocket
+                      : kw === 'Hardy' && activeCard.kind === 'Plant'
+                        ? formulaConfig.flora.hardyValue
+                        : (formulaConfig.keywords[kw] ?? 0);
                   return (
                     <button
                       key={kw}
@@ -2058,170 +2110,191 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
 
           <div className="forge-formula-body">
             <div className="forge-formula-group">
-              <div className="forge-section-eyebrow">NON-LINEAR ENERGY CURVE</div>
+              <div className="forge-section-eyebrow">TRACK 1 · FLORA (ZERO-BASED DEVIATION)</div>
               <FormulaSlider
-                label="Card + Action Floor"
-                value={formulaConfig.cost.cardActionFloor}
-                min={0.5}
-                max={2.5}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({ ...c, cost: { ...c.cost, cardActionFloor: v } }))
-                }
-              />
-              <FormulaSlider
-                label="Energy Linear Slope"
-                value={formulaConfig.cost.manaLinear}
-                min={0.6}
-                max={1.6}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({ ...c, cost: { ...c.cost, manaLinear: v } }))
-                }
-              />
-              <FormulaSlider
-                label="Energy Convexity (Quad)"
-                value={formulaConfig.cost.manaQuad}
-                min={0}
-                max={0.35}
-                step={0.01}
-                onChange={v =>
-                  setFormulaConfig(c => ({ ...c, cost: { ...c.cost, manaQuad: v } }))
-                }
-              />
-              <FormulaSlider
-                label="Convex Start Energy"
-                value={formulaConfig.cost.manaConvexStart}
-                min={0}
-                max={4}
-                step={1}
-                onChange={v =>
-                  setFormulaConfig(c => ({ ...c, cost: { ...c.cost, manaConvexStart: v } }))
-                }
-              />
-              <FormulaSlider
-                label="One-Shot Force Multiplier"
-                value={formulaConfig.cost.oneShotBudgetMultiplier}
-                min={0.5}
-                max={1.1}
-                step={0.02}
-                onChange={v =>
-                  setFormulaConfig(c => ({ ...c, cost: { ...c.cost, oneShotBudgetMultiplier: v } }))
-                }
-              />
-            </div>
-
-            <div className="forge-formula-group">
-              <div className="forge-section-eyebrow">KEYWORDS &amp; SOCKETS (VALUE BP)</div>
-              <FormulaSlider
-                label="Keyword: Ambush"
-                value={formulaConfig.value.keywords.Ambush ?? 2.0}
-                min={0.5}
-                max={3.5}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({
-                    ...c,
-                    value: { ...c.value, keywords: { ...c.value.keywords, Ambush: v } },
-                  }))
-                }
-              />
-              <FormulaSlider
-                label="Keyword: Swift"
-                value={formulaConfig.value.keywords.Swift ?? 1.05}
-                min={0.2}
-                max={2.5}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({
-                    ...c,
-                    value: { ...c.value, keywords: { ...c.value.keywords, Swift: v } },
-                  }))
-                }
-              />
-              <FormulaSlider
-                label="Keyword: Hardy"
-                value={formulaConfig.value.keywords.Hardy ?? 1.05}
-                min={0.2}
-                max={2.5}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({
-                    ...c,
-                    value: { ...c.value, keywords: { ...c.value.keywords, Hardy: v } },
-                  }))
-                }
-              />
-              <FormulaSlider
-                label="Abundant (2nd Socket)"
-                value={formulaConfig.value.abundantSecondSocket}
-                min={0.3}
-                max={2.5}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({ ...c, value: { ...c.value, abundantSecondSocket: v } }))
-                }
-              />
-              <FormulaSlider
-                label="AoE Threat / Point (1–4T)"
-                value={formulaConfig.value.threatPoint}
-                min={1.0}
-                max={3.5}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({ ...c, value: { ...c.value, threatPoint: v } }))
-                }
-              />
-              <FormulaSlider
-                label="Apex Dominance (per T>2)"
-                value={formulaConfig.value.apexThreatBonus}
-                min={0.0}
-                max={1.0}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({ ...c, value: { ...c.value, apexThreatBonus: v } }))
-                }
-              />
-            </div>
-
-            <div className="forge-formula-group">
-              <div className="forge-section-eyebrow">FOOD-CHAIN TETHER CREDITS</div>
-              <FormulaSlider
-                label="Docks on 1 Prey"
-                value={formulaConfig.cost.foodReq.prey1}
-                min={0.3}
-                max={2.5}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({
-                    ...c,
-                    cost: { ...c.cost, foodReq: { ...c.cost.foodReq, prey1: v } },
-                  }))
-                }
-              />
-              <FormulaSlider
-                label="Docks on 2 Plants"
-                value={formulaConfig.cost.foodReq.plant2}
-                min={0.5}
-                max={2.5}
-                step={0.05}
-                onChange={v =>
-                  setFormulaConfig(c => ({
-                    ...c,
-                    cost: { ...c.cost, foodReq: { ...c.cost.foodReq, plant2: v } },
-                  }))
-                }
-              />
-              <FormulaSlider
-                label="Prereq: Healthy Predator"
-                value={formulaConfig.cost.playPrereq.healthyPredator}
-                min={0.5}
+                label="Pack I Allowance (Base 2.00)"
+                value={formulaConfig.flora.packAllowance[1]}
+                min={2.0}
                 max={3.0}
                 step={0.05}
                 onChange={v =>
                   setFormulaConfig(c => ({
                     ...c,
-                    cost: { ...c.cost, playPrereq: { ...c.cost.playPrereq, healthyPredator: v } },
+                    flora: { ...c.flora, packAllowance: { ...c.flora.packAllowance, 1: v } },
+                  }))
+                }
+              />
+              <FormulaSlider
+                label="Pack III Megaflora Allowance"
+                value={formulaConfig.flora.packAllowance[3]}
+                min={3.5}
+                max={6.5}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({
+                    ...c,
+                    flora: { ...c.flora, packAllowance: { ...c.flora.packAllowance, 3: v } },
+                  }))
+                }
+              />
+              <FormulaSlider
+                label="Enters Exerted Base (1E)"
+                value={formulaConfig.flora.entersExertedBase}
+                min={0.3}
+                max={1.5}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, flora: { ...c.flora, entersExertedBase: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Enters Exerted Extra / +1E"
+                value={formulaConfig.flora.entersExertedExtraPerE}
+                min={0.0}
+                max={1.0}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, flora: { ...c.flora, entersExertedExtraPerE: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Flora Abundant (2nd Socket)"
+                value={formulaConfig.flora.abundantSecondSocket}
+                min={1.0}
+                max={3.0}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, flora: { ...c.flora, abundantSecondSocket: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Flora Extra Energy (+1E → +2E)"
+                value={formulaConfig.flora.extraEnergyPerE}
+                min={1.2}
+                max={3.5}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, flora: { ...c.flora, extraEnergyPerE: v } }))
+                }
+              />
+            </div>
+
+            <div className="forge-formula-group">
+              <div className="forge-section-eyebrow">TRACK 2 &amp; 3 · PREY &amp; PREDATOR PYRAMID</div>
+              <FormulaSlider
+                label="Prey 1-Socket Rush Surcharge"
+                value={formulaConfig.prey.oneSocketSurcharge}
+                min={0.5}
+                max={3.5}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, prey: { ...c.prey, oneSocketSurcharge: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Prey 0-Pred-Socket Downside"
+                value={formulaConfig.prey.zeroPredatorSocketsCredit}
+                min={0.2}
+                max={2.0}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, prey: { ...c.prey, zeroPredatorSocketsCredit: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Predator 1-Socket Surcharge"
+                value={formulaConfig.predator.oneSocketSurcharge}
+                min={1.0}
+                max={4.5}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, predator: { ...c.predator, oneSocketSurcharge: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Predator AoE Threat / Pt"
+                value={formulaConfig.predator.threatPoint}
+                min={1.2}
+                max={3.2}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, predator: { ...c.predator, threatPoint: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Predator Stacked-Breaker Penalty"
+                value={formulaConfig.predator.stackedCurveBreakerPenalty}
+                min={0.0}
+                max={3.0}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, predator: { ...c.predator, stackedCurveBreakerPenalty: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Repeatable Exert Multiplier"
+                value={formulaConfig.predator.repeatableExertMultiplier}
+                min={1.0}
+                max={2.5}
+                step={0.1}
+                onChange={v =>
+                  setFormulaConfig(c => ({
+                    ...c,
+                    prey: { ...c.prey, repeatableExertMultiplier: v },
+                    predator: { ...c.predator, repeatableExertMultiplier: v },
+                  }))
+                }
+              />
+            </div>
+
+            <div className="forge-formula-group">
+              <div className="forge-section-eyebrow">TRACK 4 · PHENOMENA &amp; KEYWORDS</div>
+              <FormulaSlider
+                label="One-Shot Spell Floor"
+                value={formulaConfig.phenomenon.oneShotFloor}
+                min={0.4}
+                max={2.0}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({ ...c, phenomenon: { ...c.phenomenon, oneShotFloor: v } }))
+                }
+              />
+              <FormulaSlider
+                label="Keyword: Ambush"
+                value={formulaConfig.keywords.Ambush ?? 2.0}
+                min={0.5}
+                max={3.5}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({
+                    ...c,
+                    keywords: { ...c.keywords, Ambush: v },
+                  }))
+                }
+              />
+              <FormulaSlider
+                label="Keyword: Swift"
+                value={formulaConfig.keywords.Swift ?? 1.05}
+                min={0.2}
+                max={2.5}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({
+                    ...c,
+                    keywords: { ...c.keywords, Swift: v },
+                  }))
+                }
+              />
+              <FormulaSlider
+                label="Keyword: Hardy"
+                value={formulaConfig.keywords.Hardy ?? 1.05}
+                min={0.2}
+                max={2.5}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({
+                    ...c,
+                    keywords: { ...c.keywords, Hardy: v },
                   }))
                 }
               />

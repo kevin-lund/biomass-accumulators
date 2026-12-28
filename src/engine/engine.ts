@@ -67,9 +67,9 @@ export function cardDef(defId: string): CardDefinition {
   return def;
 }
 
-/** v0.12: Fixed Dawn Draw 1 per Generation (retained export name for UI compatibility). */
-export function getHandRefillTarget(_epoch: 1 | 2 | 3): number {
-  return DAWN_DRAW_COUNT;
+/** v0.13: Epoch I draws 1/Gen; Epoch II–III draw 2/Gen to prevent mid-game top-decking while keeping Gen 1–2 tight. */
+export function getHandRefillTarget(epoch: 1 | 2 | 3): number {
+  return epoch === 1 ? DAWN_DRAW_COUNT : 2;
 }
 
 export function isFodderUnit(unit: BoardOrganism): boolean {
@@ -129,15 +129,23 @@ function drawCards(state: GameState, player: PlayerState, count: number): number
   return drawn;
 }
 
+/** v0.13: Guarantees >=2 Plants in every opening 5-card hand to prevent Turn 1–2 Plant screw. */
 function ensureOpeningPlant(state: GameState, player: PlayerState): void {
-  if (player.hand.some(id => cardDef(id).kind === 'Plant')) return;
-  const plantIdx = player.drawPile.findIndex(id => cardDef(id).kind === 'Plant');
-  if (plantIdx === -1 || player.hand.length === 0) return;
-  const [plant] = player.drawPile.splice(plantIdx, 1);
-  const swappedOut = player.hand.pop()!;
-  player.hand.push(plant);
-  player.drawPile.push(swappedOut);
-  shuffleInPlace(player.drawPile, state);
+  const minOpeningPlants = 2;
+  let plantCount = player.hand.filter(id => cardDef(id).kind === 'Plant').length;
+  let swapped = false;
+  while (plantCount < minOpeningPlants) {
+    const plantIdx = player.drawPile.findIndex(id => cardDef(id).kind === 'Plant');
+    const nonPlantHandIdx = player.hand.findIndex(id => cardDef(id).kind !== 'Plant');
+    if (plantIdx === -1 || nonPlantHandIdx === -1) break;
+    const [plant] = player.drawPile.splice(plantIdx, 1);
+    const [swappedOut] = player.hand.splice(nonPlantHandIdx, 1);
+    player.hand.push(plant);
+    player.drawPile.push(swappedOut);
+    plantCount += 1;
+    swapped = true;
+  }
+  if (swapped) shuffleInPlace(player.drawPile, state);
 }
 
 export interface CreateGameOptions {
@@ -368,8 +376,6 @@ export function isOrganismDormant(
   const def = cardDef(unit.defId);
   if (def.kind === 'Plant') return false;
   if (def.foodReq.kind === 'none') return false;
-  // Face-down Ambush cards played straight from hand haven't docked yet until returning Home at Dusk
-  if (unit.ambushedFromHand && unit.faceDown) return false;
 
   // Mycelial Bloom Adaptation: your Prey never go Dormant while you control ANY Healthy Plant!
   if (def.kind === 'Prey' && hasAdaptation(state, unit.owner, 'mycelial_bloom')) {
@@ -1265,6 +1271,13 @@ export function canAmbushFromHand(
   if (!def.keywords.includes('Ambush')) return { ok: false, reason: 'Card does not have Ambush' };
   const payment = findManaPayment(player, def.manaCost, def.aspectPips, def.anyOfPip, state);
   if (!payment) return { ok: false, reason: `Need ${def.manaCost} Energy` };
+  const hosts = findValidHostUids(state, pid, defId);
+  if (!hosts) {
+    return {
+      ok: false,
+      reason: `Needs open ${def.foodReq.kind === 'prey' ? 'Prey' : 'Plant'} socket(s) to dock Ambush`,
+    };
+  }
   return { ok: true };
 }
 
@@ -1417,10 +1430,21 @@ function applyStress(state: GameState, unit: BoardOrganism, reason: string, isDa
     syncConstructedNiches(state);
   }
 
-  // Prickly Pear Cluster triggers +1 Arid Mana when Stressed during Daylight!
+  // Prickly Pear Cluster triggers +1 Arid Energy when Stressed during Daylight!
   if (isDaylight && unit.defId === 'prickly_pear') {
     state.players[unit.owner].bonusMana.A += 1;
     addLog(state, `Prickly Pear Cluster triggered (+1 Arid Energy) when Stressed!`);
+  }
+  // v0.13 Venus Flytrap passive (1/Gen): when a rival creature is Stressed in Daylight, gain +1C Energy!
+  if (isDaylight && def.kind !== 'Plant') {
+    const rival = state.players[otherPlayer(unit.owner)];
+    for (const plant of rival.board) {
+      if (plant.defId === 'venus_flytrap' && !plant.stressed && !plant.flytrapTriggeredThisGen) {
+        plant.flytrapTriggeredThisGen = true;
+        rival.bonusMana.C += 1;
+        addLog(state, `Venus Flytrap (${rival.name}) digested Stressed rival ${def.name} (+1C Energy)!`);
+      }
+    }
   }
   addLog(state, `${def.name} (${state.players[unit.owner].name}) became Stressed (${reason}).`);
   return true;
@@ -2813,13 +2837,14 @@ function resolveDuskAndCensus(state: GameState): void {
       u.driftChosenNicheId = null;
       if (u.ambushedFromHand) {
         u.ambushedFromHand = false;
-        const hosts = findValidHostUids(state, pid, u.defId, u.uid);
-        if (hosts) {
-          u.hostUids = hosts;
-          addLog(state, `${cardDef(u.defId).name} returned Home and docked onto your food chain.`);
-        } else {
-          u.hostUids = [];
-          addLog(state, `${cardDef(u.defId).name} returned Home without an open Food Socket (Dormant).`);
+        if (u.hostUids.length === 0) {
+          const hosts = findValidHostUids(state, pid, u.defId, u.uid);
+          if (hosts) {
+            u.hostUids = hosts;
+            addLog(state, `${cardDef(u.defId).name} returned Home and docked onto your food chain.`);
+          } else {
+            addLog(state, `${cardDef(u.defId).name} returned Home without an open Food Socket (Dormant).`);
+          }
         }
       }
     }
@@ -2946,6 +2971,7 @@ function runCensusAndAdvanceDawn(
       u.tempHardy = false;
       u.parched = false;
       u.cuckooTriggeredThisGen = false;
+      u.flytrapTriggeredThisGen = false;
     }
   }
 
@@ -3158,10 +3184,10 @@ export function runAutomaticDawn(
         summary.previousAbilityName = prevBioAb.name;
         summary.newAbilityName = nextBioAb.name;
         summary.newAbilityText = nextBioAb.text;
-        summary.newRefillCap = DAWN_DRAW_COUNT;
+        summary.newRefillCap = getHandRefillTarget(p.epoch);
         summary.evolutionRummageAvailable = true;
       }
-      const msg = `${p.name} evolved to Epoch II! (+1 Pack II Card · Free Rummage · Active: ${nextBioAb.name})`;
+      const msg = `${p.name} evolved to Epoch II! (Draw 2/Gen · +1 Pack II Card · Free Rummage · Active: ${nextBioAb.name})`;
       addLog(state, msg);
       events.push({ owner: pid, kind: 'evolved', text: msg });
     } else if (state.generation >= 6 && p.epoch < 3) {
@@ -3186,7 +3212,7 @@ export function runAutomaticDawn(
         summary.previousAbilityName = prevBioAb.name;
         summary.newAbilityName = nextBioAb.name;
         summary.newAbilityText = nextBioAb.text;
-        summary.newRefillCap = DAWN_DRAW_COUNT;
+        summary.newRefillCap = getHandRefillTarget(p.epoch);
         summary.evolutionRummageAvailable = true;
       }
       const msg = `${p.name} evolved to Epoch III! (+1 Pack III Card · Free Rummage · Active: ${nextBioAb.name})`;
@@ -3194,9 +3220,13 @@ export function runAutomaticDawn(
       events.push({ owner: pid, kind: 'evolved', text: msg });
     }
 
-    // 6. Fixed Dawn Draw 1 + Pending Dusk Bonus Draw!
-    if (summary) summary.newRefillCap = DAWN_DRAW_COUNT;
-    const totalToDraw = DAWN_DRAW_COUNT + p.pendingBonusDawnDraw;
+    // 6. v0.13 Dawn Draw: 1/Gen in Epoch I -> 2/Gen in Epoch II-III (+ Pending Bonus Dawn Draw)!
+    // On Evolution turns (Gen 3 / Gen 6), the guaranteed Pack card already counts as 1 of the 2 Dawn draws.
+    const baseDrawCap = getHandRefillTarget(p.epoch);
+    const evolvedThisDawn = Boolean(summary?.evolvedToEpoch);
+    if (summary) summary.newRefillCap = baseDrawCap;
+    const libraryDraws = evolvedThisDawn ? Math.max(1, baseDrawCap - 1) : baseDrawCap;
+    const totalToDraw = libraryDraws + p.pendingBonusDawnDraw;
     p.pendingBonusDawnDraw = 0;
     const reshuffleBefore = p.lastReshuffleSeq ?? 0;
     if (totalToDraw > 0) {
@@ -3643,28 +3673,44 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
       const slotCheck = canAmbushIntoSlot(state, defId, niche, slot, action.player);
       if (!slotCheck.ok) throw new Error(slotCheck.reason);
 
+      let chosenHosts: string[] | null = null;
+      if (action.hostUids && action.hostUids.length > 0) {
+        if (!validateExplicitHostUids(state, action.player, defId, action.hostUids)) {
+          throw new Error('Selected host(s) cannot feed this Ambush creature');
+        }
+        chosenHosts = [...action.hostUids];
+      } else {
+        chosenHosts = findValidHostUids(state, action.player, defId);
+      }
+      if (!chosenHosts) throw new Error('No open Food Socket(s) to anchor Ambush');
+
       const payment = resolveManaPayment(state, action.player, def.manaCost, def.aspectPips, def.anyOfPip, action.manaPayment);
       spendManaPayment(state, p, payment, def.manaCost);
       p.hand.splice(action.handIndex, 1);
 
-      const unit = makeBoardUnit(state, action.player, defId, []);
+      const unit = makeBoardUnit(state, action.player, defId, chosenHosts);
       unit.ambushedFromHand = true;
       unit.faceDown = true;
       unit.acclimating = false;
       unit.location = { zone: 'niche', nicheId: niche.id, slotId: slot.id };
       p.board.push(unit);
 
-      addLog(state, `${p.name} played an Ambush face-down from hand into ${niche.name} (${slot.label})!`);
+      const hostNames = chosenHosts.map(id => resolveUnitLabel(state, id) ?? id).join(' + ');
+      const kindLabel = def.kind === 'Predator' ? 'Predator' : 'Prey';
+      addLog(
+        state,
+        `${p.name} played a hidden ${kindLabel} Ambush docked onto ${hostNames} → ${niche.name} (${slot.label})!`
+      );
       recordActionEvent(state, {
         player: action.player,
         kind: 'ambush',
         isHiddenAmbush: true,
-        verb: 'AMBUSH FROM HAND',
-        title: 'Hidden Ambush',
-        subtitle: `Played face-down into ${niche.name} · ${slot.label}`,
+        verb: `${kindLabel.toUpperCase()} AMBUSH`,
+        title: `Hidden ${kindLabel} Ambush`,
+        subtitle: `Docked on ${hostNames} → ${niche.name} · ${slot.label}`,
         nicheId: niche.id,
         slotId: slot.id,
-        affectedUids: [unit.uid],
+        affectedUids: [unit.uid, ...chosenHosts],
       });
       advanceTurn(state);
       return state;
@@ -4067,38 +4113,6 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
             : `Hardy blocked Stress · +1 Biomass!`;
         } else {
           addLog(state, `${p.name} exerted Diamondback Matriarch (no Exposed target).`);
-        }
-      } else if (src.defId === 'venus_flytrap') {
-        const target =
-          opp.board.find(
-            u =>
-              u.uid === action.targetUid &&
-              !u.stressed &&
-              !u.parasiteFor &&
-              !u.faceDown &&
-              u.location.zone === 'niche' &&
-              cardDef(u.defId).kind === 'Prey'
-          ) ??
-          opp.board.find(
-            u => !u.stressed && !u.parasiteFor && !u.faceDown && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Prey'
-          );
-        if (target) {
-          affectedUids.push(target.uid);
-          target.tempForage -= 2;
-          const tDef = cardDef(target.defId);
-          const remainingForage = (tDef.forage ?? 0) + target.tempForage;
-          if (remainingForage <= 1) {
-            const hit = applyStress(state, target, 'Venus Flytrap Snap-Trap', true);
-            if (hit) stressedUids.push(target.uid);
-            subtitle = hit
-              ? `Snapped ${tDef.name} (-2F → Stressed!)`
-              : `Snapped ${tDef.name} (-2F · Hardy resisted Stress)`;
-          } else {
-            subtitle = `Snapped ${tDef.name} (-2 Forage)`;
-          }
-          addLog(state, `${p.name} triggered Venus Flytrap Snap-Trap on ${tDef.name} (-2F)!`);
-        } else {
-          addLog(state, `${p.name} exerted Venus Flytrap (no Exposed rival Prey).`);
         }
       } else if (src.defId === 'archerfish') {
         const target =

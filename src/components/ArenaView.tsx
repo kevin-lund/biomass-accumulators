@@ -44,7 +44,7 @@ import {
   recordUiTrace,
 } from '../services/feedbackService';
 import { CardFrame } from './CardFrame';
-import { DuskTheatre } from './DuskTheatre';
+import { DuskTheatre, type AnimSpeed } from './DuskTheatre';
 import { EvolutionCeremony } from './EvolutionCeremony';
 import { FieldReportModal } from './FieldReportModal';
 import { FoodChainTethers } from './FoodChainTethers';
@@ -59,7 +59,8 @@ import { TabletopFlightLayer, type TabletopFlight } from './TabletopFlightLayer'
 import { BiologistMedallion, DeckStackProp, PhaseDial } from './TabletopHud';
 
 const BIO_CYCLE_ORDER: BiologistId[] = ['aris', 'mara', 'bramble', 'linnea'];
-const ANIM_FAST_KEY = 'biomass_anim_fast';
+const ANIM_SPEED_KEY = 'ba_anim_speed_v2';
+const ANIM_SPEED_STEPS: AnimSpeed[] = [0.5, 1, 1.5, 2.5];
 
 interface ArenaViewProps {
   state: GameState;
@@ -157,11 +158,13 @@ export function ArenaView({
   const [reportOpen, setReportOpen] = useState(false);
   const [reportToast, setReportToast] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => sfx.isMuted());
-  const [fastAnim, setFastAnim] = useState<boolean>(() => {
+  const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(() => {
     try {
-      return window.localStorage.getItem(ANIM_FAST_KEY) === '1';
+      const raw = Number(window.localStorage.getItem(ANIM_SPEED_KEY));
+      if (raw === 0.5 || raw === 1 || raw === 1.5 || raw === 2.5) return raw;
+      return 1;
     } catch {
-      return false;
+      return 1;
     }
   });
   const [phaseBanner, setPhaseBanner] = useState<{ title: string; sub: string } | null>(null);
@@ -198,19 +201,24 @@ export function ArenaView({
   const prevIsMyTurnRef = useRef<boolean>(state.activePlayer === localPlayer && state.phase === 'daylight');
   const dealtMatchSeedRef = useRef<number | null>(null);
 
-  const speedScale = fastAnim ? 0.55 : 1;
+  // v0.13: Slower, more legible default 1× pacing (1.45× old durations), scaling smoothly across 0.5× / 1× / 1.5× / 2.5×!
+  const speedScale = 1.45 / animSpeed;
+  const isFastAnim = animSpeed >= 2.5;
 
-  const toggleFastAnim = () => {
-    setFastAnim(prev => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(ANIM_FAST_KEY, next ? '1' : '0');
-      } catch {
-        // ignore storage errors
-      }
-      sfx.brassClick();
-      return next;
-    });
+  const updateAnimSpeed = (next: AnimSpeed) => {
+    setAnimSpeed(next);
+    try {
+      window.localStorage.setItem(ANIM_SPEED_KEY, String(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const cycleAnimSpeed = () => {
+    const idx = ANIM_SPEED_STEPS.indexOf(animSpeed);
+    const next = ANIM_SPEED_STEPS[(idx + 1) % ANIM_SPEED_STEPS.length];
+    updateAnimSpeed(next);
+    sfx.brassClick();
   };
 
   const getAnchorCenter = useCallback((selector: string, fallbackX = 0.5, fallbackY = 0.5): { x: number; y: number } => {
@@ -387,11 +395,11 @@ export function ArenaView({
     [opp.board]
   );
   const oppPrey = useMemo(
-    () => opp.board.filter(u => !u.isWasteland && !(u.ambushedFromHand && u.faceDown) && cardDef(u.defId).kind === 'Prey'),
+    () => opp.board.filter(u => !u.isWasteland && cardDef(u.defId).kind === 'Prey'),
     [opp.board]
   );
   const oppPredators = useMemo(
-    () => opp.board.filter(u => !u.isWasteland && !(u.ambushedFromHand && u.faceDown) && cardDef(u.defId).kind === 'Predator'),
+    () => opp.board.filter(u => !u.isWasteland && cardDef(u.defId).kind === 'Predator'),
     [opp.board]
   );
 
@@ -745,12 +753,12 @@ export function ArenaView({
           : state.generation === 2
             ? 'Early Rush Skirmish — 1 Contested Niche Opens!'
             : state.generation === 3
-              ? 'Epoch II Unlocked! +1 Pack II Card · Free Rummage · New Ability'
+              ? 'Epoch II Unlocked! Draw +2/Gen · +1 Pack II Card · Free Rummage'
               : state.generation === 6
                 ? 'Epoch III Apex! +1 Pack III Card · Free Rummage · High-Biomass Niches!'
                 : `Initiative: ${state.players[state.initiative].name}`;
       setPhaseBanner({ title, sub });
-      const timer = window.setTimeout(() => setPhaseBanner(null), 1700);
+      const timer = window.setTimeout(() => setPhaseBanner(null), Math.round(1650 * speedScale));
       return () => window.clearTimeout(timer);
     }
   }, [state.generation, state.phase, state.winner, state.initiative, state.players, localPlayer, activeDuskReport, me.epoch]);
@@ -1625,7 +1633,7 @@ export function ArenaView({
   }
 
   return (
-    <div className={`tabletop-viewport ${weatherClass} ${turnHandoverFlash ? 'is-turn-handover' : ''} ${fastAnim ? 'is-fast-anim' : ''}`}>
+    <div className={`tabletop-viewport ${weatherClass} ${turnHandoverFlash ? 'is-turn-handover' : ''} ${isFastAnim ? 'is-fast-anim' : ''}`}>
       <div className="tabletop-frame">
         {/* Ambient living weather atmosphere particles / vignette */}
         <div className="weather-atmosphere" aria-hidden="true" />
@@ -1684,11 +1692,11 @@ export function ArenaView({
           <button
             type="button"
             id="btn-toggle-anim-speed"
-            className={`dock-btn ${fastAnim ? 'dock-btn-gold' : ''}`}
-            onClick={toggleFastAnim}
-            title={fastAnim ? 'Fast Animations Enabled — click for Standard (1×) pacing' : 'Standard (1×) Animations — click for Fast pacing'}
+            className={`dock-btn ${animSpeed !== 1 ? 'dock-btn-gold' : ''}`}
+            onClick={cycleAnimSpeed}
+            title={`Animation Speed: ${animSpeed}× — click to cycle 0.5× (Relaxed) → 1× (Standard) → 1.5× (Brisk) → 2.5× (Turbo)`}
           >
-            {fastAnim ? '⚡ Fast' : '1×'}
+            {animSpeed === 0.5 ? '🐢 0.5×' : animSpeed === 1 ? '1×' : animSpeed === 1.5 ? '1.5×' : '⚡ 2.5×'}
           </button>
           {mode === 'solo' && onSwitchSoloBiologist && (
             <button
@@ -1869,6 +1877,7 @@ export function ArenaView({
               <div className="fauna-row">
                 {oppPrey.map(u => {
                   const targetable = isValidBoardTarget(u);
+                  const hiddenAmbush = Boolean(u.faceDown);
                   return (
                     <CardFrame
                       key={u.uid}
@@ -1876,14 +1885,15 @@ export function ArenaView({
                       boardUnit={u}
                       gameState={state}
                       boardSide="opponent"
+                      hideIdentity={hiddenAmbush}
                       variant="fauna"
                       targetable={targetable}
-                      highlightSocket={candidateHostUids.has(u.uid)}
-                      hostPreview={candidateHostUids.has(u.uid) ? (hoveredIsParasite ? 'parasite' : 'dock') : null}
+                      highlightSocket={!hiddenAmbush && candidateHostUids.has(u.uid)}
+                      hostPreview={!hiddenAmbush && candidateHostUids.has(u.uid) ? (hoveredIsParasite ? 'parasite' : 'dock') : null}
                       animClass={animMap[u.uid]}
                       onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
-                      onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
-                      onHoverUnit={setHoverPreview}
+                      onInspect={hiddenAmbush ? undefined : () => setPinnedInspect({ defId: u.defId, boardUnit: u })}
+                      onHoverUnit={hiddenAmbush ? undefined : setHoverPreview}
                     />
                   );
                 })}
@@ -1895,6 +1905,7 @@ export function ArenaView({
               <div className="fauna-row">
                 {oppPredators.map(u => {
                   const targetable = isValidBoardTarget(u);
+                  const hiddenAmbush = Boolean(u.faceDown);
                   return (
                     <CardFrame
                       key={u.uid}
@@ -1902,12 +1913,13 @@ export function ArenaView({
                       boardUnit={u}
                       gameState={state}
                       boardSide="opponent"
+                      hideIdentity={hiddenAmbush}
                       variant="fauna"
                       targetable={targetable}
                       animClass={animMap[u.uid]}
                       onClick={targetable ? () => handleBoardUnitClick(u) : undefined}
-                      onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
-                      onHoverUnit={setHoverPreview}
+                      onInspect={hiddenAmbush ? undefined : () => setPinnedInspect({ defId: u.defId, boardUnit: u })}
+                      onHoverUnit={hiddenAmbush ? undefined : setHoverPreview}
                     />
                   );
                 })}
@@ -2344,10 +2356,20 @@ export function ArenaView({
                                             ? `${bd.rawForage}→${bd.effectiveForage}F`
                                             : `F${bd.rawForage}`
                                         : `F${(d.forage ?? 0) + u.tempForage}`;
+                                      const lurkKindCls = hide
+                                        ? d.kind === 'Predator'
+                                          ? 'is-lurk-predator'
+                                          : 'is-lurk-prey'
+                                        : '';
                                       return (
                                         <span
                                           key={u.uid}
-                                          className={`occ-token ${u.owner === localPlayer ? 'mine' : 'theirs'} ${u.faceDown ? 'lurk' : ''} ${bd?.overwhelmed ? 'is-hunted-preview' : ''} ${animMap[u.uid] === 'anim-contest' || animMap[u.uid] === 'anim-enter' ? 'anim-token-pop' : ''}`}
+                                          className={`occ-token ${u.owner === localPlayer ? 'mine' : 'theirs'} ${u.faceDown ? 'lurk' : ''} ${lurkKindCls} ${bd?.overwhelmed ? 'is-hunted-preview' : ''} ${animMap[u.uid] === 'anim-contest' || animMap[u.uid] === 'anim-enter' ? 'anim-token-pop' : ''}`}
+                                          title={
+                                            hide
+                                              ? `Hidden Rival ${d.kind} Ambush — tethered on Rival's board; stress its Host to snap it before Dusk!`
+                                              : undefined
+                                          }
                                           onMouseEnter={e => {
                                             e.stopPropagation();
                                             setSideExplainer(null);
@@ -2357,12 +2379,14 @@ export function ArenaView({
                                         >
                                           <img
                                             src={hide ? '/art/ui/lurk_card_back.webp' : `/art/cards/${u.defId}.webp`}
-                                            alt={hide ? 'Hidden Ambush' : d.name}
+                                            alt={hide ? `Hidden ${d.kind} Ambush` : d.name}
                                             className="slot-mini-art"
                                           />
                                           <span>
                                             {hide
-                                              ? 'Ambush'
+                                              ? d.kind === 'Predator'
+                                                ? '? Pred'
+                                                : '? Prey'
                                               : d.kind === 'Prey'
                                                 ? preyLabel
                                                 : `T${(d.threat ?? 0) + u.tempThreat}`}
@@ -2573,15 +2597,6 @@ export function ArenaView({
                   const isPayMode = intent?.kind === 'pay_mana';
                   const manaToggleable = isPayMode && !u.stressed && !u.exerted && !u.parasiteFor && !isFodderUnit(u);
                   const manaSelected = isPayMode && intent.plantUids.includes(u.uid);
-                  const canSnapTrap =
-                    !isPayMode &&
-                    !u.isWasteland &&
-                    u.defId === 'venus_flytrap' &&
-                    isMyTurn &&
-                    state.phase === 'daylight' &&
-                    !u.stressed &&
-                    !u.exerted &&
-                    oppHasExposedPrey;
                   return (
                     <CardFrame
                       key={u.uid}
@@ -2589,7 +2604,6 @@ export function ArenaView({
                       boardUnit={u}
                       gameState={state}
                       variant="flora"
-                      actionable={canSnapTrap}
                       targetable={targetable}
                       manaSelected={manaSelected}
                       manaToggleable={manaToggleable}
@@ -2601,12 +2615,7 @@ export function ArenaView({
                           ? () => togglePlantInMana(u.uid)
                           : targetable
                             ? () => handleBoardUnitClick(u)
-                            : canSnapTrap
-                              ? () => {
-                                  sfx.brassClick();
-                                  setIntent({ kind: 'ability_target', sourceUid: u.uid, sourceDefId: u.defId });
-                                }
-                              : undefined
+                            : undefined
                       }
                       onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
                       onHoverUnit={setHoverPreview}
@@ -3231,6 +3240,8 @@ export function ArenaView({
             report={activeDuskReport}
             localPlayer={localPlayer}
             playerNames={{ p1: state.players.p1.name, p2: state.players.p2.name }}
+            initialSpeed={animSpeed}
+            onChangeSpeed={updateAnimSpeed}
             onClose={() => handleCloseDuskTheatre(activeDuskReport)}
           />
         )}
@@ -3241,7 +3252,7 @@ export function ArenaView({
             biologistId={me.biologistId}
             epoch={activeEvolution.epoch}
             dawn={activeEvolution.dawn}
-            fastMode={fastAnim}
+            animSpeed={animSpeed}
             onTriggerDeckRiffle={() => triggerDeckRiffle('my', false)}
             onComplete={() => {
               const dawnCopy = activeEvolution.dawn;

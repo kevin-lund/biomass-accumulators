@@ -134,8 +134,13 @@ export function ArenaView({
   const [expandedSeqs, setExpandedSeqs] = useState<Record<number, boolean>>({});
   const [ledgerCopied, setLedgerCopied] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [reportToast, setReportToast] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => sfx.isMuted());
   const [phaseBanner, setPhaseBanner] = useState<{ title: string; sub: string } | null>(null);
+
+  const isMac =
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+  const noteMacroLabel = isMac ? '⌘F' : 'Ctrl+F';
 
   const [spotlight, setSpotlight] = useState<ActionEvent | null>(null);
   const [animMap, setAnimMap] = useState<Record<string, string>>({});
@@ -204,10 +209,10 @@ export function ArenaView({
     [me.board, opp.board]
   );
 
-  // Pause Solo AI while Dusk Theatre is active
+  // Pause Solo AI while Dusk Theatre OR Quick Field Note pad is open so the board freezes on the exact state!
   useEffect(() => {
-    onRecapActiveChange?.(Boolean(activeDuskReport));
-  }, [activeDuskReport, onRecapActiveChange]);
+    onRecapActiveChange?.(Boolean(activeDuskReport || reportOpen));
+  }, [activeDuskReport, reportOpen, onRecapActiveChange]);
 
   // Reset tracking cleanly on new match
   useEffect(() => {
@@ -627,9 +632,15 @@ export function ArenaView({
     });
   }
 
-  // Keyboard shortcuts: Backtick (`) opens Field Report; Escape cancels active intent/selection; Enter confirms Mana Payment
+  // Keyboard shortcuts: Ctrl+F / Cmd+F (and `) toggle Quick Field Note; Escape cancels intent; Enter confirms Mana Payment
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        sfx.brassClick();
+        setReportOpen(v => !v);
+        return;
+      }
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -1116,13 +1127,14 @@ export function ArenaView({
             type="button"
             id="btn-open-report"
             className="dock-btn dock-btn-report"
-            title="Dispatch a bug report, balance note, or idea with this full game file (Hotkey: `)"
+            title={`Jot a quick playtest note with full game file (${noteMacroLabel} or \`)`}
             onClick={() => {
               sfx.brassClick();
-              setReportOpen(true);
+              setReportOpen(v => !v);
             }}
           >
-            ⚑ Report
+            <span>⚑ Note</span>
+            <kbd className="dock-kbd">{noteMacroLabel}</kbd>
           </button>
           <button
             type="button"
@@ -2117,6 +2129,20 @@ export function ArenaView({
 
               <button
                 type="button"
+                id="btn-rail-quick-note"
+                className={`rail-quick-note-btn ${reportOpen ? 'is-open' : ''}`}
+                title={`Jot a quick playtest note with full game file (${noteMacroLabel} or \`)`}
+                onClick={() => {
+                  sfx.brassClick();
+                  setReportOpen(v => !v);
+                }}
+              >
+                <span>⚑ Quick Note</span>
+                <kbd className="dock-kbd">{noteMacroLabel}</kbd>
+              </button>
+
+              <button
+                type="button"
                 id="btn-toggle-log"
                 className="log-ticker-btn"
                 onClick={() => {
@@ -2626,10 +2652,18 @@ export function ArenaView({
           </div>
         )}
 
-        {/* IN-GAME FIELD REPORT & TELEMETRY DISPATCH MODAL */}
+        {/* FLOATING QUICK-NOTE SAVED TOAST */}
+        {reportToast && (
+          <div className="report-saved-toast" role="status" aria-live="polite">
+            {reportToast}
+          </div>
+        )}
+
+        {/* IN-GAME DOCKED NON-BLOCKING QUICK-NOTE PAD (Ctrl+F / ⌘F / `) */}
         <FieldReportModal
           open={reportOpen}
           onClose={() => setReportOpen(false)}
+          docked
           state={state}
           extras={{
             mode,
@@ -2642,6 +2676,10 @@ export function ArenaView({
             duskTheatreOpen: Boolean(activeDuskReport),
           }}
           reporterName={me.name}
+          onSubmitted={info => {
+            setReportToast(`✓ Saved ${info.reportId}${info.bytes > 0 ? ` (${(info.bytes / 1024).toFixed(1)} KB game file)` : ''}`);
+            window.setTimeout(() => setReportToast(null), 3200);
+          }}
         />
       </div>
     </div>

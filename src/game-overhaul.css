@@ -2439,3 +2439,117 @@
   font-size: 0.78rem;
   color: #b7a47f;
 }
+
+/* ----------------------------------------------------------------------------
+   13. DOCKED NON-BLOCKING QUICK-NOTE PAD, RAIL TRIGGER & SAVE TOAST
+   ---------------------------------------------------------------------------- */
+
+.dock-btn-report {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dock-kbd {
+  padding: 0 4px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  background: rgba(15, 10, 5, 0.65);
+  border: 1px solid rgba(253, 230, 138, 0.48);
+  color: #fde68a;
+  line-height: 1.35;
+}
+
+.rail-quick-note-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.88), rgba(69, 29, 8, 0.92));
+  color: #fef3c7;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 245, 200, 0.22);
+  transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+}
+
+.rail-quick-note-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.68), 0 0 12px rgba(251, 191, 36, 0.35);
+}
+
+.rail-quick-note-btn.is-open {
+  border-color: #6ee7b7;
+  background: linear-gradient(135deg, #1d5d3e, #123c27);
+  color: #ecfdf5;
+}
+
+/* Non-blocking corner Quick-Note pad: lets you keep full visibility of the board while typing! */
+.field-report-dock-anchor {
+  position: fixed;
+  right: 168px;
+  bottom: 18px;
+  z-index: 125;
+  pointer-events: auto;
+  animation: quickNoteSlideUp 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes quickNoteSlideUp {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.field-report-modal.is-docked-pad {
+  width: min(390px, calc(100vw - 36px));
+  max-height: calc(100dvh - 48px);
+  padding: 13px 15px 12px;
+  gap: 9px;
+  border-color: rgba(246, 214, 128, 0.8);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.86),
+    0 0 0 1px rgba(20, 14, 8, 0.9),
+    0 0 26px rgba(246, 214, 128, 0.22);
+}
+
+.field-report-modal.is-docked-pad .field-report-title {
+  font-size: 1.06rem;
+}
+
+.field-report-modal.is-docked-pad .report-textarea {
+  min-height: 74px;
+  font-size: 0.82rem;
+  padding: 8px 10px;
+}
+
+.field-report-modal.is-docked-pad .report-cat-pill {
+  padding: 4px 8px;
+  font-size: 0.7rem;
+}
+
+/* Crisp floating toast after quick Enter-to-save */
+.report-saved-toast {
+  position: fixed;
+  top: 14px;
+  right: 170px;
+  z-index: 130;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(16, 82, 50, 0.96), rgba(11, 52, 32, 0.98));
+  border: 1.5px solid #6ee7b7;
+  color: #ecfdf5;
+  font-size: 0.76rem;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), 0 0 18px rgba(52, 211, 153, 0.35);
+  animation: quickNoteSlideUp 180ms ease-out;
+  pointer-events: none;
+}

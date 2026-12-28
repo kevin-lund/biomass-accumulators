@@ -15,20 +15,16 @@ interface EvolutionCeremonyProps {
 
 type CeremonyBeat = 'ability_swap' | 'pack_fan' | 'merge_riffle';
 
-const EPOCH_TITLES: Record<2 | 3, { roman: string; name: string; subtitle: string; prevRefill: number; nextRefill: number }> = {
+const EPOCH_TITLES: Record<2 | 3, { roman: string; name: string; subtitle: string }> = {
   2: {
     roman: 'II',
     name: 'THRIVING EPOCH',
-    subtitle: 'Evolution Pack II Unlocked · Ecosystem Accelerates',
-    prevRefill: 5,
-    nextRefill: 6,
+    subtitle: 'Evolution Pack II Injected into Draw Pile · Free Rummage Unlocked',
   },
   3: {
     roman: 'III',
     name: 'APEX EPOCH',
-    subtitle: 'Evolution Pack III Unlocked · Climax Titans Enter the Field',
-    prevRefill: 6,
-    nextRefill: 7,
+    subtitle: 'Evolution Pack III Injected into Draw Pile · Climax Titans Enter the Field',
   },
 };
 
@@ -187,7 +183,7 @@ export function EvolutionCeremony({
             <div className="evo-bio-name-row">
               <strong>{bio.name}</strong>
               <span className="evo-refill-upgrade">
-                Dawn Hand Refill: <s>{meta.prevRefill}</s> → <strong>{meta.nextRefill}</strong>
+                Evolution Surge: <strong>+1 Pack {meta.roman} Card</strong> · <strong>Free Rummage</strong>
               </span>
             </div>
 

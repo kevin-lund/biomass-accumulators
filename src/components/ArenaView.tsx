@@ -8,12 +8,14 @@ import {
   canPlayCard,
   cardDef,
   evaluateNiche,
-  findOutcompeteCandidates,
+  findDisplaceCandidates,
   findValidHostUids,
   getAvailableMana,
   getCandidateHostUidsForCard,
   getPlayerBiomass,
   getSlotOccupants,
+  isApexDisplaceCard,
+  isFodderUnit,
   isNicheLocked,
   isOrganismActive,
   isPolarBlizzardActive,
@@ -85,11 +87,12 @@ type PendingIntent =
       bonusAspects: Array<Aspect | 'C'>;
       altExertUid?: string;
       decomposeUid?: string;
-      outcompeteUid?: string;
+      displaceUid?: string;
     }
   | { kind: 'contest'; creatureUid: string }
   | { kind: 'ambush_from_hand'; handIndex: number; defId: string; manaPayment?: ExplicitManaPayment }
-  | { kind: 'wasteland_pitch' }
+  | { kind: 'wasteland_pitch'; selectedHandIndex?: number }
+  | { kind: 'evolution_rummage' }
   | { kind: 'bio_mara_cycle' }
   | {
       kind: 'force_target';
@@ -740,11 +743,11 @@ export function ArenaView({
         state.phase === 'dusk_drift'
           ? 'Drop Drifting Organisms Into Contested Niches'
           : state.generation === 2
-            ? 'Contested Niches Unlocked — Harvest Biomass!'
+            ? 'Early Rush Skirmish — 1 Contested Niche Opens!'
             : state.generation === 3
-              ? 'Epoch II Unlocked! Refill → 6 · New Biologist Ability'
+              ? 'Epoch II Unlocked! +1 Pack II Card · Free Rummage · New Ability'
               : state.generation === 6
-                ? 'Epoch III Apex! Refill → 7 · High-Biomass Niches!'
+                ? 'Epoch III Apex! +1 Pack III Card · Free Rummage · High-Biomass Niches!'
                 : `Initiative: ${state.players[state.initiative].name}`;
       setPhaseBanner({ title, sub });
       const timer = window.setTimeout(() => setPhaseBanner(null), 1700);
@@ -988,13 +991,14 @@ export function ArenaView({
     );
   }, [intent, payManaDef, payManaEffectiveCost, state, localPlayer]);
 
-  const payManaOutcompeteCandidates = useMemo(() => {
+  const payManaDisplaceCandidates = useMemo(() => {
     if (intent?.kind !== 'pay_mana' || intent.mode !== 'creature') return [];
-    return findOutcompeteCandidates(state, localPlayer, intent.defId);
+    return findDisplaceCandidates(state, localPlayer, intent.defId);
   }, [intent, state, localPlayer]);
 
   const payManaHasNormalSocket = useMemo(() => {
     if (intent?.kind !== 'pay_mana' || intent.mode !== 'creature') return true;
+    if (isApexDisplaceCard(cardDef(intent.defId))) return false;
     return Boolean(findValidHostUids(state, localPlayer, intent.defId));
   }, [intent, state, localPlayer]);
 
@@ -1004,13 +1008,14 @@ export function ArenaView({
     const def = cardDef(defId);
     let altExertUid: string | undefined;
     let decomposeUid: string | undefined;
-    let outcompeteUid: string | undefined;
+    let displaceUid: string | undefined;
 
-    if (modeKind === 'creature' && def.id === 'diamondback_matriarch') {
-      const hasNormal = Boolean(findValidHostUids(state, localPlayer, def.id));
-      if (!hasNormal) {
-        const cands = findOutcompeteCandidates(state, localPlayer, def.id);
-        if (cands.length > 0) outcompeteUid = cands[0].uid;
+    if (modeKind === 'creature') {
+      const cands = findDisplaceCandidates(state, localPlayer, def.id);
+      const mustDisplace = isApexDisplaceCard(def);
+      const hasNormal = !mustDisplace && Boolean(findValidHostUids(state, localPlayer, def.id));
+      if ((mustDisplace || !hasNormal) && cands.length > 0) {
+        displaceUid = cands[0].uid;
       }
     }
 
@@ -1057,14 +1062,14 @@ export function ArenaView({
       bonusAspects: preview ? preview.bonusAspects : [],
       altExertUid,
       decomposeUid,
-      outcompeteUid,
+      displaceUid,
     });
   }
 
   function togglePlantInMana(uid: string) {
     if (intent?.kind !== 'pay_mana') return;
     const unit = me.board.find(u => u.uid === uid);
-    if (!unit || unit.stressed || unit.exerted || unit.parasiteFor) return;
+    if (!unit || unit.stressed || unit.exerted || unit.parasiteFor || isFodderUnit(unit)) return;
     if (!unit.isWasteland && cardDef(unit.defId).kind !== 'Plant') return;
     sfx.brassClick();
     setIntent(prev => {
@@ -1133,7 +1138,7 @@ export function ArenaView({
         player: localPlayer,
         handIndex: intent.handIndex,
         manaPayment,
-        outcompeteUid: intent.outcompeteUid,
+        displaceUid: intent.displaceUid,
       });
       return;
     }
@@ -1207,9 +1212,14 @@ export function ArenaView({
   function handleHandCardClick(handIndex: number) {
     if (!isMyTurn || state.phase !== 'daylight') return;
 
-    // Special Hand-Selection Intents (Wasteland Pitch or Mara Epoch I Cycle)
+    // Special Hand-Selection Intents (Dual Pitch Peat/Fodder, Evolution Rummage, or Mara Epoch I Cycle)
     if (intent?.kind === 'wasteland_pitch') {
-      runAction({ type: 'PLAY_WASTELAND', player: localPlayer, handIndex });
+      sfx.brassClick();
+      setIntent({ kind: 'wasteland_pitch', selectedHandIndex: handIndex });
+      return;
+    }
+    if (intent?.kind === 'evolution_rummage') {
+      runAction({ type: 'EVOLUTION_RUMMAGE', player: localPlayer, discardHandIndex: handIndex });
       return;
     }
     if (intent?.kind === 'bio_mara_cycle') {
@@ -1912,6 +1922,37 @@ export function ArenaView({
                 </div>
               )}
 
+              {!intent && isMyTurn && state.phase === 'daylight' && me.pendingEvolutionRummage && !activeDuskReport && !activeEvolution && (
+                <div className="horizon-toast toast-rummage" id="banner-evolution-rummage">
+                  <span className="toast-msg">
+                    ✦ <strong>Evolution Surge!</strong> Free Rummage: pitch 1 card from hand &amp; draw 1 from your newly evolved Library
+                  </span>
+                  <div className="toast-actions">
+                    <button
+                      type="button"
+                      id="btn-start-rummage"
+                      className="toast-btn btn-accent"
+                      onClick={() => {
+                        sfx.brassClick();
+                        setIntent({ kind: 'evolution_rummage' });
+                      }}
+                    >
+                      Rummage 1 Card
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-skip-rummage"
+                      className="toast-btn"
+                      onClick={() =>
+                        runAction({ type: 'EVOLUTION_RUMMAGE', player: localPlayer, discardHandIndex: null })
+                      }
+                    >
+                      Keep Hand
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {intent && intent.kind !== 'pay_mana' && (
                 <div className="horizon-toast toast-intent">
                   <span className="toast-msg">
@@ -1925,8 +1966,21 @@ export function ArenaView({
                         <strong>Ambush ({cardDef(intent.defId).name})</strong> — click a glowing Niche slot to play face-down from hand!
                       </>
                     )}
-                    {intent.kind === 'wasteland_pitch' && (
-                      <>Click any card in your hand to play it face-down as a <strong>Wasteland (+1 Colorless Energy)</strong></>
+                    {intent.kind === 'wasteland_pitch' &&
+                      (intent.selectedHandIndex === undefined ? (
+                        <>
+                          Click any card in your hand to pitch face-down as <strong>Peat (+1E · 0S)</strong> or{' '}
+                          <strong>Fodder (0E · 1◇ Socket)</strong>
+                        </>
+                      ) : (
+                        <>
+                          Pitch <strong>{cardDef(me.hand[intent.selectedHandIndex]).name}</strong> face-down as:
+                        </>
+                      ))}
+                    {intent.kind === 'evolution_rummage' && (
+                      <>
+                        ✦ <strong>Evolution Rummage:</strong> Click any card in your hand to pitch &amp; draw 1 fresh card from your evolved Library (free!)
+                      </>
                     )}
                     {intent.kind === 'bio_mara_cycle' && (
                       <><strong>Abyssal Recon:</strong> Click any card in your hand to cycle (discard 1, draw 1)</>
@@ -1954,7 +2008,7 @@ export function ArenaView({
                           : <>Venom Strike (+1 Bio) — click an opponent&apos;s Exposed creature</>
                     )}
                     {intent.kind === 'bio_aris_burn' && <>Burn-Botany — click one of your Healthy Plants (+1A Energy)</>}
-                    {intent.kind === 'bio_bramble_reclaim' && <>Reclaim Soil — click one of your face-down Wastelands to sprout a Verdant Plant!</>}
+                    {intent.kind === 'bio_bramble_reclaim' && <>Reclaim Soil — click one of your face-down Peat or Fodder to sprout a Verdant Canopy Sprout!</>}
                     {intent.kind === 'bio_linnea_hardy' && <>Frost-Hardy Stock — click one of your Healthy Creatures to grant Hardy this Gen!</>}
                     {intent.kind === 'bio_mara_shift' &&
                       (!intent.selectedUid
@@ -1963,6 +2017,51 @@ export function ArenaView({
                   </span>
 
                   <div className="toast-actions">
+                    {intent.kind === 'wasteland_pitch' && intent.selectedHandIndex !== undefined && (
+                      <>
+                        <button
+                          type="button"
+                          id="btn-pitch-peat"
+                          className="toast-btn btn-accent"
+                          onClick={() =>
+                            runAction({
+                              type: 'PLAY_WASTELAND',
+                              player: localPlayer,
+                              handIndex: intent.selectedHandIndex!,
+                              pitchKind: 'peat',
+                            })
+                          }
+                        >
+                          ◆ Peat (+1E · 0S)
+                        </button>
+                        <button
+                          type="button"
+                          id="btn-pitch-fodder"
+                          className="toast-btn btn-fodder"
+                          onClick={() =>
+                            runAction({
+                              type: 'PLAY_WASTELAND',
+                              player: localPlayer,
+                              handIndex: intent.selectedHandIndex!,
+                              pitchKind: 'fodder',
+                            })
+                          }
+                        >
+                          ◇ Fodder (0E · 1◇ Socket)
+                        </button>
+                      </>
+                    )}
+                    {intent.kind === 'evolution_rummage' && (
+                      <button
+                        type="button"
+                        className="toast-btn"
+                        onClick={() =>
+                          runAction({ type: 'EVOLUTION_RUMMAGE', player: localPlayer, discardHandIndex: null })
+                        }
+                      >
+                        Keep Hand
+                      </button>
+                    )}
                     {intent.kind === 'contest' && contestDef?.keywords.includes('Drift') && !isPolarBlizzardActive(state) && (
                       <button
                         type="button"
@@ -2052,7 +2151,15 @@ export function ArenaView({
                   <div className="setup-compass-line" />
                 </div>
               ) : (
-                <div className={`horizon-niches-pair ${state.activeNiches.length >= 3 ? 'has-3-niches' : ''}`}>
+                <div
+                  className={`horizon-niches-pair ${
+                    state.activeNiches.length === 1
+                      ? 'has-1-niche'
+                      : state.activeNiches.length >= 3
+                        ? 'has-3-niches'
+                        : ''
+                  }`}
+                >
                   {state.activeNiches.map(nid => {
                     const niche = NICHES[nid];
                     const ev = evaluateNiche(state, nid, false);
@@ -2382,27 +2489,28 @@ export function ArenaView({
                           : `Decompose ${cardDef(optionalCrushingDecompose[0].defId).name} (-2E)`}
                       </button>
                     )}
-                    {intent.mode === 'creature' && payManaOutcompeteCandidates.length > 0 && (
+                    {intent.mode === 'creature' && payManaDisplaceCandidates.length > 0 && (
                       <button
                         type="button"
-                        className={`toast-btn ${intent.outcompeteUid ? 'btn-accent' : ''}`}
+                        id="btn-toggle-displace"
+                        className={`toast-btn ${intent.displaceUid ? 'btn-accent' : ''}`}
                         onClick={() => {
                           sfx.brassClick();
-                          if (!intent.outcompeteUid) {
-                            setIntent({ ...intent, outcompeteUid: payManaOutcompeteCandidates[0].uid });
+                          if (!intent.displaceUid) {
+                            setIntent({ ...intent, displaceUid: payManaDisplaceCandidates[0].uid });
                           } else {
-                            const curIdx = payManaOutcompeteCandidates.findIndex(u => u.uid === intent.outcompeteUid);
-                            const next = payManaOutcompeteCandidates[curIdx + 1];
-                            if (next) setIntent({ ...intent, outcompeteUid: next.uid });
-                            else if (payManaHasNormalSocket) setIntent({ ...intent, outcompeteUid: undefined });
-                            else setIntent({ ...intent, outcompeteUid: payManaOutcompeteCandidates[0].uid });
+                            const curIdx = payManaDisplaceCandidates.findIndex(u => u.uid === intent.displaceUid);
+                            const next = payManaDisplaceCandidates[curIdx + 1];
+                            if (next) setIntent({ ...intent, displaceUid: next.uid });
+                            else if (payManaHasNormalSocket) setIntent({ ...intent, displaceUid: undefined });
+                            else setIntent({ ...intent, displaceUid: payManaDisplaceCandidates[0].uid });
                           }
                         }}
-                        title="Outcompete: Decompose an earlier Predator to claim its Arid Prey socket & gain +1 Threat this Dusk"
+                        title="Displace: Decompose a friendly creature of the same kind at Home to free its sockets (still requires any remaining open socket)"
                       >
-                        {intent.outcompeteUid
-                          ? `✓ Outcompete ${cardDef(me.board.find(u => u.uid === intent.outcompeteUid)?.defId ?? payManaOutcompeteCandidates[0].defId).name} (+1T)`
-                          : `Outcompete ${cardDef(payManaOutcompeteCandidates[0].defId).name} (+1T)`}
+                        {intent.displaceUid
+                          ? `✓ Displace ${cardDef(me.board.find(u => u.uid === intent.displaceUid)?.defId ?? payManaDisplaceCandidates[0].defId).name}`
+                          : `Displace ${cardDef(payManaDisplaceCandidates[0].defId).name}`}
                       </button>
                     )}
                     <button
@@ -2460,7 +2568,7 @@ export function ArenaView({
                 {myPlants.map(u => {
                   const targetable = isValidBoardTarget(u);
                   const isPayMode = intent?.kind === 'pay_mana';
-                  const manaToggleable = isPayMode && !u.stressed && !u.exerted && !u.parasiteFor;
+                  const manaToggleable = isPayMode && !u.stressed && !u.exerted && !u.parasiteFor && !isFodderUnit(u);
                   const manaSelected = isPayMode && intent.plantUids.includes(u.uid);
                   const canSnapTrap =
                     !isPayMode &&
@@ -2497,8 +2605,8 @@ export function ArenaView({
                                 }
                               : undefined
                       }
-                      onInspect={() => !u.isWasteland && setPinnedInspect({ defId: u.defId, boardUnit: u })}
-                      onHoverUnit={u.isWasteland ? undefined : setHoverPreview}
+                      onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
+                      onHoverUnit={setHoverPreview}
                     />
                   );
                 })}
@@ -2548,13 +2656,13 @@ export function ArenaView({
                       sfx.brassClick();
                       setIntent(prev => (prev?.kind === 'wasteland_pitch' ? null : { kind: 'wasteland_pitch' }));
                     }}
-                    title="Play any card from hand face-down as a Wasteland (+1 Colorless Energy, 0 Aspect Fixing, 0 Food Sockets)"
+                    title="Pitch any card from hand face-down (1/Gen) as Peat (+1 Colorless Energy, 0 Sockets) or Fodder (0 Energy, 1 Neutral ◇ Food Socket)"
                   >
-                    <span className="soil-plus">◆</span>
+                    <span className="soil-plus">◆◇</span>
                     <span className="soil-title">
-                      {intent?.kind === 'wasteland_pitch' ? 'Pick Card…' : 'Wasteland'}
+                      {intent?.kind === 'wasteland_pitch' ? 'Pick Card…' : 'Pitch Flora'}
                     </span>
-                    <span className="soil-sub">Pitch → +1E</span>
+                    <span className="soil-sub">Peat / Fodder</span>
                   </button>
                 )}
               </div>
@@ -2566,15 +2674,20 @@ export function ArenaView({
               onMouseLeave={() => setHoveredHand(null)}
             >
               {me.hand.length === 0 ? (
-                <div className="hand-empty-pill">Hand Empty — Pass to resolve Dusk &amp; refill next Dawn</div>
+                <div className="hand-empty-pill">Hand Empty — Pass to resolve Dusk &amp; draw next Dawn</div>
               ) : (
                 <div className="hand-fan-arc">
                   {me.hand.map((defId, idx) => {
                     const def = cardDef(defId);
                     const check = canPlayCard(state, localPlayer, idx);
                     const canAmbush = def.keywords.includes('Ambush') && canAmbushFromHand(state, localPlayer, idx).ok;
-                    const isPitchTarget = intent?.kind === 'wasteland_pitch' || intent?.kind === 'bio_mara_cycle';
-                    const isManaSelectedCard = intent?.kind === 'pay_mana' && intent.handIndex === idx;
+                    const isPitchTarget =
+                      intent?.kind === 'wasteland_pitch' ||
+                      intent?.kind === 'evolution_rummage' ||
+                      intent?.kind === 'bio_mara_cycle';
+                    const isPitchSelected =
+                      intent?.kind === 'wasteland_pitch' && intent.selectedHandIndex === idx;
+                    const isManaSelectedCard = (intent?.kind === 'pay_mana' && intent.handIndex === idx) || isPitchSelected;
                     const isPlayableNow = isMyTurn && state.phase === 'daylight' && (check.ok || canAmbush || isPitchTarget);
                     const total = me.hand.length;
                     const mid = (total - 1) / 2;
@@ -2616,8 +2729,10 @@ export function ArenaView({
                             disabledReason={
                               isPitchTarget
                                 ? intent?.kind === 'wasteland_pitch'
-                                  ? 'Click to play face-down (+1E)'
-                                  : 'Click to Cycle'
+                                  ? 'Click to pitch as Peat / Fodder'
+                                  : intent?.kind === 'evolution_rummage'
+                                    ? 'Click to Rummage (+1 evolved draw)'
+                                    : 'Click to Cycle'
                                 : !check.ok && !canAmbush
                                   ? check.reason
                                   : undefined

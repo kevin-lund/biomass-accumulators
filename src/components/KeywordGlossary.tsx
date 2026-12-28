@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { BIOLOGISTS, NICHES } from '../engine/cards';
-import { cardDef, getHandRefillTarget, getLampreyPenalty, isNicheLocked, isOrganismDormant } from '../engine/engine';
+import { cardDef, getLampreyPenalty, isFodderUnit, isNicheLocked, isOrganismDormant } from '../engine/engine';
 import type { BiologistId, BoardOrganism, GameState, Keyword, NicheSlotDef } from '../engine/types';
 
 export interface GlossaryEntry {
@@ -11,22 +11,24 @@ export interface GlossaryEntry {
 }
 
 export const KEYWORD_DEFS: Record<Keyword, string> = {
-  Swift: 'Enters ready — skips Acclimating so it can Contest Niches on the same Generation.',
-  Ambush: 'Play face-down straight from hand into any open Niche slot; flips at Dusk and docks onto a matching socket.',
+  Swift: 'Enters ready — skips Acclimating so it can Contest Niches (and host Predators) on the same Generation.',
+  Ambush: 'Play face-down straight from hand into any open Niche slot; flips at Dusk and docks onto matching sockets.',
   Drift: 'Commit to central Currents during Daylight, then drop into any unlocked Niche at Dusk.',
   Hardy: 'Shrugs off the first Stress it would take each Generation.',
   'Drought-Hardy': 'Stays fed even while its linked Arid Plant is Stressed, and endures Arid Weather.',
   Invasive: 'Deploys onto a rival’s open Food Socket as a Parasite. Cannot Contest; detaches if its host is Stressed or Cleansed.',
-  Abundant: 'Provides 2 Food Sockets to support up to 2 dependent creatures.',
-  'Abundant 2': 'Provides 2 Food Sockets to support up to 2 dependent creatures.',
-  'Abundant 3': 'Provides 2 Food Sockets to support up to 2 dependent creatures.',
+  Abundant: 'Provides 2 Food Sockets — can feed two separate creatures OR satisfy both sockets of a 2-Socket creature alone.',
+  'Abundant 2': 'Provides 2 Food Sockets — can feed two separate creatures OR satisfy both sockets of a 2-Socket creature alone.',
+  'Abundant 3': 'Provides 2 Food Sockets — can feed two separate creatures OR satisfy both sockets of a 2-Socket creature alone.',
   Pack: 'Bypasses the 1-Predator-per-Niche territorial limit — may join alongside another friendly Predator.',
   Fierce: 'Territorial apex fighter with elevated Threat in Predator Clashes.',
   Symbiosis: 'Scores bonus Biomass at Dusk while feeding ≥2 Healthy Prey.',
-  Nomadic: 'May Migrate once per Generation to another open Healthy Food Socket during Daylight.',
+  Nomadic: 'May Migrate once per Generation to open Healthy Food Sockets during Daylight.',
   'Gorge 1': 'If you win its Niche and this Prey survives (>0F), harvests +1 bonus Biomass above the Pool cap.',
   'Gorge 2': 'If you win its Niche and this Prey survives (>0F), harvests +2 bonus Biomass above the Pool cap.',
   Scavenge: 'Even if you do not win its Niche, skims +1 Biomass above the Pool cap if this Prey survives (>0F).',
+  Displace: 'Optional: when playing this creature, you may Decompose a friendly same-kind creature at Home to free its sockets (still requires any remaining open socket).',
+  'Apex Displace': 'Mandatory: MUST Decompose a friendly same-kind creature at Home to enter play, freeing its sockets (still requires any remaining open socket).',
 };
 
 export function extractGlossaryEntries(
@@ -44,13 +46,23 @@ export function extractGlossaryEntries(
     out.push(entry);
   };
 
-  // Wasteland special case
+  // Fodder & Peat face-down Pitch Flora special cases
+  const isFodder = Boolean(boardUnit && isFodderUnit(boardUnit)) || defId === 'fodder_patch';
+  if (isFodder) {
+    push({
+      key: 'rule-fodder',
+      label: 'Fodder (0E · 1◇ Socket)',
+      tone: 'info',
+      text: 'Face-down Pitch Flora: produces 0 Energy, but opens 1 Neutral ◇ Food Socket to satisfy the 2nd slot of any 1+◇ Prey.',
+    });
+    return out;
+  }
   if (boardUnit?.isWasteland || defId === 'barren_soil') {
     push({
-      key: 'rule-wasteland',
-      label: 'Wasteland',
+      key: 'rule-peat',
+      label: 'Peat (+1E · 0 Sockets)',
       tone: 'info',
-      text: 'Face-down fallback Flora (+1 Colorless Energy, 0 Aspect fixing, 0 Food Sockets). Play any card face-down 1/Gen.',
+      text: 'Face-down Pitch Flora: produces +1 Colorless Energy with 0 Aspect fixing and 0 Food Sockets. Pitch any card 1/Gen.',
     });
     if (boardUnit?.exerted) {
       push({
@@ -382,7 +394,6 @@ export function extractBiologistExplainerEntries(
   const bio = BIOLOGISTS[biologistId];
   if (!bio) return [];
   const activeAbility = bio.epochAbilities[epoch - 1];
-  const refillCap = getHandRefillTarget(epoch);
   const out: GlossaryEntry[] = [
     {
       key: `bio-epoch-${epoch}`,
@@ -392,9 +403,9 @@ export function extractBiologistExplainerEntries(
     },
     {
       key: 'bio-refill',
-      label: `Epoch ${epoch === 1 ? 'I' : epoch === 2 ? 'II' : 'III'} · Refill ${refillCap}`,
+      label: `Epoch ${epoch === 1 ? 'I' : epoch === 2 ? 'II' : 'III'} · Draw +1/Gen`,
       tone: 'info',
-      text: `At Dawn your hand refills to ${refillCap} cards. Evolves automatically at Gen 3 (Epoch II) & Gen 6 (Epoch III), swapping your Biologist ability and shuffling in the next Pack.`,
+      text: `Draw 1 card each Dawn. Evolves automatically at Gen 3 (Epoch II) & Gen 6 (Epoch III): swaps your Biologist ability, draws 1 guaranteed Pack card, injects the rest into your Draw Pile, and grants 1 Free Rummage.`,
     },
   ];
   if (hasInitiative) {

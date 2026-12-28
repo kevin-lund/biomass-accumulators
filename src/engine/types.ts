@@ -20,12 +20,14 @@ export type Keyword =
   | 'Drought-Hardy'
   | 'Gorge 1'
   | 'Gorge 2'
-  | 'Scavenge';
+  | 'Scavenge'
+  | 'Displace'
+  | 'Apex Displace';
 
 export type FoodRequirement =
   | { kind: 'none' }
-  | { kind: 'plant'; count: number; aspectChoices: Aspect[]; eachAspect?: Aspect[] }
-  | { kind: 'prey'; count: number; aspectChoices: Aspect[]; eachAspect?: Aspect[] }
+  | { kind: 'plant'; count: number; aspectChoices: Aspect[]; aspectCount?: number; eachAspect?: Aspect[] }
+  | { kind: 'prey'; count: number; aspectChoices: Aspect[]; aspectCount?: number; eachAspect?: Aspect[] }
   | { kind: 'invasive_opponent_prey' }
   | { kind: 'invasive_opponent_plant' };
 
@@ -70,8 +72,10 @@ export interface BoardOrganism {
   owner: PlayerId;
   /** Physical Food-Chain links: board UIDs of host Plant(s)/Prey this organism is docked onto */
   hostUids: string[];
-  /** True when any card from hand was played face-down as a Colorless Wasteland (+1M, 0 Food, 0 Aspects) */
+  /** True when any card from hand was played face-down as Peat (+1E, 0 Sockets) or Fodder (0E, 1 Neutral Socket) */
   isWasteland?: boolean;
+  /** Distinguishes face-down Pitch Flora: 'peat' (+1E, 0S) vs 'fodder' (0E, 1 Neutral Socket) */
+  pitchKind?: 'peat' | 'fodder';
   /** True when an Ambush card was played face-down straight from hand into a Niche */
   ambushedFromHand?: boolean;
   /** v0.3 Summoning Sickness: Creature cannot Contest, Drift, or use Exert abilities until next Dawn (bypassed by Swift / Ambush) */
@@ -160,7 +164,7 @@ export interface PlayerState {
   biologistId: BiologistDef['id'];
   /** Permanent accumulated Biomass Victory Points (first to biomassGoal wins at Census!) */
   biomass: number;
-  /** Current Evolution Epoch (1 = Pioneer / Refill 5, 2 = Thriving / Refill 6, 3 = Apex / Refill 7) */
+  /** Current Evolution Epoch (1 = Pioneer, 2 = Thriving, 3 = Apex; Dawn Draw 1 + Evolution Surge!) */
   epoch: 1 | 2 | 3;
   pack2: string[];
   pack3: string[];
@@ -170,10 +174,12 @@ export interface PlayerState {
   board: BoardOrganism[];
   plantsPlayedThisGen: number;
   maxPlantsThisGen: number;
-  /** Bonus cards drawn on top of Dawn Refill (e.g. from winning Dusk Draw Bounties!) */
+  /** Bonus cards drawn on top of Dawn Draw 1 (e.g. from winning Dusk Draw Bounties!) */
   pendingBonusDawnDraw: number;
   /** Banked Colorless Energy carried from Dusk rewards into the next Generation's Daylight */
   pendingBonusDawnMana?: number;
+  /** True right after evolving (Gen 3 & Gen 6) until the player takes or skips their free Evolution Rummage */
+  pendingEvolutionRummage?: boolean;
   bonusMana: Record<Aspect | 'C', number>;
   passed: boolean;
   epochAbilityUsedThisGen: boolean;
@@ -224,7 +230,8 @@ export type ActionEventKind =
   | 'ability'
   | 'biologist'
   | 'hard_pass'
-  | 'assign_drift';
+  | 'assign_drift'
+  | 'rummage';
 
 export interface ActionEvent {
   seq: number;
@@ -495,6 +502,7 @@ export interface PlayerDawnSummary {
   packCardIdsAdded: string[];
   cardsDrawnCount: number;
   didReshuffleDiscard: boolean;
+  evolutionRummageAvailable?: boolean;
   bankedEnergyArrived: number;
   regrownPlantUids: string[];
   clearedAcclimatingUids: string[];
@@ -591,12 +599,13 @@ export interface ExplicitManaPayment {
 
 export type GameAction =
   | { type: 'PLAY_PLANT'; player: PlayerId; handIndex: number }
-  | { type: 'PLAY_WASTELAND'; player: PlayerId; handIndex: number }
+  | { type: 'PLAY_WASTELAND'; player: PlayerId; handIndex: number; pitchKind?: 'peat' | 'fodder' }
   | {
       type: 'PLAY_CREATURE';
       player: PlayerId;
       handIndex: number;
       hostUids?: string[];
+      displaceUid?: string;
       outcompeteUid?: string;
       manaPayment?: ExplicitManaPayment;
     }
@@ -624,6 +633,7 @@ export type GameAction =
   | { type: 'ACTIVATE_ABILITY'; player: PlayerId; sourceUid: string; targetUid?: string }
   | { type: 'BIOLOGIST_ACTION'; player: PlayerId; targetUid?: string; discardHandIndex?: number; moveToNicheId?: string; moveToSlotId?: string }
   | { type: 'CONTEST_NICHE'; player: PlayerId; creatureUid: string; nicheId: string; slotId: string; useDrift?: boolean }
+  | { type: 'EVOLUTION_RUMMAGE'; player: PlayerId; discardHandIndex: number | null }
   | { type: 'HARD_PASS'; player: PlayerId }
   | { type: 'ASSIGN_DRIFT'; player: PlayerId; assignments: Record<string, { nicheId: string; slotId: string }> };
 

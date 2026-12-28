@@ -164,7 +164,7 @@ export function BiologistMedallion({
 
         <div className="bio-medallion-row">
           <AspectCoinGroup aspects={bio.aspects} size={15} />
-          <div className="stage-gems" title={`Epoch ${EPOCH_ROMAN[epoch - 1]} (Dawn Refill ${refillCap}) — hover for all 3 Epoch abilities`}>
+          <div className="stage-gems" title={`Epoch ${EPOCH_ROMAN[epoch - 1]} (Dawn Draw 1/Gen · Evolution Surge on Gen 3 & 6) — hover for all 3 Epoch abilities`}>
             {[1, 2, 3].map(ep => (
               <span
                 key={ep}
@@ -176,19 +176,19 @@ export function BiologistMedallion({
           </div>
         </div>
 
-        {/* Energy, Refill Cap, & Status Strip */}
+        {/* Energy, Dawn Draw & Status Strip */}
         <div className="bio-mana-line" title={`Ready Plant Energy: ${manaTotal} ${manaBreakdown}`}>
           <span className="mana-gem-pill">
             ◆ {manaTotal}E{manaBreakdown ? ` ${manaBreakdown}` : ''}
           </span>
           {!isLocal && typeof handCount === 'number' && (
-            <span className="opp-hand-pill" title={`Opponent holds ${handCount} cards (Refill ${refillCap})`}>
+            <span className="opp-hand-pill" title={`Opponent holds ${handCount} cards (Dawn Draw ${refillCap}/Gen)`}>
               ✋ {handCount}
             </span>
           )}
           {isLocal && (
-            <span className="opp-hand-pill" title={`Dawn Hand Refill Cap: ${refillCap} cards`}>
-              Refill {refillCap}
+            <span className="opp-hand-pill" title={`Fixed Dawn Draw: +${refillCap} card/Gen (+1 Pack Card & Free Rummage on Evolution)`}>
+              Draw +{refillCap}/G
             </span>
           )}
           {passed && <span className="passed-pill">PASSED</span>}
@@ -338,7 +338,7 @@ export function DeckStackProp({
         data-deck-anchor={ownerKey}
         disabled={!clickableDraw}
         onClick={onClickDraw}
-        title={`${label}: ${drawCount} in Draw Pile · Epoch ${EPOCH_ROMAN[epoch - 1]} (Refill ${getHandRefillTarget(epoch)})${clickableDraw ? ' — Click to inspect remaining cards' : ''}`}
+        title={`${label}: ${drawCount} in Draw Pile · Epoch ${EPOCH_ROMAN[epoch - 1]} (Draw +1/Gen)${clickableDraw ? ' — Click to inspect remaining cards' : ''}`}
       >
         {Array.from({ length: thicknessLayers }).map((_, idx) => {
           const depth = thicknessLayers - idx;

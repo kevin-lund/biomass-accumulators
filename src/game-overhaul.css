@@ -4230,4 +4230,87 @@ button.deck-card-stack.is-clickable:hover .deck-top-card {
   background: rgba(250, 204, 21, 0.08);
 }
 
+/* ===== v0.12 PYRAMID CURVE: 1+◇ COINS, PEAT/FODDER PLATES, EVOLUTION RUMMAGE & DISPLACE ===== */
+
+.tier-coin-neutral {
+  background: linear-gradient(145deg, #645e53, #37332c);
+  border-color: #d6cbb4;
+  color: #f6efe0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.flora-plate.is-peat {
+  border-color: rgba(168, 128, 76, 0.72);
+}
+
+.flora-plate.is-fodder {
+  border-color: rgba(182, 169, 120, 0.78);
+}
+
+.wasteland-tag.is-peat-tag {
+  background: rgba(58, 39, 22, 0.9);
+  border: 1px solid rgba(217, 164, 65, 0.55);
+  color: #f3d28e;
+}
+
+.wasteland-tag.is-fodder-tag {
+  background: rgba(46, 56, 36, 0.9);
+  border: 1px solid rgba(180, 208, 134, 0.62);
+  color: #e4f2c8;
+}
+
+.flora-mana-crystal.is-fodder-socket {
+  background: linear-gradient(145deg, #566343, #353f29);
+  border-color: rgba(204, 226, 158, 0.72);
+  color: #eef7dc;
+  font-size: 0.66rem;
+}
+
+.cap-dot.is-neutral-dot.is-open {
+  background: rgba(226, 232, 200, 0.28);
+  border-color: #d9e6b3;
+}
+
+.toast-btn.btn-fodder {
+  background: linear-gradient(180deg, #5f7a44, #3d522a);
+  border-color: rgba(202, 230, 156, 0.78);
+  color: #f4fae9;
+}
+
+.toast-btn.btn-fodder:hover:not(:disabled) {
+  background: linear-gradient(180deg, #709050, #4a6333);
+}
+
+.horizon-niches-pair.has-1-niche {
+  grid-template-columns: minmax(420px, 560px);
+  justify-content: center;
+}
+
+.horizon-toast {
+  top: auto;
+  bottom: calc(100% + 5px);
+}
+
+.horizon-toast.toast-rummage {
+  background: linear-gradient(180deg, rgba(64, 45, 16, 0.96), rgba(34, 24, 10, 0.98));
+  border: 1px solid rgba(250, 204, 21, 0.78);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), 0 0 18px rgba(250, 204, 21, 0.22);
+}
+
+.f1-kw-pill.kw-displace {
+  background: rgba(154, 72, 26, 0.22);
+  border-color: rgba(217, 119, 6, 0.62);
+  color: #7c2d12;
+}
+
+.f1-kw-pill.kw-apex-displace {
+  background: rgba(153, 27, 27, 0.24);
+  border-color: rgba(220, 38, 38, 0.7);
+  color: #7f1d1d;
+  font-weight: 800;
+}
+
+
 

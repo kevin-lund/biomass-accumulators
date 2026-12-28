@@ -1,5 +1,5 @@
 import React from 'react';
-import { cardDef, countDependentsOnHost, getLampreyPenalty, isOrganismDormant } from '../engine/engine';
+import { cardDef, countDependentsOnHost, getLampreyPenalty, isFodderUnit, isOrganismDormant } from '../engine/engine';
 import type { Aspect, BoardOrganism, CardDefinition, GameState } from '../engine/types';
 import {
   AspectCoinGroup,
@@ -75,6 +75,9 @@ export function CardFrame({
     variant ?? (compact ? (def.kind === 'Plant' || boardUnit?.isWasteland ? 'flora' : 'fauna') : 'full');
 
   const isWasteland = Boolean(boardUnit?.isWasteland);
+  const isFodder = Boolean(boardUnit && isFodderUnit(boardUnit)) || def.id === 'fodder_patch';
+  const isPeat = (isWasteland && !isFodder) || def.id === 'barren_soil';
+  const isPitchToken = isPeat || isFodder;
   const isParasite = Boolean(boardUnit?.parasiteFor);
   const stressed = boardUnit?.stressed ?? false;
   const exerted = boardUnit?.exerted ?? false;
@@ -89,10 +92,10 @@ export function CardFrame({
   const isExposed = boardUnit?.location.zone === 'niche' && !stressed && !isAmbushing;
 
   const isPlant = def.kind === 'Plant' || isWasteland;
-  const isMegaflora = !isWasteland && isPlant && def.tier === 3;
-  const isPrey = !isWasteland && def.kind === 'Prey';
-  const isPredator = !isWasteland && def.kind === 'Predator';
-  const isForce = !isWasteland && (def.kind === 'Event' || def.kind === 'Weather' || def.kind === 'Adaptation');
+  const isMegaflora = !isPitchToken && isPlant && def.tier === 3;
+  const isPrey = !isPitchToken && def.kind === 'Prey';
+  const isPredator = !isPitchToken && def.kind === 'Predator';
+  const isForce = !isPitchToken && (def.kind === 'Event' || def.kind === 'Weather' || def.kind === 'Adaptation');
 
   const silhouetteClass = isPlant
     ? isMegaflora
@@ -104,10 +107,12 @@ export function CardFrame({
         ? 'frame-creature frame-predator sub-predator'
         : `frame-force sub-${def.kind.toLowerCase()}`;
 
-  const primaryAspect = isWasteland ? 'N' : (def.aspects[0] ?? 'N');
-  const artSrc = isWasteland
-    ? '/art/ui/lurk_card_back.webp'
-    : artSrcOverride || `/art/cards/${def.id}.webp`;
+  const primaryAspect = isPitchToken ? 'N' : (def.aspects[0] ?? 'N');
+  const artSrc = isFodder
+    ? '/art/cards/fodder_patch.webp'
+    : isPeat
+      ? '/art/cards/barren_soil.webp'
+      : artSrcOverride || `/art/cards/${def.id}.webp`;
 
   const lampreyPenalty =
     boardUnit && gameState && isPrey && !isParasite
@@ -117,10 +122,16 @@ export function CardFrame({
   const liveThreat =
     ((def.threat ?? 0) + (boardUnit?.tempThreat ?? 0)) * (boardUnit?.doubleThreatThisDusk ? 2 : 1);
 
-  const socketTotal = isWasteland || isParasite ? 0 : (def.supportCapacity ?? (isPlant || isPrey ? 1 : 0));
+  const socketTotal = isParasite
+    ? 0
+    : isPeat
+      ? 0
+      : isFodder
+        ? 1
+        : (def.supportCapacity ?? (isPlant || isPrey ? 1 : 0));
   const socketUsed = boardUnit && gameState && socketTotal > 0 ? countDependentsOnHost(gameState, boardUnit.uid) : 0;
   const hasCuckooHost =
-    Boolean(boardUnit && gameState && isPlant && !isWasteland) &&
+    Boolean(boardUnit && gameState && isPlant && !isPitchToken) &&
     gameState!.players[boardUnit!.owner].board.some(
       p => p.defId === 'cuckoo_usurper' && Boolean(p.parasiteFor) && !p.stressed && p.hostUids.includes(boardUnit!.uid)
     );
@@ -172,13 +183,14 @@ export function CardFrame({
       }
     : {};
 
-  // ===== VARIANT 1: COMPACT FLORA BED BOTANICAL PLATE (OR FACE-DOWN WASTELAND) =====
+  // ===== VARIANT 1: COMPACT FLORA BED BOTANICAL PLATE (OR FACE-DOWN PEAT / FODDER) =====
   if (resolvedVariant === 'flora') {
-    const manaOut = isWasteland ? 1 : (def.manaOutput ?? 1);
+    const manaOut = isFodder ? 0 : isPeat ? 1 : (def.manaOutput ?? 1);
     const plateClasses = [
       'flora-plate',
       isMegaflora ? 'is-megaflora' : '',
-      isWasteland ? 'is-wasteland' : '',
+      isPeat ? 'is-wasteland is-peat' : '',
+      isFodder ? 'is-wasteland is-fodder' : '',
       `aspect-tint-${primaryAspect}`,
       targetable ? 'targetable' : '',
       highlightSocket ? 'is-socket-glow' : '',
@@ -196,9 +208,11 @@ export function CardFrame({
 
     const floraTooltip = onHoverUnit
       ? undefined
-      : isWasteland
-        ? 'Face-Down Wasteland · +1 Colorless Energy · 0 Aspect Fixing · 0 Food Sockets'
-        : `${def.name} · +${manaOut} Energy · ${socketUsed}/${socketTotal} Food Sockets`;
+      : isFodder
+        ? `Face-Down Fodder · 0 Energy · ${socketUsed}/1 Neutral ◇ Food Socket (fills 2nd slot)`
+        : isPeat
+          ? 'Face-Down Peat · +1 Colorless Energy · 0 Aspect Fixing · 0 Food Sockets'
+          : `${def.name} · +${manaOut} Energy · ${socketUsed}/${socketTotal} Food Sockets`;
 
     return (
       <div
@@ -215,27 +229,43 @@ export function CardFrame({
         title={floraTooltip}
       >
         {isMegaflora && <div className="flora-crown-pip" aria-hidden="true" />}
-        <img src={artSrc} alt={isWasteland ? 'Wasteland' : def.name} className="flora-plate-img" loading="lazy" />
+        <img
+          src={artSrc}
+          alt={isFodder ? 'Fodder' : isPeat ? 'Peat' : def.name}
+          className="flora-plate-img"
+          loading="lazy"
+        />
         <div className="flora-plate-scrim" />
 
         <div className="flora-plate-top">
-          {isWasteland ? (
-            <span className="wasteland-tag">FACE-DOWN</span>
+          {isFodder ? (
+            <span className="wasteland-tag is-fodder-tag">◇ FODDER</span>
+          ) : isPeat ? (
+            <span className="wasteland-tag is-peat-tag">◆ PEAT</span>
           ) : (
             <AspectCoinGroup aspects={def.aspects} size={15} />
           )}
           <div className="flora-badges-right">
-            {!isWasteland && def.biomass > 0 && !stressed && (
+            {!isPitchToken && def.biomass > 0 && !stressed && (
               <span className="flora-bio-chip" title="Symbiosis Climax: +1 Biomass at Dusk if feeding ≥2 Healthy Prey">
                 +1B
               </span>
             )}
-            <span
-              className={`flora-mana-crystal ${stressed ? 'is-stressed' : exerted ? 'is-exerted' : 'is-ready'}`}
-              title={stressed ? 'Stressed (0 Energy, Links Snapped — regrows at Dawn)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Energy)`}
-            >
-              {stressed ? '✕' : exerted ? 'EX' : `+${manaOut}E`}
-            </span>
+            {isFodder ? (
+              <span
+                className="flora-mana-crystal is-fodder-socket"
+                title="Fodder provides 0 Energy and 1 Neutral ◇ Food Socket (fills 2nd slot)"
+              >
+                1◇S
+              </span>
+            ) : (
+              <span
+                className={`flora-mana-crystal ${stressed ? 'is-stressed' : exerted ? 'is-exerted' : 'is-ready'}`}
+                title={stressed ? 'Stressed (0 Energy, Links Snapped — regrows at Dawn)' : exerted ? 'Exerted this Gen' : `Ready (+${manaOut} Energy)`}
+              >
+                {stressed ? '✕' : exerted ? 'EX' : `+${manaOut}E`}
+              </span>
+            )}
           </div>
         </div>
 
@@ -263,13 +293,13 @@ export function CardFrame({
         {actionSlot && !manaSelected && !manaToggleable && <div className="flora-action-overlay">{actionSlot}</div>}
 
         <div className="flora-plate-bottom">
-          <span className="flora-plate-name">{isWasteland ? 'Wasteland' : def.name}</span>
+          <span className="flora-plate-name">{isFodder ? 'Fodder' : isPeat ? 'Peat' : def.name}</span>
           {socketTotal > 0 && (
             <span className="flora-cap-pips" title={`Food Sockets: ${socketUsed}/${socketTotal} Linked`}>
               {Array.from({ length: socketTotal }).map((_, i) => (
                 <span
                   key={i}
-                  className={`cap-dot ${stressed ? 'is-dead' : i < socketUsed ? 'is-linked' : 'is-open'}`}
+                  className={`cap-dot ${stressed ? 'is-dead' : i < socketUsed ? 'is-linked' : 'is-open'} ${isFodder ? 'is-neutral-dot' : ''}`}
                 />
               ))}
             </span>

@@ -332,15 +332,39 @@ export function RequirementStrip({ def }: { def: CardDefinition }) {
           );
         });
       } else {
-        for (let i = 0; i < foodReq.count; i++) {
+        const aspectNeeded = Math.min(foodReq.count, foodReq.aspectCount ?? foodReq.count);
+        const neutralNeeded = Math.max(0, foodReq.count - aspectNeeded);
+        for (let i = 0; i < aspectNeeded; i++) {
           coins.push(
             <TierAspectCoin
-              key={`cnt-${i}`}
+              key={`asp-${i}`}
               tier={targetTier}
               aspects={foodReq.aspectChoices}
               title={def.reqLabel}
             />
           );
+        }
+        if (neutralNeeded > 0) {
+          coins.push(
+            <span key="plus-neutral" className="req-op" aria-hidden="true">
+              +
+            </span>
+          );
+          for (let i = 0; i < neutralNeeded; i++) {
+            coins.push(
+              <span
+                key={`neu-${i}`}
+                className="tier-coin tier-coin-neutral"
+                title={
+                  targetTier === 'Plant'
+                    ? 'Any Healthy Plant or Fodder (Neutral ◇ Socket)'
+                    : 'Any Healthy Prey (Neutral ◇ Socket)'
+                }
+              >
+                ◇
+              </span>
+            );
+          }
         }
       }
     }

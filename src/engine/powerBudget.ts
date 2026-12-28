@@ -40,15 +40,18 @@ export const POWER_BUDGET_CONFIG = {
     /** Requiring 2+ distinct strict aspects (e.g., Q + U) */
     multiAspectPipBonus: 0.25,
 
-    /** Food-chain tether & socket requirements (Creatures) */
+    /** Food-chain tether & socket requirements (Creatures — v0.12 2-Socket Pyramid Default!) */
     foodReq: {
-      plant1: 0.45,
-      plant2: 1.35,
-      prey1: 1.15, // Fragile 2-tier link!
-      prey2: 2.6, // Heavy apex 2-tier link!
+      plant1: 0.25, // Rare 1-socket Rush upside
+      plant2Mixed: 0.95, // Standard 1 Aspect + 1◇ Plant (can use Fodder)
+      plant2: 1.35, // Strict 2 Aspect Plants (Pack III)
+      prey1: 0.95, // Rare 1-Prey curve-breaker Predator
+      prey2Mixed: 2.05, // Standard 1 Aspect + 1◇ Prey
+      prey2: 2.6, // Strict 2 Aspect Prey (Pack III)
       eachAspectExtra: 0.3,
       invasiveOpponentPrey: 0.7,
       invasiveOpponentPlant: 0.45,
+      apexDisplaceMandatory: 0.85, // Mandatory Predator sacrifice to enter play
     },
 
     /** Board prerequisites (Forces & Megaflora) */
@@ -110,7 +113,7 @@ export const POWER_BUDGET_CONFIG = {
     /** Optional discount flexibility (e.g., Crushing Depth optional Exert -1M) */
     optionalAltDiscountPerMana: 0.4,
 
-    /** Keywords (calibrated for Acclimating + Territorial 1-Predator + Option A Socket Lock era) */
+    /** Keywords (calibrated for Acclimating + Territorial 1-Predator + v0.12 2-Socket Pyramid) */
     keywords: {
       Swift: 1.05, // Bypasses Acclimating, visible on board
       Ambush: 2.0, // Bypasses Acclimating + hidden from hand + deferred docking
@@ -123,6 +126,8 @@ export const POWER_BUDGET_CONFIG = {
       'Gorge 1': 1.45, // Capitalizer: +1 bonus Biomass above Pool cap if winning Niche & surviving (>0F)
       'Gorge 2': 3.0, // Apex Capitalizer: +2 bonus Biomass above Pool cap if winning Niche & surviving (>0F)
       Scavenge: 1.15, // Opportunist: +1 bonus Biomass above Pool cap if NOT winning Niche & surviving (>0F)
+      Displace: 0.55, // Optional: Decompose friendly same-kind creature to free its sockets
+      'Apex Displace': 0.0, // Mandatory Apex replacement cost credited on the Cost side
       // Flavor/structural keywords whose exact mechanical effects are valued via effect tags/sockets:
       Fierce: 0.0,
       Symbiosis: 0.0,
@@ -217,12 +222,15 @@ export type PowerBudgetConfig = {
     multiAspectPipBonus: number;
     foodReq: {
       plant1: number;
+      plant2Mixed: number;
       plant2: number;
       prey1: number;
+      prey2Mixed: number;
       prey2: number;
       eachAspectExtra: number;
       invasiveOpponentPrey: number;
       invasiveOpponentPlant: number;
+      apexDisplaceMandatory: number;
     };
     playPrereq: {
       perHealthyPlant: number;
@@ -501,16 +509,34 @@ export function evaluateCardBudget(
     if (tierGate > 0) costLines.push({ label: `Pack ${def.tier} gate`, bp: tierGate });
   }
 
-  // Food-chain tether cost
+  // Food-chain tether cost (v0.12: distinguishes 1-Socket upside, 1+◇ mixed, and strict 2-Aspect!)
   if (def.foodReq.kind === 'plant') {
-    const base = def.foodReq.count >= 2 ? cfg.cost.foodReq.plant2 : cfg.cost.foodReq.plant1;
-    costLines.push({ label: `Docks on ${def.foodReq.count} Plant(s)`, bp: base });
+    const isMixed2 = def.foodReq.count >= 2 && (def.foodReq.aspectCount ?? def.foodReq.count) < def.foodReq.count;
+    const base =
+      def.foodReq.count >= 2
+        ? isMixed2
+          ? (cfg.cost.foodReq.plant2Mixed ?? 0.95)
+          : cfg.cost.foodReq.plant2
+        : cfg.cost.foodReq.plant1;
+    costLines.push({
+      label: isMixed2 ? 'Docks on 1+◇ Plants' : `Docks on ${def.foodReq.count} Plant(s)`,
+      bp: base,
+    });
     if (def.foodReq.eachAspect && def.foodReq.eachAspect.length >= 2) {
       costLines.push({ label: 'Strict dual-aspect hosts', bp: cfg.cost.foodReq.eachAspectExtra });
     }
   } else if (def.foodReq.kind === 'prey') {
-    const base = def.foodReq.count >= 2 ? cfg.cost.foodReq.prey2 : cfg.cost.foodReq.prey1;
-    costLines.push({ label: `Docks on ${def.foodReq.count} Prey`, bp: base });
+    const isMixed2 = def.foodReq.count >= 2 && (def.foodReq.aspectCount ?? def.foodReq.count) < def.foodReq.count;
+    const base =
+      def.foodReq.count >= 2
+        ? isMixed2
+          ? (cfg.cost.foodReq.prey2Mixed ?? 2.05)
+          : cfg.cost.foodReq.prey2
+        : cfg.cost.foodReq.prey1;
+    costLines.push({
+      label: isMixed2 ? 'Docks on 1+◇ Prey' : `Docks on ${def.foodReq.count} Prey`,
+      bp: base,
+    });
     if (def.foodReq.eachAspect && def.foodReq.eachAspect.length >= 2) {
       costLines.push({ label: 'Strict dual-aspect prey host', bp: cfg.cost.foodReq.eachAspectExtra });
     }
@@ -518,6 +544,13 @@ export function evaluateCardBudget(
     costLines.push({ label: 'Requires rival Prey host', bp: cfg.cost.foodReq.invasiveOpponentPrey });
   } else if (def.foodReq.kind === 'invasive_opponent_plant') {
     costLines.push({ label: 'Requires rival Plant Socket', bp: cfg.cost.foodReq.invasiveOpponentPlant });
+  }
+
+  if (def.keywords.includes('Apex Displace')) {
+    costLines.push({
+      label: 'Mandatory Apex Displace',
+      bp: cfg.cost.foodReq.apexDisplaceMandatory ?? 0.85,
+    });
   }
 
   // Board prerequisites

@@ -17,7 +17,7 @@ import {
   validateExplicitManaPayment,
 } from './engine.ts';
 
-test('v0.2 createGame initializes 0 Biomass, Epoch I, 5-card hands, and 30 Biomass goal', () => {
+test('v0.12 createGame initializes 0 Biomass, Epoch I, 5-card hands with >=1 Plant, Draw 1 Dawn, and 24 Biomass goal', () => {
   const state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
@@ -27,12 +27,14 @@ test('v0.2 createGame initializes 0 Biomass, Epoch I, 5-card hands, and 30 Bioma
   });
   assert.equal(state.generation, 1);
   assert.equal(state.phase, 'daylight');
-  assert.equal(state.biomassGoal, 30);
+  assert.equal(state.biomassGoal, 24);
   assert.equal(state.players.p1.biomass, 0);
   assert.equal(state.players.p1.epoch, 1);
-  assert.equal(getHandRefillTarget(state.players.p1.epoch), 5);
+  assert.equal(getHandRefillTarget(state.players.p1.epoch), 1);
   assert.equal(state.players.p1.hand.length, 5);
   assert.equal(state.players.p2.hand.length, 5);
+  assert.ok(state.players.p1.hand.some(id => CARDS[id].kind === 'Plant'), 'Opening 5 must guarantee >=1 Plant');
+  assert.ok(state.players.p2.hand.some(id => CARDS[id].kind === 'Plant'), 'Opening 5 must guarantee >=1 Plant');
 });
 
 test('physical food-chain links snap immediately when host Plant is Stressed; only Nomadic creatures can Migrate (Option A)', () => {
@@ -44,7 +46,7 @@ test('physical food-chain links snap immediately when host Plant is Stressed; on
     seed: 101,
   });
 
-  // Give Aris 2 Desert Scrubs, Horned Lizard (non-Nomadic) & Desert Ostrich (Nomadic) docked on Scrub #1, Sidewinder on Ostrich
+  // Give Aris 3 Desert Scrubs, Horned Lizard (non-Nomadic, 2 Plants) & Desert Ostrich (Nomadic, 2 Plants) docked on Scrub #1+#2, Sidewinder on Ostrich+Jerboa
   state.players.p1.board = [
     {
       uid: 'plant-1', defId: 'desert_scrub', owner: 'p1', hostUids: [],
@@ -57,17 +59,32 @@ test('physical food-chain links snap immediately when host Plant is Stressed; on
       location: { zone: 'home' },
     },
     {
-      uid: 'prey-fixed', defId: 'horned_lizard', owner: 'p1', hostUids: ['plant-1'],
+      uid: 'plant-3', defId: 'desert_scrub', owner: 'p1', hostUids: [],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
     {
-      uid: 'prey-nomad', defId: 'desert_ostrich', owner: 'p1', hostUids: ['plant-1'],
+      uid: 'plant-4', defId: 'desert_scrub', owner: 'p1', hostUids: [],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
     {
-      uid: 'pred-1', defId: 'sidewinder', owner: 'p1', hostUids: ['prey-nomad'],
+      uid: 'prey-fixed', defId: 'horned_lizard', owner: 'p1', hostUids: ['plant-1', 'plant-2'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'prey-nomad', defId: 'desert_ostrich', owner: 'p1', hostUids: ['plant-1', 'plant-3'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'prey-j', defId: 'jerboa', owner: 'p1', hostUids: ['plant-2'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'pred-1', defId: 'sidewinder', owner: 'p1', hostUids: ['prey-nomad', 'prey-j'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
@@ -75,21 +92,21 @@ test('physical food-chain links snap immediately when host Plant is Stressed; on
 
   // Stress Plant #1 -> both Prey AND Sidewinder immediately become Dormant (NOT Stressed!)
   state.players.p1.board[0].stressed = true;
-  assert.equal(isOrganismDormant(state, state.players.p1.board[2]), true);
-  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), true);
   assert.equal(isOrganismDormant(state, state.players.p1.board[4]), true);
-  assert.equal(state.players.p1.board[4].stressed, false, 'Dormant Predator must NOT become Stressed');
+  assert.equal(isOrganismDormant(state, state.players.p1.board[5]), true);
+  assert.equal(isOrganismDormant(state, state.players.p1.board[7]), true);
+  assert.equal(state.players.p1.board[7].stressed, false, 'Dormant Predator must NOT become Stressed');
 
   // Non-Nomadic Horned Lizard CANNOT Migrate!
-  assert.equal(canMigrateCreature(state, 'p1', state.players.p1.board[2]).ok, false);
-  // Nomadic Desert Ostrich CAN Migrate onto spare Plant #2 -> BOTH Ostrich and Sidewinder immediately wake up!
-  assert.equal(canMigrateCreature(state, 'p1', state.players.p1.board[3]).ok, true);
-  state = applyAction(state, { type: 'MIGRATE_CREATURE', player: 'p1', creatureUid: 'prey-nomad', hostUids: ['plant-2'] });
-  assert.equal(isOrganismDormant(state, state.players.p1.board[3]), false, 'Nomadic Prey should be Active after Migrating');
-  assert.equal(isOrganismDormant(state, state.players.p1.board[4]), false, 'Predator should automatically re-activate once Prey is fed');
+  assert.equal(canMigrateCreature(state, 'p1', state.players.p1.board[4]).ok, false);
+  // Nomadic Desert Ostrich CAN Migrate onto spare Plant #3 + Plant #4 -> BOTH Ostrich and Sidewinder immediately wake up!
+  assert.equal(canMigrateCreature(state, 'p1', state.players.p1.board[5]).ok, true);
+  state = applyAction(state, { type: 'MIGRATE_CREATURE', player: 'p1', creatureUid: 'prey-nomad', hostUids: ['plant-3', 'plant-4'] });
+  assert.equal(isOrganismDormant(state, state.players.p1.board[5]), false, 'Nomadic Prey should be Active after Migrating');
+  assert.equal(isOrganismDormant(state, state.players.p1.board[7]), false, 'Predator should automatically re-activate once Prey is fed');
 });
 
-test('Ambush from hand hides card identity until Dusk, then flips, awards Biomass, and docks Home', () => {
+test('Ambush from hand hides card identity until Dusk, then flips, awards Biomass, and docks Home onto 2 Plants', () => {
   let state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
@@ -98,7 +115,7 @@ test('Ambush from hand hides card identity until Dusk, then flips, awards Biomas
     seed: 77,
   });
   state.generation = 2;
-  state.activeNiches = ['sunlit_clearing', 'tidal_pool'];
+  state.activeNiches = ['sunlit_clearing'];
   state.activePlayer = 'p2';
   state.players.p2.hand = ['blind_cave_fish'];
   state.players.p2.board = [
@@ -126,19 +143,20 @@ test('Ambush from hand hides card identity until Dusk, then flips, awards Biomas
   assert.equal(state.lastActionEvent?.isHiddenAmbush, true);
   assert.equal(state.lastActionEvent?.defId, undefined, 'Ambush from hand MUST NEVER leak defId!');
 
-  // Both pass -> Dusk resolves -> Blind Cave Fish flips, wins Sunlit Clearing (+2 Bio + Bonus Dawn Draw), docks onto Kelp/Moss, and Gen 3 evolves to Epoch II (Refill 6)!
+  // Both pass -> Dusk resolves -> Blind Cave Fish flips, wins Gen 2 Sunlit Clearing (+2 Bio), docks onto Kelp + Moss, and Gen 3 evolves to Epoch II (1 guaranteed Pack II + 1 Dawn Draw = 2 cards + Free Rummage)!
   state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
   state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
 
-  assert.equal(state.players.p2.biomass, 3, 'Mara should have permanently accumulated +3 Biomass from Sunlit Clearing (2F + 1F Lush Patch carries full 3-Bio Pool)');
+  assert.equal(state.players.p2.biomass, 2, 'Mara should accumulate +2 Biomass from Gen 2 Sunlit Clearing Rush Niche');
   assert.equal(state.generation, 3);
   assert.equal(state.players.p2.epoch, 2, 'Gen 3 Dawn should automatically evolve to Epoch II');
-  assert.ok(state.players.p2.hand.length >= 7, `Expected Refill 6 + Bonus Dawn Draws (>=7), got ${state.players.p2.hand.length}`);
+  assert.equal(state.players.p2.hand.length, 2, 'Expected 1 Guaranteed Pack II + 1 Dawn Draw = 2 cards');
+  assert.equal(state.players.p2.pendingEvolutionRummage, true, 'Evolution should unlock Free Rummage');
   const fish = state.players.p2.board.find(u => u.defId === 'blind_cave_fish');
-  assert.ok(fish && fish.hostUids.length === 1, 'Flipped Ambush creature should dock onto an open matching Plant at Dusk');
+  assert.ok(fish && fish.hostUids.length === 2, 'Flipped Ambush creature should dock onto 2 open Plants at Dusk');
 });
 
-test('face-down Wasteland provides +1 Colorless Mana with 0 Food Sockets', () => {
+test('face-down Peat provides +1 Colorless Energy with 0 Food Sockets', () => {
   let state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
@@ -147,14 +165,15 @@ test('face-down Wasteland provides +1 Colorless Mana with 0 Food Sockets', () =>
     seed: 12,
   });
   const startHand = state.players.p1.hand.length;
-  state = applyAction(state, { type: 'PLAY_WASTELAND', player: 'p1', handIndex: 0 });
+  state = applyAction(state, { type: 'PLAY_WASTELAND', player: 'p1', handIndex: 0, pitchKind: 'peat' });
   assert.equal(state.players.p1.hand.length, startHand - 1);
   assert.equal(state.players.p1.board.length, 1);
   assert.equal(state.players.p1.board[0].isWasteland, true);
+  assert.equal(state.players.p1.board[0].pitchKind, 'peat');
   assert.equal(state.lastActionEvent?.kind, 'play_wasteland');
 });
 
-test('full v0.2 AI vs AI 1v1 match plays cleanly to 15 Biomass in the 5-10 Generation sweet spot', () => {
+test('full v0.12 AI vs AI 1v1 match plays cleanly to 24 Biomass in the 5-12 Generation sweet spot', () => {
   let state = createGame({
     p1Name: 'Dr. Solis (AI)',
     p2Name: 'Dr. Vance (AI)',
@@ -163,7 +182,7 @@ test('full v0.2 AI vs AI 1v1 match plays cleanly to 15 Biomass in the 5-10 Gener
     seed: 2026,
   });
   let steps = 0;
-  while (state.phase !== 'game_over' && steps < 500) {
+  while (state.phase !== 'game_over' && steps < 600) {
     const actor = state.activePlayer;
     const action = chooseAiAction(state, actor);
     state = applyAction(state, action);
@@ -173,7 +192,7 @@ test('full v0.2 AI vs AI 1v1 match plays cleanly to 15 Biomass in the 5-10 Gener
   assert.ok(state.winner === 'p1' || state.winner === 'p2');
   const winBio = getPlayerBiomass(state, state.winner!);
   assert.ok(winBio >= state.biomassGoal, `Winner should have >= ${state.biomassGoal} Biomass, got ${winBio}`);
-  assert.ok(state.generation >= 4 && state.generation <= 12, `Expected healthy match pacing (4–12 Gens), finished at Gen ${state.generation}`);
+  assert.ok(state.generation >= 5 && state.generation <= 12, `Expected healthy match pacing (5–12 Gens), finished at Gen ${state.generation}`);
   assert.ok(state.lastDuskReport, 'Expected lastDuskReport populated at final Census');
 });
 
@@ -190,8 +209,8 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
   state.initiative = 'p1';
   state.activePlayer = 'p1';
 
-  // Setup Sunlit Clearing (v0.4 compressed Threat):
-  // P1: Jerboa (2F, +1F lush_patch = 3F) + Emperor Scorpion (2T, +1T tree_line = 3T)
+  // Setup Sunlit Clearing (Pool 2 Bio):
+  // P1: Horned Lizard (3F open_meadow) + Emperor Scorpion (2T, +1T tree_line = 3T)
   // P2: Krill Swarm (2F open_meadow) + face-down Ambush Abyssal Anglerfish (2T open_meadow, -2F to rival Prey!)
   state.players.p1.board = [
     {
@@ -200,12 +219,17 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
       location: { zone: 'home' },
     },
     {
-      uid: 'p1-jerboa', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub'],
+      uid: 'p1-scrub2', defId: 'desert_scrub', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'p1-jerboa', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub', 'p1-scrub2'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
     },
     {
-      uid: 'p1-scorp', defId: 'emperor_scorpion', owner: 'p1', hostUids: ['p1-jerboa'],
+      uid: 'p1-scorp', defId: 'emperor_scorpion', owner: 'p1', hostUids: ['p1-jerboa', 'p1-jerboa'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'tree_line' },
     },
@@ -217,7 +241,12 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
       location: { zone: 'home' },
     },
     {
-      uid: 'p2-krill', defId: 'krill_swarm', owner: 'p2', hostUids: ['p2-kelp'],
+      uid: 'p2-moss', defId: 'cavern_moss', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'p2-krill', defId: 'krill_swarm', owner: 'p2', hostUids: ['p2-kelp', 'p2-moss'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
     },
@@ -240,12 +269,12 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
   const types = nr.combatSteps.map(s => s.type);
 
   // Expected exact sequence:
-  // 1. ambush_flip (Anglerfish hits Horned Lizard -2F -> rawF = 2-2+1 = 1F)
+  // 1. ambush_flip (Anglerfish hits Horned Lizard -2F -> rawF = 3-2 = 1F)
   // 2. predator_threat (Emperor Scorpion 2+1=3T, Anglerfish 2T)
   // 3. predator_clash (3T vs 2T -> 2 canceled, P1 breaks through with 1 AoE Threat!)
   // 4. scare_strike (P1 1 AoE hits P2 Krill: 2F -> 1F, survives unscathed!)
   // 5. prey_forage (Horned Lizard 1F, Krill post-scare 1F!)
-  // 6. niche_verdict (1F vs 1F -> v0.6 Tie: Shared Grazing 1-1, no Utility Bounty!)
+  // 6. niche_verdict (1F vs 1F -> Tie in Pool 2: Shared Grazing 1-1, 0 unharvested!)
   assert.deepEqual(types, [
     'ambush_flip',
     'predator_threat',
@@ -285,9 +314,9 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
   assert.equal(verdict.winner, null);
   assert.equal(verdict.p1PoolHarvest, 1);
   assert.equal(verdict.p2PoolHarvest, 1);
-  assert.equal(verdict.unharvestedPool, 1);
+  assert.equal(verdict.unharvestedPool, 0);
 
-  // Also test Predator AoE overwhelm -> prey_hunted + flat hunt_bounty (Sidewinder 1T + 1T tree_line = 2T hits 2F Krill -> 0F!)
+  // Also test Predator AoE overwhelm -> prey_hunted + flat hunt_bounty (Sidewinder 2T + 1T tree_line = 3T hits 2F Krill -> 0F!)
   let state2 = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
@@ -306,12 +335,22 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
       location: { zone: 'home' },
     },
     {
+      uid: 's2', defId: 'desert_scrub', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
       uid: 'j1', defId: 'jerboa', owner: 'p1', hostUids: ['s1'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
     {
-      uid: 'sw1', defId: 'sidewinder', owner: 'p1', hostUids: ['j1'],
+      uid: 'j2', defId: 'jerboa', owner: 'p1', hostUids: ['s2'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'sw1', defId: 'sidewinder', owner: 'p1', hostUids: ['j1', 'j2'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'tree_line' },
     },
@@ -323,7 +362,12 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
       location: { zone: 'home' },
     },
     {
-      uid: 'kr1', defId: 'krill_swarm', owner: 'p2', hostUids: ['k1'],
+      uid: 'k2', defId: 'kelp_bed', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'kr1', defId: 'krill_swarm', owner: 'p2', hostUids: ['k1', 'k2'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
     },
@@ -342,11 +386,11 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
   const bounty = nr2.combatSteps[4];
   assert.equal(bounty.type, 'hunt_bounty');
   assert.equal(bounty.owner, 'p1');
-  assert.equal(bounty.amount, 1); // Flat +1 Predator Hunt (v0.10 Sidewinder is a clean 1E 1T Vanilla Predator)
+  assert.equal(bounty.amount, 1);
   assert.equal(bounty.sidewinderBonus, 0);
 });
 
-test('v0.3 Acclimating blocks immediate Niche commits while Swift bypasses Acclimating', () => {
+test('v0.12 Acclimating blocks immediate Niche commits AND Food Socket hosting, while Swift bypasses Acclimating', () => {
   let state = createGame({
     p1Name: 'Bramble',
     p2Name: 'Linnea',
@@ -372,13 +416,24 @@ test('v0.3 Acclimating blocks immediate Niche commits while Swift bypasses Accli
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
+    {
+      uid: 'ant-awake', defId: 'leafcutter_ant', owner: 'p1', hostUids: ['f1', 'f2'],
+      stressed: false, exerted: false, acclimating: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'f4', defId: 'canopy_fern', owner: 'p1', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
   ];
   state.players.p1.hand = ['leafcutter_ant', 'secretary_bird'];
 
-  // Play Leafcutter (non-Swift) -> enters Acclimating, CANNOT contest, CAN host Secretary Bird!
+  // Play Leafcutter (non-Swift) -> enters Acclimating, CANNOT contest AND has 0 open sockets until next Dawn!
   state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0 });
-  const ant = state.players.p1.board.find(u => u.defId === 'leafcutter_ant')!;
+  const ant = state.players.p1.board.find(u => u.defId === 'leafcutter_ant' && u.uid !== 'ant-awake')!;
   assert.equal(ant.acclimating, true, 'Non-Swift creature should enter Acclimating');
+  assert.equal(getOpenSockets(state, ant), 0, 'Acclimating Prey must NOT host Food Sockets until next Dawn');
 
   state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
   assert.throws(
@@ -393,8 +448,8 @@ test('v0.3 Acclimating blocks immediate Niche commits while Swift bypasses Accli
     /Acclimating/
   );
 
-  // Play Secretary Bird (Swift!) onto the Acclimating Leafcutter -> enters NOT Acclimating and CAN contest immediately!
-  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0 });
+  // Play Secretary Bird (Swift, 1V/A Prey) onto the AWAKE ant-awake -> enters NOT Acclimating and CAN contest immediately!
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, hostUids: ['ant-awake'] });
   const bird = state.players.p1.board.find(u => u.defId === 'secretary_bird')!;
   assert.equal(bird.acclimating, false, 'Swift creature should bypass Acclimating');
   state = applyAction(state, {
@@ -593,7 +648,7 @@ test('v0.4 Territorial 1-Predator cap blocks 2nd Predator, Pack (Orca Pod) bypas
       location: { zone: 'home' },
     },
     {
-      uid: 'p1-archer', defId: 'archerfish', owner: 'p1', hostUids: ['p1-jerboa2'],
+      uid: 'p1-archer', defId: 'archerfish', owner: 'p1', hostUids: ['p1-jerboa', 'p1-jerboa2'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
@@ -605,7 +660,12 @@ test('v0.4 Territorial 1-Predator cap blocks 2nd Predator, Pack (Orca Pod) bypas
       location: { zone: 'home' },
     },
     {
-      uid: 'p2-goat', defId: 'mountain_goat', owner: 'p2', hostUids: ['p2-shelf'],
+      uid: 'p2-shelf2', defId: 'glacier_shelf', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'p2-goat', defId: 'mountain_goat', owner: 'p2', hostUids: ['p2-shelf', 'p2-shelf2'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'lush_patch' },
     },
@@ -654,12 +714,17 @@ test('v0.4 Per-Prey AoE Scare stresses only overwhelmed Prey, pays flat +1 Bount
       location: { zone: 'home' },
     },
     {
-      uid: 'p1-goat', defId: 'mountain_goat', owner: 'p1', hostUids: ['p1-shelf'],
+      uid: 'p1-shelf2', defId: 'glacier_shelf', owner: 'p1', hostUids: [],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
     {
-      uid: 'p1-leopard', defId: 'snow_leopard', owner: 'p1', hostUids: ['p1-goat'],
+      uid: 'p1-goat', defId: 'mountain_goat', owner: 'p1', hostUids: ['p1-shelf', 'p1-shelf2'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'p1-leopard', defId: 'snow_leopard', owner: 'p1', hostUids: ['p1-goat', 'p1-goat'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'tree_line' },
     },
@@ -681,6 +746,11 @@ test('v0.4 Per-Prey AoE Scare stresses only overwhelmed Prey, pays flat +1 Bount
       location: { zone: 'home' },
     },
     {
+      uid: 'p2-scrub4', defId: 'desert_scrub', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
       uid: 'p2-j1', defId: 'jerboa', owner: 'p2', hostUids: ['p2-scrub1'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
@@ -691,12 +761,12 @@ test('v0.4 Per-Prey AoE Scare stresses only overwhelmed Prey, pays flat +1 Bount
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
     },
     {
-      uid: 'p2-camel', defId: 'dromedary_camel', owner: 'p2', hostUids: ['p2-scrub3'],
+      uid: 'p2-camel', defId: 'dromedary_camel', owner: 'p2', hostUids: ['p2-scrub3', 'p2-scrub4'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
     },
     {
-      uid: 'p2-sidewinder', defId: 'sidewinder', owner: 'p2', hostUids: ['p2-camel'],
+      uid: 'p2-sidewinder', defId: 'sidewinder', owner: 'p2', hostUids: ['p2-camel', 'p2-j1'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
     },
@@ -706,7 +776,7 @@ test('v0.4 Per-Prey AoE Scare stresses only overwhelmed Prey, pays flat +1 Bount
   state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
 
   const nr = state.lastDuskReport!.niches[0];
-  // 1) Clash Dominance Stress: Snow Leopard (3T) beats Sidewinder (1T) -> Sidewinder Stressed!
+  // 1) Clash Dominance Stress: Snow Leopard (4T) beats Sidewinder (2T) -> Sidewinder Stressed!
   const clash = nr.combatSteps.find(s => s.type === 'predator_clash');
   assert.ok(clash && clash.type === 'predator_clash');
   assert.equal(clash.p1Unshielded, 2);
@@ -767,13 +837,14 @@ test('v0.5 3-Tier Stress: Parched Plants Stress on Exert & regrow at Dawn; Dusk-
     { uid: 'p1-s2', defId: 'glacier_shelf', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
 
-  // P2 has 1 Ready Scrub (parch target) with Jerboa (not Drought-Hardy test: use Horned Lizard) + 1 Stressed Sidewinder linked to Horned Lizard
+  // P2 has Ready Scrub #1 (parch target) + Scrub #2/#3 hosting Horned Lizard + Stressed Sidewinder linked to Horned Lizard + Jerboa
   state.players.p2.hand = ['jerboa'];
   state.players.p2.board = [
     { uid: 'p2-scrub', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
     { uid: 'p2-scrub2', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p2-lizard', defId: 'horned_lizard', owner: 'p2', hostUids: ['p2-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p2-side', defId: 'sidewinder', owner: 'p2', hostUids: ['p2-lizard'], stressed: true, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-scrub3', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-lizard', defId: 'horned_lizard', owner: 'p2', hostUids: ['p2-scrub', 'p2-scrub3'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-side', defId: 'sidewinder', owner: 'p2', hostUids: ['p2-lizard', 'p2-lizard'], stressed: true, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
 
   // 1) P1 casts Snap Freeze on Ready p2-scrub -> becomes Parched (NOT Stressed yet!)
@@ -789,18 +860,18 @@ test('v0.5 3-Tier Stress: Parched Plants Stress on Exert & regrow at Dawn; Dusk-
   // 3) Now if P2 plays another card requiring p2-scrub, exerting p2-scrub IMMEDIATELY Stresses it and makes Lizard Dormant!
   state.activePlayer = 'p2';
   state.players.p2.hand = ['horned_lizard'];
-  // Give P2 another scrub to host, and exhaust scrub2 so scrub1 MUST be tapped
-  state.players.p2.board.push({
-    uid: 'p2-scrub3', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' },
-  });
+  state.players.p2.board.push(
+    { uid: 'p2-scrub4', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-scrub5', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } }
+  );
   state.players.p2.bonusMana.A = 1; // 1 bonus + 1 from parched p2-scrub = 2M for Horned Lizard
-  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p2', handIndex: 0, hostUids: ['p2-scrub3'] });
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p2', handIndex: 0, hostUids: ['p2-scrub4', 'p2-scrub5'] });
   const scrub1After = state.players.p2.board.find(u => u.uid === 'p2-scrub')!;
   const lizardAfter = state.players.p2.board.find(u => u.uid === 'p2-lizard')!;
   assert.equal(scrub1After.stressed, true, 'Exerting a Parched Plant must immediately Stress it!');
   assert.equal(isOrganismDormant(state, lizardAfter), true, 'Dependent Prey becomes Dormant when its Parched Plant Stresses');
 
-  // 4) Next Gen Dawn: Plant regrows automatically, Lizard wakes up, AND because Lizard was Dormant/unfed at Dusk, Sidewinder stayed Stressed -> now let's test Rest & Feed directly!
+  // 4) Test Rest & Feed directly!
   state.players.p2.board.find(u => u.uid === 'p2-scrub')!.stressed = false;
   // Contest with Lizard (leaves Home!) -> Sidewinder must NOT recover at Dawn!
   state.activePlayer = 'p2';
@@ -846,13 +917,14 @@ test('v0.5 On-Board Invasive Parasites (Cuckoo Usurper & Sea Lamprey) clog rival
     { uid: 'p1-q2', defId: 'kelp_bed', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
 
-  // P2 has 1 open Plant (p2-open-plant), 1 Plant hosting Camel (p2-camel), and Flash Heat in hand for ecological counterplay!
+  // P2 has 1 open Plant (p2-open-plant), 2 Plants hosting Camel (p2-camel), and Flash Heat in hand for ecological counterplay!
   state.players.p2.biomass = 5;
   state.players.p2.hand = ['jerboa', 'flash_heat'];
   state.players.p2.board = [
     { uid: 'p2-open-plant', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
     { uid: 'p2-host-plant', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p2-camel', defId: 'dromedary_camel', owner: 'p2', hostUids: ['p2-host-plant'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-host-plant2', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-camel', defId: 'dromedary_camel', owner: 'p2', hostUids: ['p2-host-plant', 'p2-host-plant2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
 
   // 1) P1 plays Cuckoo Usurper -> enters ON P2's board clogging p2-open-plant's socket!
@@ -870,8 +942,7 @@ test('v0.5 On-Board Invasive Parasites (Cuckoo Usurper & Sea Lamprey) clog rival
   assert.ok(lamprey && lamprey.parasiteFor === 'p1');
   assert.equal(getLampreyPenalty(state, 'p2', 'p2-camel'), 1, 'Sea Lamprey inflicts -1 Forage on host Prey');
 
-  // 3) P2 exerts p2-open-plant (via playing Jerboa? No, p2-open-plant is clogged; let P2 cast Flash Heat on p2-open-plant to STARVE Cuckoo!)
-  // First verify Exerting Cuckoo's host grants P1 +1 Bonus Dawn Draw by playing a spell with p2-open-plant:
+  // 3) Verify Exerting Cuckoo's host grants P1 +1 Bonus Dawn Draw by playing a spell with p2-open-plant:
   state.players.p2.hand.push('sonar_pulse');
   state.players.p2.bonusMana.Q = 1;
   state = applyAction(state, { type: 'CAST_FORCE', player: 'p2', handIndex: 2 });
@@ -890,7 +961,7 @@ test('v0.5 On-Board Invasive Parasites (Cuckoo Usurper & Sea Lamprey) clog rival
   assert.equal(state.lastDuskReport!.niches[0].p2.effectiveForage, 3, 'Camel Forage must be 4 - 1 = 3 due to Sea Lamprey');
 });
 
-test('v0.5 Option A Aspect Succession: Diamondback Outcompete, Riptide Shift Bounce, and Crushing Depth Aristocrats', () => {
+test('v0.5 Option A Aspect Succession: Diamondback Apex Displace, Riptide Shift Bounce, and Crushing Depth Aristocrats', () => {
   let state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
@@ -903,32 +974,36 @@ test('v0.5 Option A Aspect Succession: Diamondback Outcompete, Riptide Shift Bou
   state.initiative = 'p1';
   state.activePlayer = 'p1';
 
-  // P1 (Aris) has 1 Arid Prey whose ONLY socket is occupied by Sidewinder -> Diamondback Matriarch Outcompetes Sidewinder (+1T)!
+  // P1 (Aris) has 2 Arid Prey occupied by Sidewinder -> Diamondback Matriarch Apex Displaces Sidewinder (+1T)!
   state.players.p1.hand = ['diamondback_matriarch'];
   state.players.p1.bonusMana.A = 5;
   state.players.p1.board = [
     { uid: 'p1-scrub', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-scrub2', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
     { uid: 'p1-jerboa', defId: 'jerboa', owner: 'p1', hostUids: ['p1-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p1-side', defId: 'sidewinder', owner: 'p1', hostUids: ['p1-jerboa'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-jerboa2', defId: 'jerboa', owner: 'p1', hostUids: ['p1-scrub2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-side', defId: 'sidewinder', owner: 'p1', hostUids: ['p1-jerboa', 'p1-jerboa2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
 
-  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, outcompeteUid: 'p1-side' });
-  assert.equal(state.players.p1.board.some(u => u.uid === 'p1-side'), false, 'Outcompeted Sidewinder must be decomposed');
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, displaceUid: 'p1-side' });
+  assert.equal(state.players.p1.board.some(u => u.uid === 'p1-side'), false, 'Displaced Sidewinder must be decomposed');
   assert.ok(state.players.p1.discardPile.includes('sidewinder'));
   const matriarch = state.players.p1.board.find(u => u.defId === 'diamondback_matriarch')!;
-  assert.ok(matriarch && matriarch.hostUids.includes('p1-jerboa'));
-  assert.equal(matriarch.tempThreat, 1, 'Outcompeting grants Diamondback Matriarch +1T this Dusk');
+  assert.ok(matriarch && matriarch.hostUids.length === 2);
+  assert.equal(matriarch.tempThreat, 1, 'Apex Displace grants Diamondback Matriarch +1T this Dusk');
 
-  // P2 (Mara) uses Riptide Shift to Bounce a Sheltered Krill Swarm to hand (freeing its Plant socket!), then Crushing Depth Aristocrats (-2M)!
+  // P2 (Mara) uses Riptide Shift to Bounce a Sheltered Krill Swarm to hand (freeing its Plant sockets!), then Crushing Depth Aristocrats (-2E)!
   state.players.p2.hand = ['riptide_shift', 'crushing_depth'];
   state.players.p2.bonusMana.Q = 2;
   state.players.p2.bonusMana.U = 2;
   state.players.p2.board = [
     { uid: 'p2-kelp', defId: 'kelp_bed', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
     { uid: 'p2-moss', defId: 'cavern_moss', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p2-krill', defId: 'krill_swarm', owner: 'p2', hostUids: ['p2-kelp'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p2-fish', defId: 'blind_cave_fish', owner: 'p2', hostUids: ['p2-moss'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p2-angler', defId: 'abyssal_anglerfish', owner: 'p2', hostUids: ['p2-fish'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-kelp2', defId: 'kelp_bed', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-moss2', defId: 'cavern_moss', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-krill', defId: 'krill_swarm', owner: 'p2', hostUids: ['p2-kelp', 'p2-moss'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-fish', defId: 'blind_cave_fish', owner: 'p2', hostUids: ['p2-kelp2', 'p2-moss2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-angler', defId: 'abyssal_anglerfish', owner: 'p2', hostUids: ['p2-fish', 'p2-fish'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
 
   // Riptide Shift bounces Sheltered p2-krill to hand, freeing p2-kelp's socket!
@@ -937,13 +1012,13 @@ test('v0.5 Option A Aspect Succession: Diamondback Outcompete, Riptide Shift Bou
   assert.ok(state.players.p2.hand.includes('krill_swarm'), 'Bounced creature returns to hand');
   assert.equal(getOpenSockets(state, state.players.p2.board.find(u => u.uid === 'p2-kelp')!), 1, 'Kelp Bed socket freed');
 
-  // Crushing Depth Aristocrats: Decompose p2-angler (-2M -> costs only 1U!) to Stress P1's Sheltered Matriarch & free p2-fish socket!
+  // Crushing Depth Aristocrats: Decompose p2-angler (-2E -> costs only 1U!) to Stress P1's Sheltered Matriarch & free p2-fish socket!
   state.activePlayer = 'p2';
-  state.players.p2.bonusMana = { V: 0, A: 0, Q: 0, F: 0, U: 2, C: 0 }; // 2U (needs 2U pips, total cost 3-2=1M!)
+  state.players.p2.bonusMana = { V: 0, A: 0, Q: 0, F: 0, U: 2, C: 0 };
   state = applyAction(state, {
     type: 'CAST_FORCE',
     player: 'p2',
-    handIndex: 0, // crushing_depth is now at index 0
+    handIndex: 0,
     decomposeUid: 'p2-angler',
     targetUid: matriarch.uid,
   });
@@ -1024,9 +1099,7 @@ test('v0.6 Margin Sweep, Shared Grazing, Carrying Capacity, Gorge X (above cap o
   assert.equal(capped.poolHarvest.p1, 2);
   assert.equal(capped.unharvestedPool, 2);
 
-  // 2) Full Dusk Payout: P1 (Camel 4F + Horned Lizard 2F Gorge 1 = 6F) vs P2 (Beaver 4F + Jerboa 1F Scavenge = 5F) in Blooming Oasis (Pool 4)
-  // Margin = 1 -> Pool splits 3-1! P1 also triggers Horned Lizard Gorge +1 (above cap -> 4 Bio total!)
-  // P2 also triggers Jerboa Scavenge +1 (above cap -> 2 Bio total!)
+  // 2) Full Dusk Payout: P1 (Camel 4F + Horned Lizard 3F Gorge 1 = 7F) vs P2 (Beaver 4F + Jerboa 1F Scavenge = 5F) in Blooming Oasis (Pool 4)
   let state = createGame({
     p1Name: 'Aris',
     p2Name: 'Bramble',
@@ -1041,13 +1114,13 @@ test('v0.6 Margin Sweep, Shared Grazing, Carrying Capacity, Gorge X (above cap o
   state.players.p1.board = [
     { uid: 'p1-scrub', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
     { uid: 'p1-scrub2', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p1-camel', defId: 'dromedary_camel', owner: 'p1', hostUids: ['p1-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
-    { uid: 'p1-lizard', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
+    { uid: 'p1-camel', defId: 'dromedary_camel', owner: 'p1', hostUids: ['p1-scrub', 'p1-scrub2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
+    { uid: 'p1-lizard', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub', 'p1-scrub2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
   ];
   state.players.p2.board = [
     { uid: 'p2-fern', defId: 'canopy_fern', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
     { uid: 'p2-scrub', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p2-beaver', defId: 'beaver_dam_engineer', owner: 'p2', hostUids: ['p2-fern'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
+    { uid: 'p2-beaver', defId: 'beaver_dam_engineer', owner: 'p2', hostUids: ['p2-fern', 'p2-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
     { uid: 'p2-jerboa', defId: 'jerboa', owner: 'p2', hostUids: ['p2-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
   ];
 
@@ -1056,7 +1129,7 @@ test('v0.6 Margin Sweep, Shared Grazing, Carrying Capacity, Gorge X (above cap o
 
   const nr = state.lastDuskReport!.niches[0];
   assert.equal(nr.winner, 'p1');
-  assert.equal(nr.p1.poolHarvest, 3, 'P1 takes 3 from 4-Bio Pool (Margin 1 + Graze 2)');
+  assert.equal(nr.p1.poolHarvest, 3, 'P1 takes 3 from 4-Bio Pool (Margin 2 + Graze 1)');
   assert.equal(nr.p2.poolHarvest, 1, 'P2 takes 1 from 4-Bio Pool (Shared Grazing)');
   assert.equal(nr.p1.gorgeBio, 1, 'Horned Lizard Gorge +1 triggers on winning side');
   assert.equal(nr.p2.scavengeBio, 1, 'Jerboa Scavenge +1 triggers on losing side');
@@ -1109,8 +1182,9 @@ test('v0.8.1 The Tidal Pool awards Cleanse 1 & +1 banked Energy delivered at nex
   state.activeNiches = ['tidal_pool'];
   state.players.p1.board = [
     { uid: 'p1-scrub', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p1-lizard', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'tidal_pool', slotId: 'open_basin' } },
-    { uid: 'p1-wounded-pred', defId: 'sidewinder', owner: 'p1', hostUids: ['p1-lizard'], stressed: true, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-scrub2', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-lizard', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub', 'p1-scrub2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'tidal_pool', slotId: 'open_basin' } },
+    { uid: 'p1-wounded-pred', defId: 'sidewinder', owner: 'p1', hostUids: ['p1-lizard', 'p1-lizard'], stressed: true, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
   state.players.p2.board = [];
 
@@ -1140,7 +1214,8 @@ test('v0.9 deterministic Dawn, Evolution Ceremony, and mid-Daylight reshuffle te
   state.players.p1.board = [
     { uid: 'p1-stressed-scrub', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: true, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
     { uid: 'p1-scrub-ok', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
-    { uid: 'p1-acclim-lizard', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub-ok'], stressed: false, exerted: false, acclimating: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-scrub-ok2', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-acclim-lizard', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub-ok', 'p1-scrub-ok2'], stressed: false, exerted: false, acclimating: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
   state.players.p1.pendingBonusDawnMana = 1;
 
@@ -1153,13 +1228,14 @@ test('v0.9 deterministic Dawn, Evolution Ceremony, and mid-Daylight reshuffle te
   assert.equal(dawn!.evolvedToEpoch, 2, 'Gen 2 -> 3 must record evolvedToEpoch = 2');
   assert.ok(dawn!.previousAbilityName?.includes('Burn-Botany'), 'Must record outgoing Epoch I ability');
   assert.ok(dawn!.newAbilityName?.includes('Desert Ambush'), 'Must record incoming Epoch II ability');
-  assert.equal(dawn!.newRefillCap, 6, 'Epoch II refill cap must be 6');
+  assert.equal(dawn!.newRefillCap, 1, 'v0.12 fixed Dawn Draw is 1');
+  assert.equal(dawn!.evolutionRummageAvailable, true, 'Evolution unlocks free Rummage');
   assert.ok(dawn!.guaranteedPackCardId, 'Must record guaranteed Pack II card ID');
   assert.ok(dawn!.packCardIdsAdded.length >= 6, 'Must record full Pack II card list shuffled in');
   assert.equal(dawn!.bankedEnergyArrived, 1, 'Must record banked Dusk Energy arriving at Dawn');
   assert.deepEqual(dawn!.regrownPlantUids, ['p1-stressed-scrub'], 'Must record regrown Plant UIDs');
   assert.deepEqual(dawn!.clearedAcclimatingUids, ['p1-acclim-lizard'], 'Must record Creatures waking from Acclimating');
-  assert.ok(dawn!.cardsDrawnCount >= 1, 'Must record Dawn refill draw count');
+  assert.equal(dawn!.cardsDrawnCount, 1, 'Must record fixed Dawn Draw 1');
 
   // Verify mid-Daylight reshuffle telemetry via Mara's Abyssal Recon cycle when drawPile is empty
   state.players.p2.epoch = 1;
@@ -1176,7 +1252,7 @@ test('v0.9 deterministic Dawn, Evolution Ceremony, and mid-Daylight reshuffle te
   assert.equal(state.players.p2.lastDrawCount, 1, 'Mid-Daylight draw must record lastDrawCount = 1');
 });
 
-test('v0.10 Pack I simplification: 0E Vanilla Leafcutter, 1E Vanilla Sidewinder, Pack II Cuckoo, and zero Fierce/Symbiosis tags', () => {
+test('v0.10 Pack I simplification: 0E Vanilla Leafcutter (Abundant Nurse-Log docking), 1E Vanilla Sidewinder, Pack II Cuckoo, and zero Fierce/Symbiosis tags', () => {
   // 1) Verify no official card uses retired Fierce or Symbiosis keywords
   for (const def of Object.values(CARDS)) {
     assert.equal(def.keywords.includes('Fierce'), false, `${def.id} must not carry retired Fierce keyword`);
@@ -1193,7 +1269,7 @@ test('v0.10 Pack I simplification: 0E Vanilla Leafcutter, 1E Vanilla Sidewinder,
   assert.equal(STARTER_DECKS.bramble.pack1.includes('cuckoo_usurper'), false);
   assert.equal(STARTER_DECKS.bramble.pack2.includes('cuckoo_usurper'), true);
 
-  // 3) Verify 0E Leafcutter Column deploys onto a Verdant Plant without exerting any Energy!
+  // 3) Verify 0E Leafcutter Column (1V + 1◇) deploys onto a single Abundant Mossy Nurse-Log (2V sockets) with 0 Energy!
   let state = createGame({
     p1Name: 'Bramble',
     p2Name: 'Aris',
@@ -1202,23 +1278,160 @@ test('v0.10 Pack I simplification: 0E Vanilla Leafcutter, 1E Vanilla Sidewinder,
     seed: 1010,
   });
   state.players.p1.board = [
-    { uid: 'f1', defId: 'canopy_fern', owner: 'p1', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'log1', defId: 'mossy_nurse_log', owner: 'p1', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
   state.players.p1.hand = ['leafcutter_ant'];
-  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, hostUids: ['f1'] });
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0 });
   const ant = state.players.p1.board.find(u => u.defId === 'leafcutter_ant');
-  assert.ok(ant, '0E Leafcutter Column should deploy onto an Exerted Verdant Plant with 0 Energy!');
+  assert.ok(ant && ant.hostUids.length === 2, '0E Leafcutter Column should dock into both sockets of an Abundant Mossy Nurse-Log!');
+  assert.equal(getOpenSockets(state, state.players.p1.board[0]), 0, 'Both sockets of Mossy Nurse-Log must now be occupied!');
 
-  // 4) Verify 1E Vanilla Sidewinder deploys onto 1A Prey with just 1 Arid Energy!
+  // 4) Verify 1E Vanilla Sidewinder (1A + 1◇ Prey) deploys onto 2 awake Prey with just 1 Arid Energy!
   state.activePlayer = 'p2';
   state.players.p2.board = [
     { uid: 's1', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 's2', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
     { uid: 'j1', defId: 'jerboa', owner: 'p2', hostUids: ['s1'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'j2', defId: 'jerboa', owner: 'p2', hostUids: ['s2'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
   state.players.p2.hand = ['sidewinder'];
-  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p2', handIndex: 0, hostUids: ['j1'] });
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p2', handIndex: 0, hostUids: ['j1', 'j2'] });
   const side = state.players.p2.board.find(u => u.defId === 'sidewinder');
-  assert.ok(side, '1E Vanilla Sidewinder should deploy with just 1 Arid Energy!');
+  assert.ok(side, '1E Vanilla Sidewinder should deploy with just 1 Arid Energy onto 2 awake Prey!');
 });
+
+test('v0.12 Dual-Pitch Peat (+1E · 0S) vs Fodder (0E · 1◇ Neutral Socket), 1+◇ docking & Bramble Reclaim Soil', () => {
+  let state = createGame({
+    p1Name: 'Bramble',
+    p2Name: 'Aris',
+    p1Biologist: 'bramble',
+    p2Biologist: 'aris',
+    seed: 1201,
+  });
+  state.players.p1.hand = ['canopy_fern', 'leafcutter_ant', 'secretary_bird'];
+  state.players.p1.board = [
+    { uid: 'f1', defId: 'canopy_fern', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  // Pitch a card as Fodder (0E · 1◇ Neutral Socket)!
+  state = applyAction(state, { type: 'PLAY_WASTELAND', player: 'p1', handIndex: 2, pitchKind: 'fodder' });
+  const fodder = state.players.p1.board.find(u => u.pitchKind === 'fodder')!;
+  assert.ok(fodder, 'Fodder token should enter board');
+  assert.equal(fodder.defId, 'fodder_patch');
+  assert.equal(getOpenSockets(state, fodder), 1, 'Fodder must expose 1 neutral socket');
+
+  // Dock 1V + 1◇ Leafcutter Column onto Canopy Fern + Fodder!
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 1, hostUids: ['f1', fodder.uid] });
+  const ant = state.players.p1.board.find(u => u.defId === 'leafcutter_ant')!;
+  assert.ok(ant && !isOrganismDormant(state, ant), 'Leafcutter docked on 1V Fern + 1◇ Fodder must be fed and active!');
+
+  // Verify strict 2-Aspect Pack III (Territorial Hippo: 2 V/Q Plants) REJECTS Fodder!
+  state.players.p1.hand = ['territorial_hippo'];
+  state.players.p1.bonusMana.V = 5;
+  state.players.p1.board.push(
+    { uid: 'f2', defId: 'canopy_fern', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'fod2', defId: 'fodder_patch', owner: 'p1', hostUids: [], isWasteland: true, pitchKind: 'fodder', stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } }
+  );
+  assert.throws(
+    () => applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, hostUids: ['f2', 'fod2'] }),
+    /No open Food Socket|Selected host cannot feed/
+  );
+
+  // Prof. Bramble Epoch I Reclaim Soil transforms occupied Fodder into Verdant Canopy Sprout WITHOUT breaking docked Leafcutter!
+  state = applyAction(state, { type: 'BIOLOGIST_ACTION', player: 'p1', targetUid: fodder.uid });
+  const reclaimed = state.players.p1.board.find(u => u.uid === fodder.uid)!;
+  assert.equal(reclaimed.defId, 'canopy_sprout');
+  assert.equal(reclaimed.isWasteland, false);
+  assert.equal(isOrganismDormant(state, state.players.p1.board.find(u => u.uid === ant.uid)!), false, 'Docked Prey stays linked when Fodder is reclaimed!');
+});
+
+test('v0.12 Draw-Pile-Only Pack Injection, Free Evolution Rummage, and 0->1->1->2 Early Niche Ramp', () => {
+  let state = createGame({
+    p1Name: 'Aris',
+    p2Name: 'Mara',
+    p1Biologist: 'aris',
+    p2Biologist: 'mara',
+    seed: 1202,
+  });
+  assert.deepEqual(state.activeNiches, [], 'Gen 1 must have 0 Niches');
+
+  // Gen 1 -> Gen 2: 1 Single Rush Niche (Sunlit Clearing, Pool 2, biomass_only)
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+  assert.equal(state.generation, 2);
+  assert.deepEqual(state.activeNiches, ['sunlit_clearing'], 'Gen 2 must open single Rush Niche (Sunlit Clearing)');
+  assert.equal(NICHES.sunlit_clearing.biomassPool, 2);
+  assert.equal(NICHES.sunlit_clearing.bountyKey, 'biomass_only');
+
+  // Put a marker card in P1's discardPile to prove Evolution does NOT reshuffle discard into drawPile!
+  state.players.p1.discardPile = ['flash_heat'];
+  const drawLenBefore = state.players.p1.drawPile.length;
+
+  // Gen 2 -> Gen 3: 1 Single Niche (Tidal Pool), Epoch II Evolution + Draw-Pile-Only Injection + Free Rummage!
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  assert.equal(state.generation, 3);
+  assert.deepEqual(state.activeNiches, ['tidal_pool'], 'Gen 3 must open single Transitional Niche (Tidal Pool)');
+  assert.deepEqual(state.players.p1.discardPile, ['flash_heat'], 'Evolution MUST NOT merge discardPile into drawPile!');
+  assert.equal(state.players.p1.drawPile.length, drawLenBefore + 9 - 1, 'drawPile should gain 9 Pack II cards minus 1 Dawn Draw');
+  assert.equal(state.players.p1.pendingEvolutionRummage, true, 'Evolution must unlock Free Rummage');
+
+  // Use Free Evolution Rummage -> pitches 1, draws 1, does NOT pass turn!
+  const activeBefore = state.activePlayer;
+  const handBefore = state.players[activeBefore].hand.length;
+  state = applyAction(state, { type: 'EVOLUTION_RUMMAGE', player: activeBefore, discardHandIndex: 0 });
+  assert.equal(state.players[activeBefore].pendingEvolutionRummage, false);
+  assert.equal(state.players[activeBefore].hand.length, handBefore, 'Rummage keeps hand size constant (+1 -1)');
+  assert.equal(state.activePlayer, activeBefore, 'Free Evolution Rummage must NOT pass turn priority!');
+
+  // Gen 3 -> Gen 4: 2 Epoch II Niches!
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  assert.equal(state.generation, 4);
+  assert.equal(state.activeNiches.length, 2, 'Gen 4 must open 2 Epoch II Niches');
+});
+
+test('v0.12 Codified Displace requires remaining open socket, transfers Predators, and triggers Beaver Dam payoff', () => {
+  let state = createGame({
+    p1Name: 'Bramble',
+    p2Name: 'Aris',
+    p1Biologist: 'bramble',
+    p2Biologist: 'aris',
+    seed: 1203,
+  });
+  state.generation = 4;
+  state.activeNiches = ['blooming_oasis', 'frozen_pass'];
+
+  // Scenario A: Jerboa (1 Plant) is on Fern #1, NO other open Plant exists -> Beaver Dam (1V + 1◇, Displace) CANNOT Displace Jerboa alone because 2nd socket is missing!
+  state.players.p1.hand = ['beaver_dam_engineer'];
+  state.players.p1.bonusMana.V = 3;
+  state.players.p1.board = [
+    { uid: 'f1', defId: 'canopy_fern', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'j1', defId: 'jerboa', owner: 'p1', hostUids: ['f1'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+  assert.throws(
+    () => applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, displaceUid: 'j1' }),
+    /No open Food Socket|remaining/
+  );
+
+  // Scenario B: Add Fodder (2nd ◇ socket) + Leafcutter (2F, occupying Fern #1 + Fodder) + Secretary Bird docked ON Leafcutter!
+  // Beaver Dam Engineer Displaces Leafcutter -> takes Fern #1 + Fodder, Secretary Bird transfers onto Beaver Dam, AND earns +2 Bio (= displaced 2F)!
+  state.players.p1.board = [
+    { uid: 'f1', defId: 'canopy_fern', owner: 'p1', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'fod1', defId: 'fodder_patch', owner: 'p1', hostUids: [], isWasteland: true, pitchKind: 'fodder', stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'ant1', defId: 'leafcutter_ant', owner: 'p1', hostUids: ['f1', 'fod1'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'bird1', defId: 'secretary_bird', owner: 'p1', hostUids: ['ant1'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, displaceUid: 'ant1' });
+  assert.equal(state.players.p1.board.some(u => u.uid === 'ant1'), false, 'Displaced Leafcutter must leave board');
+  const beaver = state.players.p1.board.find(u => u.defId === 'beaver_dam_engineer')!;
+  const bird = state.players.p1.board.find(u => u.uid === 'bird1')!;
+  assert.ok(beaver, 'Beaver Dam Engineer should enter board');
+  assert.deepEqual(bird.hostUids, [beaver.uid], 'Friendly Predator on Displaced Prey must transfer cleanly onto incoming Prey!');
+  assert.equal(isOrganismDormant(state, bird), false, 'Transferred Predator must stay Active!');
+  assert.equal(state.players.p1.biomass, 2, 'Beaver Dam Displace must award +min(2, displacedForage) = +2 Biomass!');
+});
+
 
 

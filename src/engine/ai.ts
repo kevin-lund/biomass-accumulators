@@ -74,6 +74,27 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     return { type: 'ASSIGN_DRIFT', player: pid, assignments };
   }
 
+  // 1b. Free Evolution Rummage (Gen 3 & Gen 6): pitch an unplayable or excess basic Plant for a fresh evolved card!
+  if (me.pendingEvolutionRummage) {
+    const plantCount = me.board.filter(u => !u.parasiteFor && (u.isWasteland || cardDef(u.defId).kind === 'Plant')).length;
+    let discardIdx: number | null = null;
+    if (plantCount >= 4) {
+      const extraBasicPlant = me.hand.findIndex(id => {
+        const d = cardDef(id);
+        return d.kind === 'Plant' && d.tier === 1 && (d.supportCapacity ?? 1) <= 1;
+      });
+      if (extraBasicPlant !== -1) discardIdx = extraBasicPlant;
+    }
+    if (discardIdx === null && me.hand.length >= 2) {
+      const unplayableLowTier = me.hand.findIndex((id, idx) => {
+        const d = cardDef(id);
+        return d.tier === 1 && d.kind !== 'Plant' && !canPlayCard(state, pid, idx).ok;
+      });
+      if (unplayableLowTier !== -1) discardIdx = unplayableLowTier;
+    }
+    return { type: 'EVOLUTION_RUMMAGE', player: pid, discardHandIndex: discardIdx };
+  }
+
   // 2. Daylight: Priority 1 — Cultivate a real Plant (prefer higher tier / Abundant)
   if (me.plantsPlayedThisGen < me.maxPlantsThisGen) {
     const plantCandidates = me.hand
@@ -83,17 +104,42 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     if (plantCandidates[0]) {
       return { type: 'PLAY_PLANT', player: pid, handIndex: plantCandidates[0].idx };
     }
-    // Fallback: play an unplayable/excess card face-down as a Wasteland if we have < 5 Mana sources
+    // Fallback: pitch an unplayable/excess card face-down as Peat (+1E) or Fodder (1◇ Neutral Socket)!
     const totalPlants = me.board.filter(u => !u.parasiteFor && (u.isWasteland || cardDef(u.defId).kind === 'Plant')).length;
     if (me.hand.length >= 2 && totalPlants < 5) {
       const pitchIdx = me.hand.findIndex((_, idx) => !canPlayCard(state, pid, idx).ok);
       if (pitchIdx !== -1) {
-        return { type: 'PLAY_WASTELAND', player: pid, handIndex: pitchIdx };
+        // Choose Fodder when holding a 1+◇ Prey that lacks a 2nd Plant socket while we already have >=1 matching Plant!
+        const hasMatchingOpenPlant = me.board.some(
+          u => !u.isWasteland && !u.parasiteFor && !u.stressed && cardDef(u.defId).kind === 'Plant' && countDependentsOnHost(state, u.uid) < (cardDef(u.defId).supportCapacity ?? 1)
+        );
+        const totalOpenPlantSockets = me.board.reduce((sum, u) => {
+          if (u.parasiteFor || u.stressed) return sum;
+          if (u.pitchKind === 'fodder') return sum + Math.max(0, 1 - countDependentsOnHost(state, u.uid));
+          if (u.isWasteland) return sum;
+          const d = cardDef(u.defId);
+          return d.kind === 'Plant' ? sum + Math.max(0, (d.supportCapacity ?? 1) - countDependentsOnHost(state, u.uid)) : sum;
+        }, 0);
+        const wantsFodder =
+          hasMatchingOpenPlant &&
+          totalOpenPlantSockets === 1 &&
+          me.hand.some((id, i) => {
+            if (i === pitchIdx) return false;
+            const d = cardDef(id);
+            return (
+              d.kind === 'Prey' &&
+              d.foodReq.kind === 'plant' &&
+              d.foodReq.count === 2 &&
+              (d.foodReq.aspectCount ?? 2) === 1 &&
+              d.manaCost <= totalPlants
+            );
+          });
+        return { type: 'PLAY_WASTELAND', player: pid, handIndex: pitchIdx, pitchKind: wantsFodder ? 'fodder' : 'peat' };
       }
     }
   }
 
-  // 2b. Prof. Bramble Epoch I: Reclaim Soil (flip Wasteland into Verdant Canopy Sprout!)
+  // 2b. Prof. Bramble Epoch I: Reclaim Soil (flip Peat or Fodder into Verdant Canopy Sprout!)
   if (!me.epochAbilityUsedThisGen && me.biologistId === 'bramble' && me.epoch === 1) {
     const waste = me.board.find(u => u.isWasteland);
     if (waste) {

@@ -24,8 +24,9 @@ import type {
   PlayerState,
 } from './types';
 
-export const DEFAULT_BIOMASS_GOAL = 30;
-export const MAX_HAND_LIMIT = 9;
+export const DEFAULT_BIOMASS_GOAL = 24;
+export const DAWN_DRAW_COUNT = 1;
+export const MAX_HAND_LIMIT = 8;
 
 // Per-action log collector so actionHistory captures 100% of log lines even after state.log's 90-line cap
 let activeActionLogSink: string[] | null = null;
@@ -66,8 +67,17 @@ export function cardDef(defId: string): CardDefinition {
   return def;
 }
 
-export function getHandRefillTarget(epoch: 1 | 2 | 3): number {
-  return epoch === 1 ? 5 : epoch === 2 ? 6 : 7;
+/** v0.12: Fixed Dawn Draw 1 per Generation (retained export name for UI compatibility). */
+export function getHandRefillTarget(_epoch: 1 | 2 | 3): number {
+  return DAWN_DRAW_COUNT;
+}
+
+export function isFodderUnit(unit: BoardOrganism): boolean {
+  return unit.pitchKind === 'fodder' || unit.defId === 'fodder_patch';
+}
+
+export function isPeatUnit(unit: BoardOrganism): boolean {
+  return Boolean(unit.isWasteland && !isFodderUnit(unit));
 }
 
 export function addLog(state: GameState, text: string): void {
@@ -119,6 +129,17 @@ function drawCards(state: GameState, player: PlayerState, count: number): number
   return drawn;
 }
 
+function ensureOpeningPlant(state: GameState, player: PlayerState): void {
+  if (player.hand.some(id => cardDef(id).kind === 'Plant')) return;
+  const plantIdx = player.drawPile.findIndex(id => cardDef(id).kind === 'Plant');
+  if (plantIdx === -1 || player.hand.length === 0) return;
+  const [plant] = player.drawPile.splice(plantIdx, 1);
+  const swappedOut = player.hand.pop()!;
+  player.hand.push(plant);
+  player.drawPile.push(swappedOut);
+  shuffleInPlace(player.drawPile, state);
+}
+
 export interface CreateGameOptions {
   p1Name: string;
   p2Name: string;
@@ -149,6 +170,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     maxPlantsThisGen: 1,
     pendingBonusDawnDraw: 0,
     pendingBonusDawnMana: 0,
+    pendingEvolutionRummage: false,
     bonusMana: emptyBonusMana(),
     passed: false,
     epochAbilityUsedThisGen: false,
@@ -159,7 +181,7 @@ export function createGame(opts: CreateGameOptions): GameState {
   });
 
   const state: GameState = {
-    version: 3,
+    version: 4,
     seed,
     generation: 1,
     phase: 'daylight',
@@ -172,6 +194,7 @@ export function createGame(opts: CreateGameOptions): GameState {
       p2: makePlayer('p2', opts.p2Name, opts.p2Biologist, d2),
     },
     nicheDecks: {
+      // Fixed Epoch 1 ramp: Gen 2 = Sunlit Clearing (Rush Skirmish), Gen 3 = Tidal Pool!
       epoch1: ['sunlit_clearing', 'tidal_pool'],
       epoch2: ['blooming_oasis', 'frozen_pass'],
       epoch3: ['great_stampede', 'sunken_reef'],
@@ -190,14 +213,15 @@ export function createGame(opts: CreateGameOptions): GameState {
 
   shuffleInPlace(state.players.p1.drawPile, state);
   shuffleInPlace(state.players.p2.drawPile, state);
-  shuffleInPlace(state.nicheDecks.epoch1, state);
   shuffleInPlace(state.nicheDecks.epoch2, state);
   shuffleInPlace(state.nicheDecks.epoch3, state);
 
   drawCards(state, state.players.p1, 5);
   drawCards(state, state.players.p2, 5);
+  ensureOpeningPlant(state, state.players.p1);
+  ensureOpeningPlant(state, state.players.p2);
 
-  addLog(state, `Generation 1 begins! Cultivate Flora or pitch a card face-down as Wasteland. Niches open in Gen 2.`);
+  addLog(state, `Generation 1 begins! Cultivate Flora or pitch a card face-down as Peat (+1E) or Fodder (1◇ Socket). Gen 2 opens a Rush Niche.`);
   return state;
 }
 
@@ -273,21 +297,30 @@ export function findBoardUnit(state: GameState, uid: string): BoardOrganism | un
   return state.players.p1.board.find(u => u.uid === uid) ?? state.players.p2.board.find(u => u.uid === uid);
 }
 
-/** Counts how many board organisms currently tether directly onto `hostUid`. */
+/** Counts how many sockets are currently occupied on `hostUid` (supports 2-socket docking onto 1 Abundant host!). */
 export function countDependentsOnHost(state: GameState, hostUid: string, excludeChildUid?: string): number {
   let count = 0;
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     for (const u of state.players[pid].board) {
       if (u.uid === excludeChildUid) continue;
-      if (u.hostUids.includes(hostUid)) count += 1;
+      for (const h of u.hostUids) {
+        if (h === hostUid) count += 1;
+      }
     }
   }
   return count;
 }
 
-/** Returns remaining open Food Sockets on a Plant or Prey. */
+/** Returns remaining open Food Sockets on a Plant, Fodder, or awake Prey (Acclimating creatures cannot host until next Dawn!). */
 export function getOpenSockets(state: GameState, host: BoardOrganism, excludeChildUid?: string): number {
-  if (host.isWasteland || host.parasiteFor) return 0;
+  if (host.parasiteFor) return 0;
+  if (isPeatUnit(host)) return 0;
+  if (host.acclimating) return 0;
+  if (isFodderUnit(host)) {
+    if (host.stressed) return 0;
+    const used = countDependentsOnHost(state, host.uid, excludeChildUid);
+    return Math.max(0, 1 - used);
+  }
   const def = cardDef(host.defId);
   if (def.kind !== 'Plant' && def.kind !== 'Prey') return 0;
   const cap = def.supportCapacity ?? 1;
@@ -302,7 +335,10 @@ export function isHostFeedingUnit(
   dependent: BoardOrganism,
   visited = new Set<string>()
 ): boolean {
-  if (!host || host.isWasteland || host.parasiteFor) return false;
+  if (!host || isPeatUnit(host) || host.parasiteFor) return false;
+  if (isFodderUnit(host)) {
+    return !host.stressed;
+  }
   const hostDef = cardDef(host.defId);
   const depDef = cardDef(dependent.defId);
 
@@ -350,9 +386,7 @@ export function isOrganismDormant(
   const requiredCount =
     def.foodReq.kind === 'invasive_opponent_prey' || def.foodReq.kind === 'invasive_opponent_plant'
       ? 1
-      : def.foodReq.eachAspect && def.foodReq.eachAspect.length > 0
-        ? 1 // Dual-aspect single host OR 2 separate hosts validated at docking
-        : def.foodReq.count;
+      : def.foodReq.count;
 
   if (unit.hostUids.length < requiredCount) return true;
 
@@ -400,22 +434,36 @@ export function canMigrateCreature(
   return { ok: true };
 }
 
-/** v0.5 Arid Succession: Friendly Pack I-II Predators that Diamondback Matriarch can Outcompete to claim their Arid Prey socket! */
-export function findOutcompeteCandidates(state: GameState, pid: PlayerId, defId: string): BoardOrganism[] {
-  if (defId !== 'diamondback_matriarch') return [];
+export function hasDisplaceKeyword(def: CardDefinition): boolean {
+  return def.keywords.includes('Displace') || def.keywords.includes('Apex Displace');
+}
+
+export function isApexDisplaceCard(def: CardDefinition): boolean {
+  return def.keywords.includes('Apex Displace');
+}
+
+/**
+ * v0.12 Codified Displace & Apex Displace:
+ * Returns friendly Home creatures of the same kind that `defId` can Decompose to free their host socket(s).
+ * Still requires any remaining open sockets (`findValidHostUids(..., cand.uid) !== null`)!
+ */
+export function findDisplaceCandidates(state: GameState, pid: PlayerId, defId: string): BoardOrganism[] {
+  const def = cardDef(defId);
+  if (!hasDisplaceKeyword(def)) return [];
+  if (def.kind !== 'Prey' && def.kind !== 'Predator') return [];
   const me = state.players[pid];
   return me.board.filter(u => {
     if (u.isWasteland || u.parasiteFor || u.location.zone !== 'home') return false;
     const ud = cardDef(u.defId);
-    if (ud.kind !== 'Predator' || ud.tier >= 3) return false;
-    if (u.hostUids.length === 0) return false;
-    return u.hostUids.some(hUid => {
-      const host = me.board.find(h => h.uid === hUid);
-      if (!host || host.isWasteland || host.parasiteFor) return false;
-      const hd = cardDef(host.defId);
-      return hd.kind === 'Prey' && isOrganismActive(state, host) && hd.aspects.includes('A');
-    });
+    if (ud.kind !== def.kind) return false;
+    // Freeing u's occupied socket(s) MUST allow defId to satisfy ALL of its foodReq sockets!
+    return findValidHostUids(state, pid, defId, u.uid) !== null;
   });
+}
+
+/** Backwards-compatible alias for findDisplaceCandidates. */
+export function findOutcompeteCandidates(state: GameState, pid: PlayerId, defId: string): BoardOrganism[] {
+  return findDisplaceCandidates(state, pid, defId);
 }
 
 /** Returns valid host UIDs that can feed `defId` right now (or `null` if no open matching sockets exist). */
@@ -465,8 +513,11 @@ export function findValidHostUids(
   const hostAspects = (u: BoardOrganism): Aspect[] =>
     targetKind === 'Plant' ? getEffectivePlantAspects(state, pid, u) : cardDef(u.defId).aspects;
 
-  const isCandidate = (u: BoardOrganism, aspectChoices: Aspect[]) => {
-    if (u.isWasteland || u.parasiteFor) return false;
+  const isAnyHealthyHost = (u: BoardOrganism): boolean => {
+    if (u.parasiteFor || isPeatUnit(u)) return false;
+    if (isFodderUnit(u)) {
+      return targetKind === 'Plant' && !u.stressed && getOpenSockets(state, u, excludeChildUid) > 0;
+    }
     const ud = cardDef(u.defId);
     if (ud.kind !== targetKind) return false;
     if (getOpenSockets(state, u, excludeChildUid) <= 0) return false;
@@ -475,41 +526,86 @@ export function findValidHostUids(
     } else if (isOrganismDormant(state, u)) {
       return false;
     }
-    return hostAspects(u).some(a => aspectChoices.includes(a));
+    return true;
   };
+
+  const isAspectCandidate = (u: BoardOrganism, aspectChoices: Aspect[]) =>
+    isAnyHealthyHost(u) && hostAspects(u).some(a => aspectChoices.includes(a));
 
   if (req.eachAspect && req.eachAspect.length > 0) {
     if (req.count === 1) {
       const dual = me.board.find(
-        u => isCandidate(u, req.eachAspect!) && req.eachAspect!.every(a => hostAspects(u).includes(a))
+        u => isAspectCandidate(u, req.eachAspect!) && req.eachAspect!.every(a => hostAspects(u).includes(a))
       );
       if (dual) return [dual.uid];
     }
     const chosen: string[] = [];
     for (const asp of req.eachAspect) {
-      const match = me.board.find(u => !chosen.includes(u.uid) && isCandidate(u, [asp]));
-      if (!match) return null;
-      chosen.push(match.uid);
+      const distinct = me.board.find(u => !chosen.includes(u.uid) && isAspectCandidate(u, [asp]));
+      if (distinct) {
+        chosen.push(distinct.uid);
+        continue;
+      }
+      const abundant = me.board.find(u => {
+        const picked = chosen.filter(id => id === u.uid).length;
+        return isAspectCandidate(u, [asp]) && getOpenSockets(state, u, excludeChildUid) - picked > 0;
+      });
+      if (!abundant) return null;
+      chosen.push(abundant.uid);
     }
-    return chosen;
+    return chosen.length >= req.count ? chosen.slice(0, req.count) : null;
   }
+
+  const aspectNeeded = Math.min(req.count, req.aspectCount ?? req.count);
+  const neutralNeeded = Math.max(0, req.count - aspectNeeded);
 
   const chosen: string[] = [];
   const pool = [...me.board].sort((a, b) => Number(a.stressed) - Number(b.stressed));
+
+  // Step 1: Fill required Aspect socket(s) first (distinct hosts preferred, then 2nd socket on Abundant)
   for (const u of pool) {
-    if (chosen.length >= req.count) break;
-    if (!isCandidate(u, req.aspectChoices)) continue;
+    if (chosen.length >= aspectNeeded) break;
+    if (!isAspectCandidate(u, req.aspectChoices)) continue;
     chosen.push(u.uid);
   }
-  if (chosen.length < req.count) {
+  if (chosen.length < aspectNeeded) {
     for (const u of pool) {
-      if (chosen.length >= req.count) break;
+      if (chosen.length >= aspectNeeded) break;
       const alreadyPicked = chosen.filter(id => id === u.uid).length;
-      if (isCandidate(u, req.aspectChoices) && getOpenSockets(state, u, excludeChildUid) - alreadyPicked > 0) {
+      if (isAspectCandidate(u, req.aspectChoices) && getOpenSockets(state, u, excludeChildUid) - alreadyPicked > 0) {
         chosen.push(u.uid);
       }
     }
   }
+  if (chosen.length < aspectNeeded) return null;
+
+  // Step 2: Fill remaining neutral ◇ socket(s) — prefer Fodder first, then off-aspect hosts, then matching hosts!
+  if (neutralNeeded > 0) {
+    const neutralPool = [...pool].sort((a, b) => {
+      const rank = (u: BoardOrganism) => {
+        if (isFodderUnit(u)) return 0;
+        if (!hostAspects(u).some(asp => req.aspectChoices.includes(asp))) return 1;
+        return 2;
+      };
+      return rank(a) - rank(b) || Number(a.stressed) - Number(b.stressed);
+    });
+    for (const u of neutralPool) {
+      if (chosen.length >= req.count) break;
+      if (!isAnyHealthyHost(u)) continue;
+      if (chosen.includes(u.uid)) continue;
+      chosen.push(u.uid);
+    }
+    if (chosen.length < req.count) {
+      for (const u of neutralPool) {
+        if (chosen.length >= req.count) break;
+        const alreadyPicked = chosen.filter(id => id === u.uid).length;
+        if (isAnyHealthyHost(u) && getOpenSockets(state, u, excludeChildUid) - alreadyPicked > 0) {
+          chosen.push(u.uid);
+        }
+      }
+    }
+  }
+
   return chosen.length >= req.count ? chosen.slice(0, req.count) : null;
 }
 
@@ -562,11 +658,15 @@ export function validateExplicitHostUids(
 
   const counts = new Map<string, number>();
   for (const h of hosts as BoardOrganism[]) {
-    if (h.isWasteland || h.parasiteFor) return false;
-    const hd = cardDef(h.defId);
-    if (hd.kind !== targetKind) return false;
-    if (h.stressed && !(droughtHardy && targetKind === 'Plant' && hd.aspects.includes('A'))) return false;
-    if (!h.stressed && isOrganismDormant(state, h)) return false;
+    if (isPeatUnit(h) || h.parasiteFor) return false;
+    if (isFodderUnit(h)) {
+      if (targetKind !== 'Plant' || h.stressed) return false;
+    } else {
+      const hd = cardDef(h.defId);
+      if (hd.kind !== targetKind) return false;
+      if (h.stressed && !(droughtHardy && targetKind === 'Plant' && hd.aspects.includes('A'))) return false;
+      if (!h.stressed && isOrganismDormant(state, h)) return false;
+    }
     const used = (counts.get(h.uid) ?? 0) + 1;
     if (used > getOpenSockets(state, h, excludeChildUid)) return false;
     counts.set(h.uid, used);
@@ -587,7 +687,11 @@ export function validateExplicitHostUids(
   }
 
   if (hosts.length !== req.count) return false;
-  return (hosts as BoardOrganism[]).every(h => hostAspects(h).some(a => req.aspectChoices.includes(a)));
+  const aspectNeeded = Math.min(req.count, req.aspectCount ?? req.count);
+  const matchingAspectCount = (hosts as BoardOrganism[]).filter(h =>
+    hostAspects(h).some(a => req.aspectChoices.includes(a))
+  ).length;
+  return matchingAspectCount >= aspectNeeded;
 }
 
 /** Returns all currently eligible host board UIDs that a card in hand could dock onto (for glowing UI sockets!). */
@@ -622,15 +726,22 @@ export function getCandidateHostUidsForCard(state: GameState, pid: PlayerId, def
   const targetKind = req.kind === 'plant' ? 'Plant' : 'Prey';
   const hostAspects = (u: BoardOrganism): Aspect[] =>
     targetKind === 'Plant' ? getEffectivePlantAspects(state, pid, u) : cardDef(u.defId).aspects;
+  const hasNeutralSlot = (req.aspectCount ?? req.count) < req.count && !(req.eachAspect && req.eachAspect.length > 0);
 
   for (const u of me.board) {
-    if (u.isWasteland || u.parasiteFor) continue;
+    if (isPeatUnit(u) || u.parasiteFor) continue;
+    if (isFodderUnit(u)) {
+      if (targetKind === 'Plant' && hasNeutralSlot && !u.stressed && getOpenSockets(state, u) > 0) {
+        result.add(u.uid);
+      }
+      continue;
+    }
     const ud = cardDef(u.defId);
     if (ud.kind !== targetKind) continue;
     if (getOpenSockets(state, u) <= 0) continue;
     if (u.stressed && !(droughtHardy && targetKind === 'Plant' && ud.aspects.includes('A'))) continue;
     if (!u.stressed && isOrganismDormant(state, u)) continue;
-    if (hostAspects(u).some(a => req.aspectChoices.includes(a))) {
+    if (hasNeutralSlot || hostAspects(u).some(a => req.aspectChoices.includes(a))) {
       result.add(u.uid);
     }
   }
@@ -660,6 +771,10 @@ function getReadyManaSources(player: PlayerState, state?: GameState): ManaSource
   }
   for (const u of player.board) {
     if (u.stressed || u.exerted || u.parasiteFor) continue;
+    if (isFodderUnit(u)) {
+      // Fodder provides 1 Neutral ◇ Food Socket and 0 Energy!
+      continue;
+    }
     if (u.isWasteland) {
       sources.push({ kind: 'plant', uid: u.uid, aspects: [], amount: 1, safetyRank: 1 });
       continue;
@@ -1099,10 +1214,17 @@ export function canPlayCard(
   if (!payment) return { ok: false, reason: `Need ${effectiveManaCost} Energy (${def.aspectPips.join('') || 'any'})` };
 
   if (def.kind === 'Prey' || def.kind === 'Predator') {
-    const hosts = findValidHostUids(state, pid, defId);
-    const outcompete = findOutcompeteCandidates(state, pid, defId);
-    if (!hosts && outcompete.length === 0) {
-      return { ok: false, reason: `No open Food Socket (${def.reqLabel})` };
+    if (isApexDisplaceCard(def)) {
+      const displaceCands = findDisplaceCandidates(state, pid, defId);
+      if (displaceCands.length === 0) {
+        return { ok: false, reason: `Apex Displace: need a friendly ${def.kind} to Displace (${def.reqLabel})` };
+      }
+    } else {
+      const hosts = findValidHostUids(state, pid, defId);
+      const displaceCands = hasDisplaceKeyword(def) ? findDisplaceCandidates(state, pid, defId) : [];
+      if (!hosts && displaceCands.length === 0) {
+        return { ok: false, reason: `No open Food Socket (${def.reqLabel})` };
+      }
     }
   }
 
@@ -3011,7 +3133,9 @@ export function runAutomaticDawn(
       if (!u.stressed) u.exerted = false;
     }
 
-    // 5. Fixed Epoch Evolution (Gen 3 -> Epoch II, Gen 6 -> Epoch III) with 1 guaranteed draw from new Pack!
+    // 5. Fixed Epoch Evolution (Gen 3 -> Epoch II, Gen 6 -> Epoch III)
+    // v0.12 Draw-Pile-Only Pack Injection: pull 1 Guaranteed Pack card into hand, shuffle remaining Pack into drawPile ONLY (no discard merge!), and unlock 1 free Evolution Rummage!
+    p.pendingEvolutionRummage = false;
     if (state.generation >= 3 && p.epoch < 2) {
       const prevBioAb = BIOLOGISTS[p.biologistId].epochAbilities[p.epoch - 1];
       p.epoch = 2;
@@ -3025,16 +3149,19 @@ export function runAutomaticDawn(
         p.drawPile.push(...p.pack2);
         p.pack2 = [];
         shuffleInPlace(p.drawPile, state);
+        p.lastReshuffleSeq = (p.lastReshuffleSeq ?? 0) + 1;
       }
+      p.pendingEvolutionRummage = true;
       const nextBioAb = BIOLOGISTS[p.biologistId].epochAbilities[1];
       if (summary) {
         summary.evolvedToEpoch = 2;
         summary.previousAbilityName = prevBioAb.name;
         summary.newAbilityName = nextBioAb.name;
         summary.newAbilityText = nextBioAb.text;
-        summary.newRefillCap = getHandRefillTarget(2);
+        summary.newRefillCap = DAWN_DRAW_COUNT;
+        summary.evolutionRummageAvailable = true;
       }
-      const msg = `${p.name} evolved to Epoch II! (Refill → 6 · Active: ${nextBioAb.name})`;
+      const msg = `${p.name} evolved to Epoch II! (+1 Pack II Card · Free Rummage · Active: ${nextBioAb.name})`;
       addLog(state, msg);
       events.push({ owner: pid, kind: 'evolved', text: msg });
     } else if (state.generation >= 6 && p.epoch < 3) {
@@ -3050,25 +3177,26 @@ export function runAutomaticDawn(
         p.drawPile.push(...p.pack3);
         p.pack3 = [];
         shuffleInPlace(p.drawPile, state);
+        p.lastReshuffleSeq = (p.lastReshuffleSeq ?? 0) + 1;
       }
+      p.pendingEvolutionRummage = true;
       const nextBioAb = BIOLOGISTS[p.biologistId].epochAbilities[2];
       if (summary) {
         summary.evolvedToEpoch = 3;
         summary.previousAbilityName = prevBioAb.name;
         summary.newAbilityName = nextBioAb.name;
         summary.newAbilityText = nextBioAb.text;
-        summary.newRefillCap = getHandRefillTarget(3);
+        summary.newRefillCap = DAWN_DRAW_COUNT;
+        summary.evolutionRummageAvailable = true;
       }
-      const msg = `${p.name} evolved to Epoch III! (Refill → 7 · Active: ${nextBioAb.name})`;
+      const msg = `${p.name} evolved to Epoch III! (+1 Pack III Card · Free Rummage · Active: ${nextBioAb.name})`;
       addLog(state, msg);
       events.push({ owner: pid, kind: 'evolved', text: msg });
     }
 
-    // 6. Escalating Dawn Hand Refill (5 -> 6 -> 7) + Pending Dusk Bonus Draw!
-    const refillTarget = getHandRefillTarget(p.epoch);
-    if (summary) summary.newRefillCap = refillTarget;
-    const neededForRefill = Math.max(0, refillTarget - p.hand.length);
-    const totalToDraw = neededForRefill + p.pendingBonusDawnDraw;
+    // 6. Fixed Dawn Draw 1 + Pending Dusk Bonus Draw!
+    if (summary) summary.newRefillCap = DAWN_DRAW_COUNT;
+    const totalToDraw = DAWN_DRAW_COUNT + p.pendingBonusDawnDraw;
     p.pendingBonusDawnDraw = 0;
     const reshuffleBefore = p.lastReshuffleSeq ?? 0;
     if (totalToDraw > 0) {
@@ -3082,6 +3210,12 @@ export function runAutomaticDawn(
 }
 
 function dealNichesForGeneration(state: GameState): void {
+  // v0.12 Early Niche Ramp (0 -> 1 -> 1 -> 2):
+  // Gen 1: 0 Niches (Setup)
+  // Gen 2: 1 Rush Skirmish Niche (Sunlit Clearing, Pool 2 Bio, no economy snowball!)
+  // Gen 3: 1 Transitional Niche (Tidal Pool, Pool 3 Bio)
+  // Gen 4-5: 2 Epoch II Niches (Blooming Oasis + Frozen Pass)
+  // Gen 6+: 2 Epoch III Niches (Great Stampede + Sunken Reef)
   if (state.generation === 1) {
     state.activeNiches = [];
     return;
@@ -3092,7 +3226,9 @@ function dealNichesForGeneration(state: GameState): void {
   };
 
   if (state.generation === 2) {
-    state.activeNiches = pickTwo(state.nicheDecks.epoch1, ['sunlit_clearing', 'tidal_pool']);
+    state.activeNiches = ['sunlit_clearing'];
+  } else if (state.generation === 3) {
+    state.activeNiches = ['tidal_pool'];
   } else if (state.generation <= 5) {
     state.activeNiches = pickTwo(state.nicheDecks.epoch2, ['blooming_oasis', 'frozen_pass']);
   } else {
@@ -3121,7 +3257,9 @@ function resolveUnitLabel(state: GameState, uid: string | undefined): string | u
   if (!uid) return undefined;
   const u = findBoardUnit(state, uid);
   if (!u) return uid;
-  return u.isWasteland ? 'Wasteland' : cardDef(u.defId).name;
+  if (isFodderUnit(u)) return 'Fodder';
+  if (isPeatUnit(u)) return 'Peat';
+  return cardDef(u.defId).name;
 }
 
 export function applyAction(prevState: GameState, action: GameAction): GameState {
@@ -3155,18 +3293,20 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
     const u = findBoardUnit(state, action.creatureUid);
     if (u) {
       cardId = u.defId;
-      cardName = u.isWasteland ? 'Wasteland' : cardDef(u.defId).name;
+      cardName = resolveUnitLabel(state, u.uid);
     }
   } else if ('sourceUid' in action && action.sourceUid) {
     const u = findBoardUnit(state, action.sourceUid);
     if (u) {
       cardId = u.defId;
-      cardName = u.isWasteland ? 'Wasteland' : cardDef(u.defId).name;
+      cardName = resolveUnitLabel(state, u.uid);
     }
   }
 
   if ('targetUid' in action && action.targetUid) {
     targetName = resolveUnitLabel(state, action.targetUid);
+  } else if ('displaceUid' in action && action.displaceUid) {
+    targetName = resolveUnitLabel(state, action.displaceUid);
   } else if ('outcompeteUid' in action && action.outcompeteUid) {
     targetName = resolveUnitLabel(state, action.outcompeteUid);
   }
@@ -3265,21 +3405,39 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
       const p = state.players[action.player];
       if (p.plantsPlayedThisGen >= p.maxPlantsThisGen) throw new Error('Already cultivated Flora this Generation');
       if (action.handIndex < 0 || action.handIndex >= p.hand.length) throw new Error('Invalid hand card');
+      const pitchKind: 'peat' | 'fodder' = action.pitchKind === 'fodder' ? 'fodder' : 'peat';
+      const tokenDefId = pitchKind === 'fodder' ? 'fodder_patch' : 'barren_soil';
       p.hand.splice(action.handIndex, 1);
-      const unit = makeBoardUnit(state, action.player, 'barren_soil', []);
+      const unit = makeBoardUnit(state, action.player, tokenDefId, []);
       unit.isWasteland = true;
+      unit.pitchKind = pitchKind;
       p.board.push(unit);
       p.plantsPlayedThisGen += 1;
-      addLog(state, `${p.name} pitched a card face-down as a Wasteland (+1 Colorless Energy, 0 Food Sockets).`);
-      recordActionEvent(state, {
-        player: action.player,
-        kind: 'play_wasteland',
-        isFaceDownWasteland: true,
-        verb: 'PLAYED WASTELAND',
-        title: 'Face-Down Wasteland',
-        subtitle: '+1 Colorless Energy · 0 Aspect Fixing · 0 Food Sockets',
-        affectedUids: [unit.uid],
-      });
+      if (pitchKind === 'fodder') {
+        addLog(state, `${p.name} pitched a card face-down as Fodder (0 Energy · 1 Neutral ◇ Food Socket).`);
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'play_wasteland',
+          defId: 'fodder_patch',
+          isFaceDownWasteland: true,
+          verb: 'PITCHED FODDER',
+          title: 'Face-Down Fodder',
+          subtitle: '0 Energy · 1 Neutral ◇ Food Socket (fills 2nd slot)',
+          affectedUids: [unit.uid],
+        });
+      } else {
+        addLog(state, `${p.name} pitched a card face-down as Peat (+1 Colorless Energy · 0 Food Sockets).`);
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'play_wasteland',
+          defId: 'barren_soil',
+          isFaceDownWasteland: true,
+          verb: 'PITCHED PEAT',
+          title: 'Face-Down Peat',
+          subtitle: '+1 Colorless Energy · 0 Aspect Fixing · 0 Food Sockets',
+          affectedUids: [unit.uid],
+        });
+      }
       advanceTurn(state);
       return state;
     }
@@ -3297,47 +3455,93 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         (def.foodReq.kind === 'invasive_opponent_plant' || def.foodReq.kind === 'invasive_opponent_prey');
 
       let chosenHosts: string[] | null = null;
-      let outcompetedName: string | null = null;
+      let displacedName: string | null = null;
+      let displacedForage = 0;
+      let displacedUid: string | null = null;
+      let inheritedDependents: Array<{ uid: string; count: number }> = [];
 
-      if (action.outcompeteUid && def.id === 'diamondback_matriarch') {
-        const candidates = findOutcompeteCandidates(state, action.player, defId);
-        const preyPred = candidates.find(c => c.uid === action.outcompeteUid) ?? candidates[0];
-        if (!preyPred) throw new Error('No friendly Pack I–II Predator on an Arid Prey to Outcompete');
-        const aridHostUid = preyPred.hostUids.find(hUid => {
-          const h = p.board.find(x => x.uid === hUid);
-          return Boolean(h && !h.isWasteland && !h.parasiteFor && cardDef(h.defId).aspects.includes('A'));
-        });
-        if (!aridHostUid) throw new Error('Outcompete target has no valid Arid Prey host');
-        outcompetedName = cardDef(preyPred.defId).name;
-        decomposeOrganism(state, action.player, preyPred.uid, 'Outcompeted by Diamondback Matriarch');
-        chosenHosts = [aridHostUid];
-      } else if (action.hostUids && action.hostUids.length > 0) {
-        if (!validateExplicitHostUids(state, action.player, defId, action.hostUids)) {
-          throw new Error('Selected host cannot feed this creature');
+      const requestedDisplaceUid = action.displaceUid ?? action.outcompeteUid;
+      const apexMandatory = isApexDisplaceCard(def);
+      const canDisplace = hasDisplaceKeyword(def);
+
+      // Determine whether this play is Displacing a friendly same-kind creature
+      let displaceCand: BoardOrganism | undefined;
+      if (requestedDisplaceUid && canDisplace) {
+        const cands = findDisplaceCandidates(state, action.player, defId);
+        displaceCand = cands.find(c => c.uid === requestedDisplaceUid);
+        if (!displaceCand) throw new Error('Selected creature cannot be Displaced (remaining sockets not met)');
+      } else if (apexMandatory) {
+        const cands = findDisplaceCandidates(state, action.player, defId).sort(
+          (a, b) => (cardDef(a.defId).threat ?? cardDef(a.defId).forage ?? 0) - (cardDef(b.defId).threat ?? cardDef(b.defId).forage ?? 0)
+        );
+        displaceCand = cands[0];
+        if (!displaceCand) throw new Error(`Apex Displace requires a friendly ${def.kind} to Displace`);
+      }
+
+      if (!displaceCand) {
+        if (action.hostUids && action.hostUids.length > 0) {
+          if (!validateExplicitHostUids(state, action.player, defId, action.hostUids)) {
+            throw new Error('Selected host cannot feed this creature');
+          }
+          chosenHosts = [...action.hostUids];
+        } else {
+          chosenHosts = findValidHostUids(state, action.player, defId);
+          // Optional Displace fallback when no open sockets exist without Displacing!
+          if (!chosenHosts && canDisplace) {
+            const cands = findDisplaceCandidates(state, action.player, defId).sort(
+              (a, b) => (cardDef(a.defId).forage ?? cardDef(a.defId).threat ?? 0) - (cardDef(b.defId).forage ?? cardDef(b.defId).threat ?? 0)
+            );
+            displaceCand = cands[0];
+          }
         }
-        chosenHosts = [...action.hostUids];
-      } else {
-        chosenHosts = findValidHostUids(state, action.player, defId);
-        if (!chosenHosts && def.id === 'diamondback_matriarch') {
-          const candidates = findOutcompeteCandidates(state, action.player, defId);
-          if (candidates[0]) {
-            const aridHostUid = candidates[0].hostUids.find(hUid => {
-              const h = p.board.find(x => x.uid === hUid);
-              return Boolean(h && !h.isWasteland && !h.parasiteFor && cardDef(h.defId).aspects.includes('A'));
-            });
-            if (aridHostUid) {
-              outcompetedName = cardDef(candidates[0].defId).name;
-              decomposeOrganism(state, action.player, candidates[0].uid, 'Outcompeted by Diamondback Matriarch');
-              chosenHosts = [aridHostUid];
+      }
+
+      if (displaceCand) {
+        // Validate sockets freed by displacing `displaceCand` + any remaining open sockets!
+        if (action.hostUids && action.hostUids.length > 0) {
+          if (!validateExplicitHostUids(state, action.player, defId, action.hostUids, displaceCand.uid)) {
+            throw new Error('Selected host cannot feed this creature after Displace');
+          }
+          chosenHosts = [...action.hostUids];
+        } else {
+          chosenHosts = findValidHostUids(state, action.player, defId, displaceCand.uid);
+        }
+        if (!chosenHosts) throw new Error(`Displace still requires remaining open Food Socket (${def.reqLabel})`);
+
+        displacedUid = displaceCand.uid;
+        displacedName = cardDef(displaceCand.defId).name;
+        displacedForage = cardDef(displaceCand.defId).forage ?? 0;
+
+        // Preserve any friendly Predators docked on a Displaced Prey so they transfer onto the incoming Prey!
+        if (def.kind === 'Prey') {
+          for (const dep of p.board) {
+            if (dep.uid !== displaceCand.uid && !dep.parasiteFor && dep.hostUids.includes(displaceCand.uid)) {
+              const cnt = dep.hostUids.filter(id => id === displaceCand!.uid).length;
+              inheritedDependents.push({ uid: dep.uid, count: cnt });
             }
           }
         }
       }
+
       if (!chosenHosts) throw new Error(`No open Food Socket (${def.reqLabel})`);
 
       const payment = resolveManaPayment(state, action.player, def.manaCost, def.aspectPips, def.anyOfPip, action.manaPayment);
       spendManaPayment(state, p, payment, def.manaCost);
       p.hand.splice(action.handIndex, 1);
+
+      if (displacedUid) {
+        // Remove displaced creature cleanly without breaking transferred Predators
+        const dIdx = p.board.findIndex(u => u.uid === displacedUid);
+        if (dIdx !== -1) {
+          const [removed] = p.board.splice(dIdx, 1);
+          const rDef = cardDef(removed.defId);
+          if (!removed.isWasteland && !rDef.isToken) {
+            p.discardPile.push(removed.defId);
+          }
+          purgeParasitesOnHost(state, action.player, displacedUid, `${rDef.name} displaced by ${def.name}`);
+          addLog(state, `${def.name} displaced ${rDef.name} (${p.name})!`);
+        }
+      }
 
       if (isInvasiveParasite) {
         // v0.5 On-Board Invasive Parasite: physically enters on the OPPONENT'S board clogging their host's Food Socket!
@@ -3347,7 +3551,7 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         opp.board.push(parasite);
         syncConstructedNiches(state);
 
-        const hostNames = chosenHosts.map(id => cardDef(findBoardUnit(state, id)!.defId).name).join(' + ');
+        const hostNames = chosenHosts.map(id => resolveUnitLabel(state, id) ?? id).join(' + ');
         addLog(state, `${p.name} infested ${opp.name}'s ${hostNames} with Parasite ${def.name}!`);
         recordActionEvent(state, {
           player: action.player,
@@ -3365,28 +3569,62 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
       const unit = makeBoardUnit(state, action.player, defId, chosenHosts);
       // v0.3 Acclimating (Summoning Sickness): bypassed by Swift!
       unit.acclimating = !def.keywords.includes('Swift');
-      if (outcompetedName) {
-        unit.tempThreat += 1;
+
+      // Transfer any friendly Predators that were feeding on the Displaced Prey onto the new Prey!
+      if (displacedUid && inheritedDependents.length > 0) {
+        for (const depInfo of inheritedDependents) {
+          const dep = p.board.find(u => u.uid === depInfo.uid);
+          if (dep) {
+            dep.hostUids = dep.hostUids.map(id => (id === displacedUid ? unit.uid : id));
+          }
+        }
       }
 
       let extraNote = unit.acclimating ? ' · Acclimating' : ' · Swift!';
-      if (outcompetedName) {
-        extraNote += ` · Outcompeted ${outcompetedName} (+1T)`;
+      let biomassDelta: ActionEvent['biomassDelta'];
+
+      if (displacedName) {
+        if (def.id === 'diamondback_matriarch') {
+          unit.tempThreat += 1;
+          extraNote += ` · Displaced ${displacedName} (+1T)`;
+        } else if (def.id === 'giant_squid') {
+          awardBiomass(state, action.player, 2, `Giant Squid Displaced ${displacedName}`);
+          biomassDelta = { player: action.player, amount: 2, reason: 'Giant Squid Displace' };
+          extraNote += ` · Displaced ${displacedName} (+2 Bio!)`;
+        } else if (def.id === 'beaver_dam_engineer') {
+          const bioGain = Math.min(2, displacedForage);
+          if (bioGain > 0) {
+            awardBiomass(state, action.player, bioGain, `Beaver Dam Displaced ${displacedName}`);
+            biomassDelta = { player: action.player, amount: bioGain, reason: 'Beaver Dam Displace' };
+            extraNote += ` · Displaced ${displacedName} (+${bioGain} Bio!)`;
+          } else {
+            extraNote += ` · Displaced ${displacedName}`;
+          }
+        } else {
+          extraNote += ` · Displaced ${displacedName}`;
+        }
       }
 
       p.board.push(unit);
       syncConstructedNiches(state);
 
-      const hostNames = chosenHosts.map(id => cardDef(findBoardUnit(state, id)!.defId).name).join(' + ');
-      addLog(state, `${p.name} docked ${def.name} onto ${hostNames}${outcompetedName ? ` (Outcompeted ${outcompetedName} for +1T!)` : ''}!`);
+      const hostNames = chosenHosts.map(id => resolveUnitLabel(state, id) ?? id).join(' + ');
+      addLog(state, `${p.name} docked ${def.name} onto ${hostNames}${displacedName ? ` (Displaced ${displacedName}!)` : ''}!`);
       recordActionEvent(state, {
         player: action.player,
         kind: 'play_creature',
         defId,
-        verb: outcompetedName ? 'OUTCOMPETED APEX' : def.kind === 'Predator' ? 'DOCKED PREDATOR' : 'DOCKED PREY',
+        verb: displacedName
+          ? apexMandatory
+            ? 'APEX DISPLACE'
+            : 'DISPLACED CREATURE'
+          : def.kind === 'Predator'
+            ? 'DOCKED PREDATOR'
+            : 'DOCKED PREY',
         title: def.name,
-        subtitle: `Linked to ${hostNames} · ${def.kind === 'Prey' ? `Forage ${def.forage ?? 0}` : `Threat ${(def.threat ?? 0) + (outcompetedName ? 1 : 0)}`}${extraNote}`,
+        subtitle: `Linked to ${hostNames} · ${def.kind === 'Prey' ? `Forage ${def.forage ?? 0}` : `Threat ${(def.threat ?? 0) + unit.tempThreat}`}${extraNote}`,
         affectedUids: [unit.uid, ...chosenHosts],
+        biomassDelta,
       });
       advanceTurn(state);
       return state;
@@ -3985,25 +4223,27 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         return state;
       }
 
-      // Prof. Bramble — Epoch I ONLY: Reclaim Soil (flip a face-down Wasteland into Verdant Canopy Sprout!)
+      // Prof. Bramble — Epoch I ONLY: Reclaim Soil (flip face-down Peat or Fodder into Verdant Canopy Sprout!)
       if (p.biologistId === 'bramble' && p.epoch === 1) {
         const targetWaste =
           p.board.find(u => u.uid === action.targetUid && u.isWasteland) ??
           p.board.find(u => u.isWasteland);
-        if (!targetWaste) throw new Error('Need a face-down Wasteland to reclaim');
+        if (!targetWaste) throw new Error('Need face-down Peat or Fodder to reclaim');
 
+        const oldLabel = isFodderUnit(targetWaste) ? 'Fodder' : 'Peat';
         targetWaste.isWasteland = false;
+        targetWaste.pitchKind = undefined;
         targetWaste.defId = 'canopy_sprout';
         targetWaste.stressed = false;
         p.epochAbilityUsedThisGen = true;
-        addLog(state, `Prof. Bramble reclaimed a Wasteland into a Verdant Canopy Sprout (+1V, 1 Socket)!`);
+        addLog(state, `Prof. Bramble reclaimed ${oldLabel} into a Verdant Canopy Sprout (+1V, 1V Socket)!`);
         recordActionEvent(state, {
           player: action.player,
           kind: 'biologist',
           defId: 'canopy_sprout',
           verb: 'EPOCH I ABILITY',
           title: 'Reclaim Soil',
-          subtitle: 'Transformed Wasteland → Canopy Sprout (+1V, 1 Socket)',
+          subtitle: `Transformed ${oldLabel} → Canopy Sprout (+1V, 1V Socket)`,
           affectedUids: [targetWaste.uid],
         });
         advanceTurn(state);
@@ -4182,6 +4422,39 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
       });
 
       advanceTurn(state);
+      return state;
+    }
+
+    case 'EVOLUTION_RUMMAGE': {
+      if (state.phase !== 'daylight' || state.activePlayer !== action.player) throw new Error('Not your turn');
+      const p = state.players[action.player];
+      if (!p.pendingEvolutionRummage) throw new Error('No Evolution Rummage available');
+      p.pendingEvolutionRummage = false;
+
+      if (action.discardHandIndex !== null && action.discardHandIndex >= 0 && action.discardHandIndex < p.hand.length) {
+        const [pitched] = p.hand.splice(action.discardHandIndex, 1);
+        p.discardPile.push(pitched);
+        drawCards(state, p, 1);
+        addLog(state, `${p.name} used Evolution Rummage (pitched ${cardDef(pitched).name}, drew 1 from evolved Library)!`);
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'rummage',
+          defId: pitched,
+          verb: 'EVOLUTION RUMMAGE',
+          title: `Rummaged ${cardDef(pitched).name}`,
+          subtitle: 'Pitched 1 & drew 1 fresh card from evolved Library (free action)',
+        });
+      } else {
+        addLog(state, `${p.name} kept their hand (skipped Evolution Rummage).`);
+        recordActionEvent(state, {
+          player: action.player,
+          kind: 'rummage',
+          verb: 'EVOLUTION RUMMAGE',
+          title: 'Kept Hand',
+          subtitle: 'Skipped free Evolution Rummage',
+        });
+      }
+      // Free action: does NOT pass turn priority!
       return state;
     }
 

@@ -5285,9 +5285,47 @@ app.delete("/api/matches/:roomCode", async (req, res) => {
   }
 });
 var VALID_REPORT_CATEGORIES = /* @__PURE__ */ new Set(["bug", "balance", "ux", "idea", "note"]);
+var FEEDBACK_OWNER_UIDS = new Set(
+  (process.env.FEEDBACK_OWNER_UIDS || "QYg91jKuDaMEiQUL2ISACSt8CqG2").split(",").map((s) => s.trim()).filter(Boolean)
+);
+var FEEDBACK_OWNER_EMAILS = new Set(
+  (process.env.FEEDBACK_OWNER_EMAILS || "kevinmojhs@gmail.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)
+);
+var FEEDBACK_RATE_WINDOW_MS = 10 * 60 * 1e3;
+var FEEDBACK_RATE_MAX = 20;
+var feedbackRateBuckets = /* @__PURE__ */ new Map();
+function isRateLimited(ipKey) {
+  const now = Date.now();
+  const recent = (feedbackRateBuckets.get(ipKey) || []).filter((ts) => now - ts < FEEDBACK_RATE_WINDOW_MS);
+  if (recent.length >= FEEDBACK_RATE_MAX) {
+    feedbackRateBuckets.set(ipKey, recent);
+    return true;
+  }
+  recent.push(now);
+  feedbackRateBuckets.set(ipKey, recent);
+  if (feedbackRateBuckets.size > 500) {
+    for (const [k, list] of feedbackRateBuckets.entries()) {
+      if (list.every((ts) => now - ts >= FEEDBACK_RATE_WINDOW_MS)) feedbackRateBuckets.delete(k);
+    }
+  }
+  return false;
+}
 app.post("/api/feedback", async (req, res) => {
   try {
     const caller = await verifyCaller(req);
+    const verifiedEmail = caller && typeof caller.email === "string" && caller.email_verified === true ? caller.email.trim().toLowerCase() : "";
+    const isOwner = Boolean(
+      caller && (FEEDBACK_OWNER_UIDS.has(caller.uid) || verifiedEmail && FEEDBACK_OWNER_EMAILS.has(verifiedEmail))
+    );
+    const trustLevel = isOwner ? "owner" : caller ? "signed_in" : "anonymous";
+    if (!isOwner) {
+      const forwarded = req.header("x-forwarded-for")?.split(",")[0]?.trim();
+      const ipKey = forwarded || req.ip || "unknown";
+      if (isRateLimited(ipKey)) {
+        res.status(429).json({ error: "Too many field reports submitted recently. Please wait a few minutes." });
+        return;
+      }
+    }
     const body = req.body;
     const rawNote = typeof body?.note === "string" ? body.note.trim() : "";
     if (!rawNote) {
@@ -5310,6 +5348,10 @@ app.post("/api/feedback", async (req, res) => {
     const reportId = `RPT-${generateRoomCode().slice(0, 4)}`;
     const docRef = adminDb.collection("playtestReports").doc(reportId);
     const createdAtIso = (/* @__PURE__ */ new Date()).toISOString();
+    const verifiedName = caller ? sanitizeName(
+      (typeof caller.name === "string" ? caller.name : void 0) || verifiedEmail.split("@")[0],
+      "Signed-in Playtester"
+    ) : "Anonymous Guest";
     await docRef.set({
       reportId,
       status: "open",
@@ -5318,10 +5360,10 @@ app.post("/api/feedback", async (req, res) => {
       mode: typeof body?.mode === "string" ? body.mode.slice(0, 32) : "unknown",
       screen: typeof body?.screen === "string" ? body.screen.slice(0, 32) : "unknown",
       reporterUid: caller?.uid ?? "anonymous",
-      reporterName: sanitizeName(
-        caller?.name || body?.reporterName,
-        caller?.email || "Playtester"
-      ),
+      reporterEmail: verifiedEmail,
+      reporterName: verifiedName,
+      isOwner,
+      trustLevel,
       summary: body?.summary ?? null,
       clientContext: body?.clientContext ?? null,
       hasGameFile: gameFileJson.length > 0,
@@ -5334,7 +5376,9 @@ app.post("/api/feedback", async (req, res) => {
       ok: true,
       reportId,
       createdAtIso,
-      gameFileBytes: gameFileJson.length
+      gameFileBytes: gameFileJson.length,
+      trustLevel,
+      isOwner
     });
   } catch (err) {
     console.error("Submit feedback error:", err);

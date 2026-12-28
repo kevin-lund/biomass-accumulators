@@ -12,6 +12,7 @@ import {
   type SubmittedReportReceipt,
 } from '../services/feedbackService';
 import { sfx } from '../services/sfx';
+import { auth } from '../firebase';
 
 interface FieldReportModalProps {
   open: boolean;
@@ -309,6 +310,16 @@ export function FieldReportModal({
 
       <div className="report-hotkey-hint">
         <kbd>{macroLabel}</kbd> or <kbd>`</kbd> toggle · <kbd>Enter</kbd> save · <kbd>Esc</kbd> close
+        {' · '}
+        {auth.currentUser ? (
+          <span title={`Verified account: ${auth.currentUser.email || auth.currentUser.uid}`}>
+            ✓ {auth.currentUser.displayName || auth.currentUser.email || 'Signed in'}
+          </span>
+        ) : (
+          <span title="Guest notes are isolated as external playtester feedback — sign in on the Title Screen to tag notes as verified owner">
+            Guest (external queue)
+          </span>
+        )}
       </div>
 
       {/* Recent Dispatched Receipts */}

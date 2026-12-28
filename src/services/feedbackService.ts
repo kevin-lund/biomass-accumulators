@@ -206,7 +206,14 @@ export async function submitFieldReport(params: {
   state: GameState | null;
   extras: GameFileExtras;
   reporterName?: string;
-}): Promise<{ reportId: string; createdAtIso: string; gameFileBytes: number; receipts: SubmittedReportReceipt[] }> {
+}): Promise<{
+  reportId: string;
+  createdAtIso: string;
+  gameFileBytes: number;
+  trustLevel: 'owner' | 'signed_in' | 'anonymous';
+  isOwner: boolean;
+  receipts: SubmittedReportReceipt[];
+}> {
   const gameFile = params.includeGameFile ? buildGameFilePayload(params.state, params.extras) : undefined;
   const summary = params.state ? buildMatchSummary(params.state, params.extras.localPlayer ?? 'p1') : null;
   const clientContext = {
@@ -238,7 +245,6 @@ export async function submitFieldReport(params: {
       note: params.note,
       mode: params.extras.mode,
       screen: params.extras.screen,
-      reporterName: params.reporterName || currentUser?.displayName || undefined,
       includeGameFile: params.includeGameFile,
       summary,
       clientContext,
@@ -251,6 +257,8 @@ export async function submitFieldReport(params: {
     reportId?: string;
     createdAtIso?: string;
     gameFileBytes?: number;
+    trustLevel?: 'owner' | 'signed_in' | 'anonymous';
+    isOwner?: boolean;
   };
   if (!res.ok || !data.reportId) {
     throw new Error(data.error || `Failed to submit field report (${res.status}).`);
@@ -264,11 +272,13 @@ export async function submitFieldReport(params: {
     hasGameFile: Boolean(gameFile),
   });
 
-  recordUiTrace('field_report_submitted', `${data.reportId} (${params.category})`);
+  recordUiTrace('field_report_submitted', `${data.reportId} (${params.category} · ${data.trustLevel || 'anonymous'})`);
   return {
     reportId: data.reportId,
     createdAtIso: data.createdAtIso || new Date().toISOString(),
     gameFileBytes: data.gameFileBytes ?? 0,
+    trustLevel: data.trustLevel || 'anonymous',
+    isOwner: Boolean(data.isOwner),
     receipts,
   };
 }

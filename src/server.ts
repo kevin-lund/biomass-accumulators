@@ -347,18 +347,78 @@ app.delete('/api/matches/:roomCode', async (req: Request, res: Response) => {
 });
 
 // ===== PLAYTEST FIELD REPORTS & GAME FILE SUBMISSION =====
-// Works for both signed-in and anonymous Solo/Online players via Firebase Admin SDK.
+// Public playtesting with strict server-verified owner attribution & isolation.
+// Firestore security rules deny direct client writes to `playtestReports`, so
+// `isOwner`, `trustLevel`, `reporterUid`, and `reporterEmail` are tamper-proof.
 const VALID_REPORT_CATEGORIES = new Set(['bug', 'balance', 'ux', 'idea', 'note']);
+
+const FEEDBACK_OWNER_UIDS = new Set(
+  (process.env.FEEDBACK_OWNER_UIDS || 'QYg91jKuDaMEiQUL2ISACSt8CqG2')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)
+);
+const FEEDBACK_OWNER_EMAILS = new Set(
+  (process.env.FEEDBACK_OWNER_EMAILS || 'kevinmojhs@gmail.com')
+    .split(',')
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+// Lightweight in-memory rate limit for non-owner submissions (20 per 10 min per IP)
+const FEEDBACK_RATE_WINDOW_MS = 10 * 60 * 1000;
+const FEEDBACK_RATE_MAX = 20;
+const feedbackRateBuckets = new Map<string, number[]>();
+
+function isRateLimited(ipKey: string): boolean {
+  const now = Date.now();
+  const recent = (feedbackRateBuckets.get(ipKey) || []).filter(ts => now - ts < FEEDBACK_RATE_WINDOW_MS);
+  if (recent.length >= FEEDBACK_RATE_MAX) {
+    feedbackRateBuckets.set(ipKey, recent);
+    return true;
+  }
+  recent.push(now);
+  feedbackRateBuckets.set(ipKey, recent);
+  if (feedbackRateBuckets.size > 500) {
+    for (const [k, list] of feedbackRateBuckets.entries()) {
+      if (list.every(ts => now - ts >= FEEDBACK_RATE_WINDOW_MS)) feedbackRateBuckets.delete(k);
+    }
+  }
+  return false;
+}
 
 app.post('/api/feedback', async (req: Request, res: Response) => {
   try {
     const caller = await verifyCaller(req);
+    const verifiedEmail =
+      caller && typeof caller.email === 'string' && caller.email_verified === true
+        ? caller.email.trim().toLowerCase()
+        : '';
+    const isOwner = Boolean(
+      caller &&
+        (FEEDBACK_OWNER_UIDS.has(caller.uid) ||
+          (verifiedEmail && FEEDBACK_OWNER_EMAILS.has(verifiedEmail)))
+    );
+    const trustLevel: 'owner' | 'signed_in' | 'anonymous' = isOwner
+      ? 'owner'
+      : caller
+        ? 'signed_in'
+        : 'anonymous';
+
+    if (!isOwner) {
+      const forwarded = req.header('x-forwarded-for')?.split(',')[0]?.trim();
+      const ipKey = forwarded || req.ip || 'unknown';
+      if (isRateLimited(ipKey)) {
+        res.status(429).json({ error: 'Too many field reports submitted recently. Please wait a few minutes.' });
+        return;
+      }
+    }
+
     const body = req.body as {
       category?: string;
       note?: string;
       mode?: string;
       screen?: string;
-      reporterName?: string;
       includeGameFile?: boolean;
       summary?: Record<string, unknown>;
       clientContext?: Record<string, unknown>;
@@ -392,6 +452,14 @@ app.post('/api/feedback', async (req: Request, res: Response) => {
     const docRef = adminDb.collection('playtestReports').doc(reportId);
     const createdAtIso = new Date().toISOString();
 
+    // Never trust client-supplied reporterName; derive strictly from verified token or mark anonymous.
+    const verifiedName = caller
+      ? sanitizeName(
+          (typeof caller.name === 'string' ? caller.name : undefined) || verifiedEmail.split('@')[0],
+          'Signed-in Playtester'
+        )
+      : 'Anonymous Guest';
+
     await docRef.set({
       reportId,
       status: 'open',
@@ -400,10 +468,10 @@ app.post('/api/feedback', async (req: Request, res: Response) => {
       mode: typeof body?.mode === 'string' ? body.mode.slice(0, 32) : 'unknown',
       screen: typeof body?.screen === 'string' ? body.screen.slice(0, 32) : 'unknown',
       reporterUid: caller?.uid ?? 'anonymous',
-      reporterName: sanitizeName(
-        caller?.name || body?.reporterName,
-        caller?.email || 'Playtester'
-      ),
+      reporterEmail: verifiedEmail,
+      reporterName: verifiedName,
+      isOwner,
+      trustLevel,
       summary: body?.summary ?? null,
       clientContext: body?.clientContext ?? null,
       hasGameFile: gameFileJson.length > 0,
@@ -418,6 +486,8 @@ app.post('/api/feedback', async (req: Request, res: Response) => {
       reportId,
       createdAtIso,
       gameFileBytes: gameFileJson.length,
+      trustLevel,
+      isOwner,
     });
   } catch (err) {
     console.error('Submit feedback error:', err);

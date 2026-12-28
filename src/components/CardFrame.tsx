@@ -91,13 +91,13 @@ export function CardFrame({
 
   const silhouetteClass = isPlant
     ? isMegaflora
-      ? 'frame-plant frame-megaflora'
-      : 'frame-plant'
+      ? 'frame-plant frame-megaflora sub-megaflora'
+      : 'frame-plant sub-plant'
     : isPrey
-      ? 'frame-prey'
+      ? 'frame-creature frame-prey sub-prey'
       : isPredator
-        ? 'frame-predator'
-        : 'frame-force';
+        ? 'frame-creature frame-predator sub-predator'
+        : `frame-force sub-${def.kind.toLowerCase()}`;
 
   const primaryAspect = isWasteland ? 'N' : (def.aspects[0] ?? 'N');
   const artSrc = isWasteland
@@ -235,6 +235,9 @@ export function CardFrame({
             ⚠ PARCHED
           </div>
         )}
+
+        {!manaSelected && stressed && <div className="flora-stressed-stamp">STRESSED</div>}
+        {!manaSelected && !stressed && exerted && <div className="flora-exerted-stamp">EXERTED</div>}
 
         {manaSelected && (
           <div className={`flora-pay-ribbon ${parched ? 'is-warn-parched' : hasCuckooHost ? 'is-warn-cuckoo' : ''}`}>
@@ -444,18 +447,10 @@ export function CardFrame({
         )}
       </div>
 
-      {/* ZONE 2: Silhouette-Shaped Artwork Window */}
+      {/* ZONE 2: Full 4:3 Subtype-Framed Artwork Window */}
       <div className="f1-art-stage">
         <div className="f1-art-window">
           <img src={artSrc} alt={def.name} className="f1-art-img" loading="lazy" />
-          {isForce && (
-            <>
-              <span className="porthole-rivet r-tl" aria-hidden="true" />
-              <span className="porthole-rivet r-tr" aria-hidden="true" />
-              <span className="porthole-rivet r-bl" aria-hidden="true" />
-              <span className="porthole-rivet r-br" aria-hidden="true" />
-            </>
-          )}
         </div>
       </div>
 

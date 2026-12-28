@@ -509,7 +509,7 @@ export function App() {
                     <span className="title-logo-sub">Accumulators</span>
                   </h1>
                   <p className="title-tagline">
-                    Weave a living 3-tier food chain · Contest wild Niches · First to 20 Biomass
+                    Weave a living 3-tier food chain · Contest wild Niches · First to 30 Biomass
                   </p>
                 </header>
 

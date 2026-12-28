@@ -1388,8 +1388,9 @@ var NICHES = {
 };
 
 // src/engine/engine.ts
-var DEFAULT_BIOMASS_GOAL = 20;
+var DEFAULT_BIOMASS_GOAL = 30;
 var MAX_HAND_LIMIT = 9;
+var activeActionLogSink = null;
 function nextRand(state) {
   state.seed = state.seed + 1831565813 | 0;
   let t = Math.imul(state.seed ^ state.seed >>> 15, 1 | state.seed);
@@ -1423,6 +1424,7 @@ function getHandRefillTarget(epoch) {
   return epoch === 1 ? 5 : epoch === 2 ? 6 : 7;
 }
 function addLog(state, text) {
+  if (activeActionLogSink) activeActionLogSink.push(text);
   state.log.push({ gen: state.generation, phase: state.phase, text });
   if (state.log.length > 90) {
     state.log = state.log.slice(-90);
@@ -1507,7 +1509,8 @@ function createGame(opts) {
     lockedSlots: [],
     winner: null,
     winReason: null,
-    log: []
+    log: [],
+    actionHistory: []
   };
   shuffleInPlace(state.players.p1.drawPile, state);
   shuffleInPlace(state.players.p2.drawPile, state);
@@ -3736,9 +3739,111 @@ function makeBoardUnit(state, owner, defId, hostUids = []) {
     location: { zone: "home" }
   };
 }
+function resolveUnitLabel(state, uid) {
+  if (!uid) return void 0;
+  const u = findBoardUnit(state, uid);
+  if (!u) return uid;
+  return u.isWasteland ? "Wasteland" : cardDef(u.defId).name;
+}
 function applyAction(prevState, action) {
   const state = cloneState(prevState);
   if (state.phase === "game_over") return state;
+  const actorBefore = state.players[action.player];
+  const genBefore = state.generation;
+  const epochBefore = actorBefore.epoch;
+  const phaseBefore = state.phase;
+  const logLenBefore = state.log.length;
+  const p1BioBefore = getPlayerBiomass(state, "p1");
+  const p2BioBefore = getPlayerBiomass(state, "p2");
+  const duskGenBefore = state.lastDuskReport?.generation ?? 0;
+  let cardId;
+  let cardName;
+  let targetName;
+  let nicheId;
+  let slotId;
+  let manaPaid;
+  if ("handIndex" in action && typeof action.handIndex === "number") {
+    const rawId = actorBefore.hand[action.handIndex];
+    if (rawId) {
+      cardId = rawId;
+      cardName = cardDef(rawId).name;
+    }
+  } else if ("creatureUid" in action && action.creatureUid) {
+    const u = findBoardUnit(state, action.creatureUid);
+    if (u) {
+      cardId = u.defId;
+      cardName = u.isWasteland ? "Wasteland" : cardDef(u.defId).name;
+    }
+  } else if ("sourceUid" in action && action.sourceUid) {
+    const u = findBoardUnit(state, action.sourceUid);
+    if (u) {
+      cardId = u.defId;
+      cardName = u.isWasteland ? "Wasteland" : cardDef(u.defId).name;
+    }
+  }
+  if ("targetUid" in action && action.targetUid) {
+    targetName = resolveUnitLabel(state, action.targetUid);
+  } else if ("outcompeteUid" in action && action.outcompeteUid) {
+    targetName = resolveUnitLabel(state, action.outcompeteUid);
+  }
+  if ("nicheId" in action && action.nicheId) nicheId = action.nicheId;
+  if ("targetNicheId" in action && action.targetNicheId) nicheId = action.targetNicheId;
+  if ("slotId" in action && action.slotId) slotId = action.slotId;
+  if ("targetSlotId" in action && action.targetSlotId) slotId = action.targetSlotId;
+  if ("manaPayment" in action && action.manaPayment) {
+    manaPaid = {
+      plants: action.manaPayment.plantUids.map((uid) => resolveUnitLabel(state, uid) ?? uid),
+      bonus: [...action.manaPayment.bonusAspects]
+    };
+  }
+  const collectedLogs = [];
+  const prevSink = activeActionLogSink;
+  activeActionLogSink = collectedLogs;
+  let next;
+  try {
+    next = applyActionCore(state, action);
+  } finally {
+    activeActionLogSink = prevSink;
+  }
+  const p1BioAfter = getPlayerBiomass(next, "p1");
+  const p2BioAfter = getPlayerBiomass(next, "p2");
+  const newLogs = collectedLogs.length > 0 ? collectedLogs : next.log.slice(logLenBefore).map((l) => l.text);
+  const evt = next.lastActionEvent;
+  const duskGenAfter = next.lastDuskReport?.generation ?? 0;
+  const entry = {
+    seq: next.actionSeq ?? (next.actionHistory?.length ?? 0) + 1,
+    gen: genBefore,
+    epoch: epochBefore,
+    phaseBefore,
+    phaseAfter: next.phase,
+    player: action.player,
+    actorName: actorBefore.name,
+    actionType: action.type,
+    ...cardId ? { cardId } : {},
+    ...cardName ? { cardName } : {},
+    ...nicheId ? { nicheId } : {},
+    ...slotId ? { slotId } : {},
+    ...targetName ? { targetName } : {},
+    ...manaPaid ? { manaPaid } : {},
+    rawAction: JSON.parse(JSON.stringify(action)),
+    verb: evt?.verb ?? action.type,
+    summary: evt ? `${evt.title}${evt.subtitle ? ` \u2014 ${evt.subtitle}` : ""}` : newLogs[0] || action.type,
+    logLines: newLogs,
+    p1Bio: p1BioAfter,
+    p2Bio: p2BioAfter,
+    p1BioDelta: p1BioAfter - p1BioBefore,
+    p2BioDelta: p2BioAfter - p2BioBefore,
+    p1HandCount: next.players.p1.hand.length,
+    p2HandCount: next.players.p2.hand.length,
+    p1BoardCount: next.players.p1.board.length,
+    p2BoardCount: next.players.p2.board.length,
+    ...duskGenAfter > duskGenBefore ? { triggeredDuskGen: duskGenAfter } : {}
+  };
+  if (!next.actionHistory) next.actionHistory = [];
+  next.actionHistory.push(entry);
+  return next;
+}
+function applyActionCore(state, action) {
   switch (action.type) {
     case "PLAY_PLANT": {
       const check = canPlayCard(state, action.player, action.handIndex);
@@ -4688,7 +4793,7 @@ var app = express();
 var port = Number(process.env.PORT || 8080);
 var host = process.env.K_SERVICE ? "0.0.0.0" : "127.0.0.1";
 app.disable("x-powered-by");
-app.use(express.json({ limit: "256kb" }));
+app.use(express.json({ limit: "1mb" }));
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, service: "biomass-accumulators" });
 });
@@ -4932,6 +5037,63 @@ app.delete("/api/matches/:roomCode", async (req, res) => {
   } catch (err) {
     console.error("Cancel room error:", err);
     res.status(500).json({ error: "Failed to cancel room." });
+  }
+});
+var VALID_REPORT_CATEGORIES = /* @__PURE__ */ new Set(["bug", "balance", "ux", "idea", "note"]);
+app.post("/api/feedback", async (req, res) => {
+  try {
+    const caller = await verifyCaller(req);
+    const body = req.body;
+    const rawNote = typeof body?.note === "string" ? body.note.trim() : "";
+    if (!rawNote) {
+      res.status(400).json({ error: "Please enter a short note before submitting." });
+      return;
+    }
+    if (rawNote.length > 4e3) {
+      res.status(400).json({ error: "Report note is too long (max 4,000 characters)." });
+      return;
+    }
+    const category = typeof body?.category === "string" && VALID_REPORT_CATEGORIES.has(body.category) ? body.category : "note";
+    let gameFileJson = "";
+    if (body?.includeGameFile !== false && body?.gameFile !== void 0) {
+      gameFileJson = JSON.stringify(body.gameFile);
+      if (gameFileJson.length > 65e4) {
+        res.status(413).json({ error: "Attached game file exceeds size limit." });
+        return;
+      }
+    }
+    const reportId = `RPT-${generateRoomCode().slice(0, 4)}`;
+    const docRef = adminDb.collection("playtestReports").doc(reportId);
+    const createdAtIso = (/* @__PURE__ */ new Date()).toISOString();
+    await docRef.set({
+      reportId,
+      status: "open",
+      category,
+      note: rawNote,
+      mode: typeof body?.mode === "string" ? body.mode.slice(0, 32) : "unknown",
+      screen: typeof body?.screen === "string" ? body.screen.slice(0, 32) : "unknown",
+      reporterUid: caller?.uid ?? "anonymous",
+      reporterName: sanitizeName(
+        caller?.name || body?.reporterName,
+        caller?.email || "Playtester"
+      ),
+      summary: body?.summary ?? null,
+      clientContext: body?.clientContext ?? null,
+      hasGameFile: gameFileJson.length > 0,
+      gameFileBytes: gameFileJson.length,
+      gameFileJson,
+      createdAtIso,
+      createdAt: FieldValue.serverTimestamp()
+    });
+    res.status(201).json({
+      ok: true,
+      reportId,
+      createdAtIso,
+      gameFileBytes: gameFileJson.length
+    });
+  } catch (err) {
+    console.error("Submit feedback error:", err);
+    res.status(500).json({ error: "Failed to submit field report." });
   }
 });
 app.use(express.static(distDir, { index: false, maxAge: "1h" }));

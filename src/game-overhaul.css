@@ -2553,3 +2553,303 @@
   animation: quickNoteSlideUp 180ms ease-out;
   pointer-events: none;
 }
+
+/* ----------------------------------------------------------------------------
+   14. v0.8 CLARITY: DISTINCT EXERTED STATE, READY MANA GAUGE & 2-LEVEL CARD BORDERS
+   ---------------------------------------------------------------------------- */
+
+/* Instant-read Ready Mana Gauge perched right beside YOUR FLORA */
+.flora-ready-mana-gauge {
+  flex-shrink: 0;
+  min-width: 66px;
+  height: 54px;
+  padding: 3px 8px;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 1.5px solid rgba(214, 176, 98, 0.34);
+  background: linear-gradient(180deg, rgba(24, 19, 13, 0.88), rgba(14, 11, 8, 0.94));
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65);
+  transition: border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+
+.flora-ready-mana-gauge.has-mana {
+  border-color: #6ee7b7;
+  background:
+    radial-gradient(circle at 50% 25%, rgba(36, 110, 72, 0.55), rgba(14, 24, 17, 0.94) 75%);
+  box-shadow:
+    0 5px 16px rgba(0, 0, 0, 0.7),
+    0 0 16px rgba(52, 211, 153, 0.36),
+    inset 0 1px 0 rgba(209, 250, 229, 0.35);
+}
+
+.flora-ready-mana-gauge.is-spent {
+  opacity: 0.62;
+  filter: saturate(0.4);
+}
+
+.ready-mana-num-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  line-height: 1;
+}
+
+.ready-mana-bolt {
+  font-size: 0.72rem;
+  color: #fde047;
+}
+
+.flora-ready-mana-gauge.is-spent .ready-mana-bolt {
+  color: #8b7d66;
+}
+
+.ready-mana-val {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 900;
+  color: #fffef5;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.ready-mana-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #a7f3d0;
+  line-height: 1;
+}
+
+.flora-ready-mana-gauge.is-spent .ready-mana-lbl {
+  color: #a1937c;
+}
+
+.ready-mana-pips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 1px;
+}
+
+.rm-pip {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pip-color, #94a3b8) 32%, #110e0a);
+  border: 1px solid color-mix(in srgb, var(--pip-color, #94a3b8) 78%, #fff);
+  color: #fffbeb;
+  line-height: 1.25;
+}
+
+.rm-pip.rm-C {
+  background: rgba(148, 163, 184, 0.25);
+  border-color: rgba(203, 213, 225, 0.65);
+}
+
+/* UNMISTAKABLE PHYSICAL EXERTED STATE ON FLORA PLATES & FAUNA TILES */
+.flora-plate.state-ready {
+  border: 1.5px solid rgba(110, 231, 183, 0.62) !important;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.72),
+    0 0 12px rgba(52, 211, 153, 0.24) !important;
+}
+
+.flora-plate.state-exerted {
+  transform: rotate(6.5deg) translateY(3px) scale(0.95);
+  border: 1.5px dashed rgba(148, 163, 184, 0.45) !important;
+  opacity: 0.78;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6) !important;
+}
+
+.flora-plate.state-exerted:hover {
+  transform: rotate(4deg) translateY(1px) scale(0.98);
+  opacity: 0.92;
+}
+
+.flora-plate.state-exerted .flora-plate-img {
+  filter: grayscale(0.85) brightness(0.42) contrast(0.9);
+}
+
+.flora-exerted-stamp,
+.flora-stressed-stamp {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.82);
+}
+
+.flora-exerted-stamp {
+  background: rgba(48, 39, 28, 0.94);
+  border: 1px solid rgba(251, 191, 36, 0.7);
+  color: #fde68a;
+}
+
+.flora-stressed-stamp {
+  background: rgba(153, 27, 27, 0.95);
+  border: 1px solid #fca5a5;
+  color: #fff5f5;
+}
+
+.fauna-tile.state-exerted {
+  transform: rotate(6deg) translateY(3px) scale(0.96);
+  opacity: 0.8;
+}
+
+.fauna-tile.state-exerted .fauna-art-img {
+  filter: grayscale(0.8) brightness(0.46);
+}
+
+.tile-exerted-stamp {
+  background: rgba(48, 39, 28, 0.95) !important;
+  border: 1.5px solid #fbbf24 !important;
+  color: #fef08a !important;
+  font-size: 0.62rem !important;
+  padding: 2px 8px !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+}
+
+/* BOLD, UNMISTAKABLE UNFED (DORMANT) STAMP ON PREY & PREDATORS */
+.fauna-tile.state-dormant {
+  border: 2px dashed #f59e0b !important;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.42), 0 6px 14px rgba(0, 0, 0, 0.72) !important;
+}
+
+.fauna-tile.state-dormant .fauna-art-img {
+  filter: grayscale(0.65) sepia(0.35) brightness(0.54) !important;
+}
+
+.tile-dormant-stamp {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.96), rgba(120, 53, 15, 0.98)) !important;
+  border: 1.5px solid #fde047 !important;
+  color: #fffbeb !important;
+  font-size: 0.64rem !important;
+  padding: 2px 9px !important;
+  letter-spacing: 0.1em;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.88), 0 0 10px rgba(245, 158, 11, 0.55);
+}
+
+/* ============================================================================
+   2-LEVEL FRAME 1 CARD BORDER SYSTEM (NO CIRCULAR EVENT PORTHOLE!)
+   - OUTER CARD BORDER differentiates major type: Plant | Creature | Phenomenon
+   - INNER ART WINDOW BORDER differentiates subtype: Prey | Predator | Megaflora | Event | Weather | Adaptation
+   ============================================================================ */
+
+/* --- MAJOR TYPE 1: FLORA / PLANTS (Double-Fillet Botanical Plate Outer Frame) --- */
+.f1-card.frame-plant {
+  border-radius: 6px 6px 12px 12px !important;
+  clip-path: none !important;
+  border: 2.5px solid #2e6039 !important;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(226, 206, 138, 0.72),
+    0 6px 16px rgba(0, 0, 0, 0.52);
+}
+
+/* --- MAJOR TYPE 2: CREATURES (Unified Specimen Outer Frame for Prey & Predator) --- */
+.f1-card.frame-creature,
+.f1-card.frame-prey,
+.f1-card.frame-predator {
+  border-radius: 12px !important;
+  clip-path: none !important;
+  border: 2.5px solid #6b4b22 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 212, 0.6),
+    inset 0 0 0 1px rgba(48, 30, 12, 0.35),
+    0 6px 16px rgba(0, 0, 0, 0.52);
+}
+
+/* --- MAJOR TYPE 3: PHENOMENA (Beveled Obsidian-Silver Outer Frame for Event/Weather/Adaptation) --- */
+.f1-card.frame-force {
+  border-radius: 4px !important;
+  clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0% calc(100% - 8px), 0% 8px) !important;
+  border: 2.5px solid #9db4d0 !important;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(24, 34, 48, 0.62),
+    0 6px 18px rgba(0, 0, 0, 0.6);
+}
+
+/* --- INNER ART WINDOW: FULL 4:3 CANVAS FOR ALL CARDS (NO TINY PORTHOLE!) --- */
+.f1-card.frame-force .f1-art-stage {
+  display: block !important;
+  padding: 0 !important;
+}
+
+.f1-card.frame-force .f1-art-window {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 4 / 3 !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25) !important;
+}
+
+/* Subtype Inner Borders */
+.f1-card.sub-plant .f1-art-window {
+  border-radius: 4px !important;
+  border: 2px solid #35663e !important;
+}
+
+.f1-card.sub-megaflora .f1-art-window {
+  border-radius: 16px 16px 4px 4px !important;
+  border: 2.5px solid #f4d378 !important;
+  box-shadow: 0 0 0 1px #7c5212, inset 0 0 10px rgba(250, 214, 110, 0.35) !important;
+}
+
+.f1-card.sub-prey .f1-art-window {
+  border-radius: 44% 44% 6px 6px / 18% 18% 6px 6px !important;
+  clip-path: none !important;
+  border: 2.5px solid #9e762d !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 245, 214, 0.45) !important;
+}
+
+.f1-card.sub-predator .f1-art-window {
+  border-radius: 2px !important;
+  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 12px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0% calc(100% - 6px), 0% 12px) !important;
+  border: 2.5px solid #992620 !important;
+  box-shadow: 0 0 0 1px rgba(252, 165, 165, 0.45) !important;
+}
+
+.f1-card.sub-event .f1-art-window {
+  border-radius: 3px !important;
+  clip-path: polygon(8px 0%, 100% 0%, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0% 100%, 0% 8px) !important;
+  border: 2.5px solid #d97706 !important;
+}
+
+.f1-card.sub-weather .f1-art-window {
+  border-radius: 14px 14px 4px 4px !important;
+  clip-path: none !important;
+  border: 2.5px solid #38bdf8 !important;
+}
+
+.f1-card.sub-adaptation .f1-art-window {
+  border-radius: 6px !important;
+  clip-path: none !important;
+  border: 2.5px solid #10b981 !important;
+  box-shadow: 0 0 0 1px #fde68a !important;
+}
+
+@media (max-height: 780px) {
+  .flora-ready-mana-gauge {
+    height: 46px;
+    min-width: 58px;
+    padding: 2px 6px;
+  }
+
+  .ready-mana-val {
+    font-size: 1rem;
+  }
+}

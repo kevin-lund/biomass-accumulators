@@ -17,7 +17,7 @@ import {
   validateExplicitManaPayment,
 } from './engine.ts';
 
-test('v0.2 createGame initializes 0 Biomass, Epoch I, 5-card hands, and 20 Biomass goal', () => {
+test('v0.2 createGame initializes 0 Biomass, Epoch I, 5-card hands, and 30 Biomass goal', () => {
   const state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
@@ -27,7 +27,7 @@ test('v0.2 createGame initializes 0 Biomass, Epoch I, 5-card hands, and 20 Bioma
   });
   assert.equal(state.generation, 1);
   assert.equal(state.phase, 'daylight');
-  assert.equal(state.biomassGoal, 20);
+  assert.equal(state.biomassGoal, 30);
   assert.equal(state.players.p1.biomass, 0);
   assert.equal(state.players.p1.epoch, 1);
   assert.equal(getHandRefillTarget(state.players.p1.epoch), 5);

@@ -23,8 +23,11 @@ import type {
   PlayerState,
 } from './types';
 
-export const DEFAULT_BIOMASS_GOAL = 20;
+export const DEFAULT_BIOMASS_GOAL = 30;
 export const MAX_HAND_LIMIT = 9;
+
+// Per-action log collector so actionHistory captures 100% of log lines even after state.log's 90-line cap
+let activeActionLogSink: string[] | null = null;
 
 // Seeded PRNG (mulberry32)
 function nextRand(state: GameState): number {
@@ -67,6 +70,7 @@ export function getHandRefillTarget(epoch: 1 | 2 | 3): number {
 }
 
 export function addLog(state: GameState, text: string): void {
+  if (activeActionLogSink) activeActionLogSink.push(text);
   state.log.push({ gen: state.generation, phase: state.phase, text });
   if (state.log.length > 90) {
     state.log = state.log.slice(-90);
@@ -679,17 +683,22 @@ function getReadyManaSources(player: PlayerState, state?: GameState): ManaSource
   return sources;
 }
 
-export function getAvailableMana(player: PlayerState, state?: GameState): { total: number; byAspect: Record<Aspect, number> } {
+export function getAvailableMana(player: PlayerState, state?: GameState): { total: number; colorless: number; byAspect: Record<Aspect, number> } {
   const sources = getReadyManaSources(player, state);
   const byAspect: Record<Aspect, number> = { V: 0, A: 0, Q: 0, F: 0, U: 0 };
   let total = 0;
+  let colorless = 0;
   for (const s of sources) {
     total += s.amount;
-    for (const a of s.aspects) {
-      byAspect[a] += s.amount;
+    if (s.aspects.length === 0) {
+      colorless += s.amount;
+    } else {
+      for (const a of s.aspects) {
+        byAspect[a] += s.amount;
+      }
     }
   }
-  return { total, byAspect };
+  return { total, colorless, byAspect };
 }
 
 function canSourcesSatisfyPips(sources: ManaSource[], aspectPips: Aspect[], anyOfPip?: Aspect[]): boolean {
@@ -3127,11 +3136,19 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
     };
   }
 
-  const next = applyActionCore(state, action);
+  const collectedLogs: string[] = [];
+  const prevSink = activeActionLogSink;
+  activeActionLogSink = collectedLogs;
+  let next: GameState;
+  try {
+    next = applyActionCore(state, action);
+  } finally {
+    activeActionLogSink = prevSink;
+  }
 
   const p1BioAfter = getPlayerBiomass(next, 'p1');
   const p2BioAfter = getPlayerBiomass(next, 'p2');
-  const newLogs = next.log.slice(logLenBefore).map(l => l.text);
+  const newLogs = collectedLogs.length > 0 ? collectedLogs : next.log.slice(logLenBefore).map(l => l.text);
   const evt = next.lastActionEvent;
   const duskGenAfter = next.lastDuskReport?.generation ?? 0;
 

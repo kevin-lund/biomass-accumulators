@@ -1872,6 +1872,35 @@ export function ArenaView({
                 </div>
               )}
               <div className="flora-row">
+                {/* Instant-read Ready Mana Gauge right beside your Flora */}
+                <div
+                  className={`flora-ready-mana-gauge ${myMana.total > 0 ? 'has-mana' : 'is-spent'}`}
+                  title={`Available Mana Right Now: ${myMana.total} total (${formatManaBreakdown(myMana) || 'Colorless / Spent'})`}
+                >
+                  <div className="ready-mana-num-row">
+                    <span className="ready-mana-bolt">◆</span>
+                    <span className="ready-mana-val">{myMana.total}</span>
+                  </div>
+                  <span className="ready-mana-lbl">{myMana.total > 0 ? 'READY' : 'SPENT'}</span>
+                  {myMana.total > 0 && (
+                    <div className="ready-mana-pips">
+                      {(['V', 'A', 'Q', 'F', 'U'] as Aspect[]).map(asp =>
+                        myMana.byAspect[asp] > 0 ? (
+                          <span
+                            key={asp}
+                            className={`rm-pip rm-${asp}`}
+                            style={{ '--pip-color': ASPECT_META[asp].color } as React.CSSProperties}
+                          >
+                            {myMana.byAspect[asp]}
+                            {asp}
+                          </span>
+                        ) : null
+                      )}
+                      {myMana.colorless > 0 && <span className="rm-pip rm-C">{myMana.colorless}C</span>}
+                    </div>
+                  )}
+                </div>
+
                 {myPlants.map(u => {
                   const targetable = isValidBoardTarget(u);
                   const isPayMode = intent?.kind === 'pay_mana';

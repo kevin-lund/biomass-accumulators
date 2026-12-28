@@ -45,6 +45,11 @@ bun run reports -- --status RPT-XXXX fixed "Resolution summary"
 - **Note:** *"I want card shuffle animations, and lots of other things to make the cards feel more tactile... riffle animation like Slay the Spire... see my new pack of cards prominently come down and get shuffled into my library."*
 - **Resolution:** Built deterministic Dawn/Evolution/Reshuffle telemetry (`dawnByPlayer`, `lastReshuffleSeq`, `lastDrawSeq`), the flagship **Epoch Evolution Ceremony** (`EvolutionCeremony.tsx` — Biologist ability swap, Refill `5→6→7`, fanned Pack preview with `★ GUARANTEED TO HAND`, and library riffle merge), **2-half Slay-the-Spire Deck Riffle Shuffles** + dynamic stack thickness + clickable Draw/Discard drawers (`TabletopHud.tsx`), unified GPU **Tabletop Flight Layer** (`TabletopFlightLayer.tsx` — deals, reshuffles, plays, 180° Wasteland/Ambush flips, Force swoops, Niche lunges, Rival ghost flights, Energy orbs), **Hover-to-Preview Host Sockets**, **SVG Tether Dock/Snap/Regrow pulses**, **Biomass roll-up + delta pips**, expanded Web Audio foley (`sfx.ts`), and a persistent `1× / ⚡ Fast` animation speed toggle.
 
+### [RPT-656M] Pare Back Low-Curve Card Complexity & Universal Side-Docked Object Explainer
+- **Category:** Balance / Design / UX · **Status:** Fixed (v0.10)
+- **Note:** *"Every card has multiple things going on. Especially for lower curve cards, we should pare back the complexity massively. Vanilla and French Vanilla creatures are fine."*
+- **Resolution:** Simplified Pack I (and stray Pack II riders) across all 4 Biologists into crisp Vanilla & single-keyword French-Vanilla cards with clear Aspect stat/cost identities (`Leafcutter Column` `0E 2F` Vanilla, `Sidewinder` `1E 2T` Vanilla, `Secretary Bird` `1E 1T Swift`, `Horned Lizard` `2E 3F Gorge 1`, `Jerboa` & `Adélie Pebble Thief` `1E 1F Scavenge`, `Krill Swarm` `1E 2F Drift`, `Blind Cave Fish` `2E 2F Ambush`, `Mountain Goat` `2E 2F Hardy`, `Snap Freeze` `1E Parch`, `Sonar Pulse` `2E Draw 2`, `Cuckoo Usurper` moved to Pack II). Retired `Fierce` and `Symbiosis` umbrella tags, stripped all parenthetical reminder text and basic-Plant boilerplate across `CARDS`, added semantic keyword pills and clean vanilla dividers (`BASIC FLORA` / `APEX SPECIMEN` / `FIELD SPECIMEN`) on `CardFrame`, and built the universal auto-flipping side-docked `AnchoredExplainer` (`KeywordGlossary.tsx`) across Hand cards, Board units, Niches & Named Slots, Weather emblems, Draw/Discard Pile drawers, Field Compendium, and Dusk Showdown cards.
+
 ### [Manual-001] Multi-action creatures (Desert Ostrich, Rattlesnakes) unable to Contest Niches
 - **Category:** Bug · **Status:** Fixed (v0.7.1)
 - **Resolution:** Moved `.fauna-action-overlay` outside `.fauna-art-wrap`'s `overflow: hidden` and updated 1-click creature selection to immediately highlight valid Niche slots while floating secondary `✦ Ability` / `⇄ Migrate` brass pills cleanly above the card.
@@ -52,11 +57,6 @@ bun run reports -- --status RPT-XXXX fixed "Resolution summary"
 ---
 
 ## Logged Design, Art & Polish Backlog
-
-### [RPT-656M] Pare Back Low-Curve Card Complexity (Vanilla & French Vanilla Pack I)
-- **Category:** Balance / Design · **Status:** Logged
-- **Note:** *"Every card has multiple things going on. Especially for lower curve cards, we should pare back the complexity massively. Vanilla and French Vanilla creatures are fine."*
-- **Notes:** Audit Pack I (1–2E) cards across all 4 Biologists so early drops have crisp Vanilla or single-keyword French Vanilla identities, reserving multi-line triggers for Pack II–III payoffs.
 
 ### [RPT-HYX3] Biologist Portrait Framing & Pose Variety
 - **Category:** Art / UX · **Status:** Logged

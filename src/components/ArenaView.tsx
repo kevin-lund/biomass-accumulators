@@ -46,7 +46,13 @@ import { DuskTheatre } from './DuskTheatre';
 import { EvolutionCeremony } from './EvolutionCeremony';
 import { FieldReportModal } from './FieldReportModal';
 import { FoodChainTethers } from './FoodChainTethers';
-import { KeywordGlossary } from './KeywordGlossary';
+import {
+  AnchoredExplainer,
+  extractGlossaryEntries,
+  extractNicheExplainerEntries,
+  KeywordGlossary,
+  type GlossaryEntry,
+} from './KeywordGlossary';
 import { TabletopFlightLayer, type TabletopFlight } from './TabletopFlightLayer';
 import { BiologistMedallion, DeckStackProp, PhaseDial } from './TabletopHud';
 
@@ -129,8 +135,16 @@ export function ArenaView({
   const [driftPicks, setDriftPicks] = useState<Record<string, { nicheId: string; slotId: string }>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [hoverPreview, setHoverPreview] = useState<{ defId: string; boardUnit?: BoardOrganism } | null>(null);
-  const [hoveredHandDefId, setHoveredHandDefId] = useState<string | null>(null);
+  const [hoverPreview, setHoverPreview] = useState<{ defId: string; boardUnit?: BoardOrganism; anchorRect?: DOMRect } | null>(null);
+  const [hoveredHand, setHoveredHand] = useState<{ defId: string; anchorRect: DOMRect } | null>(null);
+  const hoveredHandDefId = hoveredHand?.defId ?? null;
+  const [sideExplainer, setSideExplainer] = useState<{
+    anchorRect: DOMRect;
+    entries: GlossaryEntry[];
+    preferredSide?: 'right' | 'left';
+    headerTitle?: string;
+    headerSubtitle?: string;
+  } | null>(null);
   const [pinnedInspect, setPinnedInspect] = useState<{ defId: string; boardUnit?: BoardOrganism } | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [ledgerTab, setLedgerTab] = useState<'timeline' | 'summary' | 'export'>('timeline');
@@ -900,7 +914,8 @@ export function ArenaView({
       setErrorMsg(null);
       setIntent(null);
       setSelectedUnitUid(null);
-      setHoveredHandDefId(null);
+      setHoveredHand(null);
+      setSideExplainer(null);
       recordUiTrace('dispatch_action', `${action.type} (${action.player})`);
       if (action.type === 'PLAY_PLANT' || action.type === 'PLAY_WASTELAND' || action.type === 'CONTEST_NICHE') sfx.woodThud();
       else if (action.type === 'PLAY_CREATURE' || action.type === 'CAST_FORCE' || action.type === 'MIGRATE_CREATURE') sfx.cardSlide();
@@ -1270,20 +1285,7 @@ export function ArenaView({
       );
     }
     if (intent.kind === 'ability_target') {
-      if (intent.sourceDefId === 'sidewinder') {
-        return (
-          unit.owner === localPlayer &&
-          unit.uid !== intent.sourceUid &&
-          !unit.stressed &&
-          !unit.parasiteFor &&
-          def.kind === 'Predator'
-        );
-      }
-      if (
-        intent.sourceDefId === 'venus_flytrap' ||
-        intent.sourceDefId === 'secretary_bird' ||
-        intent.sourceDefId === 'archerfish'
-      ) {
+      if (intent.sourceDefId === 'venus_flytrap' || intent.sourceDefId === 'archerfish') {
         return (
           unit.owner === oppId &&
           !unit.stressed &&
@@ -1468,20 +1470,18 @@ export function ArenaView({
       u.location.zone === 'home' &&
       ((def.forage ?? 0) > 0 || (def.threat ?? 0) > 0);
     const hasAbilityTarget =
-      u.defId === 'sidewinder'
-        ? me.board.some(x => x.uid !== u.uid && !x.stressed && !x.parasiteFor && cardDef(x.defId).kind === 'Predator')
-        : u.defId === 'secretary_bird' || u.defId === 'archerfish'
-          ? opp.board.some(
-              x =>
-                !x.stressed &&
-                !x.parasiteFor &&
-                !x.faceDown &&
-                x.location.zone === 'niche' &&
-                cardDef(x.defId).kind === 'Prey'
-            )
-          : u.defId === 'diamondback_matriarch'
-            ? opp.board.some(x => !x.stressed && !x.parasiteFor && x.location.zone !== 'home')
-            : true;
+      u.defId === 'archerfish'
+        ? opp.board.some(
+            x =>
+              !x.stressed &&
+              !x.parasiteFor &&
+              !x.faceDown &&
+              x.location.zone === 'niche' &&
+              cardDef(x.defId).kind === 'Prey'
+          )
+        : u.defId === 'diamondback_matriarch'
+          ? opp.board.some(x => !x.stressed && !x.parasiteFor && x.location.zone !== 'home')
+          : true;
     const canUseAbility =
       isMyTurn &&
       state.phase === 'daylight' &&
@@ -1752,7 +1752,24 @@ export function ArenaView({
 
             <div className="rail-mid-badges">
               {state.activeWeather.map((w, idx) => (
-                <div key={`${w.defId}-${idx}`} className="weather-emblem" title={`Active Weather: ${w.name}`}>
+                <div
+                  key={`${w.defId}-${idx}`}
+                  className="weather-emblem"
+                  onMouseEnter={e => {
+                    const def = cardDef(w.defId);
+                    setSideExplainer({
+                      anchorRect: e.currentTarget.getBoundingClientRect(),
+                      preferredSide: 'right',
+                      headerTitle: def.name,
+                      headerSubtitle: 'Active Weather',
+                      entries: [
+                        { key: `weather-rule-${w.defId}`, label: 'Active Effect', tone: 'kw' as const, text: def.rulesText },
+                        ...extractGlossaryEntries(w.defId, undefined, state),
+                      ].slice(0, 4),
+                    });
+                  }}
+                  onMouseLeave={() => setSideExplainer(null)}
+                >
                   <span className="weather-icon">
                     {w.defId === 'polar_blizzard' ? '❄' : w.defId === 'monsoon_flood' ? '🌧' : '☀'}
                   </span>
@@ -1919,7 +1936,7 @@ export function ArenaView({
                         {intent.defId === 'scorching_drought' ? (
                           <><strong>Scorching Drought</strong> — click a rival Plant to Parch (Stresses immediately if Exerted)!</>
                         ) : intent.defId === 'snap_freeze' ? (
-                          <><strong>Snap Freeze</strong> — click a rival Plant to Parch OR an empty Named Slot to freeze!</>
+                          <><strong>Snap Freeze</strong> — click a rival Healthy Plant to Parch!</>
                         ) : intent.defId === 'riptide_shift' ? (
                           <><strong>Riptide Shift</strong> — click a contesting Creature to Recall Home OR your Sheltered Creature to Bounce to Hand!</>
                         ) : intent.defId === 'glacier_seal' ? (
@@ -1932,13 +1949,9 @@ export function ArenaView({
                     {intent.kind === 'ability_target' && (
                       intent.sourceDefId === 'venus_flytrap'
                         ? <>Snap-Trap (-2F; Stress if ≤1F) — click an Exposed rival Prey in a Niche</>
-                        : intent.sourceDefId === 'sidewinder'
-                          ? <>Sidewinder Rally (+1 Threat this Dusk) — click an allied Predator</>
-                          : intent.sourceDefId === 'secretary_bird'
-                            ? <>Secretary Bird Stomp (-1 Forage this Dusk) — click an Exposed rival Prey</>
-                            : intent.sourceDefId === 'archerfish'
-                              ? <>Archerfish Water Jet (-1 Forage this Dusk) — click an Exposed rival Prey</>
-                              : <>Venom Strike (+1 Bio) — click an opponent&apos;s Exposed creature</>
+                        : intent.sourceDefId === 'archerfish'
+                          ? <>Archerfish Water Jet (-1 Forage this Dusk) — click an Exposed rival Prey</>
+                          : <>Venom Strike (+1 Bio) — click an opponent&apos;s Exposed creature</>
                     )}
                     {intent.kind === 'bio_aris_burn' && <>Burn-Botany — click one of your Healthy Plants (+1A Energy)</>}
                     {intent.kind === 'bio_bramble_reclaim' && <>Reclaim Soil — click one of your face-down Wastelands to sprout a Verdant Plant!</>}
@@ -2088,13 +2101,28 @@ export function ArenaView({
                         />
                         <div className="niche-plaque-scrim" />
 
-                        <div className="niche-plaque-top">
+                        <div
+                          className="niche-plaque-top"
+                          onMouseEnter={e => {
+                            const entries = extractNicheExplainerEntries(nid, undefined, state);
+                            setSideExplainer({
+                              anchorRect: e.currentTarget.getBoundingClientRect(),
+                              preferredSide: 'right',
+                              headerTitle: niche.name,
+                              headerSubtitle: niche.isConstructed
+                                ? 'Constructed Niche'
+                                : `Epoch ${['I', 'II', 'III'][niche.epoch - 1]} Niche`,
+                              entries,
+                            });
+                          }}
+                          onMouseLeave={() => setSideExplainer(null)}
+                        >
                           <div className="niche-plaque-titles">
                             <strong className="font-display niche-plaque-name">
                               {niche.name}
                               {niche.isConstructed && <span className="niche-constructed-tag">BEAVER DAM</span>}
                             </strong>
-                            <span className="niche-plaque-bounty" title={niche.bountyLabel}>
+                            <span className="niche-plaque-bounty">
                               ★ {niche.bountyLabel}
                             </span>
                           </div>
@@ -2117,14 +2145,7 @@ export function ArenaView({
                             const canPlaceAmbush =
                               intent?.kind === 'ambush_from_hand' &&
                               canAmbushIntoSlot(state, intent.defId, niche, slot, localPlayer).ok;
-                            const canFreezeSlot =
-                              intent?.kind === 'force_target' &&
-                              intent.defId === 'snap_freeze' &&
-                              !nicheSealed &&
-                              !slotFrozen &&
-                              slot.max === 1 &&
-                              occupants.length === 0;
-                            const canPlace = canPlaceContest || canPlaceAmbush || canFreezeSlot;
+                            const canPlace = canPlaceContest || canPlaceAmbush;
                             const isLocked = slotFrozen || nicheSealed || (slot.max === 1 && occupants.length >= 1);
                             const isRecentClaim = pulsingSlotKey === `${nid}:${slot.id}`;
 
@@ -2142,26 +2163,26 @@ export function ArenaView({
                               .join(' ');
 
                             return (
-                              <button
+                              <div
                                 key={slot.id}
-                                type="button"
+                                role="button"
+                                tabIndex={canPlace ? 0 : -1}
+                                aria-disabled={!canPlace}
                                 data-niche-slot={`${nid}:${slot.id}`}
-                                disabled={!canPlace}
-                                className={`niche-slot-pill ${canPlace ? 'can-place' : ''} ${canPlaceAmbush ? 'can-ambush' : ''} ${canFreezeSlot ? 'can-freeze' : ''} ${isLocked ? 'is-locked' : ''} ${slotFrozen ? 'is-frozen-slot' : ''} ${isRecentClaim ? 'is-recent-claim' : ''}`}
-                                title={`${slot.label} (${slot.role}${slotBonus ? ` · ${slotBonus}` : ''})`}
+                                className={`niche-slot-pill ${canPlace ? 'can-place' : ''} ${canPlaceAmbush ? 'can-ambush' : ''} ${isLocked ? 'is-locked' : ''} ${slotFrozen ? 'is-frozen-slot' : ''} ${isRecentClaim ? 'is-recent-claim' : ''}`}
+                                onMouseEnter={e => {
+                                  const entries = extractNicheExplainerEntries(nid, slot, state);
+                                  setSideExplainer({
+                                    anchorRect: e.currentTarget.getBoundingClientRect(),
+                                    preferredSide: 'right',
+                                    headerTitle: niche.name,
+                                    headerSubtitle: `${slot.label} · ${slot.role}`,
+                                    entries,
+                                  });
+                                }}
+                                onMouseLeave={() => setSideExplainer(null)}
                                 onClick={e => {
-                                  if (canFreezeSlot && intent?.kind === 'force_target') {
-                                    e.stopPropagation();
-                                    runAction({
-                                      type: 'CAST_FORCE',
-                                      player: localPlayer,
-                                      handIndex: intent.handIndex,
-                                      targetNicheId: nid,
-                                      targetSlotId: slot.id,
-                                      manaPayment: intent.manaPayment,
-                                    });
-                                    return;
-                                  }
+                                  if (!canPlace) return;
                                   if (canPlaceAmbush && intent?.kind === 'ambush_from_hand') {
                                     e.stopPropagation();
                                     runAction({
@@ -2195,13 +2216,11 @@ export function ArenaView({
                                     <span className="slot-pill-frozen">❄ FROZEN</span>
                                   ) : occupants.length === 0 ? (
                                     <span className="slot-pill-empty">
-                                      {canFreezeSlot
-                                        ? '❄ Freeze Slot'
-                                        : canPlaceAmbush
-                                          ? '☾ Ambush Here'
-                                          : canPlace
-                                            ? '⊕ Place Here'
-                                            : slot.role}
+                                      {canPlaceAmbush
+                                        ? '☾ Ambush Here'
+                                        : canPlace
+                                          ? '⊕ Place Here'
+                                          : slot.role}
                                     </span>
                                   ) : (
                                     occupants.map(u => {
@@ -2215,18 +2234,13 @@ export function ArenaView({
                                             ? `${bd.rawForage}→${bd.effectiveForage}F`
                                             : `F${bd.rawForage}`
                                         : `F${(d.forage ?? 0) + u.tempForage}`;
-                                      const tokenTitle = hide
-                                        ? 'Hidden Ambush'
-                                        : bd && bd.scareApplied > 0
-                                          ? `${d.name}: ${bd.rawForage}F − ${bd.scareApplied} AoE Scare = ${bd.effectiveForage}F${bd.overwhelmed ? ' (OVERWHELMED — will be Hunted!)' : ''}`
-                                          : d.name;
                                       return (
                                         <span
                                           key={u.uid}
-                                          title={tokenTitle}
                                           className={`occ-token ${u.owner === localPlayer ? 'mine' : 'theirs'} ${u.faceDown ? 'lurk' : ''} ${bd?.overwhelmed ? 'is-hunted-preview' : ''} ${animMap[u.uid] === 'anim-contest' || animMap[u.uid] === 'anim-enter' ? 'anim-token-pop' : ''}`}
                                           onMouseEnter={e => {
                                             e.stopPropagation();
+                                            setSideExplainer(null);
                                             if (!hide) setHoverPreview({ defId: u.defId, boardUnit: u });
                                           }}
                                           onMouseLeave={() => setHoverPreview(null)}
@@ -2248,7 +2262,7 @@ export function ArenaView({
                                     })
                                   )}
                                 </div>
-                              </button>
+                              </div>
                             );
                           })}
                         </div>
@@ -2549,7 +2563,7 @@ export function ArenaView({
             {/* ROW 8: FANNED ARCED INTERACTIVE HAND */}
             <div
               className={`hand-fan-dock ${intent?.kind === 'pay_mana' ? 'is-pay-mana-active' : ''}`}
-              onMouseLeave={() => setHoveredHandDefId(null)}
+              onMouseLeave={() => setHoveredHand(null)}
             >
               {me.hand.length === 0 ? (
                 <div className="hand-empty-pill">Hand Empty — Pass to resolve Dusk &amp; refill next Dawn</div>
@@ -2580,11 +2594,19 @@ export function ArenaView({
                             zIndex: isManaSelectedCard ? 30 : idx + 1,
                           } as React.CSSProperties
                         }
-                        onMouseEnter={() => {
-                          setHoveredHandDefId(defId);
+                        onMouseEnter={e => {
+                          const r = e.currentTarget.getBoundingClientRect();
+                          // Account for the hand card's smooth hover lift & magnified width (~200px)
+                          const liftedRect = new DOMRect(
+                            r.left - 46,
+                            Math.max(16, r.top - 64),
+                            r.width + 92,
+                            r.height + 24
+                          );
+                          setHoveredHand({ defId, anchorRect: liftedRect });
                           sfx.hoverWhisper();
                         }}
-                        onMouseLeave={() => setHoveredHandDefId(null)}
+                        onMouseLeave={() => setHoveredHand(null)}
                       >
                         <div className="hand-card-scaler">
                           <CardFrame
@@ -2771,11 +2793,27 @@ export function ArenaView({
           </div>
         )}
 
-        {/* HAND HOVER KEYWORD GLOSSARY (DOCKED CLEANLY WITHOUT OCCLUDING HAND) */}
-        {hoveredHandDefId && !hoverPreview && !pinnedInspect && !activeDuskReport && (
-          <div className="hand-glossary-dock" aria-hidden="true">
-            <KeywordGlossary defId={hoveredHandDefId} gameState={state} />
-          </div>
+        {/* DYNAMIC SIDE-DOCKED OBJECT EXPLAINER (HAND CARDS, NICHES, SLOTS, WEATHER, PILE DRAWER) */}
+        {!hoverPreview && !pinnedInspect && !activeDuskReport && (
+          <AnchoredExplainer
+            anchorRect={
+              sideExplainer
+                ? sideExplainer.anchorRect
+                : hoveredHand
+                  ? hoveredHand.anchorRect
+                  : null
+            }
+            entries={
+              sideExplainer
+                ? sideExplainer.entries
+                : hoveredHand
+                  ? extractGlossaryEntries(hoveredHand.defId, undefined, state)
+                  : []
+            }
+            preferredSide={sideExplainer?.preferredSide ?? 'right'}
+            headerTitle={sideExplainer?.headerTitle}
+            headerSubtitle={sideExplainer?.headerSubtitle}
+          />
         )}
 
         {/* NON-OCCLUDING ACTION SPOTLIGHT (DOCKED BESIDE ACTOR MEDALLION) */}
@@ -3151,13 +3189,26 @@ export function ArenaView({
                       : 'No cards in Discard Pile yet.'}
                   </div>
                 ) : (
-                  <div className="pile-drawer-grid">
+                  <div className="pile-drawer-grid" onMouseLeave={() => setSideExplainer(null)}>
                     {displayCards.map((defId, i) => (
                       <div key={`${defId}-${i}`} className="pile-drawer-card-wrap">
                         <CardFrame
                           defId={defId}
                           variant="full"
+                          onHoverUnit={payload => {
+                            if (!payload?.anchorRect) {
+                              setSideExplainer(null);
+                              return;
+                            }
+                            const entries = extractGlossaryEntries(payload.defId, undefined, state);
+                            setSideExplainer(
+                              entries.length > 0
+                                ? { anchorRect: payload.anchorRect, entries, preferredSide: 'right' }
+                                : null
+                            );
+                          }}
                           onInspect={() => {
+                            setSideExplainer(null);
                             setPileInspect(null);
                             setPinnedInspect({ defId });
                           }}

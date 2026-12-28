@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chooseAiAction } from './ai.ts';
-import { NICHES } from './cards.ts';
+import { CARDS, NICHES, STARTER_DECKS } from './cards.ts';
 import {
   applyAction,
   canCommitToSlot,
@@ -202,7 +202,7 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
     {
       uid: 'p1-jerboa', defId: 'horned_lizard', owner: 'p1', hostUids: ['p1-scrub'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
-      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'lush_patch' },
+      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
     },
     {
       uid: 'p1-scorp', defId: 'emperor_scorpion', owner: 'p1', hostUids: ['p1-jerboa'],
@@ -342,8 +342,8 @@ test('Dusk Niche combatSteps emits deterministic v0.4 Apex Standoff -> AoE Scare
   const bounty = nr2.combatSteps[4];
   assert.equal(bounty.type, 'hunt_bounty');
   assert.equal(bounty.owner, 'p1');
-  assert.equal(bounty.amount, 2); // Flat +1 Predator Hunt + 1 Sidewinder Fierce bonus
-  assert.equal(bounty.sidewinderBonus, 1);
+  assert.equal(bounty.amount, 1); // Flat +1 Predator Hunt (v0.10 Sidewinder is a clean 1E 1T Vanilla Predator)
+  assert.equal(bounty.sidewinderBonus, 0);
 });
 
 test('v0.3 Acclimating blocks immediate Niche commits while Swift bypasses Acclimating', () => {
@@ -545,7 +545,7 @@ test('v0.3 6-matchup AI-vs-AI round-robin across all 4 Biologists completes clea
   assert.ok(avgGen >= 5 && avgGen <= 11, `Expected avg pacing 5–11 Gens, got ${avgGen}`);
 });
 
-test('v0.4 Territorial 1-Predator cap blocks 2nd Predator, Pack (Orca Pod) bypasses, and Sidewinder Rallies from Home', () => {
+test('v0.4 Territorial 1-Predator cap blocks 2nd Predator, Pack (Orca Pod) bypasses, and Pack II Archerfish Snipes from Home', () => {
   let state = createGame({
     p1Name: 'Aris',
     p2Name: 'Linnea',
@@ -592,6 +592,23 @@ test('v0.4 Territorial 1-Predator cap blocks 2nd Predator, Pack (Orca Pod) bypas
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
       location: { zone: 'home' },
     },
+    {
+      uid: 'p1-archer', defId: 'archerfish', owner: 'p1', hostUids: ['p1-jerboa2'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+  ];
+  state.players.p2.board = [
+    {
+      uid: 'p2-shelf', defId: 'glacier_shelf', owner: 'p2', hostUids: [],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'home' },
+    },
+    {
+      uid: 'p2-goat', defId: 'mountain_goat', owner: 'p2', hostUids: ['p2-shelf'],
+      stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
+      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'lush_patch' },
+    },
   ];
 
   // 2nd normal Predator (Sidewinder) is blocked by Territorial 1-Predator cap!
@@ -602,17 +619,17 @@ test('v0.4 Territorial 1-Predator cap blocks 2nd Predator, Pack (Orca Pod) bypas
   const orcaCheck = canCommitToSlot(state, 'p1', state.players.p1.board[5], clearing, openSlot);
   assert.equal(orcaCheck.ok, true, 'Pack Predator (Orca Pod) should bypass 1-Predator-per-Niche cap');
 
-  // Sidewinder sitting at Home can Exert to Rally (+1T) the contesting Emperor Scorpion!
+  // Pack II Archerfish sitting at Home can Exert to Water Jet (-1F) an Exposed rival Prey!
   state = applyAction(state, {
     type: 'ACTIVATE_ABILITY',
     player: 'p1',
-    sourceUid: 'p1-sidewinder',
-    targetUid: 'p1-scorp',
+    sourceUid: 'p1-archer',
+    targetUid: 'p2-goat',
   });
-  const scorp = state.players.p1.board.find(u => u.uid === 'p1-scorp')!;
-  const side = state.players.p1.board.find(u => u.uid === 'p1-sidewinder')!;
-  assert.equal(side.exerted, true);
-  assert.equal(scorp.tempThreat, 1, 'Sidewinder Home Exert should grant +1T to contesting Predator');
+  const goat = state.players.p2.board.find(u => u.uid === 'p2-goat')!;
+  const archer = state.players.p1.board.find(u => u.uid === 'p1-archer')!;
+  assert.equal(archer.exerted, true);
+  assert.equal(goat.tempForage, -1, 'Archerfish Home Exert should deal -1F to Exposed rival Prey');
 });
 
 test('v0.4 Per-Prey AoE Scare stresses only overwhelmed Prey, pays flat +1 Bounty, keeps normal loser unscathed, and Snow Leopard Stresses defeated Predator', () => {
@@ -628,8 +645,8 @@ test('v0.4 Per-Prey AoE Scare stresses only overwhelmed Prey, pays flat +1 Bount
   state.initiative = 'p1';
   state.activePlayer = 'p1';
 
-  // P1: Snow Leopard (3T in open_meadow — wins clash 3T vs 1T -> 2 Breakthrough AoE Scare + Clash Dominance Stress!)
-  // P2: Sidewinder (1T in open_meadow) + 2x Jerboa (2F each -> 2-2=0F HUNTED!) + Dromedary Camel (4F -> 4-2=2F SURVIVES!)
+  // P1: Snow Leopard (3T + 1T tree_line = 4T — wins clash 4T vs 2T Sidewinder -> 2 Breakthrough AoE Scare + Clash Dominance Stress!)
+  // P2: Sidewinder (2T in open_meadow) + 2x Jerboa (1F each -> 1-2=0F HUNTED!) + Dromedary Camel (4F -> 4-2=2F SURVIVES!)
   state.players.p1.board = [
     {
       uid: 'p1-shelf', defId: 'glacier_shelf', owner: 'p1', hostUids: [],
@@ -644,7 +661,7 @@ test('v0.4 Per-Prey AoE Scare stresses only overwhelmed Prey, pays flat +1 Bount
     {
       uid: 'p1-leopard', defId: 'snow_leopard', owner: 'p1', hostUids: ['p1-goat'],
       stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0,
-      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'open_meadow' },
+      location: { zone: 'niche', nicheId: 'sunlit_clearing', slotId: 'tree_line' },
     },
   ];
   state.players.p2.board = [
@@ -1158,4 +1175,50 @@ test('v0.9 deterministic Dawn, Evolution Ceremony, and mid-Daylight reshuffle te
   assert.equal(state.players.p2.lastDrawSeq, drawBefore + 1, 'Mid-Daylight draw must bump lastDrawSeq');
   assert.equal(state.players.p2.lastDrawCount, 1, 'Mid-Daylight draw must record lastDrawCount = 1');
 });
+
+test('v0.10 Pack I simplification: 0E Vanilla Leafcutter, 1E Vanilla Sidewinder, Pack II Cuckoo, and zero Fierce/Symbiosis tags', () => {
+  // 1) Verify no official card uses retired Fierce or Symbiosis keywords
+  for (const def of Object.values(CARDS)) {
+    assert.equal(def.keywords.includes('Fierce'), false, `${def.id} must not carry retired Fierce keyword`);
+    assert.equal(def.keywords.includes('Symbiosis'), false, `${def.id} must not carry retired Symbiosis keyword`);
+  }
+
+  // 2) Verify Cuckoo Usurper moved to Pack II cleanly and every starter deck still has 10/10/10 = 30 cards
+  assert.equal(CARDS.cuckoo_usurper.tier, 2);
+  for (const [bioId, packs] of Object.entries(STARTER_DECKS)) {
+    assert.equal(packs.pack1.length, 10, `${bioId}.pack1 must have 10 cards`);
+    assert.equal(packs.pack2.length, 10, `${bioId}.pack2 must have 10 cards`);
+    assert.equal(packs.pack3.length, 10, `${bioId}.pack3 must have 10 cards`);
+  }
+  assert.equal(STARTER_DECKS.bramble.pack1.includes('cuckoo_usurper'), false);
+  assert.equal(STARTER_DECKS.bramble.pack2.includes('cuckoo_usurper'), true);
+
+  // 3) Verify 0E Leafcutter Column deploys onto a Verdant Plant without exerting any Energy!
+  let state = createGame({
+    p1Name: 'Bramble',
+    p2Name: 'Aris',
+    p1Biologist: 'bramble',
+    p2Biologist: 'aris',
+    seed: 1010,
+  });
+  state.players.p1.board = [
+    { uid: 'f1', defId: 'canopy_fern', owner: 'p1', hostUids: [], stressed: false, exerted: true, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+  state.players.p1.hand = ['leafcutter_ant'];
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p1', handIndex: 0, hostUids: ['f1'] });
+  const ant = state.players.p1.board.find(u => u.defId === 'leafcutter_ant');
+  assert.ok(ant, '0E Leafcutter Column should deploy onto an Exerted Verdant Plant with 0 Energy!');
+
+  // 4) Verify 1E Vanilla Sidewinder deploys onto 1A Prey with just 1 Arid Energy!
+  state.activePlayer = 'p2';
+  state.players.p2.board = [
+    { uid: 's1', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'j1', defId: 'jerboa', owner: 'p2', hostUids: ['s1'], stressed: false, exerted: false, hardyUsedThisGen: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+  state.players.p2.hand = ['sidewinder'];
+  state = applyAction(state, { type: 'PLAY_CREATURE', player: 'p2', handIndex: 0, hostUids: ['j1'] });
+  const side = state.players.p2.board.find(u => u.defId === 'sidewinder');
+  assert.ok(side, '1E Vanilla Sidewinder should deploy with just 1 Arid Energy!');
+});
+
 

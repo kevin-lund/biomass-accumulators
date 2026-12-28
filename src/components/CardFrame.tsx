@@ -40,7 +40,9 @@ interface CardFrameProps {
   variant?: 'full' | 'fauna' | 'flora';
   onClick?: () => void;
   onInspect?: () => void;
-  onHoverUnit?: (payload: { defId: string; boardUnit?: BoardOrganism } | null) => void;
+  onHoverUnit?: (
+    payload: { defId: string; boardUnit?: BoardOrganism; anchorRect?: DOMRect } | null
+  ) => void;
   actionSlot?: React.ReactNode;
 }
 
@@ -164,7 +166,8 @@ export function CardFrame({
 
   const hoverHandlers = onHoverUnit
     ? {
-        onMouseEnter: () => onHoverUnit({ defId, boardUnit }),
+        onMouseEnter: (e: React.MouseEvent<HTMLDivElement>) =>
+          onHoverUnit({ defId, boardUnit, anchorRect: e.currentTarget.getBoundingClientRect() }),
         onMouseLeave: () => onHoverUnit(null),
       }
     : {};
@@ -191,9 +194,11 @@ export function CardFrame({
       .filter(Boolean)
       .join(' ');
 
-    const floraTooltip = isWasteland
-      ? 'Face-Down Wasteland · +1 Colorless Energy · 0 Aspect Fixing · 0 Food Sockets'
-      : `${def.name} · +${manaOut} Energy · ${socketUsed}/${socketTotal} Food Sockets${parched ? ' · ⚠ PARCHED (Exerting immediately Stresses this Plant!)' : ''}${hasCuckooHost ? ' · 🦠 Cuckoo Tax (Exerting grants rival +1 Bonus Dawn Draw!)' : ''} · ${def.rulesText}`;
+    const floraTooltip = onHoverUnit
+      ? undefined
+      : isWasteland
+        ? 'Face-Down Wasteland · +1 Colorless Energy · 0 Aspect Fixing · 0 Food Sockets'
+        : `${def.name} · +${manaOut} Energy · ${socketUsed}/${socketTotal} Food Sockets`;
 
     return (
       <div
@@ -297,11 +302,11 @@ export function CardFrame({
       .filter(Boolean)
       .join(' ');
 
-    const faunaTooltip = isParasite
-      ? `🦠 PARASITE (${def.name}) — Clogging your Food Socket! Detaches if its host becomes Stressed or via Cleanse. ${def.rulesText}`
-      : stressed && isPredator
-        ? `${def.name} (Stressed Predator) — Keep ≥1 linked Prey Sheltered at Home to recover at Dawn (or Cleanse). ${def.rulesText}`
-        : `${def.name} (${def.kind}) — ${def.reqLabel}${lampreyPenalty > 0 ? ` · -${lampreyPenalty}F Sea Lamprey Parasite!` : ''}. ${def.rulesText}`;
+    const faunaTooltip = onHoverUnit
+      ? undefined
+      : isParasite
+        ? `🦠 PARASITE (${def.name}) — Clogging your Food Socket! Detaches if its host becomes Stressed or via Cleanse.`
+        : `${def.name} (${def.kind}) — ${def.reqLabel}`;
 
     return (
       <div
@@ -424,8 +429,21 @@ export function CardFrame({
     .filter(Boolean)
     .join(' ');
 
+  const displayKeywords = def.keywords.map(kw =>
+    kw === 'Abundant 2' || kw === 'Abundant 3' ? 'Abundant' : kw
+  );
+  const hasKeywords = displayKeywords.length > 0;
+  const hasRulesText = def.rulesText.trim().length > 0;
+  const isVanillaFace = !hasKeywords && !hasRulesText;
+  const isKeywordsOnly = hasKeywords && !hasRulesText;
+
   return (
-    <div className={classes} onClick={onClick} title={disabledReason || def.rulesText}>
+    <div
+      className={classes}
+      onClick={onClick}
+      {...hoverHandlers}
+      title={disabledReason || undefined}
+    >
       {isMegaflora && <div className="megaflora-crown" aria-hidden="true" />}
 
       {/* ZONE 1: Top Brass Header */}
@@ -483,9 +501,32 @@ export function CardFrame({
         </div>
       </div>
 
-      {/* ZONE 4: Field-Journal Parchment Rules Box */}
-      <div className="f1-rules-box">
-        <p className="f1-rules-text">{def.rulesText}</p>
+      {/* ZONE 4: Clean Keyword Pills + Concise Field-Journal Rules Plaque */}
+      <div
+        className={`f1-rules-box ${isVanillaFace ? 'is-vanilla' : ''} ${isKeywordsOnly ? 'is-keywords-only' : ''}`}
+      >
+        {hasKeywords && (
+          <div className="f1-kw-strip">
+            {displayKeywords.map(kw => {
+              const kwSlug = kw.toLowerCase().replace(/[^a-z]+/g, '-');
+              return (
+                <span key={kw} className={`f1-kw-pill kw-${kwSlug}`}>
+                  {kw}
+                </span>
+              );
+            })}
+          </div>
+        )}
+        {hasRulesText && <p className="f1-rules-text">{def.rulesText}</p>}
+        {isVanillaFace && (
+          <div className="f1-vanilla-seal" aria-hidden="true">
+            <span className="f1-vanilla-rule" />
+            <span className="f1-vanilla-label">
+              {isPlant ? 'Basic Flora' : isPredator ? 'Apex Specimen' : 'Field Specimen'}
+            </span>
+            <span className="f1-vanilla-rule" />
+          </div>
+        )}
       </div>
 
       {/* ZONE 5: Footer */}

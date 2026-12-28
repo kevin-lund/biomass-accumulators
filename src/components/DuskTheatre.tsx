@@ -10,6 +10,7 @@ import type {
 import { sfx } from '../services/sfx';
 import { CardFrame } from './CardFrame';
 import { ForageIcon, ThreatIcon } from './Icons';
+import { AnchoredExplainer, extractGlossaryEntries, type GlossaryEntry } from './KeywordGlossary';
 
 interface DuskTheatreProps {
   report: DuskReport;
@@ -412,6 +413,10 @@ function NicheShowdownStage({
   const [arenaSize, setArenaSize] = useState<{ w: number; h: number }>({ w: 1000, h: 600 });
   const [shaking, setShaking] = useState(false);
   const [resizeTick, setResizeTick] = useState(0);
+  const [showdownExplainer, setShowdownExplainer] = useState<{
+    anchorRect: DOMRect;
+    entries: GlossaryEntry[];
+  } | null>(null);
 
   const arenaRef = useRef<HTMLDivElement | null>(null);
 
@@ -812,7 +817,18 @@ function NicheShowdownStage({
                 </div>
               </div>
             ) : (
-              <CardFrame defId={u.defId} variant="full" />
+              <CardFrame
+                defId={u.defId}
+                variant="full"
+                onHoverUnit={payload => {
+                  if (!payload?.anchorRect) {
+                    setShowdownExplainer(null);
+                    return;
+                  }
+                  const entries = extractGlossaryEntries(payload.defId);
+                  setShowdownExplainer(entries.length > 0 ? { anchorRect: payload.anchorRect, entries } : null);
+                }}
+              />
             )}
           </div>
 
@@ -929,7 +945,18 @@ function NicheShowdownStage({
                 </div>
               </div>
             ) : (
-              <CardFrame defId={u.defId} variant="full" />
+              <CardFrame
+                defId={u.defId}
+                variant="full"
+                onHoverUnit={payload => {
+                  if (!payload?.anchorRect) {
+                    setShowdownExplainer(null);
+                    return;
+                  }
+                  const entries = extractGlossaryEntries(payload.defId);
+                  setShowdownExplainer(entries.length > 0 ? { anchorRect: payload.anchorRect, entries } : null);
+                }}
+              />
             )}
           </div>
 
@@ -1428,6 +1455,12 @@ function NicheShowdownStage({
           </button>
         </div>
       </footer>
+
+      <AnchoredExplainer
+        anchorRect={showdownExplainer?.anchorRect ?? null}
+        entries={showdownExplainer?.entries ?? []}
+        preferredSide="right"
+      />
     </div>
   );
 }

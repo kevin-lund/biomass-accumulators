@@ -121,7 +121,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Any card face-down (1/Gen)",
-    rulesText: "Exert: +1 Colorless Energy. 0 Aspect Fixing, 0 Food Sockets.",
+    rulesText: "Colorless Energy only. 0 Food Sockets.",
     isToken: true
   },
   canopy_sprout: {
@@ -139,7 +139,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Reclaimed Flora Token",
-    rulesText: "Exert: +1 Verdant Energy. Opens 1 Verdant Food Socket for Prey.",
+    rulesText: "",
     isToken: true
   },
   // ===== DECK A: DR. ARIS SOLIS (PURE ARID — SWIFT AGGRO & PREDATION BURN) =====
@@ -158,7 +158,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Arid Energy. Opens 1 Arid Food Socket for Prey."
+    rulesText: ""
   },
   prickly_pear: {
     id: "prickly_pear",
@@ -173,9 +173,9 @@ var CARDS = {
     manaOutput: 1,
     foodReq: { kind: "none" },
     playPrereq: { kind: "none" },
-    keywords: ["Symbiosis"],
+    keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Arid Energy. When Stressed during Daylight, gain +1 bonus Arid Energy!"
+    rulesText: "When Stressed in Daylight: +1A Energy."
   },
   jerboa: {
     id: "jerboa",
@@ -190,9 +190,9 @@ var CARDS = {
     supportCapacity: 1,
     foodReq: { kind: "plant", count: 1, aspectChoices: ["A"] },
     playPrereq: { kind: "none" },
-    keywords: ["Drought-Hardy", "Scavenge"],
+    keywords: ["Scavenge"],
     reqLabel: "Docks on: 1A Plant",
-    rulesText: "Drought-Hardy. Scavenge: even if you do not win this Niche, harvest +1 Biomass if it survives (>0F)!"
+    rulesText: ""
   },
   horned_lizard: {
     id: "horned_lizard",
@@ -203,13 +203,13 @@ var CARDS = {
     manaCost: 2,
     aspectPips: ["A"],
     biomass: 0,
-    forage: 2,
+    forage: 3,
     supportCapacity: 1,
     foodReq: { kind: "plant", count: 1, aspectChoices: ["A"] },
     playPrereq: { kind: "none" },
-    keywords: ["Hardy", "Gorge 1"],
+    keywords: ["Gorge 1"],
     reqLabel: "Docks on: 1A Plant",
-    rulesText: "Hardy (shrugs off first Stress). Gorge 1: if you win this Niche and it survives (>0F), harvest +1 extra Biomass!"
+    rulesText: ""
   },
   sidewinder: {
     id: "sidewinder",
@@ -217,17 +217,15 @@ var CARDS = {
     kind: "Predator",
     aspects: ["A"],
     tier: 1,
-    manaCost: 2,
+    manaCost: 1,
     aspectPips: ["A"],
     biomass: 0,
-    threat: 1,
+    threat: 2,
     foodReq: { kind: "prey", count: 1, aspectChoices: ["A"] },
     playPrereq: { kind: "none" },
-    keywords: ["Fierce"],
+    keywords: [],
     reqLabel: "Docks on: 1A Prey",
-    rulesText: "Fierce: +1 extra Hunt Bounty Bio when hunting rival Prey! Exert at Home: give your contesting Predator +1 Threat this Dusk!",
-    canExertAbility: true,
-    exertAbilityLabel: "Rally (+1T)"
+    rulesText: ""
   },
   flash_heat: {
     id: "flash_heat",
@@ -242,7 +240,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Stress 1 Healthy Plant",
-    rulesText: "Stress one of your Healthy Plants: gain +2 Arid Energy this Generation."
+    rulesText: "Stress 1 of your Healthy Plants: +2A Energy this Gen."
   },
   // Arid Pack II (Epoch II — Thriving)
   dromedary_camel: {
@@ -260,7 +258,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Drought-Hardy", "Nomadic"],
     reqLabel: "Docks on: 1A Plant",
-    rulesText: "Nomadic (can Migrate sockets). Drought-Hardy (feeds on Stressed Arid Plants). Immune to Niche Hazard Stress."
+    rulesText: ""
   },
   desert_ostrich: {
     id: "desert_ostrich",
@@ -275,9 +273,9 @@ var CARDS = {
     supportCapacity: 1,
     foodReq: { kind: "plant", count: 1, aspectChoices: ["A"] },
     playPrereq: { kind: "none" },
-    keywords: ["Swift", "Fierce", "Nomadic"],
+    keywords: ["Swift", "Nomadic"],
     reqLabel: "Docks on: 1A Plant",
-    rulesText: "Swift. Nomadic (can Migrate). Fierce: first into an empty Named Slot gains +1 Forage & +1 direct Biomass!"
+    rulesText: "First into an empty Named Slot: +1 Forage & +1 Biomass."
   },
   emperor_scorpion: {
     id: "emperor_scorpion",
@@ -291,9 +289,9 @@ var CARDS = {
     threat: 2,
     foodReq: { kind: "prey", count: 1, aspectChoices: ["A", "U"] },
     playPrereq: { kind: "none" },
-    keywords: ["Fierce"],
+    keywords: [],
     reqLabel: "Docks on: 1A or 1U Prey",
-    rulesText: "Fierce: when Contesting a Niche, deal -1 Forage this Dusk to the weakest Exposed rival Prey there."
+    rulesText: "On Contest: -1 Forage to weakest Exposed rival Prey here."
   },
   scorching_drought: {
     id: "scorching_drought",
@@ -308,7 +306,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Prey", aspects: ["A"] },
     keywords: [],
     reqLabel: "Requires: Healthy A Prey",
-    rulesText: "Weather. Parch target rival Plant (Stresses now if Exerted, or whenever Exerted this Gen!). Your Arid Prey gain +1 Forage."
+    rulesText: "Parch target rival Plant. Your Arid Prey gain +1 Forage."
   },
   sandstorm: {
     id: "sandstorm",
@@ -323,7 +321,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Prey", aspects: ["A"] },
     keywords: [],
     reqLabel: "Requires: Healthy A Prey",
-    rulesText: "Weather. At Dusk, all Exposed non-Arid Prey with Forage \u2264 2 become Stressed!"
+    rulesText: "At Dusk, Stress all Exposed non-Arid Prey with Forage \u2264 2."
   },
   // Arid Pack III (Epoch III — Apex, stretched 5M curve!)
   saguaro_sanctuary: {
@@ -340,9 +338,9 @@ var CARDS = {
     entersExerted: true,
     foodReq: { kind: "none" },
     playPrereq: { kind: "min_healthy_plants", count: 2 },
-    keywords: ["Symbiosis", "Abundant"],
+    keywords: ["Abundant"],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Arid Energy. Dusk: +1 Bio if feeding 2 Healthy Prey!"
+    rulesText: "Megaflora. Enters Exerted. Dusk: +1 Biomass if feeding 2 Healthy Prey."
   },
   bactrian_bull: {
     id: "bactrian_bull",
@@ -359,7 +357,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Hardy", "Abundant"],
     reqLabel: "Docks on: 2A Plants",
-    rulesText: "Hardy. Abundant (2 Predator Sockets). Colossal 6-Forage steppe anchor."
+    rulesText: ""
   },
   diamondback_matriarch: {
     id: "diamondback_matriarch",
@@ -373,9 +371,9 @@ var CARDS = {
     threat: 3,
     foodReq: { kind: "prey", count: 1, aspectChoices: ["A"] },
     playPrereq: { kind: "none" },
-    keywords: ["Swift", "Fierce"],
+    keywords: ["Swift"],
     reqLabel: "Docks on: 1A Prey (or Outcompete)",
-    rulesText: "Swift. Fierce. Outcompete: may Decompose a friendly Pack I\u2013II Predator to claim its Arid Prey socket (+1T this Dusk)! Exert at Home: Stress rival Exposed Creature & +1 Bio!",
+    rulesText: "Outcompete: Decompose a friendly Pack I\u2013II Predator to take its socket (+1T). Exert at Home: Stress Exposed rival & +1 Bio.",
     canExertAbility: true,
     exertAbilityLabel: "Venom (+1 Bio)"
   },
@@ -392,7 +390,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Predator", aspects: ["A"] },
     keywords: [],
     reqLabel: "Requires: Healthy A Predator",
-    rulesText: "Exert a Healthy Arid Predator: grant +2 Threat this Dusk (to your contesting Predator or itself) & gain +1 direct Biomass!",
+    rulesText: "Exert a Healthy Arid Predator: +2 Threat this Dusk & +1 Biomass.",
     altExertCost: { creatureKind: "Predator", aspects: ["A"], discount: 0, mandatory: true }
   },
   // ===== DECK B: DR. MARA VANCE (AQUATIC + UMBRAL — DRIFT, AMBUSH & SIPHON) =====
@@ -411,7 +409,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Aquatic Energy. Opens 1 Aquatic Food Socket for Prey."
+    rulesText: ""
   },
   cavern_moss: {
     id: "cavern_moss",
@@ -428,7 +426,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Umbral Energy. Opens 1 Umbral Food Socket for Prey."
+    rulesText: ""
   },
   krill_swarm: {
     id: "krill_swarm",
@@ -443,9 +441,9 @@ var CARDS = {
     supportCapacity: 1,
     foodReq: { kind: "plant", count: 1, aspectChoices: ["Q"] },
     playPrereq: { kind: "none" },
-    keywords: ["Drift", "Nomadic"],
+    keywords: ["Drift"],
     reqLabel: "Docks on: 1Q Plant",
-    rulesText: "Drift (commits at Dusk). Nomadic (can Migrate sockets in Daylight)."
+    rulesText: ""
   },
   blind_cave_fish: {
     id: "blind_cave_fish",
@@ -463,7 +461,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Ambush"],
     reqLabel: "Docks on: 1Q or 1U Plant",
-    rulesText: "Ambush: play face-down straight from hand into a Niche (bypasses Acclimating)! Flip: +1 Bonus Dawn Draw!"
+    rulesText: ""
   },
   sonar_pulse: {
     id: "sonar_pulse",
@@ -479,7 +477,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "No prerequisite",
-    rulesText: "Draw 2 cards immediately and scout any hidden Ambush in play."
+    rulesText: "Draw 2 cards."
   },
   // Aquatic/Umbral Pack II (Epoch II — Thriving)
   flooded_grotto: {
@@ -497,7 +495,7 @@ var CARDS = {
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: ["Abundant"],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Abundant (2 Q/U Food Sockets). Exert: +1 Aquatic or Umbral Energy."
+    rulesText: ""
   },
   bioluminescent_jelly: {
     id: "bioluminescent_jelly",
@@ -514,7 +512,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Drift"],
     reqLabel: "Docks on: 1Q or 1U Plant",
-    rulesText: "Drift. Protects your other Prey in the same Niche from Scare-Overwhelm Stress."
+    rulesText: "Shields your other Prey in its Niche from Hunt Stress."
   },
   sea_lamprey: {
     id: "sea_lamprey",
@@ -531,7 +529,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Invasive"],
     reqLabel: "Parasite: Docks on Rival Prey!",
-    rulesText: "Invasive Parasite: enters on rival\u2019s board, clogging a Prey socket! Cannot Contest. Host Prey gets -1 Forage & when it Contests at Dusk, you Siphon 1 Biomass! Detaches if host becomes Stressed."
+    rulesText: "Host Prey gets -1 Forage & Siphons 1 Biomass when it Contests."
   },
   abyssal_anglerfish: {
     id: "abyssal_anglerfish",
@@ -547,7 +545,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Ambush"],
     reqLabel: "Docks on: 1Q or 1U Prey",
-    rulesText: "Ambush: play face-down straight from hand into a Niche! Flip: -2 Forage to strongest rival Prey here!"
+    rulesText: "Ambush Flip: -2 Forage to strongest rival Prey here."
   },
   riptide_shift: {
     id: "riptide_shift",
@@ -562,7 +560,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Prey", aspects: ["Q"] },
     keywords: [],
     reqLabel: "Requires: Healthy Q Prey",
-    rulesText: "Displace a rival Creature out of a Named Slot, retreat yours Home, OR bounce a Sheltered friendly Creature to hand (freeing its Food Socket)!"
+    rulesText: "Displace a contesting rival, retreat yours Home, or bounce a Sheltered ally to hand."
   },
   // Aquatic/Umbral Pack III (Epoch III — Apex, stretched 5–6M curve!)
   hydrothermal_vent: {
@@ -579,9 +577,9 @@ var CARDS = {
     entersExerted: true,
     foodReq: { kind: "none" },
     playPrereq: { kind: "healthy_creature", creatureKind: "Predator", aspects: ["Q", "U"] },
-    keywords: ["Symbiosis", "Abundant"],
+    keywords: ["Abundant"],
     reqLabel: "Requires: Healthy Q/U Predator",
-    rulesText: "Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Energy (Q/U). Dusk: +1 Bio if feeding 2 Healthy Prey!"
+    rulesText: "Megaflora. Enters Exerted. Dusk: +1 Biomass if feeding 2 Healthy Prey."
   },
   axolotl_matriarch: {
     id: "axolotl_matriarch",
@@ -598,7 +596,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Drift", "Gorge 2"],
     reqLabel: "Docks on: 1Q + 1U Plants",
-    rulesText: "Drift. Immune to Scare Stress. Gorge 2 (+2 extra Biomass if you win & survive >0F) & +1 Energy next Dawn!"
+    rulesText: "Immune to Scare Stress. Dusk Win: +1 Energy next Dawn."
   },
   giant_squid: {
     id: "giant_squid",
@@ -614,7 +612,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Drift", "Ambush"],
     reqLabel: "Docks on: 1Q + 1U Prey (or 1 QU)",
-    rulesText: "Drift or Ambush from hand! When revealed/dropped at Dusk, Stresses an opposing Exposed Predator (Threat \u2264 3)!"
+    rulesText: "On Reveal or Drift drop: Stress an opposing Exposed Predator (Threat \u2264 3)."
   },
   crushing_depth: {
     id: "crushing_depth",
@@ -629,7 +627,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Predator", aspects: ["U"] },
     keywords: [],
     reqLabel: "Requires: Healthy U Predator",
-    rulesText: "Optional: Decompose 1 friendly Creature (-2E & open its socket!) OR Exert U Predator (-1E). Stress target Sheltered rival Organism & steal 1 Siphon Biomass!",
+    rulesText: "Optional: Decompose ally (-2E) or Exert U Predator (-1E). Stress a Sheltered rival & Siphon 1 Biomass.",
     altExertCost: { creatureKind: "Predator", aspects: ["U"], discount: 1, mandatory: false }
   },
   abyssal_surge: {
@@ -645,7 +643,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Predator", aspects: ["Q", "U"] },
     keywords: [],
     reqLabel: "Requires: Healthy Q/U Predator",
-    rulesText: "Refresh up to 3 Plants. Your Drifting & Ambushing Creatures gain +2 Forage / +1 Threat this Dusk!"
+    rulesText: "Refresh up to 3 Plants. Your Drift & Ambush creatures gain +2F / +1T this Dusk."
   },
   // ===== DECK C: PROF. BRAMBLE (VERDANT + VQ/VU — CONSTRUCTED NICHE & SYMBIOSIS ADAPTATIONS) =====
   canopy_fern: {
@@ -663,7 +661,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Verdant Energy. Opens 1 Verdant Food Socket for Prey."
+    rulesText: ""
   },
   mossy_nurse_log: {
     id: "mossy_nurse_log",
@@ -681,7 +679,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Abundant"],
     reqLabel: "Pioneer Flora (Enters Exerted)",
-    rulesText: "Enters Exerted. Abundant (2 Verdant Food Sockets!). Exert: +1 Verdant Energy."
+    rulesText: "Enters Exerted."
   },
   leafcutter_ant: {
     id: "leafcutter_ant",
@@ -689,23 +687,23 @@ var CARDS = {
     kind: "Prey",
     aspects: ["V"],
     tier: 1,
-    manaCost: 1,
-    aspectPips: ["V"],
+    manaCost: 0,
+    aspectPips: [],
     biomass: 0,
-    forage: 1,
+    forage: 2,
     supportCapacity: 1,
     foodReq: { kind: "plant", count: 1, aspectChoices: ["V"] },
     playPrereq: { kind: "none" },
-    keywords: ["Symbiosis", "Gorge 1"],
+    keywords: [],
     reqLabel: "Docks on: 1V Plant",
-    rulesText: "Symbiosis (+1F alongside another friendly Prey). Gorge 1: if you win this Niche & it survives (>0F), harvest +1 extra Biomass!"
+    rulesText: ""
   },
   cuckoo_usurper: {
     id: "cuckoo_usurper",
     name: "Cuckoo Usurper",
     kind: "Prey",
     aspects: ["V", "U"],
-    tier: 1,
+    tier: 2,
     manaCost: 1,
     aspectPips: ["V"],
     biomass: 0,
@@ -715,7 +713,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Invasive"],
     reqLabel: "Parasite: Docks on Rival Plant!",
-    rulesText: "Invasive Parasite: enters on rival\u2019s board, clogging a Plant socket! Cannot Contest. Whenever rival Exerts that Plant, you gain +1 Bonus Dawn Draw (1/Gen)! Detaches if host becomes Stressed."
+    rulesText: "When rival Exerts host Plant: +1 Bonus Dawn Draw (1/Gen)."
   },
   secretary_bird: {
     id: "secretary_bird",
@@ -723,7 +721,7 @@ var CARDS = {
     kind: "Predator",
     aspects: ["V", "A"],
     tier: 1,
-    manaCost: 2,
+    manaCost: 1,
     aspectPips: ["V"],
     biomass: 0,
     threat: 1,
@@ -731,9 +729,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Swift"],
     reqLabel: "Docks on: 1V or 1A Prey",
-    rulesText: "Swift (no Acclimating!). Exert at Home: deal -1 Forage this Dusk to target Exposed rival Prey!",
-    canExertAbility: true,
-    exertAbilityLabel: "Stomp (-1F)"
+    rulesText: ""
   },
   // Verdant Pack II (Epoch II — Thriving)
   venus_flytrap: {
@@ -751,7 +747,7 @@ var CARDS = {
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: [],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Exert: +1 V/Q Energy, OR Snap-Trap target Exposed rival Prey in a Niche (-2 Forage; Stresses if \u22641F)!",
+    rulesText: "Exert: Snap-Trap Exposed rival Prey (-2 Forage; Stresses if \u22641F).",
     canExertAbility: true,
     exertAbilityLabel: "Snap-Trap (-2F)"
   },
@@ -768,9 +764,9 @@ var CARDS = {
     supportCapacity: 1,
     foodReq: { kind: "plant", count: 1, aspectChoices: ["V"] },
     playPrereq: { kind: "none" },
-    keywords: ["Symbiosis"],
+    keywords: [],
     reqLabel: "Docks on: 1V Plant",
-    rulesText: 'Constructs "The Timber Pond" as a 3rd Niche on the Horizon (+2 Bio, +2F Dam Crest for V/Q) while Healthy!'
+    rulesText: 'While Healthy, opens "The Timber Pond" as a 3rd Niche on the Horizon.'
   },
   archerfish: {
     id: "archerfish",
@@ -786,7 +782,7 @@ var CARDS = {
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: [],
     reqLabel: "Prereq: \u22652 Healthy Plants \xB7 Docks: 1V/Q Prey",
-    rulesText: "Cancels rival Named Slot Forage bonuses in its Niche. Exert at Home: deal -1 Forage this Dusk to target Exposed rival Prey!",
+    rulesText: "Cancels rival Named Slot Forage bonuses here. Exert at Home: -1F to Exposed rival Prey.",
     canExertAbility: true,
     exertAbilityLabel: "Water Jet (-1F)"
   },
@@ -801,9 +797,9 @@ var CARDS = {
     biomass: 0,
     foodReq: { kind: "none" },
     playPrereq: { kind: "min_healthy_plants", count: 2 },
-    keywords: ["Symbiosis"],
+    keywords: [],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Permanent Adaptation. Your Healthy Plants share all Aspects, and your Prey never go Dormant while you have any Healthy Plant!"
+    rulesText: "Your Healthy Plants share all Aspects; your Prey never go Unfed while you have a Healthy Plant."
   },
   wildfire_regrowth: {
     id: "wildfire_regrowth",
@@ -818,7 +814,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Stress 1 Healthy Plant",
-    rulesText: "Stress 1 of your Healthy Plants: Refresh ALL other Plants you control and Draw 1 card!"
+    rulesText: "Stress 1 of your Healthy Plants: Refresh all other Plants & Draw 1 card."
   },
   monsoon_flood: {
     id: "monsoon_flood",
@@ -833,7 +829,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Prey", aspects: ["V", "Q"] },
     keywords: [],
     reqLabel: "Requires: Healthy V/Q Prey",
-    rulesText: "Weather. Friendly Prey with Forage \u2265 3 take -1 less AoE Scare & cannot be Hunted this Dusk; winning a Niche grants +1 Bonus Dawn Draw."
+    rulesText: "Your Prey with Forage \u2265 3 take -1 Scare & resist Hunt Stress. Niche Win: +1 Bonus Dawn Draw."
   },
   // Verdant Pack III (Epoch III — Apex, stretched 5M Titan & 3M Strict-Req Adaptation!)
   strangler_fig: {
@@ -850,9 +846,9 @@ var CARDS = {
     entersExerted: true,
     foodReq: { kind: "none" },
     playPrereq: { kind: "min_healthy_plants", count: 2 },
-    keywords: ["Symbiosis", "Abundant"],
+    keywords: ["Abundant"],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Megaflora. Enters Exerted. Abundant (2 Sockets). Exert: +2 Verdant Energy. Dusk: +1 Bio if feeding 2 Healthy Prey!"
+    rulesText: "Megaflora. Enters Exerted. Dusk: +1 Biomass if feeding 2 Healthy Prey."
   },
   territorial_hippo: {
     id: "territorial_hippo",
@@ -870,7 +866,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Hardy", "Abundant"],
     reqLabel: "Docks on: 2 V/Q Plants",
-    rulesText: "Hardy. Abundant. River juggernaut: shields -1 Breakthrough AoE Threat at its Niche for all your Prey!"
+    rulesText: "Shields -1 Breakthrough AoE Threat at its Niche."
   },
   cordyceps_bloom: {
     id: "cordyceps_bloom",
@@ -883,9 +879,9 @@ var CARDS = {
     biomass: 1,
     foodReq: { kind: "none" },
     playPrereq: { kind: "healthy_creature", creatureKind: "Predator", aspects: ["V", "U", "A", "Q"] },
-    keywords: ["Symbiosis"],
+    keywords: [],
     reqLabel: "Requires: Healthy Predator",
-    rulesText: "Permanent Adaptation. Whenever a rival Creature becomes Stressed at Dusk, gain +1 Biomass and +1 Energy next Dawn!"
+    rulesText: "Whenever a rival Creature becomes Stressed at Dusk: +1 Biomass & +1 Energy next Dawn."
   },
   // ===== DECK D: DR. LINNEA FROST (FRIGID + QF/VF — HARDY PHALANX, FROST LOCKOUT & POLAR APEX) =====
   glacier_shelf: {
@@ -903,7 +899,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Exert: +1 Frigid Energy. Opens 1 Frigid Food Socket for Prey."
+    rulesText: ""
   },
   lichen_tundra: {
     id: "lichen_tundra",
@@ -920,7 +916,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Hardy"],
     reqLabel: "Pioneer Flora (1/Gen)",
-    rulesText: "Hardy (shrugs off first Stress each Gen!). Exert: +1 Frigid or Verdant Energy."
+    rulesText: ""
   },
   adelie_thief: {
     id: "adelie_thief",
@@ -937,7 +933,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Scavenge"],
     reqLabel: "Docks on: 1Q or 1F Plant",
-    rulesText: "Steals +1 Forage from strongest rival Prey already here. Scavenge: harvest +1 Biomass even if you do not win (>0F)!"
+    rulesText: ""
   },
   mountain_goat: {
     id: "mountain_goat",
@@ -952,9 +948,9 @@ var CARDS = {
     supportCapacity: 1,
     foodReq: { kind: "plant", count: 1, aspectChoices: ["A", "F"] },
     playPrereq: { kind: "none" },
-    keywords: ["Hardy", "Nomadic", "Gorge 1"],
+    keywords: ["Hardy"],
     reqLabel: "Docks on: 1A or 1F Plant",
-    rulesText: "Hardy. Nomadic. Immune to Hazard Stress. Gorge 1: +1 extra Biomass if you win & it survives (>0F)!"
+    rulesText: ""
   },
   snap_freeze: {
     id: "snap_freeze",
@@ -962,14 +958,14 @@ var CARDS = {
     kind: "Event",
     aspects: ["F"],
     tier: 1,
-    manaCost: 2,
+    manaCost: 1,
     aspectPips: ["F"],
     biomass: 0,
     foodReq: { kind: "none" },
     playPrereq: { kind: "none" },
     keywords: [],
-    reqLabel: "Target Rival Plant or Open Slot",
-    rulesText: "Parch target rival Plant (Stresses now if Exerted, or whenever Exerted this Gen!) OR seal an empty Named Slot in a Niche!"
+    reqLabel: "Target Rival Plant",
+    rulesText: "Parch target rival Plant."
   },
   // Frigid Pack II (Epoch II — Thriving)
   musk_ox_phalanx: {
@@ -987,7 +983,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Hardy", "Abundant"],
     reqLabel: "Docks on: 1F Plant",
-    rulesText: "Hardy. Abundant. Defensive Ring: reduces incoming AoE Breakthrough Scare at its Niche by 1 and shields allied Prey from Hunt Stress!"
+    rulesText: "Reduces incoming AoE Scare here by 1 & shields allied Prey from Hunt Stress."
   },
   snowy_owl: {
     id: "snowy_owl",
@@ -1003,7 +999,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Swift"],
     reqLabel: "Docks on: 1F Prey",
-    rulesText: "Swift (bypasses Acclimating!). Fast Pack II tundra hunter."
+    rulesText: ""
   },
   arctic_fox: {
     id: "arctic_fox",
@@ -1017,9 +1013,9 @@ var CARDS = {
     threat: 2,
     foodReq: { kind: "prey", count: 1, aspectChoices: ["F", "U"] },
     playPrereq: { kind: "none" },
-    keywords: ["Ambush", "Nomadic"],
+    keywords: ["Ambush"],
     reqLabel: "Docks on: 1F or 1U Prey",
-    rulesText: "Ambush: dives straight from hand into a Niche! Nomadic (can Migrate). Its AoE Hunts pierce Protected slots."
+    rulesText: "Hunts pierce Protected slots."
   },
   hibernation_den: {
     id: "hibernation_den",
@@ -1034,7 +1030,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: [],
     reqLabel: "Permanent Adaptation",
-    rulesText: "Permanent Adaptation. At Dawn, Cleanse 1 Stressed organism (or purge 1 Parasite) & gain +1C Energy per Sheltered Creature (max +2E)."
+    rulesText: "Dawn: Cleanse 1 organism & gain +1C Energy per Sheltered Creature (max +2E)."
   },
   glacier_seal: {
     id: "glacier_seal",
@@ -1049,7 +1045,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Prey", aspects: ["F"] },
     keywords: [],
     reqLabel: "Requires: Healthy F Prey",
-    rulesText: "Seal target Niche \u2014 no more Creatures can Commit or Ambush into that Niche for the rest of this Generation!"
+    rulesText: "Seal target Niche \u2014 no more Commits or Ambushes there this Gen."
   },
   // Frigid Pack III (Epoch III — Apex, 5M–7M Titans!)
   alpine_refuge: {
@@ -1068,7 +1064,7 @@ var CARDS = {
     playPrereq: { kind: "min_healthy_plants", count: 2 },
     keywords: ["Hardy", "Abundant"],
     reqLabel: "Requires: \u22652 Healthy Plants",
-    rulesText: "Megaflora. Enters Exerted. Hardy. Abundant (2 Sockets). Exert: +2 Frigid Energy!"
+    rulesText: "Megaflora. Enters Exerted."
   },
   polar_blizzard: {
     id: "polar_blizzard",
@@ -1083,7 +1079,7 @@ var CARDS = {
     playPrereq: { kind: "healthy_creature", creatureKind: "Prey", aspects: ["F"] },
     keywords: [],
     reqLabel: "Requires: Healthy F Prey",
-    rulesText: "Global Weather. Disables all Named Slot bonuses (+1F/+1T) and blocks Drift & Ambush commits for the rest of this Generation!"
+    rulesText: "Disables all Named Slot bonuses & blocks Drift and Ambush commits this Gen."
   },
   snow_leopard: {
     id: "snow_leopard",
@@ -1099,7 +1095,7 @@ var CARDS = {
     playPrereq: { kind: "none" },
     keywords: ["Swift"],
     reqLabel: "Docks on: 1A or 1F Prey",
-    rulesText: "Swift (no Acclimating!). Clash Dominance: if Snow Leopard wins a 1v1 Predator Standoff, Stresses the losing rival Predator!"
+    rulesText: "Winning a Predator Clash Stresses the losing rival Predator."
   },
   polar_bear: {
     id: "polar_bear",
@@ -1113,9 +1109,9 @@ var CARDS = {
     threat: 4,
     foodReq: { kind: "prey", count: 2, aspectChoices: ["Q", "F"] },
     playPrereq: { kind: "none" },
-    keywords: ["Hardy", "Fierce"],
+    keywords: ["Hardy"],
     reqLabel: "Docks on: 2 Q/F Prey",
-    rulesText: "Hardy. Apex 4-Threat Titan! Whenever Polar Bear hunts rival Prey at Dusk, gain +2 extra Hunt Bounty Biomass!"
+    rulesText: "When Polar Bear hunts rival Prey at Dusk: +2 extra Hunt Bounty Biomass."
   },
   orca_pod: {
     id: "orca_pod",
@@ -1129,9 +1125,9 @@ var CARDS = {
     threat: 4,
     foodReq: { kind: "prey", count: 2, aspectChoices: ["Q", "F"] },
     playPrereq: { kind: "none" },
-    keywords: ["Swift", "Fierce", "Pack", "Nomadic"],
+    keywords: ["Swift", "Pack", "Nomadic"],
     reqLabel: "Docks on: 2 Q/F Prey",
-    rulesText: "Swift. Pack. Nomadic. Wave-Wash: drags 1 Sheltered rival Prey into its Niche; Clash win by 2+T Stresses rival Predator!"
+    rulesText: "Drags 1 Sheltered rival Prey into its Niche; Clash win by 2+T Stresses rival Predator."
   }
 };
 var STARTER_DECKS = {
@@ -1217,11 +1213,11 @@ var STARTER_DECKS = {
       "canopy_fern",
       "canopy_fern",
       "mossy_nurse_log",
+      "mossy_nurse_log",
       "leafcutter_ant",
       "leafcutter_ant",
       "leafcutter_ant",
       "leafcutter_ant",
-      "cuckoo_usurper",
       "secretary_bird"
     ],
     pack2: [
@@ -1231,7 +1227,7 @@ var STARTER_DECKS = {
       "beaver_dam_engineer",
       "archerfish",
       "archerfish",
-      "mycelial_bloom",
+      "cuckoo_usurper",
       "mycelial_bloom",
       "wildfire_regrowth",
       "monsoon_flood"
@@ -2107,15 +2103,8 @@ function canPlayCard(state, pid, handIndex, altExertUid, decomposeUid) {
   }
   if (def.id === "snap_freeze") {
     const hasOppPlant = opp.board.some((u) => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === "Plant" && !u.stressed);
-    const hasOpenNamedSlot = state.activeNiches.some((nid) => {
-      if (isNicheLocked(state, nid)) return false;
-      const n = NICHES[nid];
-      return n.slots.some(
-        (s) => s.max === 1 && !isSlotLocked(state, nid, s.id) && getSlotOccupants(state, nid, s.id).length === 0
-      );
-    });
-    if (!hasOppPlant && !hasOpenNamedSlot) {
-      return { ok: false, reason: "Need a rival Healthy Plant or empty Named Slot" };
+    if (!hasOppPlant) {
+      return { ok: false, reason: "Need a rival Healthy Plant to Parch" };
     }
   }
   return { ok: true };
@@ -2469,10 +2458,9 @@ function evaluateNiche(state, nicheId, revealHidden) {
       const slot = niche.slots.find((s) => s.id === u.location.slotId);
       const slotF = getEffectiveSlotForageBonus(state, slot, def, hasArcherfish[opp]);
       const slotT = getEffectiveSlotThreatBonus(state, slot, def);
-      const leafcutterBonus = u.defId === "leafcutter_ant" && preyCount[pid] >= 2 ? 1 : 0;
       const weatherF = droughtActiveBy[pid] && def.kind === "Prey" && def.aspects.includes("A") ? 1 : 0;
       const lampreyPenalty = def.kind === "Prey" ? getLampreyPenalty(state, pid, u.uid) : 0;
-      const rawF = Math.max(0, (def.forage ?? 0) + u.tempForage + slotF + weatherF + leafcutterBonus - lampreyPenalty);
+      const rawF = Math.max(0, (def.forage ?? 0) + u.tempForage + slotF + weatherF - lampreyPenalty);
       let t = (def.threat ?? 0) + u.tempThreat + slotT;
       if (u.doubleThreatThisDusk) t *= 2;
       if (def.kind === "Prey") {
@@ -2706,12 +2694,6 @@ function resolveDuskAndCensus(state) {
         u.faceDown = false;
         addLog(state, `${cardDef(u.defId).name} (${state.players[pid].name}) sprung its Ambush in ${niche.name}!`);
       }
-      if (wasAmbush && u.defId === "blind_cave_fish") {
-        state.players[pid].pendingBonusDawnDraw += 1;
-        bonusDawnDraw = 1;
-        revealNote = "+1 Bonus Dawn Draw!";
-        addLog(state, `Blind Cave Fish ambushed & granted +1 Bonus Dawn Draw!`);
-      }
       if (wasAmbush && u.defId === "abyssal_anglerfish") {
         const oppPrey = state.players[opp].board.filter((x) => !x.stressed && x.location.zone === "niche" && x.location.nicheId === nicheId && cardDef(x.defId).kind === "Prey").sort((a, b) => (cardDef(b.defId).forage ?? 0) - (cardDef(a.defId).forage ?? 0));
         if (oppPrey[0]) {
@@ -2882,10 +2864,9 @@ function resolveDuskAndCensus(state) {
         const slot = niche.slots.find((s) => s.id === u.location.slotId);
         const slotF = getEffectiveSlotForageBonus(state, slot, def, hasArcherfish[opp]);
         const slotT = getEffectiveSlotThreatBonus(state, slot, def);
-        const leafBonus = u.defId === "leafcutter_ant" && activePreyBySide[pid].length >= 2 ? 1 : 0;
         const weatherF = droughtActiveBy[pid] && def.kind === "Prey" && def.aspects.includes("A") ? 1 : 0;
         const lampreyPen = def.kind === "Prey" ? getLampreyPenalty(state, pid, u.uid) : 0;
-        const f = def.kind === "Prey" ? Math.max(0, (def.forage ?? 0) + u.tempForage + slotF + weatherF + leafBonus - lampreyPen) : 0;
+        const f = def.kind === "Prey" ? Math.max(0, (def.forage ?? 0) + u.tempForage + slotF + weatherF - lampreyPen) : 0;
         const t = def.kind === "Predator" ? Math.max(0, ((def.threat ?? 0) + u.tempThreat + slotT) * (u.doubleThreatThisDusk ? 2 : 1)) : 0;
         const existing = sideUnits[pid].find((s) => s.uid === u.uid);
         if (existing) {
@@ -3096,16 +3077,14 @@ function resolveDuskAndCensus(state) {
       }
       if (overwhelmedCount > 0 && evalRes[attacker].threat > 0) {
         const hunter = state.players[attacker];
-        const hasSidewinder = activePredsBySide[attacker].some((x) => x.defId === "sidewinder");
         const hasPolarBear = activePredsBySide[attacker].some((x) => x.defId === "polar_bear");
-        const sidewinderBonus = hasSidewinder ? 1 : 0;
+        const sidewinderBonus = 0;
         const polarBearBonus = hasPolarBear ? 2 : 0;
         const arisEpoch3Bonus = hunter.biologistId === "aris" && hunter.epoch === 3 ? 1 : 0;
-        const huntTotal = 1 + sidewinderBonus + polarBearBonus + arisEpoch3Bonus;
+        const huntTotal = 1 + polarBearBonus + arisEpoch3Bonus;
         huntBioEarned[attacker] += huntTotal;
         awardBiomass(state, attacker, huntTotal, `Predator Hunt in ${niche.name}`, biomassGains);
         const parts = [`Predator Hunt (+1 Bio \xB7 ${overwhelmedCount} Prey scared)`];
-        if (sidewinderBonus > 0) parts.push("+1 Sidewinder");
         if (polarBearBonus > 0) parts.push("+2 Polar Bear");
         if (arisEpoch3Bonus > 0) parts.push("+1 Apex Trophy");
         const reason = parts.join(" \xB7 ");
@@ -3137,8 +3116,7 @@ function resolveDuskAndCensus(state) {
         const slot = niche.slots.find((s) => s.id === u.location.slotId);
         const baseForage = def.forage ?? 0;
         const slotBonus = getEffectiveSlotForageBonus(state, slot, def, hasArcherfish[opp]);
-        const leafBonus = u.defId === "leafcutter_ant" && activePreyBySide[pid].length >= 2 ? 1 : 0;
-        const weatherBonus = (droughtActiveBy[pid] && def.aspects.includes("A") ? 1 : 0) + leafBonus;
+        const weatherBonus = droughtActiveBy[pid] && def.aspects.includes("A") ? 1 : 0;
         const rawForage = bd?.rawForage ?? Math.max(0, baseForage + u.tempForage + slotBonus + weatherBonus);
         const scarePenalty = bd?.scareApplied ?? 0;
         runningForage[pid] += effF;
@@ -3300,7 +3278,7 @@ function resolveDuskAndCensus(state) {
       for (const u of state.players[loserPid].board) {
         if (u.stressed || u.parasiteFor || u.location.zone !== "niche" || u.location.nicheId !== nicheId) continue;
         const slot = niche.slots.find((s) => s.id === u.location.slotId);
-        if (slot?.protected || !slot?.hazardLosersStress || u.defId === "dromedary_camel" || u.defId === "mountain_goat") {
+        if (slot?.protected || !slot?.hazardLosersStress) {
           continue;
         }
         const def = cardDef(u.defId);
@@ -4237,40 +4215,15 @@ function applyActionCore(state, action) {
           break;
         }
         case "snap_freeze": {
-          const wantSlotLock = Boolean(action.targetNicheId && action.targetSlotId);
-          if (wantSlotLock && action.targetNicheId && action.targetSlotId) {
-            const key = `${action.targetNicheId}:${action.targetSlotId}`;
-            if (!state.lockedSlots) state.lockedSlots = [];
-            if (!state.lockedSlots.includes(key)) state.lockedSlots.push(key);
-            const niche = NICHES[action.targetNicheId];
-            const slot = niche?.slots.find((s) => s.id === action.targetSlotId);
-            subtitle = `Froze ${slot?.label ?? "Named Slot"} in ${niche?.name ?? "Niche"} for this Gen!`;
-            addLog(state, `${p.name} cast Snap Freeze \u2014 froze ${slot?.label ?? action.targetSlotId} in ${niche?.name ?? action.targetNicheId}!`);
+          const oppPlant = opp.board.find((u) => u.uid === action.targetUid && !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === "Plant" && !u.stressed) ?? opp.board.find((u) => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === "Plant" && !u.stressed && u.exerted) ?? opp.board.find((u) => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === "Plant" && !u.stressed);
+          if (oppPlant) {
+            affectedUids.push(oppPlant.uid);
+            const res = parchPlant(state, oppPlant, "Snap Freeze");
+            if (res.stressedNow) stressedUids.push(oppPlant.uid);
+            subtitle = res.stressedNow ? `Parched Exerted ${cardDef(oppPlant.defId).name} \u2192 Stressed immediately!` : res.parchedArmed ? `Parched ${cardDef(oppPlant.defId).name} (Stresses if Exerted this Gen!)` : `${cardDef(oppPlant.defId).name} resisted with Hardy!`;
+            addLog(state, `${p.name} cast Snap Freeze on ${cardDef(oppPlant.defId).name}!`);
           } else {
-            const oppPlant = opp.board.find((u) => u.uid === action.targetUid && !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === "Plant" && !u.stressed) ?? opp.board.find((u) => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === "Plant" && !u.stressed && u.exerted) ?? opp.board.find((u) => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === "Plant" && !u.stressed);
-            if (oppPlant) {
-              affectedUids.push(oppPlant.uid);
-              const res = parchPlant(state, oppPlant, "Snap Freeze");
-              if (res.stressedNow) stressedUids.push(oppPlant.uid);
-              subtitle = res.stressedNow ? `Parched Exerted ${cardDef(oppPlant.defId).name} \u2192 Stressed immediately!` : res.parchedArmed ? `Parched ${cardDef(oppPlant.defId).name} (Stresses if Exerted this Gen!)` : `${cardDef(oppPlant.defId).name} resisted with Hardy!`;
-              addLog(state, `${p.name} cast Snap Freeze on ${cardDef(oppPlant.defId).name}!`);
-            } else {
-              let lockedLabel = "";
-              for (const nid of state.activeNiches) {
-                if (isNicheLocked(state, nid)) continue;
-                const niche = NICHES[nid];
-                const slot = niche.slots.find(
-                  (s) => s.max === 1 && !isSlotLocked(state, nid, s.id) && getSlotOccupants(state, nid, s.id).length === 0
-                );
-                if (slot) {
-                  if (!state.lockedSlots) state.lockedSlots = [];
-                  state.lockedSlots.push(`${nid}:${slot.id}`);
-                  lockedLabel = `${slot.label} in ${niche.name}`;
-                  break;
-                }
-              }
-              subtitle = lockedLabel ? `Froze ${lockedLabel}!` : "Snap Freeze fizzled (no target)";
-            }
+            subtitle = "Snap Freeze fizzled (no target)";
           }
           break;
         }
@@ -4301,11 +4254,7 @@ function applyActionCore(state, action) {
         }
         case "sonar_pulse": {
           const got = drawCards(state, p, 2);
-          const ambusher = opp.board.find((u) => u.faceDown);
-          if (ambusher) {
-            p.duskPeekNote = `Sonar detected: ${cardDef(ambusher.defId).name} hidden in Ambush!`;
-          }
-          subtitle = `Drew ${got} card(s)${ambusher ? " & revealed hidden Ambush!" : ""}`;
+          subtitle = `Drew ${got} card(s)`;
           addLog(state, `${p.name} cast Sonar Pulse (drew ${got} card(s)).`);
           break;
         }
@@ -4459,23 +4408,7 @@ function applyActionCore(state, action) {
         } else {
           addLog(state, `${p.name} exerted Venus Flytrap (no Exposed rival Prey).`);
         }
-      } else if (src.defId === "sidewinder") {
-        const allyPred = p.board.find(
-          (u) => u.uid === action.targetUid && u.uid !== src.uid && !u.stressed && !u.parasiteFor && cardDef(u.defId).kind === "Predator"
-        ) ?? p.board.find(
-          (u) => u.uid !== src.uid && !u.stressed && !u.parasiteFor && u.location.zone === "niche" && cardDef(u.defId).kind === "Predator"
-        ) ?? p.board.find(
-          (u) => u.uid !== src.uid && !u.stressed && !u.parasiteFor && cardDef(u.defId).kind === "Predator"
-        );
-        if (allyPred) {
-          allyPred.tempThreat += 1;
-          affectedUids.push(allyPred.uid);
-          subtitle = `Rallied ${cardDef(allyPred.defId).name} (+1 Threat this Dusk)!`;
-          addLog(state, `${p.name} exerted Sidewinder at Home to boost ${cardDef(allyPred.defId).name} (+1T)!`);
-        } else {
-          addLog(state, `${p.name} exerted Sidewinder (no allied Predator to rally).`);
-        }
-      } else if (src.defId === "secretary_bird" || src.defId === "archerfish") {
+      } else if (src.defId === "archerfish") {
         const target = opp.board.find(
           (u) => u.uid === action.targetUid && !u.stressed && !u.parasiteFor && !u.faceDown && u.location.zone === "niche" && cardDef(u.defId).kind === "Prey"
         ) ?? opp.board.find(
@@ -4484,9 +4417,8 @@ function applyActionCore(state, action) {
         if (target) {
           affectedUids.push(target.uid);
           target.tempForage -= 1;
-          const verbName = src.defId === "secretary_bird" ? "Stomped" : "Sniped";
-          subtitle = `${verbName} ${cardDef(target.defId).name} (-1 Forage this Dusk)!`;
-          addLog(state, `${p.name} exerted ${def.name} at Home: ${verbName} ${cardDef(target.defId).name} (-1F)!`);
+          subtitle = `Sniped ${cardDef(target.defId).name} (-1 Forage this Dusk)!`;
+          addLog(state, `${p.name} exerted ${def.name} at Home: Sniped ${cardDef(target.defId).name} (-1F)!`);
         } else {
           addLog(state, `${p.name} exerted ${def.name} (no Exposed rival Prey).`);
         }
@@ -4686,21 +4618,9 @@ function applyActionCore(state, action) {
       }
       if (creature.defId === "desert_ostrich" && slot.max === 1 && slotWasEmpty) {
         creature.tempForage += 1;
-        awardBiomass(state, action.player, 1, "Desert Ostrich Fierce Sprint");
-        biomassDelta = { player: action.player, amount: 1, reason: "Fierce Sprint" };
-        extraNote += " \xB7 Fierce +1F & +1 Bio!";
-      }
-      if (creature.defId === "adelie_thief") {
-        const oppPrey = opp.board.filter(
-          (u) => !u.stressed && !u.parasiteFor && !u.faceDown && u.location.zone === "niche" && u.location.nicheId === niche.id && cardDef(u.defId).kind === "Prey"
-        ).sort((a, b) => (cardDef(b.defId).forage ?? 0) + b.tempForage - ((cardDef(a.defId).forage ?? 0) + a.tempForage))[0];
-        if (oppPrey) {
-          oppPrey.tempForage -= 1;
-          creature.tempForage += 1;
-          affectedUids.push(oppPrey.uid);
-          extraNote += ` \xB7 Stole +1F from ${cardDef(oppPrey.defId).name}!`;
-          addLog(state, `Ad\xE9lie Pebble Thief stole +1 Forage from ${cardDef(oppPrey.defId).name}!`);
-        }
+        awardBiomass(state, action.player, 1, "Desert Ostrich Sprint");
+        biomassDelta = { player: action.player, amount: 1, reason: "First-Mover Sprint" };
+        extraNote += " \xB7 +1F & +1 Bio!";
       }
       if (creature.defId === "emperor_scorpion") {
         const weakPrey = opp.board.filter(

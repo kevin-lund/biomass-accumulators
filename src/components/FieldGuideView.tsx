@@ -3,6 +3,12 @@ import { BIOLOGISTS, CARDS, NICHES, STARTER_DECKS } from '../engine/cards';
 import type { BiologistDef } from '../engine/types';
 import type { MatchRecordDoc } from '../services/matchService';
 import { AspectBadges, CardFrame } from './CardFrame';
+import {
+  AnchoredExplainer,
+  extractGlossaryEntries,
+  extractNicheExplainerEntries,
+  type GlossaryEntry,
+} from './KeywordGlossary';
 
 interface FieldGuideViewProps {
   records: MatchRecordDoc[];
@@ -16,33 +22,46 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
   const [section, setSection] = useState<CompendiumSection>('decks');
   const [selectedBio, setSelectedBio] = useState<BiologistDef['id']>('aris');
   const [packFilter, setPackFilter] = useState<1 | 2 | 3>(1);
+  const [explainer, setExplainer] = useState<{
+    anchorRect: DOMRect;
+    entries: GlossaryEntry[];
+  } | null>(null);
 
   const deck = STARTER_DECKS[selectedBio];
   const packIds = packFilter === 1 ? deck.pack1 : packFilter === 2 ? deck.pack2 : deck.pack3;
   const uniquePackIds = Array.from(new Set(packIds));
 
   return (
-    <div className="compendium-body">
+    <div className="compendium-body" onMouseLeave={() => setExplainer(null)}>
       {/* Compendium Section Tabs */}
       <div className="compendium-tabs">
         <button
           type="button"
           className={`folio-tab ${section === 'decks' ? 'active' : ''}`}
-          onClick={() => setSection('decks')}
+          onClick={() => {
+            setSection('decks');
+            setExplainer(null);
+          }}
         >
           Biologists &amp; Packs
         </button>
         <button
           type="button"
           className={`folio-tab ${section === 'niches' ? 'active' : ''}`}
-          onClick={() => setSection('niches')}
+          onClick={() => {
+            setSection('niches');
+            setExplainer(null);
+          }}
         >
           Epoch Niches ({Object.keys(NICHES).length})
         </button>
         <button
           type="button"
           className={`folio-tab ${section === 'history' ? 'active' : ''}`}
-          onClick={() => setSection('history')}
+          onClick={() => {
+            setSection('history');
+            setExplainer(null);
+          }}
         >
           Match Log ({records.length})
         </button>
@@ -112,7 +131,18 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
                   <span className="compendium-count-tag">
                     {count}× in Epoch {['I', 'II', 'III'][packFilter - 1]} Pack
                   </span>
-                  <CardFrame defId={id} variant="full" />
+                  <CardFrame
+                    defId={id}
+                    variant="full"
+                    onHoverUnit={payload => {
+                      if (!payload?.anchorRect) {
+                        setExplainer(null);
+                        return;
+                      }
+                      const entries = extractGlossaryEntries(payload.defId);
+                      setExplainer(entries.length > 0 ? { anchorRect: payload.anchorRect, entries } : null);
+                    }}
+                  />
                 </div>
               );
             })}
@@ -146,7 +176,15 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
                 </div>
                 <div className="compendium-slot-list">
                   {n.slots.map(s => (
-                    <div key={s.id} className="compendium-slot-row">
+                    <div
+                      key={s.id}
+                      className="compendium-slot-row"
+                      onMouseEnter={e => {
+                        const entries = extractNicheExplainerEntries(n.id, s);
+                        setExplainer(entries.length > 0 ? { anchorRect: e.currentTarget.getBoundingClientRect(), entries } : null);
+                      }}
+                      onMouseLeave={() => setExplainer(null)}
+                    >
                       <strong>
                         {s.label} ({s.role}
                         {s.max === 1 ? ' · Locks' : ' · Open'})
@@ -228,6 +266,12 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
           )}
         </div>
       )}
+
+      <AnchoredExplainer
+        anchorRect={explainer?.anchorRect ?? null}
+        entries={explainer?.entries ?? []}
+        preferredSide="right"
+      />
     </div>
   );
 }

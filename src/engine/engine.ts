@@ -1118,15 +1118,8 @@ export function canPlayCard(
 
   if (def.id === 'snap_freeze') {
     const hasOppPlant = opp.board.some(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed);
-    const hasOpenNamedSlot = state.activeNiches.some(nid => {
-      if (isNicheLocked(state, nid)) return false;
-      const n = NICHES[nid];
-      return n.slots.some(
-        s => s.max === 1 && !isSlotLocked(state, nid, s.id) && getSlotOccupants(state, nid, s.id).length === 0
-      );
-    });
-    if (!hasOppPlant && !hasOpenNamedSlot) {
-      return { ok: false, reason: 'Need a rival Healthy Plant or empty Named Slot' };
+    if (!hasOppPlant) {
+      return { ok: false, reason: 'Need a rival Healthy Plant to Parch' };
     }
   }
 
@@ -1587,11 +1580,10 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
 
       const slotF = getEffectiveSlotForageBonus(state, slot, def, hasArcherfish[opp]);
       const slotT = getEffectiveSlotThreatBonus(state, slot, def);
-      const leafcutterBonus = u.defId === 'leafcutter_ant' && preyCount[pid] >= 2 ? 1 : 0;
       const weatherF = droughtActiveBy[pid] && def.kind === 'Prey' && def.aspects.includes('A') ? 1 : 0;
       const lampreyPenalty = def.kind === 'Prey' ? getLampreyPenalty(state, pid, u.uid) : 0;
 
-      const rawF = Math.max(0, (def.forage ?? 0) + u.tempForage + slotF + weatherF + leafcutterBonus - lampreyPenalty);
+      const rawF = Math.max(0, (def.forage ?? 0) + u.tempForage + slotF + weatherF - lampreyPenalty);
       let t = (def.threat ?? 0) + u.tempThreat + slotT;
       if (u.doubleThreatThisDusk) t *= 2;
 
@@ -1876,13 +1868,6 @@ function resolveDuskAndCensus(state: GameState): void {
         addLog(state, `${cardDef(u.defId).name} (${state.players[pid].name}) sprung its Ambush in ${niche.name}!`);
       }
 
-      if (wasAmbush && u.defId === 'blind_cave_fish') {
-        state.players[pid].pendingBonusDawnDraw += 1;
-        bonusDawnDraw = 1;
-        revealNote = '+1 Bonus Dawn Draw!';
-        addLog(state, `Blind Cave Fish ambushed & granted +1 Bonus Dawn Draw!`);
-      }
-
       if (wasAmbush && u.defId === 'abyssal_anglerfish') {
         const oppPrey = state.players[opp].board
           .filter(x => !x.stressed && x.location.zone === 'niche' && x.location.nicheId === nicheId && cardDef(x.defId).kind === 'Prey')
@@ -2071,12 +2056,11 @@ function resolveDuskAndCensus(state: GameState): void {
         const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
         const slotF = getEffectiveSlotForageBonus(state, slot, def, hasArcherfish[opp]);
         const slotT = getEffectiveSlotThreatBonus(state, slot, def);
-        const leafBonus = u.defId === 'leafcutter_ant' && activePreyBySide[pid].length >= 2 ? 1 : 0;
         const weatherF = droughtActiveBy[pid] && def.kind === 'Prey' && def.aspects.includes('A') ? 1 : 0;
         const lampreyPen = def.kind === 'Prey' ? getLampreyPenalty(state, pid, u.uid) : 0;
         const f =
           def.kind === 'Prey'
-            ? Math.max(0, (def.forage ?? 0) + u.tempForage + slotF + weatherF + leafBonus - lampreyPen)
+            ? Math.max(0, (def.forage ?? 0) + u.tempForage + slotF + weatherF - lampreyPen)
             : 0;
         const t =
           def.kind === 'Predator'
@@ -2313,17 +2297,15 @@ function resolveDuskAndCensus(state: GameState): void {
       // (no matter how many Prey it overwhelmed) + card/Biologist bonuses!
       if (overwhelmedCount > 0 && evalRes[attacker].threat > 0) {
         const hunter = state.players[attacker];
-        const hasSidewinder = activePredsBySide[attacker].some(x => x.defId === 'sidewinder');
         const hasPolarBear = activePredsBySide[attacker].some(x => x.defId === 'polar_bear');
-        const sidewinderBonus = hasSidewinder ? 1 : 0;
+        const sidewinderBonus = 0;
         const polarBearBonus = hasPolarBear ? 2 : 0;
         const arisEpoch3Bonus = hunter.biologistId === 'aris' && hunter.epoch === 3 ? 1 : 0;
-        const huntTotal = 1 + sidewinderBonus + polarBearBonus + arisEpoch3Bonus;
+        const huntTotal = 1 + polarBearBonus + arisEpoch3Bonus;
 
         huntBioEarned[attacker] += huntTotal;
         awardBiomass(state, attacker, huntTotal, `Predator Hunt in ${niche.name}`, biomassGains);
         const parts = [`Predator Hunt (+1 Bio · ${overwhelmedCount} Prey scared)`];
-        if (sidewinderBonus > 0) parts.push('+1 Sidewinder');
         if (polarBearBonus > 0) parts.push('+2 Polar Bear');
         if (arisEpoch3Bonus > 0) parts.push('+1 Apex Trophy');
         const reason = parts.join(' · ');
@@ -2357,8 +2339,7 @@ function resolveDuskAndCensus(state: GameState): void {
         const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
         const baseForage = def.forage ?? 0;
         const slotBonus = getEffectiveSlotForageBonus(state, slot, def, hasArcherfish[opp]);
-        const leafBonus = u.defId === 'leafcutter_ant' && activePreyBySide[pid].length >= 2 ? 1 : 0;
-        const weatherBonus = (droughtActiveBy[pid] && def.aspects.includes('A') ? 1 : 0) + leafBonus;
+        const weatherBonus = droughtActiveBy[pid] && def.aspects.includes('A') ? 1 : 0;
         const rawForage = bd?.rawForage ?? Math.max(0, baseForage + u.tempForage + slotBonus + weatherBonus);
         const scarePenalty = bd?.scareApplied ?? 0;
         runningForage[pid] += effF;
@@ -2571,12 +2552,7 @@ function resolveDuskAndCensus(state: GameState): void {
       for (const u of state.players[loserPid].board) {
         if (u.stressed || u.parasiteFor || u.location.zone !== 'niche' || u.location.nicheId !== nicheId) continue;
         const slot = niche.slots.find(s => s.id === (u.location as { slotId: string }).slotId);
-        if (
-          slot?.protected ||
-          !slot?.hazardLosersStress ||
-          u.defId === 'dromedary_camel' ||
-          u.defId === 'mountain_goat'
-        ) {
+        if (slot?.protected || !slot?.hazardLosersStress) {
           continue;
         }
         const def = cardDef(u.defId);
@@ -3638,48 +3614,22 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
           break;
         }
         case 'snap_freeze': {
-          const wantSlotLock = Boolean(action.targetNicheId && action.targetSlotId);
-          if (wantSlotLock && action.targetNicheId && action.targetSlotId) {
-            const key = `${action.targetNicheId}:${action.targetSlotId}`;
-            if (!state.lockedSlots) state.lockedSlots = [];
-            if (!state.lockedSlots.includes(key)) state.lockedSlots.push(key);
-            const niche = NICHES[action.targetNicheId];
-            const slot = niche?.slots.find(s => s.id === action.targetSlotId);
-            subtitle = `Froze ${slot?.label ?? 'Named Slot'} in ${niche?.name ?? 'Niche'} for this Gen!`;
-            addLog(state, `${p.name} cast Snap Freeze — froze ${slot?.label ?? action.targetSlotId} in ${niche?.name ?? action.targetNicheId}!`);
+          const oppPlant =
+            opp.board.find(u => u.uid === action.targetUid && !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
+            opp.board.find(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed && u.exerted) ??
+            opp.board.find(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed);
+          if (oppPlant) {
+            affectedUids.push(oppPlant.uid);
+            const res = parchPlant(state, oppPlant, 'Snap Freeze');
+            if (res.stressedNow) stressedUids.push(oppPlant.uid);
+            subtitle = res.stressedNow
+              ? `Parched Exerted ${cardDef(oppPlant.defId).name} → Stressed immediately!`
+              : res.parchedArmed
+                ? `Parched ${cardDef(oppPlant.defId).name} (Stresses if Exerted this Gen!)`
+                : `${cardDef(oppPlant.defId).name} resisted with Hardy!`;
+            addLog(state, `${p.name} cast Snap Freeze on ${cardDef(oppPlant.defId).name}!`);
           } else {
-            const oppPlant =
-              opp.board.find(u => u.uid === action.targetUid && !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
-              opp.board.find(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed && u.exerted) ??
-              opp.board.find(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed);
-            if (oppPlant) {
-              affectedUids.push(oppPlant.uid);
-              const res = parchPlant(state, oppPlant, 'Snap Freeze');
-              if (res.stressedNow) stressedUids.push(oppPlant.uid);
-              subtitle = res.stressedNow
-                ? `Parched Exerted ${cardDef(oppPlant.defId).name} → Stressed immediately!`
-                : res.parchedArmed
-                  ? `Parched ${cardDef(oppPlant.defId).name} (Stresses if Exerted this Gen!)`
-                  : `${cardDef(oppPlant.defId).name} resisted with Hardy!`;
-              addLog(state, `${p.name} cast Snap Freeze on ${cardDef(oppPlant.defId).name}!`);
-            } else {
-              // Fallback to first empty unlocked Named Slot
-              let lockedLabel = '';
-              for (const nid of state.activeNiches) {
-                if (isNicheLocked(state, nid)) continue;
-                const niche = NICHES[nid];
-                const slot = niche.slots.find(
-                  s => s.max === 1 && !isSlotLocked(state, nid, s.id) && getSlotOccupants(state, nid, s.id).length === 0
-                );
-                if (slot) {
-                  if (!state.lockedSlots) state.lockedSlots = [];
-                  state.lockedSlots.push(`${nid}:${slot.id}`);
-                  lockedLabel = `${slot.label} in ${niche.name}`;
-                  break;
-                }
-              }
-              subtitle = lockedLabel ? `Froze ${lockedLabel}!` : 'Snap Freeze fizzled (no target)';
-            }
+            subtitle = 'Snap Freeze fizzled (no target)';
           }
           break;
         }
@@ -3720,11 +3670,7 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         }
         case 'sonar_pulse': {
           const got = drawCards(state, p, 2);
-          const ambusher = opp.board.find(u => u.faceDown);
-          if (ambusher) {
-            p.duskPeekNote = `Sonar detected: ${cardDef(ambusher.defId).name} hidden in Ambush!`;
-          }
-          subtitle = `Drew ${got} card(s)${ambusher ? ' & revealed hidden Ambush!' : ''}`;
+          subtitle = `Drew ${got} card(s)`;
           addLog(state, `${p.name} cast Sonar Pulse (drew ${got} card(s)).`);
           break;
         }
@@ -3916,36 +3862,7 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         } else {
           addLog(state, `${p.name} exerted Venus Flytrap (no Exposed rival Prey).`);
         }
-      } else if (src.defId === 'sidewinder') {
-        const allyPred =
-          p.board.find(
-            u =>
-              u.uid === action.targetUid &&
-              u.uid !== src.uid &&
-              !u.stressed &&
-              !u.parasiteFor &&
-              cardDef(u.defId).kind === 'Predator'
-          ) ??
-          p.board.find(
-            u =>
-              u.uid !== src.uid &&
-              !u.stressed &&
-              !u.parasiteFor &&
-              u.location.zone === 'niche' &&
-              cardDef(u.defId).kind === 'Predator'
-          ) ??
-          p.board.find(
-            u => u.uid !== src.uid && !u.stressed && !u.parasiteFor && cardDef(u.defId).kind === 'Predator'
-          );
-        if (allyPred) {
-          allyPred.tempThreat += 1;
-          affectedUids.push(allyPred.uid);
-          subtitle = `Rallied ${cardDef(allyPred.defId).name} (+1 Threat this Dusk)!`;
-          addLog(state, `${p.name} exerted Sidewinder at Home to boost ${cardDef(allyPred.defId).name} (+1T)!`);
-        } else {
-          addLog(state, `${p.name} exerted Sidewinder (no allied Predator to rally).`);
-        }
-      } else if (src.defId === 'secretary_bird' || src.defId === 'archerfish') {
+      } else if (src.defId === 'archerfish') {
         const target =
           opp.board.find(
             u =>
@@ -3962,9 +3879,8 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         if (target) {
           affectedUids.push(target.uid);
           target.tempForage -= 1;
-          const verbName = src.defId === 'secretary_bird' ? 'Stomped' : 'Sniped';
-          subtitle = `${verbName} ${cardDef(target.defId).name} (-1 Forage this Dusk)!`;
-          addLog(state, `${p.name} exerted ${def.name} at Home: ${verbName} ${cardDef(target.defId).name} (-1F)!`);
+          subtitle = `Sniped ${cardDef(target.defId).name} (-1 Forage this Dusk)!`;
+          addLog(state, `${p.name} exerted ${def.name} at Home: Sniped ${cardDef(target.defId).name} (-1F)!`);
         } else {
           addLog(state, `${p.name} exerted ${def.name} (no Exposed rival Prey).`);
         }
@@ -4204,37 +4120,15 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         extraNote += ` · +${bonusF}F (Root Network)`;
       }
 
-      // Desert Ostrich (Fierce): first into empty Named Slot -> +1 Forage & +1 direct Biomass!
+      // Desert Ostrich: first into empty Named Slot -> +1 Forage & +1 direct Biomass!
       if (creature.defId === 'desert_ostrich' && slot.max === 1 && slotWasEmpty) {
         creature.tempForage += 1;
-        awardBiomass(state, action.player, 1, 'Desert Ostrich Fierce Sprint');
-        biomassDelta = { player: action.player, amount: 1, reason: 'Fierce Sprint' };
-        extraNote += ' · Fierce +1F & +1 Bio!';
+        awardBiomass(state, action.player, 1, 'Desert Ostrich Sprint');
+        biomassDelta = { player: action.player, amount: 1, reason: 'First-Mover Sprint' };
+        extraNote += ' · +1F & +1 Bio!';
       }
 
-      // Adélie Pebble Thief: steals +1 Forage from strongest rival Prey already in this Niche!
-      if (creature.defId === 'adelie_thief') {
-        const oppPrey = opp.board
-          .filter(
-            u =>
-              !u.stressed &&
-              !u.parasiteFor &&
-              !u.faceDown &&
-              u.location.zone === 'niche' &&
-              u.location.nicheId === niche.id &&
-              cardDef(u.defId).kind === 'Prey'
-          )
-          .sort((a, b) => (cardDef(b.defId).forage ?? 0) + b.tempForage - ((cardDef(a.defId).forage ?? 0) + a.tempForage))[0];
-        if (oppPrey) {
-          oppPrey.tempForage -= 1;
-          creature.tempForage += 1;
-          affectedUids.push(oppPrey.uid);
-          extraNote += ` · Stole +1F from ${cardDef(oppPrey.defId).name}!`;
-          addLog(state, `Adélie Pebble Thief stole +1 Forage from ${cardDef(oppPrey.defId).name}!`);
-        }
-      }
-
-      // Emperor Scorpion (Fierce): deal -1 Forage this Dusk to weakest opposing Exposed Prey here
+      // Emperor Scorpion: deal -1 Forage this Dusk to weakest opposing Exposed Prey here
       if (creature.defId === 'emperor_scorpion') {
         const weakPrey = opp.board
           .filter(

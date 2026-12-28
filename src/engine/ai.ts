@@ -174,20 +174,6 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
     if (fc.defId === 'snap_freeze') {
       const oppPlant = pickBestParchPlant();
-      if (oppPlant && (oppPlant.exerted || countDependentsOnHost(state, oppPlant.uid) > 0)) {
-        return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: oppPlant.uid };
-      }
-      // Or freeze an empty Named Slot on a high-value Niche!
-      for (const nid of state.activeNiches) {
-        if (isNicheLocked(state, nid)) continue;
-        const n = NICHES[nid];
-        const openSlot = n.slots.find(
-          s => s.max === 1 && !isSlotLocked(state, nid, s.id) && getSlotOccupants(state, nid, s.id).length === 0
-        );
-        if (openSlot) {
-          return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetNicheId: nid, targetSlotId: openSlot.id };
-        }
-      }
       if (oppPlant) {
         return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: oppPlant.uid };
       }
@@ -440,32 +426,10 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
   }
 
-  // 8b. Use Home Exert abilities on remaining Sheltered Predators (Sidewinder Rally, Secretary Bird Stomp, Archerfish Jet!)
-  const sidewinderHome = me.board.find(
-    u =>
-      u.defId === 'sidewinder' &&
-      u.location.zone === 'home' &&
-      isOrganismActive(state, u) &&
-      !u.exerted &&
-      !u.acclimating
-  );
-  if (sidewinderHome) {
-    const allyContestingPred = me.board.find(
-      u => u.uid !== sidewinderHome.uid && !u.stressed && !u.parasiteFor && u.location.zone === 'niche' && cardDef(u.defId).kind === 'Predator'
-    );
-    if (allyContestingPred) {
-      return {
-        type: 'ACTIVATE_ABILITY',
-        player: pid,
-        sourceUid: sidewinderHome.uid,
-        targetUid: allyContestingPred.uid,
-      };
-    }
-  }
-
+  // 8b. Use Home Exert abilities on remaining Sheltered Predators (Archerfish Water Jet!)
   const snipePredHome = me.board.find(
     u =>
-      (u.defId === 'secretary_bird' || u.defId === 'archerfish') &&
+      u.defId === 'archerfish' &&
       u.location.zone === 'home' &&
       isOrganismActive(state, u) &&
       !u.exerted &&

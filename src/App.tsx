@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { chooseAiAction } from './engine/ai';
-import { BIOLOGISTS } from './engine/cards';
+import { BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc } from './engine/cards';
 import { applyAction, createGame, getPlayerBiomass } from './engine/engine';
 import type { BiologistDef, GameAction, GameState, PlayerId } from './engine/types';
 import { ArenaView } from './components/ArenaView';
@@ -598,7 +598,12 @@ export function App() {
                           }}
                           title={`Face ${BIOLOGISTS[bid].name}`}
                         >
-                          <img src={`/art/biologists/${bid}.webp`} alt={BIOLOGISTS[bid].name} className="rival-orb-img" />
+                          <img
+                            src={biologistPortraitSrc(bid, 1)}
+                            alt={BIOLOGISTS[bid].name}
+                            className="rival-orb-img"
+                            style={{ objectPosition: biologistPortraitFocus(bid, 1) }}
+                          />
                           <span className="rival-orb-name">{BIOLOGISTS[bid].name.replace(/^(Dr\.|Prof\.)\s*/, '').split(' ')[0]}</span>
                         </button>
                       ))}
@@ -698,7 +703,12 @@ export function App() {
                           }
                         }}
                       >
-                        <img src={`/art/biologists/${bid}.webp`} alt={b.name} className="bio-banner-art" />
+                        <img
+                          src={biologistPortraitSrc(bid, 1)}
+                          alt={b.name}
+                          className="bio-banner-art"
+                          style={{ objectPosition: biologistPortraitFocus(bid, 1) }}
+                        />
                         <div className="bio-banner-scrim" />
                         <div className="bio-banner-top">
                           <AspectBadges aspects={b.aspects} size={17} />

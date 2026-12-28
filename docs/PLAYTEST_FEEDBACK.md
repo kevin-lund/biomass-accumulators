@@ -50,6 +50,11 @@ bun run reports -- --status RPT-XXXX fixed "Resolution summary"
 - **Note:** *"Every card has multiple things going on. Especially for lower curve cards, we should pare back the complexity massively. Vanilla and French Vanilla creatures are fine."*
 - **Resolution:** Simplified Pack I (and stray Pack II riders) across all 4 Biologists into crisp Vanilla & single-keyword French-Vanilla cards with clear Aspect stat/cost identities (`Leafcutter Column` `0E 2F` Vanilla, `Sidewinder` `1E 2T` Vanilla, `Secretary Bird` `1E 1T Swift`, `Horned Lizard` `2E 3F Gorge 1`, `Jerboa` & `Adélie Pebble Thief` `1E 1F Scavenge`, `Krill Swarm` `1E 2F Drift`, `Blind Cave Fish` `2E 2F Ambush`, `Mountain Goat` `2E 2F Hardy`, `Snap Freeze` `1E Parch`, `Sonar Pulse` `2E Draw 2`, `Cuckoo Usurper` moved to Pack II). Retired `Fierce` and `Symbiosis` umbrella tags, stripped all parenthetical reminder text and basic-Plant boilerplate across `CARDS`, added semantic keyword pills and clean vanilla dividers (`BASIC FLORA` / `APEX SPECIMEN` / `FIELD SPECIMEN`) on `CardFrame`, and built the universal auto-flipping side-docked `AnchoredExplainer` (`KeywordGlossary.tsx`) across Hand cards, Board units, Niches & Named Slots, Weather emblems, Draw/Discard Pile drawers, Field Compendium, and Dusk Showdown cards.
 
+### [RPT-HYX3] 3-Epoch Biologist Portrait Evolution & Distinct Framing / Pose Variety
+- **Category:** Art / UX · **Status:** Fixed (v0.11)
+- **Note:** *"Scientist portraits all have the same framing and poses. Give some variety."*
+- **Resolution:** Generated 12 traditional oil-on-canvas portraits (`4 Biologists × 3 Epochs`) with completely distinct camera angles, poses, lighting, and comedic escalation arcs — including a brand-new Scandinavian platinum-braided, navy-parka **Dr. Linnea Frost** distinct from Dr. Mara Vance. Wired dynamic Epoch I → II → III portraits into the **3D-flipping Epoch Evolution Ceremony** (`EvolutionCeremony.tsx`), live **Biologist Medallion** + hover popover thumbnails (`TabletopHud.tsx`), **Compendium 3-Epoch Triptych** (`FieldGuideView.tsx`), **Victory Census** (`ArenaView.tsx`), and **Title Screen** (`App.tsx`) with per-portrait focal alignment (`biologistPortraitFocus`).
+
 ### [Manual-001] Multi-action creatures (Desert Ostrich, Rattlesnakes) unable to Contest Niches
 - **Category:** Bug · **Status:** Fixed (v0.7.1)
 - **Resolution:** Moved `.fauna-action-overlay` outside `.fauna-art-wrap`'s `overflow: hidden` and updated 1-click creature selection to immediately highlight valid Niche slots while floating secondary `✦ Ability` / `⇄ Migrate` brass pills cleanly above the card.
@@ -58,7 +63,4 @@ bun run reports -- --status RPT-XXXX fixed "Resolution summary"
 
 ## Logged Design, Art & Polish Backlog
 
-### [RPT-HYX3] Biologist Portrait Framing & Pose Variety
-- **Category:** Art / UX · **Status:** Logged
-- **Note:** *"Scientist portraits all have the same framing and poses. Give some variety."*
-- **Notes:** Regenerate 3 of the 4 Biologist oil portraits with genuinely distinct angles, lighting, and candid field compositions (e.g., low-angle canyon expedition shot, atmospheric lantern-lit sub viewport close-up, crouched botanical sketching in mossy canopy, wide wind-swept glacier ridge silhouette).
+*(All open playtest reports resolved! Ready for next playtest pass.)*

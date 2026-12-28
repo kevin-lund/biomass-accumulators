@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BIOLOGISTS, CARDS, NICHES, STARTER_DECKS } from '../engine/cards';
+import { BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc, CARDS, NICHES, STARTER_DECKS } from '../engine/cards';
 import type { BiologistDef } from '../engine/types';
 import type { MatchRecordDoc } from '../services/matchService';
 import { AspectBadges, CardFrame } from './CardFrame';
@@ -98,11 +98,25 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
           </div>
 
           <div className="compendium-bio-banner">
-            <img
-              src={`/art/biologists/${selectedBio}.webp`}
-              alt={BIOLOGISTS[selectedBio].name}
-              className="bio-portrait-frame bio-portrait-sm"
-            />
+            <div className="compendium-evo-triptych" aria-label="Biologist Epoch Portrait Evolution">
+              {([1, 2, 3] as const).map(ep => (
+                <button
+                  key={ep}
+                  type="button"
+                  className={`compendium-evo-portrait-btn ${packFilter === ep ? 'is-active' : ''}`}
+                  onClick={() => setPackFilter(ep)}
+                  title={`View Epoch ${['I', 'II', 'III'][ep - 1]} Portrait & Pack`}
+                >
+                  <img
+                    src={biologistPortraitSrc(selectedBio, ep)}
+                    alt={`${BIOLOGISTS[selectedBio].name} — Epoch ${['I', 'II', 'III'][ep - 1]}`}
+                    className="compendium-evo-portrait-img"
+                    style={{ objectPosition: biologistPortraitFocus(selectedBio, ep) }}
+                  />
+                  <span className="compendium-evo-ep-tag">Epoch {['I', 'II', 'III'][ep - 1]}</span>
+                </button>
+              ))}
+            </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                 <div>
@@ -115,7 +129,12 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
               </div>
               <div className="compendium-stages-grid">
                 {BIOLOGISTS[selectedBio].epochAbilities.map((ab, idx) => (
-                  <div key={idx} className="compendium-stage-box">
+                  <div
+                    key={idx}
+                    className={`compendium-stage-box ${packFilter === idx + 1 ? 'is-active-stage' : ''}`}
+                    onClick={() => setPackFilter((idx + 1) as 1 | 2 | 3)}
+                    style={{ cursor: 'pointer' }}
+                  >
                     <strong>{ab.name}:</strong> {ab.text}
                   </div>
                 ))}

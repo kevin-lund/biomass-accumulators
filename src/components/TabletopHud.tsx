@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BIOLOGISTS } from '../engine/cards';
+import { BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc } from '../engine/cards';
 import { cardDef, getHandRefillTarget } from '../engine/engine';
 import type { ActiveAdaptation, BiologistId, GameState } from '../engine/types';
 import { AspectCoinGroup } from './Icons';
@@ -55,8 +55,19 @@ export function BiologistMedallion({
   const [showEpochs, setShowEpochs] = useState(false);
   const [displayBiomass, setDisplayBiomass] = useState(biomass);
   const [bioDeltaPop, setBioDeltaPop] = useState<{ key: number; delta: number } | null>(null);
+  const [epochMorphPulse, setEpochMorphPulse] = useState(false);
   const prevBiomassRef = useRef(biomass);
+  const prevEpochRef = useRef(epoch);
   const deltaKeyRef = useRef(0);
+
+  useEffect(() => {
+    if (epoch !== prevEpochRef.current) {
+      prevEpochRef.current = epoch;
+      setEpochMorphPulse(true);
+      const t = window.setTimeout(() => setEpochMorphPulse(false), 1100);
+      return () => window.clearTimeout(t);
+    }
+  }, [epoch]);
 
   useEffect(() => {
     const prev = prevBiomassRef.current;
@@ -99,7 +110,7 @@ export function BiologistMedallion({
 
   return (
     <div
-      className={`bio-medallion ${isActiveTurn ? 'is-active-turn' : ''} ${isLocal ? 'is-local' : 'is-opp'} ${bioDeltaPop ? 'is-biomass-pulsing' : ''}`}
+      className={`bio-medallion ${isActiveTurn ? 'is-active-turn' : ''} ${isLocal ? 'is-local' : 'is-opp'} ${bioDeltaPop ? 'is-biomass-pulsing' : ''} ${epochMorphPulse ? 'is-epoch-morphing' : ''}`}
       data-bio-anchor={isLocal ? 'my' : 'opp'}
       onMouseEnter={() => setShowEpochs(true)}
       onMouseLeave={() => setShowEpochs(false)}
@@ -118,9 +129,11 @@ export function BiologistMedallion({
           />
         </svg>
         <img
-          src={`/art/biologists/${biologistId}.webp`}
-          alt={bio.name}
-          className="bio-medallion-img"
+          key={`${biologistId}-e${epoch}`}
+          src={biologistPortraitSrc(biologistId, epoch)}
+          alt={`${bio.name} (Epoch ${EPOCH_ROMAN[epoch - 1]})`}
+          className={`bio-medallion-img ${epochMorphPulse ? 'anim-portrait-swap' : ''}`}
+          style={{ objectPosition: biologistPortraitFocus(biologistId, epoch) }}
         />
         {hasInitiative && (
           <span className="initiative-pip" title="Holds Initiative (Acts First & Wins Exact Ties)">
@@ -223,7 +236,7 @@ export function BiologistMedallion({
         </div>
       )}
 
-      {/* Hover Popover for All 3 Epoch Abilities (clearly marking ONLY the current one as LIVE) */}
+      {/* Hover Popover for All 3 Epoch Abilities + Portrait Evolution Thumbnails */}
       {showEpochs && (
         <div className={`bio-stages-popover ${isLocal ? 'pop-up' : 'pop-down'}`}>
           <div className="pop-header">
@@ -231,15 +244,21 @@ export function BiologistMedallion({
             <span>1 Active Ability Per Epoch (Swaps on Gen 3 &amp; Gen 6)</span>
           </div>
           {bio.epochAbilities.map((ab, idx) => {
-            const isCurrent = epoch === idx + 1;
+            const epNum = (idx + 1) as 1 | 2 | 3;
+            const isCurrent = epoch === epNum;
             return (
               <div
                 key={ab.name}
                 className={`pop-stage ${isCurrent ? 'unlocked is-live-epoch' : ''}`}
               >
-                <span className="pop-stage-dot">{isCurrent ? '★' : '○'}</span>
+                <img
+                  src={biologistPortraitSrc(biologistId, epNum)}
+                  alt={`${bio.name} Epoch ${EPOCH_ROMAN[idx]}`}
+                  className="pop-stage-thumb"
+                  style={{ objectPosition: biologistPortraitFocus(biologistId, epNum) }}
+                />
                 <span>
-                  <strong>{ab.name}:</strong> {ab.text}
+                  <strong>{isCurrent ? '★ ' : ''}{ab.name}:</strong> {ab.text}
                 </span>
               </div>
             );

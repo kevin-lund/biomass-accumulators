@@ -105,6 +105,21 @@ export const BIOLOGISTS: Record<BiologistDef['id'], BiologistDef> = {
   },
 };
 
+export function biologistPortraitSrc(biologistId: BiologistDef['id'], epoch: 1 | 2 | 3 = 1): string {
+  return `/art/biologists/${biologistId}_e${epoch}.webp`;
+}
+
+const BIOLOGIST_PORTRAIT_FOCUS: Record<BiologistDef['id'], Record<1 | 2 | 3, string>> = {
+  aris: { 1: '54% 18%', 2: '46% 20%', 3: '50% 16%' },
+  mara: { 1: '50% 26%', 2: '48% 32%', 3: '50% 30%' },
+  bramble: { 1: '56% 24%', 2: '46% 24%', 3: '50% 26%' },
+  linnea: { 1: '46% 22%', 2: '48% 28%', 3: '42% 18%' },
+};
+
+export function biologistPortraitFocus(biologistId: BiologistDef['id'], epoch: 1 | 2 | 3 = 1): string {
+  return BIOLOGIST_PORTRAIT_FOCUS[biologistId]?.[epoch] ?? '50% 22%';
+}
+
 export const CARDS: Record<string, CardDefinition> = {
   // ===== TOKENS (WASTELAND & RECLAIMED CANOPY SPROUT) =====
   barren_soil: {

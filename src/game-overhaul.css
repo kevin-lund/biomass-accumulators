@@ -4048,3 +4048,186 @@ button.deck-card-stack.is-clickable:hover .deck-top-card {
   color: #bbf7d0;
 }
 
+/* ============================================================================
+   v0.11: 3-EPOCH BIOLOGIST PORTRAIT EVOLUTION (3D FLIP, MEDALLION, COMPENDIUM)
+   ============================================================================ */
+
+.evo-portrait-flip-stage {
+  width: 96px;
+  height: 118px;
+  perspective: 900px;
+}
+
+.evo-portrait-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.evo-portrait-flip-stage.is-flipped .evo-portrait-flipper {
+  transform: rotateY(180deg);
+}
+
+.evo-portrait-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2.5px solid #e7be6a;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.78);
+}
+
+.evo-portrait-face.face-new {
+  transform: rotateY(180deg);
+  border-color: #fde047;
+  box-shadow: 0 0 26px rgba(250, 204, 21, 0.55), 0 8px 24px rgba(0, 0, 0, 0.85);
+}
+
+.evo-portrait-flip-stage .evo-portrait-img {
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.evo-portrait-flip-stage .evo-portrait-ring {
+  inset: -6px;
+  border-radius: 18px;
+  border-style: solid;
+  border-color: rgba(253, 224, 71, 0.55);
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+  animation: evoAuraPulse 2s ease-in-out infinite;
+}
+
+@keyframes evoAuraPulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+.evo-portrait-flip-stage .evo-portrait-badge {
+  bottom: -9px;
+  z-index: 4;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
+}
+
+@media (max-height: 760px) {
+  .evo-portrait-flip-stage {
+    width: 80px;
+    height: 98px;
+  }
+}
+
+/* Medallion portrait swap shimmer on Evolution */
+.bio-medallion.is-epoch-morphing .bio-ring-wrap {
+  filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.75));
+}
+
+.bio-medallion-img.anim-portrait-swap {
+  animation: bioPortraitSwap 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bioPortraitSwap {
+  0% {
+    transform: scale(0.75) rotateY(-90deg);
+    filter: brightness(2);
+  }
+  55% {
+    transform: scale(1.08) rotateY(12deg);
+    filter: brightness(1.35);
+  }
+  100% {
+    transform: scale(1) rotateY(0deg);
+    filter: brightness(1);
+  }
+}
+
+/* Biologist Hover Popover 3-Epoch Portrait Thumbnails */
+.pop-stage-thumb {
+  width: 30px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  object-fit: cover;
+  border: 1.5px solid rgba(206, 174, 108, 0.48);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  filter: saturate(0.7) brightness(0.85);
+}
+
+.pop-stage.is-live-epoch .pop-stage-thumb {
+  border-color: #facc15;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+  filter: none;
+}
+
+/* Compendium 3-Epoch Portrait Triptych */
+.compendium-evo-triptych {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.compendium-evo-portrait-btn {
+  position: relative;
+  width: 78px;
+  height: 104px;
+  padding: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 2px solid rgba(196, 162, 96, 0.42);
+  background: #17120c;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+  filter: brightness(0.82) saturate(0.85);
+}
+
+.compendium-evo-portrait-btn:hover {
+  transform: translateY(-3px);
+  border-color: rgba(242, 206, 126, 0.85);
+  filter: brightness(1) saturate(1);
+}
+
+.compendium-evo-portrait-btn.is-active {
+  border-color: #facc15;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.35), 0 6px 16px rgba(0, 0, 0, 0.7);
+  transform: translateY(-2px) scale(1.04);
+  filter: none;
+  z-index: 2;
+}
+
+.compendium-evo-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.compendium-evo-ep-tag {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  background: linear-gradient(180deg, transparent, rgba(14, 10, 6, 0.92));
+  color: #f5e6c4;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.compendium-evo-portrait-btn.is-active .compendium-evo-ep-tag {
+  color: #fde047;
+}
+
+.compendium-stage-box.is-active-stage {
+  border-color: rgba(250, 204, 21, 0.65);
+  background: rgba(250, 204, 21, 0.08);
+}
+
+

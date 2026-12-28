@@ -3315,12 +3315,20 @@ export function ArenaView({
             <div className="folio-modal folio-victory">
               <div className="victory-portraits-row">
                 <div className={`victory-bio-seal ${state.winner === localPlayer ? 'is-winner' : ''}`}>
-                  <img src={`/art/biologists/${me.biologistId}.webp`} alt={me.name} />
+                  <img
+                    src={`/art/biologists/${me.biologistId}_e${me.epoch}.webp`}
+                    alt={me.name}
+                    style={{ objectPosition: '50% 22%' }}
+                  />
                   <span className="victory-bio-score">{myBiomass} BIO</span>
                 </div>
                 <span className="victory-vs-mark">VS</span>
                 <div className={`victory-bio-seal ${state.winner === oppId ? 'is-winner' : ''}`}>
-                  <img src={`/art/biologists/${opp.biologistId}.webp`} alt={opp.name} />
+                  <img
+                    src={`/art/biologists/${opp.biologistId}_e${opp.epoch}.webp`}
+                    alt={opp.name}
+                    style={{ objectPosition: '50% 22%' }}
+                  />
                   <span className="victory-bio-score">{oppBiomass} BIO</span>
                 </div>
               </div>

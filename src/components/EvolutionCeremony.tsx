@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BIOLOGISTS, CARDS } from '../engine/cards';
+import { BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc, CARDS } from '../engine/cards';
 import type { BiologistDef, PlayerDawnSummary } from '../engine/types';
 import { sfx } from '../services/sfx';
 import { CardFrame } from './CardFrame';
@@ -41,12 +41,14 @@ export function EvolutionCeremony({
   onComplete,
 }: EvolutionCeremonyProps) {
   const [beat, setBeat] = useState<CeremonyBeat>('ability_swap');
+  const [portraitFlipped, setPortraitFlipped] = useState(false);
   const [closing, setClosing] = useState(false);
   const completedRef = useRef(false);
   const riffleFiredRef = useRef(false);
 
   const bio = BIOLOGISTS[biologistId];
   const meta = EPOCH_TITLES[epoch];
+  const prevEpoch = (epoch - 1) as 1 | 2;
   const prevAbility = bio.epochAbilities[epoch - 2];
   const nextAbility = bio.epochAbilities[epoch - 1];
 
@@ -86,11 +88,16 @@ export function EvolutionCeremony({
     const scale = fastMode ? 0.52 : 1;
     sfx.evolutionFanfare(epoch);
 
+    const tFlip = window.setTimeout(() => {
+      setPortraitFlipped(true);
+      sfx.cardFlip();
+    }, Math.round(360 * scale));
+
     const t1 = window.setTimeout(() => {
       setBeat('pack_fan');
       sfx.cardFlip();
       window.setTimeout(() => sfx.cardSlide(), Math.round(140 * scale));
-    }, Math.round(1050 * scale));
+    }, Math.round(1150 * scale));
 
     const t2 = window.setTimeout(() => {
       setBeat('merge_riffle');
@@ -100,13 +107,14 @@ export function EvolutionCeremony({
         onTriggerDeckRiffle();
       }
       window.setTimeout(() => sfx.deckRiffle(12), Math.round(140 * scale));
-    }, Math.round(2150 * scale));
+    }, Math.round(2250 * scale));
 
     const t3 = window.setTimeout(() => {
       finish();
-    }, Math.round(3150 * scale));
+    }, Math.round(3250 * scale));
 
     return () => {
+      window.clearTimeout(tFlip);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.clearTimeout(t3);
@@ -148,12 +156,31 @@ export function EvolutionCeremony({
           <p className="evo-subtitle">{meta.subtitle}</p>
         </header>
 
-        {/* Beat 1: Biologist Ability Swap + Refill Upgrade */}
+        {/* Beat 1: Biologist Portrait Flip + Ability Swap + Refill Upgrade */}
         <section className={`evo-biologist-row ${beat === 'ability_swap' ? 'is-focus' : 'is-docked'}`}>
-          <div className="evo-portrait-frame">
-            <img src={`/art/biologists/${biologistId}.webp`} alt={bio.name} className="evo-portrait-img" />
+          <div className={`evo-portrait-frame evo-portrait-flip-stage ${portraitFlipped ? 'is-flipped' : ''}`}>
+            <div className="evo-portrait-flipper">
+              <div className="evo-portrait-face face-old">
+                <img
+                  src={biologistPortraitSrc(biologistId, prevEpoch)}
+                  alt={`${bio.name} (Epoch ${prevEpoch})`}
+                  className="evo-portrait-img"
+                  style={{ objectPosition: biologistPortraitFocus(biologistId, prevEpoch) }}
+                />
+              </div>
+              <div className="evo-portrait-face face-new">
+                <img
+                  src={biologistPortraitSrc(biologistId, epoch)}
+                  alt={`${bio.name} (Epoch ${epoch})`}
+                  className="evo-portrait-img"
+                  style={{ objectPosition: biologistPortraitFocus(biologistId, epoch) }}
+                />
+              </div>
+            </div>
             <div className="evo-portrait-ring" />
-            <span className="evo-portrait-badge">E·{meta.roman}</span>
+            <span className="evo-portrait-badge">
+              E·{portraitFlipped ? meta.roman : prevEpoch === 1 ? 'I' : 'II'}
+            </span>
           </div>
 
           <div className="evo-ability-transition">

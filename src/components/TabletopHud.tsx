@@ -214,28 +214,22 @@ interface PhaseDialProps {
 }
 
 export function PhaseDial({ generation, epoch, phase, activePlayerName, isMyTurn }: PhaseDialProps) {
-  const steps: { id: 'daylight' | 'dusk_drift' | 'game_over'; label: string }[] = [
-    { id: 'daylight', label: 'Daylight' },
-    { id: 'dusk_drift', label: 'Dusk' },
-    { id: 'game_over', label: 'End' },
-  ];
+  const phaseGlyph = phase === 'dusk_drift' ? '☾' : phase === 'game_over' ? '★' : '☀';
+  const phaseName = phase === 'dusk_drift' ? 'Dusk Currents' : phase === 'game_over' ? 'Final Census' : 'Daylight';
 
   return (
-    <div className="phase-dial">
-      <div className="phase-dial-top">
-        <span className="gen-crest" id="gen-indicator">
-          G{generation} · E{EPOCH_ROMAN[epoch - 1]}
-        </span>
-        <span className={`turn-indicator ${isMyTurn ? 'my-turn' : ''}`}>
-          {phase === 'game_over' ? 'CENSUS' : isMyTurn ? 'YOUR TURN' : `${activePlayerName}`}
-        </span>
-      </div>
-      <div className="phase-dial-arc dial-3">
-        {steps.map(s => (
-          <span key={s.id} className={`dial-node ${phase === s.id ? 'active' : ''}`}>
-            {s.label}
+    <div className={`phase-dial phase-compass ${isMyTurn ? 'is-my-turn' : ''}`} title={`Generation ${generation} · Epoch ${EPOCH_ROMAN[epoch - 1]} · ${phaseName}`}>
+      <div className="phase-compass-ring">
+        <span className="phase-compass-glyph" aria-hidden="true">{phaseGlyph}</span>
+        <div className="phase-compass-core">
+          <span className="gen-crest" id="gen-indicator">
+            GEN {generation}
           </span>
-        ))}
+          <span className="epoch-crest">EPOCH {EPOCH_ROMAN[epoch - 1]}</span>
+        </div>
+      </div>
+      <div className={`turn-indicator ${isMyTurn ? 'my-turn' : ''}`}>
+        {phase === 'game_over' ? 'CENSUS' : isMyTurn ? 'YOUR TURN' : activePlayerName}
       </div>
     </div>
   );

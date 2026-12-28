@@ -330,14 +330,22 @@ export function App() {
       {/* ===== SCENE 2B: CARD FORGE & POWER BUDGET DEV STUDIO ===== */}
       {screen === 'forge' && <CardForgeView onBack={() => setScreen('title')} />}
 
-      {/* ===== SCENE 3: ATMOSPHERIC GAME TITLE SCREEN & EXPEDITION LOBBY ===== */}
+      {/* ===== SCENE 3: CINEMATIC GAME TITLE SCREEN & EXPEDITION LOBBY ===== */}
       {(screen === 'title' || (screen === 'online' && !isPlayingOnline)) && (
-        <div className="title-screen">
-          {/* Painted atmospheric ecological backdrop */}
+        <div className="title-screen title-game-shell">
+          {/* Painted living-valley key art + sunlit atmospheric particles */}
           <div className="title-backdrop-art" aria-hidden="true" />
-          <div className="title-vignette" aria-hidden="true" />
+          <div className="title-atmosphere-veil" aria-hidden="true" />
+          <div className="title-spores" aria-hidden="true">
+            <span className="spore s1" />
+            <span className="spore s2" />
+            <span className="spore s3" />
+            <span className="spore s4" />
+            <span className="spore s5" />
+            <span className="spore s6" />
+          </div>
 
-          {/* Minimal Top-Right Diegetic Game Utility Dock */}
+          {/* Minimal Top-Right Carved Brass Utility Bar */}
           <div className="title-top-dock">
             <button
               type="button"
@@ -359,16 +367,16 @@ export function App() {
                 setCompendiumOpen(true);
               }}
             >
-              📖 Field Compendium
+              📖 Compendium
             </button>
             <button
               type="button"
               id="btn-title-sfx"
-              className="dock-btn"
+              className="dock-btn dock-btn-icon"
               onClick={() => setMuted(sfx.toggleMute())}
               title={muted ? 'Unmute Sound' : 'Mute Sound'}
             >
-              {muted ? '🔇 Muted' : '🔊 Sound'}
+              {muted ? '🔇' : '🔊'}
             </button>
             {user ? (
               <button
@@ -386,78 +394,51 @@ export function App() {
                 className="dock-btn dock-btn-gold"
                 onClick={() => ensureSignedIn()}
               >
-                Sign in with Google
+                Sign In
               </button>
             )}
           </div>
 
-          <div className="title-center-stage">
-            {/* Game Title Crest */}
-            <header className="title-crest">
-              <div className="title-emblem-svg" aria-hidden="true">
-                <svg viewBox="0 0 64 42" width="58" height="38">
-                  <path
-                    d="M32 4 36.5 15.5 48 20 36.5 24.5 32 36 27.5 24.5 16 20 27.5 15.5Z"
-                    fill="rgba(229,196,117,0.2)"
-                    stroke="#f5df9f"
-                    strokeWidth="1.6"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="32" cy="20" r="4" fill="#34d399" stroke="#f5df9f" strokeWidth="1.4" />
-                  <path
-                    d="M8 20c5-6 10-8 16-8M56 20c-5-6-10-8-16-8M8 20c5 6 10 8 16 8M56 20c-5 6-10 8-16 8"
-                    fill="none"
-                    stroke="#c8a256"
-                    strokeWidth="1.3"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-              <span className="title-eyebrow">COMPETITIVE ECOSYSTEM CARD GAME</span>
-              <h1 className="font-display title-logo">Biomass Accumulators</h1>
-              <div className="title-brass-rule" aria-hidden="true">
-                <span className="rule-diamond">◆</span>
-              </div>
-              <p className="title-tagline">
-                Link a 3-tier food chain · Harvest Niches &amp; Hunt Rivals · First to 20 Biomass
-              </p>
-            </header>
-
-            {authBanner && (
-              <div className="title-alert">
-                <span>{authBanner.text}</span>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {authBanner.url && (
-                    <a
-                      href={authBanner.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="folio-btn folio-btn-primary btn-sm"
-                      style={{ textDecoration: 'none' }}
-                    >
-                      Open Browser to Sign In
-                    </a>
-                  )}
-                  <button type="button" className="folio-btn btn-sm" onClick={() => setAuthBanner(null)}>
+          {/* Alerts floating cleanly without shifting layout */}
+          {(authBanner || onlineError) && (
+            <div className="title-alerts-stack">
+              {authBanner && (
+                <div className="title-alert">
+                  <span>{authBanner.text}</span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {authBanner.url && (
+                      <a
+                        href={authBanner.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="folio-btn folio-btn-primary btn-sm"
+                        style={{ textDecoration: 'none' }}
+                      >
+                        Open Browser to Sign In
+                      </a>
+                    )}
+                    <button type="button" className="folio-btn btn-sm" onClick={() => setAuthBanner(null)}>
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              )}
+              {onlineError && (
+                <div className="title-alert alert-danger" role="alert">
+                  <span>{onlineError}</span>
+                  <button type="button" className="folio-btn btn-sm" onClick={() => setOnlineError(null)}>
                     Dismiss
                   </button>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+          )}
 
-            {onlineError && (
-              <div className="title-alert alert-danger" role="alert">
-                <span>{onlineError}</span>
-                <button type="button" className="folio-btn btn-sm" onClick={() => setOnlineError(null)}>
-                  Dismiss
-                </button>
-              </div>
-            )}
-
-            {/* Waiting for Online Challenger Overlay */}
-            {screen === 'online' && activeRoomCode && onlineMatch && onlineMatch.status === 'waiting' ? (
+          {/* Waiting for Online Challenger Overlay */}
+          {screen === 'online' && activeRoomCode && onlineMatch && onlineMatch.status === 'waiting' ? (
+            <div className="title-waiting-stage">
               <section className="expedition-folio waiting-folio">
-                <span className="folio-eyebrow">EXPEDITION ROOM OPEN</span>
+                <span className="folio-eyebrow">EXPEDITION TABLE OPEN</span>
                 <h2 className="font-display folio-title">Awaiting Rival Biologist</h2>
                 <p className="folio-copy">Share this 6-character code with your challenger to begin the live 1v1 duel:</p>
                 <div className="room-code-plaque" id="waiting-room-code">
@@ -477,37 +458,206 @@ export function App() {
                   </button>
                 </div>
               </section>
-            ) : (
-              /* Main Expedition Ledger Folio */
-              <section className="expedition-folio">
-                {/* Mode Toggle Tabs inside Folio */}
-                <div className="folio-mode-tabs">
+            </div>
+          ) : (
+            /* ASYMMETRIC GAME MAIN MENU: LEFT COMMAND COLUMN + RIGHT OPEN-VISTA PORTRAIT BANNERS */
+            <div className="title-game-layout">
+              {/* LEFT COLUMN: GAME EMBLEM, MODE TOGGLE, SELECTED BIOLOGIST DOSSIER & PLAY CTA */}
+              <div className="title-command-col">
+                <header className="title-crest title-crest-left">
+                  <div className="title-crest-mark">
+                    <svg viewBox="0 0 64 42" width="44" height="28" aria-hidden="true">
+                      <path
+                        d="M32 4 36.5 15.5 48 20 36.5 24.5 32 36 27.5 24.5 16 20 27.5 15.5Z"
+                        fill="rgba(229,196,117,0.22)"
+                        stroke="#f5df9f"
+                        strokeWidth="1.7"
+                        strokeLinejoin="round"
+                      />
+                      <circle cx="32" cy="20" r="4" fill="#34d399" stroke="#f5df9f" strokeWidth="1.4" />
+                      <path
+                        d="M6 20c5-6 11-8 18-8M58 20c-5-6-11-8-18-8M6 20c5 6 11 8 18 8M58 20c-5 6-11 8-18 8"
+                        fill="none"
+                        stroke="#c8a256"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span className="title-eyebrow">ECOSYSTEM STRATEGY CARD GAME</span>
+                  </div>
+                  <h1 className="font-display title-logo">
+                    Biomass
+                    <span className="title-logo-sub">Accumulators</span>
+                  </h1>
+                  <p className="title-tagline">
+                    Weave a living 3-tier food chain · Contest wild Niches · First to 20 Biomass
+                  </p>
+                </header>
+
+                {/* Carved Brass Mode Switcher */}
+                <div className="title-mode-rail">
                   <button
                     type="button"
                     id="nav-play"
-                    className={`folio-tab ${lobbyMode === 'solo' ? 'active' : ''}`}
+                    className={`title-mode-tab ${lobbyMode === 'solo' ? 'is-active' : ''}`}
                     onClick={() => {
                       sfx.brassClick();
                       setLobbyMode('solo');
                     }}
                   >
-                    Solo Expedition (vs. AI)
+                    <span className="mode-dot" />
+                    Solo Expedition
                   </button>
                   <button
                     type="button"
                     id="nav-online"
-                    className={`folio-tab ${lobbyMode === 'online' ? 'active' : ''}`}
+                    className={`title-mode-tab ${lobbyMode === 'online' ? 'is-active' : ''}`}
                     onClick={() => {
                       sfx.brassClick();
                       setLobbyMode('online');
                     }}
                   >
-                    Online 1v1 Duel{activeRoomCode ? ` (${activeRoomCode})` : ''}
+                    <span className="mode-dot" />
+                    Online 1v1{activeRoomCode ? ` · ${activeRoomCode}` : ''}
                   </button>
                 </div>
 
-                {/* Biologist Selection Showcase (All 4 v0.3 Biologists across all 5 Aspects!) */}
-                <div className="bio-select-grid bio-select-grid-4">
+                {/* Selected Biologist Field Dossier (Clean Ink & Gold Rule — No Nested Boxes) */}
+                {(() => {
+                  const activeBio = BIOLOGISTS[chosenBio];
+                  return (
+                    <div className="title-bio-dossier">
+                      <div className="dossier-head">
+                        <div>
+                          <div className="dossier-kicker">CHOSEN BIOLOGIST</div>
+                          <h2 className="font-display dossier-name">{activeBio.name}</h2>
+                          <div className="dossier-role">{activeBio.title}</div>
+                        </div>
+                        <AspectBadges aspects={activeBio.aspects} size={20} />
+                      </div>
+                      <p className="dossier-quote">“{activeBio.tagline}”</p>
+                      <div className="dossier-epochs">
+                        {activeBio.epochAbilities.map((ab, idx) => (
+                          <div key={ab.name} className="dossier-epoch-line">
+                            <span className="dossier-ep-badge">{['I', 'II', 'III'][idx]}</span>
+                            <span className="dossier-ep-text">
+                              <strong>{ab.name.replace(/\s*\(Epoch [IVX]+\)$/i, '')}:</strong> {ab.text}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Launch Controls */}
+                {lobbyMode === 'solo' ? (
+                  <div className="title-launch-zone">
+                    <div className="rival-portrait-bar">
+                      <span className="rival-picker-lbl">RIVAL</span>
+                      <button
+                        type="button"
+                        className={`rival-orb ${rivalBio === 'auto' ? 'is-active' : ''}`}
+                        onClick={() => {
+                          sfx.brassClick();
+                          setRivalBio('auto');
+                        }}
+                        title="Random Rival Biologist"
+                      >
+                        <span className="rival-orb-auto">?</span>
+                        <span className="rival-orb-name">Auto</span>
+                      </button>
+                      {ALL_BIOS.map(bid => (
+                        <button
+                          key={bid}
+                          type="button"
+                          id={`select-rival-${bid}`}
+                          className={`rival-orb ${rivalBio === bid ? 'is-active' : ''}`}
+                          onClick={() => {
+                            sfx.brassClick();
+                            setRivalBio(bid);
+                          }}
+                          title={`Face ${BIOLOGISTS[bid].name}`}
+                        >
+                          <img src={`/art/biologists/${bid}.webp`} alt={BIOLOGISTS[bid].name} className="rival-orb-img" />
+                          <span className="rival-orb-name">{BIOLOGISTS[bid].name.replace(/^(Dr\.|Prof\.)\s*/, '').split(' ')[0]}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      id="btn-launch-solo"
+                      className="game-play-cta"
+                      onClick={() => startSoloMatch(chosenBio)}
+                    >
+                      <span className="cta-flare" aria-hidden="true" />
+                      <span className="cta-main">BEGIN EXPEDITION</span>
+                      <span className="cta-sub">Play as {BIOLOGISTS[chosenBio].name}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="title-online-zone">
+                    <button
+                      type="button"
+                      id="btn-create-room"
+                      className="game-play-cta"
+                      disabled={onlineBusy}
+                      onClick={handleCreateRoom}
+                    >
+                      <span className="cta-flare" aria-hidden="true" />
+                      <span className="cta-main">{onlineBusy ? 'OPENING TABLE…' : 'HOST 1V1 DUEL'}</span>
+                      <span className="cta-sub">Create Room as {BIOLOGISTS[chosenBio].name}</span>
+                    </button>
+
+                    <div className="title-join-strip">
+                      <input
+                        id="input-room-code"
+                        className="folio-input"
+                        placeholder="ROOM CODE"
+                        maxLength={6}
+                        value={joinCodeInput}
+                        onChange={e => setJoinCodeInput(e.target.value.toUpperCase())}
+                      />
+                      <button
+                        type="button"
+                        id="btn-join-room"
+                        className="folio-btn folio-btn-primary"
+                        disabled={onlineBusy || joinCodeInput.trim().length < 6}
+                        onClick={() => handleJoinRoom()}
+                      >
+                        Join Duel
+                      </button>
+                    </div>
+
+                    {user && myRooms.length > 0 && (
+                      <div className="title-recent-rooms">
+                        {myRooms.slice(0, 3).map(r => (
+                          <button
+                            key={r.roomCode}
+                            type="button"
+                            className="folio-btn btn-sm"
+                            onClick={() => {
+                              setActiveRoomCode(r.roomCode);
+                              setScreen('online');
+                            }}
+                          >
+                            <span className="font-mono">{r.roomCode}</span> · {r.hostName} vs {r.guestName || 'Open'}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* RIGHT OPEN VISTA: 4 SCULPTED OIL-PAINTED BIOLOGIST BANNERS */}
+              <div className="title-roster-stage">
+                <div className="roster-label-line">
+                  <span className="roster-kicker">SELECT YOUR BIOLOGIST</span>
+                  <span className="roster-rule" />
+                </div>
+                <div className="bio-banner-row">
                   {ALL_BIOS.map(bid => {
                     const b = BIOLOGISTS[bid];
                     const selected = chosenBio === bid;
@@ -515,7 +665,7 @@ export function App() {
                       <div
                         key={bid}
                         id={`select-bio-${bid}`}
-                        className={`title-bio-card ${selected ? 'is-selected' : ''}`}
+                        className={`bio-banner-card aspect-banner-${b.aspects[0]} ${selected ? 'is-selected' : ''}`}
                         onClick={() => {
                           sfx.brassClick();
                           setChosenBio(bid);
@@ -529,134 +679,27 @@ export function App() {
                           }
                         }}
                       >
-                        <div className="title-bio-portrait-wrap">
-                          <img src={`/art/biologists/${bid}.webp`} alt={b.name} className="title-bio-portrait" />
-                          {selected && <span className="selected-seal">SELECTED</span>}
+                        <img src={`/art/biologists/${bid}.webp`} alt={b.name} className="bio-banner-art" />
+                        <div className="bio-banner-scrim" />
+                        <div className="bio-banner-top">
+                          <AspectBadges aspects={b.aspects} size={17} />
+                          {selected && <span className="bio-banner-seal">★ ACTIVE</span>}
                         </div>
-                        <div className="title-bio-info">
-                          <div className="title-bio-head">
-                            <div>
-                              <strong className="font-display title-bio-name">{b.name}</strong>
-                              <div className="title-bio-role">{b.title}</div>
-                            </div>
-                            <AspectBadges aspects={b.aspects} size={16} />
-                          </div>
-                          <p className="title-bio-tagline">{b.tagline}</p>
-                          <div className="title-bio-stage">
-                            <strong>{b.epochAbilities[0].name}:</strong> {b.epochAbilities[0].text}
-                          </div>
+                        <div className="bio-banner-foot">
+                          <strong className="font-display bio-banner-name">{b.name}</strong>
+                          <span className="bio-banner-title">{b.title}</span>
                         </div>
                       </div>
                     );
                   })}
                 </div>
-
-                {/* Launch Controls */}
-                {lobbyMode === 'solo' ? (
-                  <div className="folio-launch-bar folio-launch-stack">
-                    <div className="rival-picker-row">
-                      <span className="rival-picker-lbl">Rival AI:</span>
-                      <button
-                        type="button"
-                        className={`rival-chip ${rivalBio === 'auto' ? 'is-active' : ''}`}
-                        onClick={() => {
-                          sfx.brassClick();
-                          setRivalBio('auto');
-                        }}
-                      >
-                        Auto
-                      </button>
-                      {ALL_BIOS.map(bid => (
-                        <button
-                          key={bid}
-                          type="button"
-                          id={`select-rival-${bid}`}
-                          className={`rival-chip ${rivalBio === bid ? 'is-active' : ''}`}
-                          onClick={() => {
-                            sfx.brassClick();
-                            setRivalBio(bid);
-                          }}
-                        >
-                          {BIOLOGISTS[bid].name.replace(/^(Dr\.|Prof\.)\s*/, '')}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      id="btn-launch-solo"
-                      className="brass-cta-primary"
-                      onClick={() => startSoloMatch(chosenBio)}
-                    >
-                      Begin Solo Expedition as {BIOLOGISTS[chosenBio].name}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="online-launch-grid">
-                    <div className="online-pane">
-                      <span className="online-pane-title">Host a 1v1 Duel</span>
-                      <button
-                        type="button"
-                        id="btn-create-room"
-                        className="brass-cta-primary"
-                        disabled={onlineBusy}
-                        onClick={handleCreateRoom}
-                      >
-                        {onlineBusy ? 'Opening Table...' : `Create Room (${BIOLOGISTS[chosenBio].name})`}
-                      </button>
-                    </div>
-
-                    <div className="online-pane">
-                      <span className="online-pane-title">Join by Room Code</span>
-                      <div className="join-code-row">
-                        <input
-                          id="input-room-code"
-                          className="folio-input"
-                          placeholder="6-CHAR CODE"
-                          maxLength={6}
-                          value={joinCodeInput}
-                          onChange={e => setJoinCodeInput(e.target.value.toUpperCase())}
-                        />
-                        <button
-                          type="button"
-                          id="btn-join-room"
-                          className="folio-btn folio-btn-primary"
-                          disabled={onlineBusy || joinCodeInput.trim().length < 6}
-                          onClick={() => handleJoinRoom()}
-                        >
-                          Join Duel
-                        </button>
-                      </div>
-                    </div>
-
-                    {user && myRooms.length > 0 && (
-                      <div className="recent-rooms-bar">
-                        <span className="online-pane-title">Resume Active Rooms:</span>
-                        <div className="recent-rooms-list">
-                          {myRooms.slice(0, 5).map(r => (
-                            <button
-                              key={r.roomCode}
-                              type="button"
-                              className="folio-btn btn-sm"
-                              onClick={() => {
-                                setActiveRoomCode(r.roomCode);
-                                setScreen('online');
-                              }}
-                            >
-                              <span className="font-mono">{r.roomCode}</span> · {r.status} · {r.hostName} vs {r.guestName || 'Open'}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </section>
-            )}
-          </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* ===== SLIDE-OVER FIELD COMPENDIUM & MATCH LOG DRAWER ===== */}
+      {/* ===== SLIDE-OVER FIELD COMPENDIUM & MATCH LOG JOURNAL ===== */}
       {compendiumOpen && (
         <div
           className="compendium-backdrop"
@@ -665,11 +708,11 @@ export function App() {
           aria-modal="true"
           aria-label="Field Compendium"
         >
-          <div className="compendium-drawer" onClick={e => e.stopPropagation()}>
+          <div className="compendium-drawer compendium-journal" onClick={e => e.stopPropagation()}>
             <div className="compendium-header">
               <div>
-                <span className="folio-eyebrow">NATURALIST ARCHIVE</span>
-                <h2 className="font-display compendium-title">Field Compendium &amp; Match Log</h2>
+                <span className="folio-eyebrow">NATURALIST FIELD JOURNAL</span>
+                <h2 className="font-display compendium-title">Compendium &amp; Expedition Log</h2>
               </div>
               <button
                 type="button"
@@ -680,7 +723,7 @@ export function App() {
                   setCompendiumOpen(false);
                 }}
               >
-                ✕ Return to Table
+                ✕ Return
               </button>
             </div>
             <div className="compendium-scroll">

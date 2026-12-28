@@ -146,11 +146,22 @@ export function FoodChainTethers({ containerRef, state, focusedUid }: FoodChainT
       viewBox={`0 0 ${size.w} ${size.h}`}
       aria-hidden="true"
     >
+      <defs>
+        <filter id="tetherSoftGlow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
       {lines.map(l => {
         const dy = Math.abs(l.y2 - l.y1);
-        const curve = Math.max(14, Math.min(48, dy * 0.45));
+        const dx = l.x2 - l.x1;
+        const curve = Math.max(18, Math.min(54, dy * 0.48));
         const dir = l.y2 < l.y1 ? -1 : 1;
-        const d = `M ${l.x1} ${l.y1} C ${l.x1} ${l.y1 + dir * curve}, ${l.x2} ${l.y2 - dir * curve}, ${l.x2} ${l.y2}`;
+        const sway = Math.abs(dx) < 8 ? 6 : 0;
+        const d = `M ${l.x1} ${l.y1} C ${l.x1 + sway} ${l.y1 + dir * curve}, ${l.x2 - sway} ${l.y2 - dir * curve}, ${l.x2} ${l.y2}`;
         const midX = (l.x1 + l.x2) / 2;
         const midY = (l.y1 + l.y2) / 2;
         const cls = [
@@ -164,14 +175,16 @@ export function FoodChainTethers({ containerRef, state, focusedUid }: FoodChainT
 
         return (
           <g key={l.id} className={cls}>
-            <path d={d} className="tether-glow" />
+            <path d={d} className="tether-shadow" />
+            <path d={d} className="tether-glow" filter="url(#tetherSoftGlow)" />
             <path d={d} className="tether-core" />
-            <circle cx={l.x1} cy={l.y1} r={3} className="tether-dot" />
-            <circle cx={l.x2} cy={l.y2} r={3} className="tether-dot" />
+            {l.kind !== 'broken' && <path d={d} className="tether-flow" />}
+            <circle cx={l.x1} cy={l.y1} r={3.6} className="tether-dot" />
+            <circle cx={l.x2} cy={l.y2} r={3.2} className="tether-dot tether-dot-tip" />
             {l.kind === 'broken' && (
               <g transform={`translate(${midX}, ${midY})`}>
-                <circle r={7} fill="#7f1d1d" stroke="#fca5a5" strokeWidth={1.3} />
-                <path d="M-3,-3 L3,3 M3,-3 L-3,3" stroke="#fff" strokeWidth={1.5} strokeLinecap="round" />
+                <circle r={8} fill="#7f1d1d" stroke="#fca5a5" strokeWidth={1.5} />
+                <path d="M-3.2,-3.2 L3.2,3.2 M3.2,-3.2 L-3.2,3.2" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
               </g>
             )}
           </g>

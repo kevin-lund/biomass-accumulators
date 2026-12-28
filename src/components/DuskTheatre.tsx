@@ -219,7 +219,7 @@ function describeCombatStep(
       const oppTake = step.winner === 'p1' ? step.p2PoolHarvest : step.p1PoolHarvest;
       return oppTake > 0
         ? `${actor(step.winner)} ${winVerb} ${nicheName} — Pool splits +${step.biomassAwarded} / +${oppTake} Biomass!`
-        : `${actor(step.winner)} ${winVerb} the Harvest Bar & claims +${step.biomassAwarded}/${step.biomassPool} Biomass!`;
+        : `${actor(step.winner)} ${winVerb} the Harvest Bar & ${step.winner === localPlayer ? 'claim' : 'claims'} +${step.biomassAwarded}/${step.biomassPool} Biomass!`;
     }
   }
 }

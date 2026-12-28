@@ -1,0 +1,1896 @@
+/* ============================================================================
+   BIOMASS ACCUMULATORS — v0.7 AAA INDIE TABLETOP GAME UI OVERHAUL
+   Transforms every player-facing screen from boxed dark HTML into a tactile,
+   painterly, living ecological strategy game tabletop (leaves #forge intact).
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. CINEMATIC TITLE SCREEN & EXPEDITION LOBBY (FULL-BLEED PAINTED VALLEY)
+   ---------------------------------------------------------------------------- */
+
+.title-screen.title-game-shell {
+  position: relative;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  padding: 0;
+  background: #120e09;
+  display: flex;
+  flex-direction: column;
+  justify-content: stretch;
+  align-items: stretch;
+}
+
+.title-game-shell .title-backdrop-art {
+  position: absolute;
+  inset: 0;
+  background: url('/art/ui/title_backdrop.webp') center center / cover no-repeat;
+  transform: scale(1.02);
+  filter: saturate(1.06) contrast(1.03);
+  animation: titleBreath 26s ease-in-out infinite alternate;
+}
+
+@keyframes titleBreath {
+  from { transform: scale(1.015) translate3d(0, 0, 0); }
+  to { transform: scale(1.055) translate3d(-0.6%, -0.4%, 0); }
+}
+
+/* Rich cinematic directional vignette: deep dark umber on the left for razor-sharp
+   typography, wide-open glowing mountain/waterfall valley on the right */
+.title-atmosphere-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      98deg,
+      rgba(13, 10, 7, 0.92) 0%,
+      rgba(17, 13, 9, 0.78) 31%,
+      rgba(16, 14, 10, 0.34) 56%,
+      rgba(12, 13, 10, 0.14) 80%,
+      rgba(12, 9, 6, 0.44) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(10, 8, 5, 0.48) 0%,
+      rgba(10, 8, 5, 0) 24%,
+      rgba(10, 8, 5, 0) 64%,
+      rgba(11, 9, 6, 0.84) 100%
+    );
+}
+
+/* Subtle floating golden sunlit spores */
+.title-spores {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.title-spores .spore {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 238, 174, 0.95) 0%, rgba(229, 182, 86, 0.25) 60%, transparent 100%);
+  box-shadow: 0 0 10px rgba(255, 224, 130, 0.65);
+  animation: sporeDrift 14s ease-in-out infinite;
+  opacity: 0.6;
+}
+
+.title-spores .s1 { left: 22%; top: 76%; animation-duration: 15s; animation-delay: 0s; }
+.title-spores .s2 { left: 48%; top: 64%; animation-duration: 19s; animation-delay: -4s; width: 4px; height: 4px; }
+.title-spores .s3 { left: 66%; top: 44%; animation-duration: 17s; animation-delay: -9s; }
+.title-spores .s4 { left: 82%; top: 58%; animation-duration: 13s; animation-delay: -2s; width: 6px; height: 6px; }
+.title-spores .s5 { left: 37%; top: 32%; animation-duration: 21s; animation-delay: -7s; width: 3px; height: 3px; }
+.title-spores .s6 { left: 74%; top: 24%; animation-duration: 16s; animation-delay: -11s; width: 4px; height: 4px; }
+
+@keyframes sporeDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.85); opacity: 0.25; }
+  45% { transform: translate3d(26px, -42px, 0) scale(1.2); opacity: 0.85; }
+  80% { transform: translate3d(-14px, -78px, 0) scale(0.95); opacity: 0.45; }
+}
+
+.title-game-shell .title-top-dock {
+  position: absolute;
+  top: 16px;
+  right: 22px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-alerts-stack {
+  position: absolute;
+  top: 62px;
+  right: 22px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 440px;
+}
+
+.title-waiting-stage {
+  position: relative;
+  z-index: 10;
+  margin: auto;
+  padding: 20px;
+}
+
+/* Asymmetric 2-Column Main Game Menu */
+.title-game-layout {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(360px, 430px) minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 48px);
+  padding: clamp(22px, 3.2vh, 38px) clamp(26px, 3.6vw, 52px) clamp(20px, 2.8vh, 34px);
+  align-items: end;
+}
+
+/* LEFT COMMAND COLUMN (No box wrapper — sculpted typography floating over dark umber veil) */
+.title-command-col {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 0;
+}
+
+.title-crest.title-crest-left {
+  text-align: left;
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.title-crest-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-crest-left .title-eyebrow {
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  color: #e5c678;
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.title-crest-left .title-logo {
+  margin: 0;
+  font-size: clamp(2.15rem, 3.2vw, 3.15rem);
+  line-height: 0.96;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fff8e3 0%, #f1d386 52%, #b98937 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9));
+}
+
+.title-logo-sub {
+  display: block;
+  font-size: 0.72em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.title-crest-left .title-tagline {
+  margin: 4px 0 0;
+  font-size: 0.83rem;
+  color: rgba(244, 232, 206, 0.86);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  line-height: 1.35;
+}
+
+/* Carved Brass Mode Switcher (borderless hairline tabs with glowing gold underline) */
+.title-mode-rail {
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid rgba(226, 193, 114, 0.28);
+  padding-bottom: 6px;
+}
+
+.title-mode-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: none;
+  padding: 5px 2px 7px;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(228, 212, 180, 0.64);
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.title-mode-tab:hover {
+  color: #fff2ce;
+}
+
+.title-mode-tab.is-active {
+  color: #fde9b3;
+}
+
+.title-mode-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 2px;
+  background: linear-gradient(90deg, #f6dc8d, #34d399);
+  box-shadow: 0 0 10px rgba(246, 220, 141, 0.65);
+}
+
+.title-mode-tab .mode-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(226, 193, 114, 0.35);
+  transition: all 180ms ease;
+}
+
+.title-mode-tab.is-active .mode-dot {
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.9);
+}
+
+/* Selected Biologist Dossier — Open Ink & Gold Left Rule (ZERO heavy boxes) */
+.title-bio-dossier {
+  padding: 10px 14px 10px 16px;
+  border-left: 2px solid rgba(235, 197, 108, 0.72);
+  background: linear-gradient(90deg, rgba(16, 13, 9, 0.68) 0%, rgba(16, 13, 9, 0.25) 100%);
+  border-radius: 0 10px 10px 0;
+  backdrop-filter: blur(5px);
+}
+
+.dossier-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dossier-kicker {
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: #d9b86c;
+  font-weight: 700;
+}
+
+.dossier-name {
+  margin: 1px 0 0;
+  font-size: 1.32rem;
+  color: #fff7e2;
+  line-height: 1.1;
+}
+
+.dossier-role {
+  font-size: 0.78rem;
+  color: #c8b691;
+}
+
+.dossier-quote {
+  margin: 6px 0 8px;
+  font-size: 0.78rem;
+  font-style: italic;
+  color: rgba(245, 232, 200, 0.84);
+  line-height: 1.32;
+}
+
+.dossier-epochs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dossier-epoch-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.74rem;
+  line-height: 1.3;
+  color: #e6dac0;
+}
+
+.dossier-ep-badge {
+  flex: 0 0 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #fde8a8;
+  background: radial-gradient(circle at 30% 30%, #4e3b1f, #22180c);
+  border: 1px solid rgba(235, 197, 108, 0.6);
+  margin-top: 1px;
+}
+
+.dossier-ep-text strong {
+  color: #fae3a2;
+}
+
+/* Rival Mini Portrait Orbs */
+.title-launch-zone,
+.title-online-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rival-portrait-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rival-picker-lbl {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #cfb784;
+  margin-right: 2px;
+}
+
+.rival-orb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  color: rgba(236, 223, 196, 0.72);
+  transition: transform 150ms ease, color 150ms ease;
+}
+
+.rival-orb:hover {
+  transform: translateY(-2px);
+  color: #fff6dc;
+}
+
+.rival-orb-img,
+.rival-orb-auto {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  border: 2px solid rgba(212, 174, 98, 0.42);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.rival-orb-auto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #4b3d25, #1b140b);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #f3d88e;
+}
+
+.rival-orb.is-active .rival-orb-img,
+.rival-orb.is-active .rival-orb-auto {
+  border-color: #4ade80;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.65), 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+
+.rival-orb.is-active {
+  color: #bbf7d0;
+}
+
+.rival-orb-name {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+/* Iconic Illuminated Gilded Game PLAY Button */
+.game-play-cta {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  padding: 13px 22px;
+  border-radius: 10px;
+  border: 2px solid #f4d684;
+  background:
+    linear-gradient(180deg, rgba(255, 240, 184, 0.22) 0%, transparent 45%),
+    linear-gradient(135deg, #1d5b3e 0%, #14442f 48%, #225435 100%);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.68),
+    0 0 22px rgba(52, 211, 153, 0.28),
+    inset 0 1px 0 rgba(255, 248, 220, 0.55),
+    inset 0 -3px 8px rgba(7, 24, 15, 0.65);
+  color: #fff9e7;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.game-play-cta:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.72),
+    0 0 30px rgba(74, 222, 128, 0.45),
+    inset 0 1px 0 rgba(255, 250, 228, 0.75);
+}
+
+.game-play-cta:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.game-play-cta .cta-flare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 245, 200, 0.22) 48%, transparent 72%);
+  transform: translateX(-110%);
+  transition: transform 650ms ease;
+  pointer-events: none;
+}
+
+.game-play-cta:hover .cta-flare {
+  transform: translateX(110%);
+}
+
+.game-play-cta .cta-main {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.game-play-cta .cta-sub {
+  font-size: 0.74rem;
+  color: #d6f5e3;
+  letter-spacing: 0.03em;
+}
+
+.title-join-strip {
+  display: flex;
+  gap: 8px;
+}
+
+.title-recent-rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* RIGHT OPEN-VISTA ROSTER: 4 SCULPTED OIL-PAINTED BIOLOGIST BANNERS */
+.title-roster-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+
+.roster-label-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.roster-kicker {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  letter-spacing: 0.2em;
+  color: #f5df9f;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
+}
+
+.roster-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(245, 223, 159, 0.55), transparent);
+}
+
+.bio-banner-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.3vw, 18px);
+  align-items: end;
+}
+
+.bio-banner-card {
+  position: relative;
+  aspect-ratio: 3 / 4.25;
+  max-height: 410px;
+  border-radius: 12px 12px 10px 10px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid rgba(214, 177, 102, 0.45);
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(255, 240, 194, 0.14);
+  transform-origin: center bottom;
+  transition: transform 220ms cubic-bezier(0.2, 0.85, 0.3, 1), border-color 200ms ease, box-shadow 220ms ease, filter 200ms ease;
+  filter: brightness(0.86) saturate(0.92);
+}
+
+.bio-banner-card:hover {
+  transform: translateY(-10px) scale(1.02);
+  filter: brightness(1.02) saturate(1.05);
+  border-color: rgba(246, 218, 138, 0.85);
+}
+
+.bio-banner-card.is-selected {
+  transform: translateY(-14px) scale(1.035);
+  filter: brightness(1.06) saturate(1.08);
+  border-color: #f7dc88;
+  box-shadow:
+    0 22px 44px rgba(0, 0, 0, 0.82),
+    0 0 28px rgba(245, 212, 118, 0.42),
+    0 0 0 1px rgba(255, 246, 210, 0.65);
+  z-index: 4;
+}
+
+.bio-banner-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+  display: block;
+}
+
+.bio-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(12, 9, 6, 0.38) 0%, transparent 26%, transparent 56%, rgba(11, 8, 5, 0.94) 100%);
+  pointer-events: none;
+}
+
+.bio-banner-top {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bio-banner-seal {
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #162417;
+  background: linear-gradient(135deg, #fef0b8, #d6a446);
+  padding: 2px 7px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.bio-banner-foot {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bio-banner-name {
+  font-size: clamp(0.88rem, 1.05vw, 1.05rem);
+  color: #fff8e4;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  line-height: 1.15;
+}
+
+.bio-banner-title {
+  font-size: 0.7rem;
+  color: #dec89c;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+  line-height: 1.2;
+}
+
+/* Naturalist Leather & Parchment Compendium Journal */
+.compendium-drawer.compendium-journal {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(214, 174, 96, 0.12), transparent 45%),
+    linear-gradient(180deg, #251d14 0%, #19140e 100%);
+  border-left: 5px solid #6b4b26;
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.85), inset 1px 0 0 rgba(244, 214, 134, 0.35);
+}
+
+.compendium-journal .compendium-header {
+  background: linear-gradient(180deg, rgba(48, 36, 22, 0.92), rgba(28, 21, 14, 0.85));
+  border-bottom: 1px solid rgba(226, 193, 114, 0.32);
+}
+
+/* ----------------------------------------------------------------------------
+   2. LIVING PAINTED TABLETOP CANVAS (ZERO HTML BOXES, REAL SENSE OF PLACE)
+   ---------------------------------------------------------------------------- */
+
+.tabletop-viewport {
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  padding: 0;
+  background: #140f0a;
+}
+
+.tabletop-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  border: none;
+  padding: 14px 18px 10px;
+  /* Real traditional oil-painted tabletop playmat with walnut border, soil beds,
+     sunlit meadow clearings, and shimmering central river valley */
+  background:
+    radial-gradient(ellipse 84% 72% at 50% 48%, rgba(255, 240, 190, 0.05) 0%, rgba(10, 8, 5, 0.24) 76%, rgba(8, 6, 4, 0.56) 100%),
+    url('/art/ui/tabletop_playmat.webp') center center / 100% 100% no-repeat;
+  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+/* Hide redundant flat CSS corner triangles since the painted walnut frame has real brass corners */
+.tabletop-frame .brass-corner {
+  display: none;
+}
+
+/* Ambient Weather Atmosphere Overlay (Blizzard / Monsoon / Sandstorm / Drought) */
+.weather-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition: background 500ms ease, opacity 500ms ease;
+  opacity: 0;
+}
+
+.tabletop-viewport.weather-blizzard .weather-atmosphere {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(224, 242, 254, 0.45) 1px, transparent 2px),
+    radial-gradient(circle at 70% 40%, rgba(224, 242, 254, 0.4) 1.5px, transparent 2.5px),
+    radial-gradient(circle at 45% 75%, rgba(224, 242, 254, 0.35) 1px, transparent 2px),
+    radial-gradient(ellipse at 50% 50%, rgba(147, 197, 253, 0.08), rgba(30, 58, 138, 0.24) 100%);
+  background-size: 160px 160px, 210px 210px, 140px 140px, 100% 100%;
+  animation: weatherSnowDrift 9s linear infinite;
+}
+
+@keyframes weatherSnowDrift {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 160px 320px, -120px 210px, 90px 280px, 0 0; }
+}
+
+.tabletop-viewport.weather-monsoon .weather-atmosphere {
+  opacity: 1;
+  background:
+    repeating-linear-gradient(
+      112deg,
+      transparent 0 26px,
+      rgba(125, 211, 252, 0.14) 26px 27.5px,
+      transparent 27.5px 62px
+    ),
+    radial-gradient(ellipse at 50% 50%, rgba(14, 116, 144, 0.08), rgba(8, 47, 73, 0.3) 100%);
+  animation: weatherRainFall 1.1s linear infinite;
+}
+
+@keyframes weatherRainFall {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: -32px 64px, 0 0; }
+}
+
+.tabletop-viewport.weather-sandstorm .weather-atmosphere {
+  opacity: 1;
+  background:
+    repeating-linear-gradient(
+      -8deg,
+      transparent 0 42px,
+      rgba(245, 188, 92, 0.1) 42px 54px,
+      transparent 54px 120px
+    ),
+    radial-gradient(ellipse at 50% 50%, rgba(217, 119, 6, 0.08), rgba(120, 53, 15, 0.3) 100%);
+  animation: weatherSandBlow 4s linear infinite;
+}
+
+@keyframes weatherSandBlow {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 240px 28px, 0 0; }
+}
+
+.tabletop-viewport.weather-drought .weather-atmosphere {
+  opacity: 1;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(251, 191, 36, 0.05) 35%, rgba(154, 52, 18, 0.28) 100%);
+}
+
+/* Top-Bezel Utility Bar — Flush, Compact, Zero Overlap with Rival Flora */
+.tabletop-frame .corner-dock {
+  position: absolute;
+  top: 4px;
+  left: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 0 0 8px 8px;
+  background: rgba(20, 14, 9, 0.84);
+  border: 1px solid rgba(216, 179, 102, 0.34);
+  border-top: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.tabletop-frame .corner-dock .dock-btn {
+  padding: 3px 8px;
+  font-size: 0.68rem;
+  border-radius: 5px;
+  background: rgba(45, 34, 21, 0.65);
+  border: 1px solid rgba(216, 179, 102, 0.26);
+  color: #efe0bd;
+  line-height: 1.25;
+}
+
+.tabletop-frame .corner-dock .dock-btn:hover {
+  background: rgba(84, 62, 34, 0.88);
+  border-color: rgba(246, 216, 134, 0.68);
+  color: #fff8e2;
+}
+
+.tabletop-frame .corner-dock .dock-btn.dock-btn-icon {
+  padding: 3px 6px;
+}
+
+.tabletop-frame .corner-dock .dock-btn.dock-btn-gold {
+  background: linear-gradient(135deg, rgba(161, 114, 34, 0.88), rgba(108, 72, 18, 0.92));
+  border-color: #f4d684;
+  color: #fff6dc;
+}
+
+/* 3-Column Tabletop Grid */
+.tabletop-grid {
+  position: relative;
+  z-index: 5;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 152px;
+  gap: 8px;
+  padding-top: 14px;
+}
+
+/* ----------------------------------------------------------------------------
+   3. SCULPTED DIEGETIC LEFT & RIGHT RAILS (NO BOXY SIDEBAR CARDS)
+   ---------------------------------------------------------------------------- */
+
+.table-rail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 2px 8px;
+  min-height: 0;
+  background: none;
+  border: none;
+}
+
+/* Sculpted Borderless Biologist Medallion Crest */
+.bio-medallion {
+  position: relative;
+  width: 100%;
+  background: radial-gradient(ellipse at 50% 34%, rgba(20, 15, 10, 0.72) 0%, rgba(14, 11, 8, 0.34) 70%, transparent 100%);
+  border: none;
+  border-radius: 14px;
+  padding: 6px 6px 8px;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.bio-medallion.is-active-turn {
+  background: radial-gradient(ellipse at 50% 34%, rgba(20, 56, 36, 0.68) 0%, rgba(14, 24, 16, 0.25) 75%, transparent 100%);
+  box-shadow: none;
+}
+
+.bio-medallion.is-active-turn .bio-ring-wrap {
+  filter: drop-shadow(0 0 14px rgba(74, 222, 128, 0.6));
+}
+
+.bio-ring-wrap {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.75));
+  transition: filter 220ms ease;
+}
+
+.bio-medallion-img {
+  width: 72px;
+  height: 72px;
+  border: 2px solid rgba(235, 198, 110, 0.72);
+}
+
+.bio-score-plaque {
+  bottom: -4px;
+  padding: 1px 9px;
+  background: linear-gradient(180deg, #3b2a14 0%, #1d1409 100%);
+  border: 1.5px solid #eac46c;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+}
+
+.bio-medallion-name {
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  color: #fff6dc;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+.bio-medallion-sub {
+  font-size: 0.68rem;
+  color: #dbc69a;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
+}
+
+.bio-mana-line {
+  justify-content: center;
+  gap: 4px;
+}
+
+.mana-gem-pill {
+  background: rgba(16, 22, 16, 0.84);
+  border: 1px solid rgba(226, 193, 114, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  color: #fce9a8;
+  font-size: 0.67rem;
+  padding: 2px 7px;
+}
+
+.opp-hand-pill {
+  background: rgba(20, 16, 11, 0.78);
+  border: 1px solid rgba(214, 178, 108, 0.3);
+  color: #e6d7b4;
+  font-size: 0.64rem;
+}
+
+/* Hearthstone-style Embossed Brass Hero Power Coin */
+.bio-ability-coin {
+  width: auto;
+  min-width: 138px;
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: linear-gradient(180deg, #3b2d1a 0%, #20170c 100%);
+  border: 1.5px solid rgba(214, 176, 98, 0.46);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 240, 196, 0.25);
+  font-size: 0.71rem;
+  color: #e5d5b0;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.bio-ability-coin.is-ready {
+  background: linear-gradient(180deg, #276846 0%, #15402a 100%);
+  border-color: #f6dc8d;
+  color: #fff8e2;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.7),
+    0 0 16px rgba(74, 222, 128, 0.42),
+    inset 0 1px 0 rgba(255, 248, 220, 0.5);
+}
+
+.bio-ability-coin.is-ready:hover {
+  transform: translateY(-1px) scale(1.03);
+}
+
+.bio-active-passive-chip {
+  background: rgba(22, 16, 10, 0.72);
+  border: 1px solid rgba(216, 179, 102, 0.32);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.64rem;
+  color: #e4d2a8;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+/* Right Rail: Antique Brass Compass Phase Medallion */
+.phase-dial.phase-compass {
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.phase-compass-ring {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 25%, rgba(56, 41, 22, 0.92), rgba(22, 16, 10, 0.92));
+  border: 1.5px solid rgba(235, 198, 110, 0.65);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 244, 206, 0.35);
+}
+
+.phase-compass-glyph {
+  font-size: 1rem;
+  color: #f8de8b;
+  filter: drop-shadow(0 0 6px rgba(248, 222, 139, 0.65));
+}
+
+.phase-compass-core {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.phase-compass .gen-crest {
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fff6dc;
+}
+
+.phase-compass .epoch-crest {
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: #d6b66f;
+  font-weight: 700;
+}
+
+.phase-compass .turn-indicator {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(20, 15, 10, 0.78);
+  border: 1px solid rgba(214, 178, 108, 0.32);
+  color: #d6c5a0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap;
+}
+
+.phase-compass .turn-indicator.my-turn {
+  background: linear-gradient(180deg, rgba(24, 90, 56, 0.92), rgba(15, 58, 36, 0.94));
+  border-color: #6ee7b7;
+  color: #ecfdf5;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.4);
+}
+
+/* Iconic Sculpted Round Brass End-Turn Medallion Coin (Hearthstone-style!) */
+.turn-lever-mount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 4px 0;
+}
+
+.brass-turn-lever.brass-turn-coin {
+  position: relative;
+  width: 106px;
+  height: 106px;
+  border-radius: 50%;
+  padding: 6px;
+  border: none;
+  background:
+    conic-gradient(from 30deg, #9c7432, #f5dc93, #7a5722, #e8c76f, #6b4b1d, #9c7432);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.78),
+    0 0 0 3px rgba(24, 16, 9, 0.88),
+    inset 0 2px 4px rgba(255, 248, 220, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 180ms ease, filter 160ms ease;
+}
+
+.brass-turn-coin .coin-outer-bezel {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 242, 198, 0.45);
+  pointer-events: none;
+}
+
+.brass-turn-coin .coin-inner-face {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  background: radial-gradient(circle at 38% 30%, #3d3122 0%, #1f170f 70%, #140e09 100%);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), inset 0 -1px 3px rgba(255, 232, 168, 0.25);
+  transition: background 180ms ease;
+}
+
+.brass-turn-coin.is-my-turn .coin-inner-face {
+  background: radial-gradient(circle at 38% 28%, #287a4e 0%, #154b2f 68%, #0d2e1c 100%);
+}
+
+.brass-turn-coin.is-my-turn {
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.78),
+    0 0 24px rgba(74, 222, 128, 0.42),
+    0 0 0 3px rgba(24, 16, 9, 0.85);
+}
+
+.brass-turn-coin.is-suggested {
+  animation: passCoinPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes passCoinPulse {
+  0%, 100% {
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78), 0 0 24px rgba(250, 204, 21, 0.65), 0 0 0 3px rgba(24, 16, 9, 0.85);
+  }
+  50% {
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.82), 0 0 42px rgba(74, 222, 128, 0.92), 0 0 0 3px rgba(24, 16, 9, 0.85);
+  }
+}
+
+.brass-turn-coin.is-my-turn:hover:not(:disabled) {
+  transform: scale(1.06);
+  filter: brightness(1.08);
+}
+
+.brass-turn-coin.is-my-turn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.brass-turn-coin:disabled {
+  cursor: default;
+  filter: saturate(0.55) brightness(0.84);
+}
+
+.brass-turn-coin .lever-glyph {
+  font-size: 0.95rem;
+  color: #fde68a;
+  line-height: 1;
+}
+
+.brass-turn-coin .lever-main {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #fff9e7;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  line-height: 1.1;
+}
+
+.brass-turn-coin .lever-sub {
+  font-size: 0.61rem;
+  font-weight: 700;
+  color: #d1fae5;
+  letter-spacing: 0.03em;
+  opacity: 0.92;
+}
+
+.brass-turn-coin:disabled .lever-sub {
+  color: #c2b294;
+}
+
+/* Sleek Field Ledger Tab in Bottom-Right */
+.log-ticker-btn {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(31, 23, 15, 0.86), rgba(18, 13, 8, 0.9));
+  border: 1px solid rgba(214, 176, 98, 0.36);
+  border-radius: 8px;
+  padding: 5px 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+
+/* ----------------------------------------------------------------------------
+   4. OPEN LIVING TERRAIN PLAYMAT (KILL ALL 6 BORDERED HTML ZONE BOXES!)
+   ---------------------------------------------------------------------------- */
+
+.playmat-center {
+  position: relative;
+  display: grid;
+  grid-template-rows: 62px 80px 80px minmax(126px, 1fr) 80px 80px 64px 124px;
+  gap: 3px;
+  min-height: 0;
+  background: none;
+  border: none;
+  overflow: visible;
+}
+
+/* Strip every rectangular box border & dark green web backdrop from the 6 terrain rows! */
+.trophic-zone,
+.trophic-zone.zone-flora,
+.trophic-zone.zone-fauna,
+.trophic-zone.zone-prey,
+.trophic-zone.zone-predator,
+.trophic-zone.zone-opp-flora,
+.trophic-zone.zone-opp-prey,
+.trophic-zone.zone-opp-predator,
+.trophic-zone.zone-my-predator,
+.trophic-zone.zone-my-prey,
+.trophic-zone.zone-my-flora {
+  position: relative;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 6px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  z-index: 2;
+  transition: background 200ms ease;
+}
+
+/* Subtle organic terrain landing shimmer ONLY when hovering a matching card in hand */
+.trophic-zone.is-drop-hint {
+  background: radial-gradient(ellipse 68% 92% at 50% 50%, rgba(74, 222, 128, 0.16) 0%, transparent 72%) !important;
+}
+
+.trophic-zone.zone-my-flora.is-mana-selecting {
+  background: radial-gradient(ellipse 84% 96% at 50% 50%, rgba(250, 204, 21, 0.18) 0%, transparent 76%) !important;
+  z-index: 35 !important;
+}
+
+.flora-row,
+.fauna-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  position: relative;
+  z-index: 3;
+}
+
+/* Carved Earth/Stone Wasteland Tile (replaces dashed HTML dropzone box!) */
+.barren-soil-slot {
+  position: relative;
+  height: 54px;
+  min-width: 96px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(214, 176, 98, 0.52) !important;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(88, 66, 38, 0.88), rgba(34, 25, 15, 0.92)) !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 240, 198, 0.28);
+  color: #f3e2bc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.barren-soil-slot.is-available:hover {
+  transform: translateY(-2px);
+  border-color: #f6dc8d !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7), 0 0 14px rgba(246, 220, 141, 0.35);
+}
+
+.barren-soil-slot.is-pitching {
+  border-color: #4ade80 !important;
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.65);
+}
+
+/* ----------------------------------------------------------------------------
+   5. HORIZON RIVER BAND — DRAMATIC PAINTED NICHE DIORAMAS (VISIBLE ART!)
+   ---------------------------------------------------------------------------- */
+
+.horizon-band {
+  position: relative;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2px 4px;
+}
+
+/* Generation 1 Setup Crest floating over the calm painted river */
+.horizon-setup-banner {
+  background: linear-gradient(90deg, transparent 0%, rgba(20, 15, 9, 0.78) 18%, rgba(20, 15, 9, 0.82) 82%, transparent 100%);
+  border-top: 1px solid rgba(235, 198, 110, 0.42);
+  border-bottom: 1px solid rgba(235, 198, 110, 0.42);
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+  padding: 10px 22px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Panoramic Engraved Brass Niche Diorama Plaque — BRIGHT VISIBLE LANDSCAPE ART! */
+.niche-plaque {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(226, 190, 108, 0.72);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(20, 14, 8, 0.9),
+    inset 0 1px 0 rgba(255, 246, 210, 0.42);
+  padding: 6px 9px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 112px;
+}
+
+.niche-plaque-bg {
+  filter: saturate(1.12) brightness(1.02) contrast(1.04);
+  transition: transform 400ms ease;
+}
+
+.niche-plaque:hover .niche-plaque-bg {
+  transform: scale(1.03);
+}
+
+/* Dramatically lighter, cleaner scrim so the painted vista SHINES right through the middle! */
+.niche-plaque-scrim {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(14, 11, 7, 0.62) 0%,
+      rgba(14, 11, 7, 0.08) 38%,
+      rgba(14, 11, 7, 0.16) 62%,
+      rgba(12, 10, 7, 0.76) 100%
+    ) !important;
+}
+
+.niche-plaque-name {
+  font-size: 0.92rem;
+  color: #fff9e8;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+
+.niche-plaque-bounty {
+  font-size: 0.69rem;
+  color: #fce7a2;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+  font-weight: 700;
+}
+
+/* Carved Translucent Stone/Brass Niche Slot Pedestals (NOT dark opaque web boxes!) */
+.niche-slot-pill {
+  background: rgba(16, 13, 9, 0.56) !important;
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(235, 198, 110, 0.38) !important;
+  border-radius: 7px;
+  padding: 4px 6px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.48);
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.niche-slot-pill.can-place {
+  background: rgba(18, 62, 38, 0.76) !important;
+  border-color: #6ee7b7 !important;
+  box-shadow: 0 0 16px rgba(74, 222, 128, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  animation: slotBeaconPulse 1.3s ease-in-out infinite;
+}
+
+.niche-slot-pill.can-place:hover {
+  transform: translateY(-2px) scale(1.03);
+  background: rgba(24, 92, 54, 0.88) !important;
+}
+
+@keyframes slotBeaconPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(74, 222, 128, 0.45); }
+  50% { box-shadow: 0 0 22px rgba(134, 239, 172, 0.88); }
+}
+
+.niche-tug-bar {
+  background: rgba(12, 10, 7, 0.62);
+  border-radius: 999px;
+  padding: 2px 8px;
+  border: 1px solid rgba(226, 193, 114, 0.22);
+}
+
+/* ----------------------------------------------------------------------------
+   6. TACTILE BOARD PIECES, DIRECT-CLICK ACTION GLOW & FLOATING ACTION ARC
+   ---------------------------------------------------------------------------- */
+
+.flora-plate {
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(24, 16, 9, 0.85);
+  transition: transform 150ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.flora-plate:hover {
+  transform: translateY(-2px);
+  z-index: 8;
+}
+
+.fauna-tile {
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.76),
+    0 0 0 1px rgba(18, 13, 8, 0.9);
+  transition: transform 160ms cubic-bezier(0.2, 0.85, 0.3, 1), box-shadow 180ms ease, border-color 180ms ease;
+  overflow: visible !important;
+}
+
+.fauna-tile .fauna-art-wrap {
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+/* Living Emerald-Gold Ready Aura — Makes Clickable Board Creatures Unmistakable Without Art-Blocking Buttons! */
+.fauna-tile.is-actionable,
+.flora-plate.is-actionable {
+  cursor: pointer;
+  border-color: #6ee7b7 !important;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.76),
+    0 0 0 1.5px rgba(110, 231, 183, 0.85),
+    0 0 18px rgba(52, 211, 153, 0.45);
+}
+
+.fauna-tile.is-actionable:hover,
+.flora-plate.is-actionable:hover {
+  transform: translateY(-5px) scale(1.045);
+  box-shadow:
+    0 14px 26px rgba(0, 0, 0, 0.82),
+    0 0 0 2px #a7f3d0,
+    0 0 24px rgba(74, 222, 128, 0.72);
+  z-index: 12;
+}
+
+.fauna-tile.selected {
+  transform: translateY(-6px) scale(1.05);
+  border-color: #fde047 !important;
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.84),
+    0 0 0 2px #fde047,
+    0 0 26px rgba(250, 204, 21, 0.7);
+  z-index: 15;
+}
+
+/* Floating Brass Quick-Action Ribbon Perched Cleanly ABOVE Multi-Action Creatures */
+.fauna-action-overlay {
+  position: absolute !important;
+  inset: auto !important;
+  bottom: calc(100% + 6px) !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  background: none !important;
+  pointer-events: auto;
+  z-index: 30;
+}
+
+.fauna-action-arc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(18, 14, 9, 0.94);
+  border: 1.5px solid #eac46c;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.85), 0 0 14px rgba(234, 196, 108, 0.35);
+  white-space: nowrap;
+  animation: actionArcPop 150ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+@keyframes actionArcPop {
+  from { opacity: 0; transform: translateY(6px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.fauna-action-arc .fauna-cta-btn {
+  padding: 3px 9px;
+  font-size: 0.68rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+/* ----------------------------------------------------------------------------
+   7. ORGANIC FLOWING FOOD-CHAIN TETHERS (GLOWING SAP & HUNT STREAMS)
+   ---------------------------------------------------------------------------- */
+
+.food-chain-tethers-svg {
+  z-index: 1;
+}
+
+.tether-path .tether-shadow {
+  fill: none;
+  stroke: rgba(8, 6, 4, 0.68);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+
+.tether-path .tether-glow {
+  fill: none;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.tether-path .tether-core {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0.88;
+}
+
+.tether-path .tether-flow {
+  fill: none;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-dasharray: 5 13;
+  animation: tetherEnergyFlow 1.7s linear infinite;
+  opacity: 0.95;
+}
+
+@keyframes tetherEnergyFlow {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+
+.tether-plant_prey .tether-glow { stroke: #34d399; }
+.tether-plant_prey .tether-core { stroke: #6ee7b7; }
+.tether-plant_prey .tether-flow { stroke: #fef08a; }
+.tether-plant_prey .tether-dot { fill: #6ee7b7; stroke: #064e3b; stroke-width: 1.3; }
+
+.tether-prey_pred .tether-glow { stroke: #f59e0b; }
+.tether-prey_pred .tether-core { stroke: #fbbf24; }
+.tether-prey_pred .tether-flow { stroke: #fee2e2; }
+.tether-prey_pred .tether-dot { fill: #fbbf24; stroke: #78350f; stroke-width: 1.3; }
+
+.tether-invasive .tether-glow { stroke: #c084fc; }
+.tether-invasive .tether-core { stroke: #e879f9; stroke-dasharray: 4 3; }
+.tether-invasive .tether-flow { stroke: #f5d0fe; }
+.tether-invasive .tether-dot { fill: #e879f9; stroke: #4a044e; stroke-width: 1.3; }
+
+.tether-broken .tether-glow { stroke: #ef4444; }
+.tether-broken .tether-core { stroke: #fca5a5; stroke-dasharray: 4 5; }
+.tether-broken .tether-dot { fill: #ef4444; stroke: #450a0a; stroke-width: 1.3; }
+
+.tether-path.is-highlighted .tether-glow { stroke-width: 8; opacity: 0.9; }
+.tether-path.is-highlighted .tether-core { stroke-width: 3.4; opacity: 1; }
+.tether-path.is-dimmed { opacity: 0.24; }
+
+/* ----------------------------------------------------------------------------
+   8. BOTTOM-ANCHORED READABLE HAND FAN (ZERO OCCLUSION OF FLORA OR PREY!)
+   ---------------------------------------------------------------------------- */
+
+.hand-fan-dock {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  padding-bottom: 0;
+  overflow: visible;
+}
+
+.hand-fan-arc {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  margin-bottom: -8px;
+  padding-bottom: 0;
+}
+
+/* Slot itself stays pinned to the bottom row — NEVER transforms upward! */
+.hand-fan-slot {
+  position: relative;
+  width: 94px;
+  height: 100%;
+  margin: 0 -6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform: none !important;
+  transition: margin 180ms ease, opacity 160ms ease;
+}
+
+/* Scale strictly from bottom-center so resting cards stay cleanly below YOUR FLORA! */
+.hand-card-scaler {
+  width: 196px;
+  flex-shrink: 0;
+  transform-origin: bottom center !important;
+  transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(0.41);
+  transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1), filter 160ms ease, opacity 160ms ease;
+}
+
+.hand-fan-slot.is-playable .hand-card-scaler {
+  transform: translateY(calc(var(--fan-y, 0px) - 2px)) rotate(var(--fan-rot, 0deg)) scale(0.43);
+}
+
+.hand-fan-slot.is-playable .f1-card {
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.78),
+    0 0 0 2px rgba(110, 231, 183, 0.88),
+    0 0 20px rgba(52, 211, 153, 0.45);
+}
+
+.hand-fan-slot:hover {
+  margin: 0 20px;
+  z-index: 95 !important;
+}
+
+.hand-fan-slot:hover .hand-card-scaler {
+  transform: translateY(-14px) rotate(0deg) scale(1.02) !important;
+  filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.84));
+}
+
+/* Option 2 Pay Mana: lower non-paying cards & keep paying card BELOW Flora bar so ZERO buttons are occluded! */
+.hand-fan-dock.is-pay-mana-active {
+  z-index: 18;
+}
+
+.hand-fan-dock.is-pay-mana-active .hand-fan-slot:not(.is-mana-paying) .hand-card-scaler {
+  transform: translateY(26px) rotate(var(--fan-rot, 0deg)) scale(0.35) !important;
+  opacity: 0.42;
+}
+
+.hand-fan-dock.is-pay-mana-active .hand-fan-slot.is-mana-paying .hand-card-scaler {
+  transform: translateY(-2px) rotate(0deg) scale(0.44) !important;
+  filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.65));
+}
+
+/* ----------------------------------------------------------------------------
+   9. HOVER PREVIEW + KEYWORD GLOSSARY CHIPS & NON-OCCLUDING ACTION SPOTLIGHT
+   ---------------------------------------------------------------------------- */
+
+/* Reset styles.css's left:12px & width:204px so preview + glossary dock cleanly on the right! */
+.hover-preview-stage {
+  position: fixed !important;
+  left: auto !important;
+  right: 170px !important;
+  width: auto !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 90 !important;
+  pointer-events: none;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 10px;
+  filter: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.85));
+}
+
+.hover-preview-stage .f1-card {
+  width: 214px !important;
+  flex: 0 0 214px;
+}
+
+.inspect-card-and-glossary .f1-card {
+  width: 256px !important;
+  flex: 0 0 256px;
+}
+
+.hand-glossary-dock {
+  position: fixed;
+  left: 184px;
+  bottom: 138px;
+  z-index: 55;
+  pointer-events: none;
+}
+
+.keyword-glossary-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 212px;
+}
+
+.glossary-chip {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(36, 28, 19, 0.95), rgba(22, 17, 11, 0.96));
+  border: 1px solid rgba(226, 190, 108, 0.56);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 244, 206, 0.2);
+  animation: glossarySlideIn 140ms ease-out;
+}
+
+.glossary-chip.tone-warn {
+  border-color: rgba(248, 113, 113, 0.72);
+  background: linear-gradient(180deg, rgba(56, 22, 18, 0.95), rgba(30, 12, 10, 0.96));
+}
+
+.glossary-chip.tone-info {
+  border-color: rgba(125, 211, 252, 0.58);
+}
+
+.glossary-chip-title {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fae098;
+  margin-bottom: 2px;
+}
+
+.glossary-chip.tone-warn .glossary-chip-title {
+  color: #fecaca;
+}
+
+.glossary-chip.tone-info .glossary-chip-title {
+  color: #bae6fd;
+}
+
+.glossary-chip-body {
+  font-size: 0.7rem;
+  line-height: 1.32;
+  color: #ece0c6;
+}
+
+@keyframes glossarySlideIn {
+  from { opacity: 0; transform: translateX(6px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.inspect-card-and-glossary {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* Non-Occluding Action Spotlight: Docks beside the acting Biologist medallion, NEVER over Rival Prey! */
+.action-spotlight {
+  position: fixed !important;
+  left: 184px !important;
+  transform: none !important;
+  right: auto !important;
+  width: 288px !important;
+  max-width: 288px !important;
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, rgba(30, 22, 14, 0.94), rgba(18, 13, 9, 0.96)) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.78) !important;
+  z-index: 48 !important;
+  animation: spotlightDockIn 220ms cubic-bezier(0.2, 0.85, 0.3, 1) !important;
+}
+
+.action-spotlight.spot-rival {
+  top: 40px !important;
+  bottom: auto !important;
+  border: 1.5px solid rgba(251, 146, 60, 0.78) !important;
+}
+
+.action-spotlight.spot-mine {
+  top: auto !important;
+  bottom: 146px !important;
+  border: 1.5px solid rgba(74, 222, 128, 0.75) !important;
+}
+
+@keyframes spotlightDockIn {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Victory Folio Biologist Portrait Seals */
+.victory-portraits-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+
+.victory-bio-seal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.victory-bio-seal img {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  border: 3px solid rgba(214, 176, 98, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+  filter: grayscale(0.35);
+}
+
+.victory-bio-seal.is-winner img {
+  width: 92px;
+  height: 92px;
+  border-color: #f7dc88;
+  box-shadow: 0 0 28px rgba(247, 220, 136, 0.55), 0 10px 24px rgba(0, 0, 0, 0.8);
+  filter: none;
+}
+
+.victory-bio-score {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(24, 18, 11, 0.92);
+  border: 1px solid rgba(235, 198, 110, 0.55);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.victory-vs-mark {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  color: #b7a27c;
+}
+
+/* ----------------------------------------------------------------------------
+   10. DUSK SHOWDOWN ARENA POLISH (CARVED WOOD & BRASS THEATRE FRAME + BARS)
+   ---------------------------------------------------------------------------- */
+
+.dusk-theatre-modal.is-showdown-modal {
+  border: 2px solid rgba(235, 198, 110, 0.68);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.92),
+    0 0 0 6px rgba(34, 22, 12, 0.92),
+    inset 0 1px 0 rgba(255, 245, 210, 0.25);
+}
+
+/* Horizontal-only pulse so the vertical track NEVER stretches over ▲ LEAD or YOU labels! */
+.vbar-col.is-pulsing .vbar-track {
+  transform: scaleX(1.06) !important;
+}
+
+.vbar-crown-slot,
+.vbar-label {
+  position: relative;
+  z-index: 6;
+}
+
+/* ----------------------------------------------------------------------------
+   11. RESPONSIVE SCALING FOR 1280×720 LAPTOP VIEWPORTS (ZERO OVERFLOW / CLIP)
+   ---------------------------------------------------------------------------- */
+
+@media (max-height: 780px) {
+  .title-game-layout {
+    grid-template-columns: minmax(330px, 395px) minmax(0, 1fr);
+    padding: 18px 28px 16px;
+    gap: 22px;
+  }
+
+  .title-crest-left .title-logo {
+    font-size: 2.05rem;
+  }
+
+  .title-bio-dossier {
+    padding: 8px 12px;
+  }
+
+  .dossier-name {
+    font-size: 1.12rem;
+  }
+
+  .dossier-quote {
+    margin: 4px 0 6px;
+    font-size: 0.73rem;
+  }
+
+  .dossier-epoch-line {
+    font-size: 0.69rem;
+  }
+
+  .bio-banner-card {
+    max-height: 330px;
+  }
+
+  .tabletop-frame {
+    padding: 10px 14px 6px;
+  }
+
+  .tabletop-grid {
+    grid-template-columns: 156px minmax(0, 1fr) 138px;
+    gap: 6px;
+    padding-top: 12px;
+  }
+
+  .playmat-center {
+    grid-template-rows: 52px 66px 66px minmax(102px, 1fr) 66px 66px 54px 102px;
+    gap: 2px;
+  }
+
+  .bio-ring-wrap {
+    width: 78px;
+    height: 78px;
+  }
+
+  .bio-medallion-img {
+    width: 60px;
+    height: 60px;
+  }
+
+  .brass-turn-lever.brass-turn-coin {
+    width: 90px;
+    height: 90px;
+  }
+
+  .brass-turn-coin .lever-main {
+    font-size: 0.82rem;
+  }
+
+  .hand-fan-arc {
+    margin-bottom: -6px;
+  }
+
+  .hand-fan-slot {
+    width: 78px;
+    height: 100%;
+    margin: 0 -6px;
+  }
+
+  .hand-card-scaler {
+    transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(0.34);
+  }
+
+  .hand-fan-slot.is-playable .hand-card-scaler {
+    transform: translateY(calc(var(--fan-y, 0px) - 2px)) rotate(var(--fan-rot, 0deg)) scale(0.355);
+  }
+
+  .hand-fan-slot:hover .hand-card-scaler {
+    transform: translateY(-10px) rotate(0deg) scale(0.92) !important;
+  }
+
+  .hand-fan-dock.is-pay-mana-active .hand-fan-slot.is-mana-paying .hand-card-scaler {
+    transform: translateY(-2px) rotate(0deg) scale(0.37) !important;
+  }
+
+  .barren-soil-slot {
+    height: 46px;
+    min-width: 86px;
+  }
+
+  .hover-preview-stage {
+    right: 154px !important;
+  }
+
+  .hand-glossary-dock,
+  .action-spotlight {
+    left: 168px !important;
+  }
+}

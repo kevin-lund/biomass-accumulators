@@ -24,6 +24,7 @@ interface CardFrameProps {
   boardUnit?: BoardOrganism;
   gameState?: GameState;
   playable?: boolean;
+  actionable?: boolean;
   selected?: boolean;
   targetable?: boolean;
   highlightSocket?: boolean;
@@ -49,6 +50,7 @@ export function CardFrame({
   boardUnit,
   gameState,
   playable,
+  actionable,
   selected,
   targetable,
   highlightSocket,
@@ -177,6 +179,7 @@ export function CardFrame({
       manaSelected ? 'is-mana-selected' : '',
       manaToggleable && !manaSelected ? 'is-mana-toggleable' : '',
       parched ? 'state-parched' : '',
+      actionable ? 'is-actionable' : '',
       selected ? 'selected' : '',
       stressed ? 'state-stressed' : exerted ? 'state-exerted' : 'state-ready',
       animClass ?? '',
@@ -264,6 +267,7 @@ export function CardFrame({
       'fauna-tile',
       silhouetteClass,
       `aspect-tint-${primaryAspect}`,
+      actionable ? 'is-actionable' : '',
       selected ? 'selected' : '',
       targetable ? 'targetable' : '',
       highlightSocket ? 'is-socket-glow' : '',
@@ -306,7 +310,7 @@ export function CardFrame({
           {/* Top-Left: Aspect Coins + Live State + Temp Hardy */}
           <div className="fauna-top-left">
             <AspectCoinGroup aspects={def.aspects} size={15} />
-            {stateCls !== 'ready' && (
+            {stateCls !== 'ready' && !isParasite && (
               <span className={`tile-state-chip state-${stateCls}`}>{stateText}</span>
             )}
             {tempHardy && (

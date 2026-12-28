@@ -1047,6 +1047,39 @@ test('v0.6 Margin Sweep, Shared Grazing, Carrying Capacity, Gorge X (above cap o
   assert.equal(state.players.p2.biomass, 2, 'P2 total = 1 Shared Grazing + 1 Scavenge (above cap!) = 2 Bio');
 });
 
+test('v0.7 structured actionHistory records cards, mana paid, targets, log lines, and Dusk transitions', () => {
+  let state = createGame({
+    p1Name: 'Tester',
+    p2Name: 'Bot',
+    p1Biologist: 'aris',
+    p2Biologist: 'mara',
+    seed: 707,
+  });
+  state.players.p1.hand = ['desert_scrub', 'jerboa'];
+  state.players.p2.hand = ['kelp_bed'];
+
+  state = applyAction(state, { type: 'PLAY_PLANT', player: 'p1', handIndex: 0 });
+  state = applyAction(state, { type: 'PLAY_PLANT', player: 'p2', handIndex: 0 });
+  const scrubUid = state.players.p1.board[0].uid;
+  state = applyAction(state, {
+    type: 'PLAY_CREATURE',
+    player: 'p1',
+    handIndex: 0,
+    manaPayment: { plantUids: [scrubUid], bonusAspects: [] },
+  });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+
+  const hist = state.actionHistory ?? [];
+  assert.equal(hist.length, 5, 'Should record all 5 actions in order');
+  assert.equal(hist[0].cardName, 'Desert Scrub');
+  assert.equal(hist[2].cardName, 'Jerboa');
+  assert.deepEqual(hist[2].manaPaid?.plants, ['Desert Scrub'], 'Should record readable plant names paid for Mana');
+  assert.equal(hist[2].rawAction.type, 'PLAY_CREATURE');
+  assert.equal(hist[4].triggeredDuskGen, 1, 'Second pass should mark triggeredDuskGen=1');
+  assert.ok(hist[4].logLines.length >= 2, 'Dusk pass should capture emitted Dusk/Dawn logLines');
+});
+
 
 
 

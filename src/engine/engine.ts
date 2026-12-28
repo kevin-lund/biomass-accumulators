@@ -13,6 +13,7 @@ import type {
   DuskRevealEvent,
   ExplicitManaPayment,
   GameAction,
+  GameHistoryEntry,
   GameState,
   NicheCombatStep,
   NicheDef,
@@ -166,6 +167,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     winner: null,
     winReason: null,
     log: [],
+    actionHistory: [],
   };
 
   shuffleInPlace(state.players.p1.drawPile, state);
@@ -3061,10 +3063,114 @@ function makeBoardUnit(state: GameState, owner: PlayerId, defId: string, hostUid
 
 // ===== MAIN ACTION REDUCER =====
 
+function resolveUnitLabel(state: GameState, uid: string | undefined): string | undefined {
+  if (!uid) return undefined;
+  const u = findBoardUnit(state, uid);
+  if (!u) return uid;
+  return u.isWasteland ? 'Wasteland' : cardDef(u.defId).name;
+}
+
 export function applyAction(prevState: GameState, action: GameAction): GameState {
   const state = cloneState(prevState);
   if (state.phase === 'game_over') return state;
 
+  const actorBefore = state.players[action.player];
+  const genBefore = state.generation;
+  const epochBefore = actorBefore.epoch;
+  const phaseBefore = state.phase;
+  const logLenBefore = state.log.length;
+  const p1BioBefore = getPlayerBiomass(state, 'p1');
+  const p2BioBefore = getPlayerBiomass(state, 'p2');
+  const duskGenBefore = state.lastDuskReport?.generation ?? 0;
+
+  // Capture human-readable card/target/mana context BEFORE mutation
+  let cardId: string | undefined;
+  let cardName: string | undefined;
+  let targetName: string | undefined;
+  let nicheId: string | undefined;
+  let slotId: string | undefined;
+  let manaPaid: { plants: string[]; bonus: Array<Aspect | 'C'> } | undefined;
+
+  if ('handIndex' in action && typeof action.handIndex === 'number') {
+    const rawId = actorBefore.hand[action.handIndex];
+    if (rawId) {
+      cardId = rawId;
+      cardName = cardDef(rawId).name;
+    }
+  } else if ('creatureUid' in action && action.creatureUid) {
+    const u = findBoardUnit(state, action.creatureUid);
+    if (u) {
+      cardId = u.defId;
+      cardName = u.isWasteland ? 'Wasteland' : cardDef(u.defId).name;
+    }
+  } else if ('sourceUid' in action && action.sourceUid) {
+    const u = findBoardUnit(state, action.sourceUid);
+    if (u) {
+      cardId = u.defId;
+      cardName = u.isWasteland ? 'Wasteland' : cardDef(u.defId).name;
+    }
+  }
+
+  if ('targetUid' in action && action.targetUid) {
+    targetName = resolveUnitLabel(state, action.targetUid);
+  } else if ('outcompeteUid' in action && action.outcompeteUid) {
+    targetName = resolveUnitLabel(state, action.outcompeteUid);
+  }
+  if ('nicheId' in action && action.nicheId) nicheId = action.nicheId;
+  if ('targetNicheId' in action && action.targetNicheId) nicheId = action.targetNicheId;
+  if ('slotId' in action && action.slotId) slotId = action.slotId;
+  if ('targetSlotId' in action && action.targetSlotId) slotId = action.targetSlotId;
+  if ('manaPayment' in action && action.manaPayment) {
+    manaPaid = {
+      plants: action.manaPayment.plantUids.map(uid => resolveUnitLabel(state, uid) ?? uid),
+      bonus: [...action.manaPayment.bonusAspects],
+    };
+  }
+
+  const next = applyActionCore(state, action);
+
+  const p1BioAfter = getPlayerBiomass(next, 'p1');
+  const p2BioAfter = getPlayerBiomass(next, 'p2');
+  const newLogs = next.log.slice(logLenBefore).map(l => l.text);
+  const evt = next.lastActionEvent;
+  const duskGenAfter = next.lastDuskReport?.generation ?? 0;
+
+  const entry: GameHistoryEntry = {
+    seq: next.actionSeq ?? (next.actionHistory?.length ?? 0) + 1,
+    gen: genBefore,
+    epoch: epochBefore,
+    phaseBefore,
+    phaseAfter: next.phase,
+    player: action.player,
+    actorName: actorBefore.name,
+    actionType: action.type,
+    ...(cardId ? { cardId } : {}),
+    ...(cardName ? { cardName } : {}),
+    ...(nicheId ? { nicheId } : {}),
+    ...(slotId ? { slotId } : {}),
+    ...(targetName ? { targetName } : {}),
+    ...(manaPaid ? { manaPaid } : {}),
+    rawAction: JSON.parse(JSON.stringify(action)) as GameAction,
+    verb: evt?.verb ?? action.type,
+    summary: evt ? `${evt.title}${evt.subtitle ? ` — ${evt.subtitle}` : ''}` : newLogs[0] || action.type,
+    logLines: newLogs,
+    p1Bio: p1BioAfter,
+    p2Bio: p2BioAfter,
+    p1BioDelta: p1BioAfter - p1BioBefore,
+    p2BioDelta: p2BioAfter - p2BioBefore,
+    p1HandCount: next.players.p1.hand.length,
+    p2HandCount: next.players.p2.hand.length,
+    p1BoardCount: next.players.p1.board.length,
+    p2BoardCount: next.players.p2.board.length,
+    ...(duskGenAfter > duskGenBefore ? { triggeredDuskGen: duskGenAfter } : {}),
+  };
+
+  if (!next.actionHistory) next.actionHistory = [];
+  next.actionHistory.push(entry);
+  return next;
+}
+
+function applyActionCore(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'PLAY_PLANT': {
       const check = canPlayCard(state, action.player, action.handIndex);

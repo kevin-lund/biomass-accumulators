@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build && npx esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js",
     "start": "node server.js",
     "test": "bun test src/engine/engine.test.ts",
-    "budget": "bun run scripts/audit-budget.ts"
+    "budget": "bun run scripts/audit-budget.ts",
+    "reports": "node scripts/fetch-reports.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",

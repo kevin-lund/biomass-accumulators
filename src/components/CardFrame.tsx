@@ -293,7 +293,10 @@ export function CardFrame({
       <div
         data-uid={boardUnit?.uid}
         className={tileClasses}
-        onClick={onClick ?? onInspect}
+        onClick={e => {
+          e.stopPropagation();
+          (onClick ?? onInspect)?.();
+        }}
         onContextMenu={e => {
           if (onInspect) {
             e.preventDefault();
@@ -303,6 +306,9 @@ export function CardFrame({
         {...hoverHandlers}
         title={faunaTooltip}
       >
+        {/* Floating brass quick-action ribbon perched OUTSIDE overflow:hidden so it is never clipped! */}
+        {actionSlot && <div className="fauna-action-overlay">{actionSlot}</div>}
+
         <div className="fauna-art-wrap">
           <img src={artSrc} alt={def.name} className="fauna-art-img" loading="lazy" />
           <div className="fauna-art-scrim" />
@@ -345,9 +351,6 @@ export function CardFrame({
             </div>
           )}
           {!isParasite && dormant && !stressed && <div className="tile-dormant-stamp">UNFED</div>}
-
-          {/* Floating quick action buttons directly over card when playable */}
-          {actionSlot && <div className="fauna-action-overlay">{actionSlot}</div>}
 
           {/* Bottom Nameplate + Forage / Threat Emblem */}
           <div className="fauna-bottom-bar">

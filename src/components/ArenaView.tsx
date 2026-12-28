@@ -34,8 +34,15 @@ import type {
   PlayerId,
 } from '../engine/types';
 import { sfx } from '../services/sfx';
+import {
+  buildGameFilePayload,
+  downloadGameFileJson,
+  formatGameLogMarkdown,
+  recordUiTrace,
+} from '../services/feedbackService';
 import { CardFrame } from './CardFrame';
 import { DuskTheatre } from './DuskTheatre';
+import { FieldReportModal } from './FieldReportModal';
 import { FoodChainTethers } from './FoodChainTethers';
 import { KeywordGlossary } from './KeywordGlossary';
 import { BiologistMedallion, DeckStackProp, PhaseDial } from './TabletopHud';
@@ -122,6 +129,11 @@ export function ArenaView({
   const [hoveredHandDefId, setHoveredHandDefId] = useState<string | null>(null);
   const [pinnedInspect, setPinnedInspect] = useState<{ defId: string; boardUnit?: BoardOrganism } | null>(null);
   const [logOpen, setLogOpen] = useState(false);
+  const [ledgerTab, setLedgerTab] = useState<'timeline' | 'summary' | 'export'>('timeline');
+  const [ledgerGenFilter, setLedgerGenFilter] = useState<number | 'all'>('all');
+  const [expandedSeqs, setExpandedSeqs] = useState<Record<number, boolean>>({});
+  const [ledgerCopied, setLedgerCopied] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const [muted, setMuted] = useState(() => sfx.isMuted());
   const [phaseBanner, setPhaseBanner] = useState<{ title: string; sub: string } | null>(null);
 
@@ -359,13 +371,16 @@ export function ArenaView({
       setIntent(null);
       setSelectedUnitUid(null);
       setHoveredHandDefId(null);
+      recordUiTrace('dispatch_action', `${action.type} (${action.player})`);
       if (action.type === 'PLAY_PLANT' || action.type === 'PLAY_WASTELAND' || action.type === 'CONTEST_NICHE') sfx.woodThud();
       else if (action.type === 'PLAY_CREATURE' || action.type === 'CAST_FORCE' || action.type === 'MIGRATE_CREATURE') sfx.cardSlide();
       else if (action.type === 'AMBUSH_FROM_HAND') sfx.cardFlip();
       else sfx.brassClick();
       onDispatch(action);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      recordUiTrace('dispatch_error', `${action.type}: ${msg}`);
+      setErrorMsg(msg);
     }
   }
 
@@ -612,10 +627,18 @@ export function ArenaView({
     });
   }
 
-  // Keyboard shortcuts: Escape cancels active intent or selection; Enter confirms Option 2 Mana Payment
+  // Keyboard shortcuts: Backtick (`) opens Field Report; Escape cancels active intent/selection; Enter confirms Mana Payment
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (activeDuskReport || pinnedInspect) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        sfx.brassClick();
+        setReportOpen(v => !v);
+        return;
+      }
+      if (reportOpen || activeDuskReport || pinnedInspect) return;
       if (e.key === 'Escape' && (intent || selectedUnitUid)) {
         e.preventDefault();
         setIntent(null);
@@ -938,6 +961,7 @@ export function ArenaView({
     const isContestSelected = intent?.kind === 'contest' && intent.creatureUid === u.uid;
     const isMenuOpen = !intent && selectedUnitUid === u.uid && actionCount > 1;
     const isActionable = !intent && actionCount > 0;
+    const showSecondaryRibbon = (isContestSelected && (canUseAbility || canMigrate)) || isMenuOpen;
 
     function handleDirectClick() {
       if (targetable) {
@@ -947,17 +971,33 @@ export function ArenaView({
       if (isContestSelected) {
         sfx.brassClick();
         setIntent(null);
+        setSelectedUnitUid(null);
         return;
       }
-      if (intent || actionCount === 0) return;
-
-      if (actionCount === 1) {
+      if (intent && intent.kind === 'contest') {
+        // Switching directly from one contesting creature to another ready creature!
         if (canContest) {
           sfx.brassClick();
           setErrorMsg(null);
           setSelectedUnitUid(null);
           setIntent({ kind: 'contest', creatureUid: u.uid });
-        } else if (canUseAbility) {
+          return;
+        }
+      }
+      if (intent || actionCount === 0) return;
+
+      // Always immediately enter Contest mode on 1 click if the creature can Contest
+      // (while simultaneously floating any secondary Ability / Migrate button right above it!)
+      if (canContest) {
+        sfx.brassClick();
+        setErrorMsg(null);
+        setSelectedUnitUid(null);
+        setIntent({ kind: 'contest', creatureUid: u.uid });
+        return;
+      }
+
+      if (actionCount === 1) {
+        if (canUseAbility) {
           sfx.brassClick();
           setSelectedUnitUid(null);
           setIntent({ kind: 'ability_target', sourceUid: u.uid, sourceDefId: u.defId });
@@ -983,13 +1023,17 @@ export function ArenaView({
         highlightSocket={candidateHostUids.has(u.uid)}
         animClass={animMap[u.uid]}
         selected={isContestSelected || isMenuOpen}
-        onClick={targetable || isActionable || isContestSelected ? handleDirectClick : undefined}
+        onClick={
+          targetable || isActionable || isContestSelected || (intent?.kind === 'contest' && canContest)
+            ? handleDirectClick
+            : undefined
+        }
         onInspect={() => setPinnedInspect({ defId: u.defId, boardUnit: u })}
         onHoverUnit={setHoverPreview}
         actionSlot={
-          isMenuOpen ? (
+          showSecondaryRibbon ? (
             <div className="fauna-action-arc" onClick={e => e.stopPropagation()}>
-              {canContest && (
+              {!isContestSelected && canContest && (
                 <button
                   type="button"
                   className="fauna-cta-btn cta-contest"
@@ -1067,6 +1111,18 @@ export function ArenaView({
             }}
           >
             📖 Guide
+          </button>
+          <button
+            type="button"
+            id="btn-open-report"
+            className="dock-btn dock-btn-report"
+            title="Dispatch a bug report, balance note, or idea with this full game file (Hotkey: `)"
+            onClick={() => {
+              sfx.brassClick();
+              setReportOpen(true);
+            }}
+          >
+            ⚑ Report
           </button>
           <button
             type="button"
@@ -2148,25 +2204,252 @@ export function ArenaView({
           </div>
         )}
 
-        {/* SLIDE-OUT FIELD LOG DRAWER */}
-        {logOpen && (
-          <div className="log-drawer">
-            <div className="log-drawer-header">
-              <strong className="font-display">Expedition Field Ledger</strong>
-              <button type="button" className="dock-btn" onClick={() => setLogOpen(false)}>
-                ✕ Close
-              </button>
-            </div>
-            <div className="log-drawer-body">
-              {[...state.log].reverse().map((entry, idx) => (
-                <div key={idx} className="log-drawer-entry">
-                  <span className="log-gen-tag">Gen {entry.gen}</span>
-                  <span>{entry.text}</span>
+        {/* SLIDE-OUT DETAILED FIELD LEDGER DRAWER (TIMELINE · SUMMARY · GAME FILE) */}
+        {logOpen && (() => {
+          const hist = state.actionHistory ?? [];
+          const gens = Array.from(new Set(hist.map(h => h.gen))).sort((a, b) => a - b);
+          const visibleHist = [...hist]
+            .filter(h => ledgerGenFilter === 'all' || h.gen === ledgerGenFilter)
+            .reverse();
+          const exportExtras = {
+            mode,
+            screen: mode,
+            localPlayer,
+            roomCode,
+            activeIntent: intent,
+            selectedUnitUid,
+            errorMsg,
+            duskTheatreOpen: Boolean(activeDuskReport),
+          };
+          return (
+            <div className="log-drawer log-drawer-rich">
+              <div className="log-drawer-header">
+                <div>
+                  <strong className="font-display">Expedition Field Ledger</strong>
+                  <div className="ledger-sub-meta">
+                    Seed {state.seed} · Gen {state.generation} · {hist.length} actions
+                  </div>
                 </div>
-              ))}
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="dock-btn dock-btn-report"
+                    onClick={() => {
+                      sfx.brassClick();
+                      setReportOpen(true);
+                    }}
+                  >
+                    ⚑ Report
+                  </button>
+                  <button type="button" className="dock-btn" onClick={() => setLogOpen(false)}>
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <div className="ledger-tabs">
+                <button
+                  type="button"
+                  className={`ledger-tab ${ledgerTab === 'timeline' ? 'is-active' : ''}`}
+                  onClick={() => setLedgerTab('timeline')}
+                >
+                  Timeline ({hist.length})
+                </button>
+                <button
+                  type="button"
+                  className={`ledger-tab ${ledgerTab === 'summary' ? 'is-active' : ''}`}
+                  onClick={() => setLedgerTab('summary')}
+                >
+                  Summary ({state.log.length})
+                </button>
+                <button
+                  type="button"
+                  className={`ledger-tab ${ledgerTab === 'export' ? 'is-active' : ''}`}
+                  onClick={() => setLedgerTab('export')}
+                >
+                  Game File
+                </button>
+              </div>
+
+              {ledgerTab === 'timeline' && (
+                <>
+                  {gens.length > 1 && (
+                    <div className="ledger-gen-filters">
+                      <button
+                        type="button"
+                        className={`ledger-gen-pill ${ledgerGenFilter === 'all' ? 'is-active' : ''}`}
+                        onClick={() => setLedgerGenFilter('all')}
+                      >
+                        All Gens
+                      </button>
+                      {gens.map(g => (
+                        <button
+                          key={g}
+                          type="button"
+                          className={`ledger-gen-pill ${ledgerGenFilter === g ? 'is-active' : ''}`}
+                          onClick={() => setLedgerGenFilter(g)}
+                        >
+                          G{g}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="log-drawer-body">
+                    {visibleHist.length === 0 ? (
+                      <div className="ledger-empty">No actions taken yet in this match.</div>
+                    ) : (
+                      visibleHist.map(h => {
+                        const isMine = h.player === localPlayer;
+                        const expanded = Boolean(expandedSeqs[h.seq]);
+                        const hasDetails = h.logLines.length > 0;
+                        const nicheName = h.nicheId ? (NICHES[h.nicheId]?.name ?? h.nicheId) : null;
+                        return (
+                          <div
+                            key={h.seq}
+                            className={`timeline-card ${isMine ? 'is-mine' : 'is-rival'} ${h.triggeredDuskGen ? 'is-dusk-trigger' : ''}`}
+                          >
+                            <div
+                              className="timeline-card-head"
+                              onClick={() =>
+                                hasDetails &&
+                                setExpandedSeqs(prev => ({ ...prev, [h.seq]: !prev[h.seq] }))
+                              }
+                            >
+                              <div className="timeline-meta-row">
+                                <span className="timeline-seq">#{h.seq}</span>
+                                <span className="log-gen-tag">G{h.gen}·E{h.epoch}</span>
+                                <span className={`timeline-actor ${isMine ? 'mine' : 'rival'}`}>
+                                  {isMine ? 'YOU' : h.actorName}
+                                </span>
+                                <span className="timeline-verb">{h.verb}</span>
+                                {h.triggeredDuskGen && (
+                                  <span className="timeline-dusk-pill">☾ DUSK G{h.triggeredDuskGen}</span>
+                                )}
+                              </div>
+                              <div className="timeline-summary-row">
+                                <strong>{h.cardName || h.summary}</strong>
+                                {h.targetName && <span className="timeline-target">→ {h.targetName}</span>}
+                                {nicheName && (
+                                  <span className="timeline-niche">
+                                    @ {nicheName}
+                                    {h.slotId ? ` (${h.slotId.replace(/_/g, ' ')})` : ''}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="timeline-chips-row">
+                                {h.manaPaid && (h.manaPaid.plants.length > 0 || h.manaPaid.bonus.length > 0) && (
+                                  <span className="timeline-chip chip-mana">
+                                    ⚡ {[...h.manaPaid.plants, ...h.manaPaid.bonus.map(b => `+${b}`)].join(', ')}
+                                  </span>
+                                )}
+                                {(h.p1BioDelta !== 0 || h.p2BioDelta !== 0) && (
+                                  <span className="timeline-chip chip-bio">
+                                    ★ Bio {h.p1Bio}–{h.p2Bio} (
+                                    {h.p1BioDelta ? `P1 ${h.p1BioDelta > 0 ? '+' : ''}${h.p1BioDelta}` : ''}
+                                    {h.p1BioDelta && h.p2BioDelta ? ', ' : ''}
+                                    {h.p2BioDelta ? `P2 ${h.p2BioDelta > 0 ? '+' : ''}${h.p2BioDelta}` : ''})
+                                  </span>
+                                )}
+                                {hasDetails && (
+                                  <span className="timeline-expand-hint">
+                                    {expanded ? '▾ Hide details' : `▸ ${h.logLines.length} log line${h.logLines.length === 1 ? '' : 's'}`}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            {expanded && hasDetails && (
+                              <div className="timeline-detail-lines">
+                                {h.logLines.map((line, i) => (
+                                  <div key={i} className="timeline-detail-line">
+                                    · {line}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
+
+              {ledgerTab === 'summary' && (
+                <div className="log-drawer-body">
+                  {[...state.log].reverse().map((entry, idx) => (
+                    <div key={idx} className="log-drawer-entry">
+                      <span className="log-gen-tag">Gen {entry.gen}</span>
+                      <span>{entry.text}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {ledgerTab === 'export' && (
+                <div className="log-drawer-body ledger-export-pane">
+                  <p className="ledger-export-copy">
+                    Every match records a deterministic seed, full board state, and structured action history. Dispatch a Field Report to send a note + complete game file straight to our review queue, or export locally.
+                  </p>
+                  <div className="ledger-stats-box">
+                    <div><span>Match Seed</span><strong>{state.seed}</strong></div>
+                    <div><span>Generation / Phase</span><strong>G{state.generation} · {state.phase}</strong></div>
+                    <div><span>Score</span><strong>{myBiomass} – {oppBiomass} Bio</strong></div>
+                    <div><span>Logged Actions</span><strong>{hist.length}</strong></div>
+                    <div><span>Board Organisms</span><strong>{me.board.length + opp.board.length}</strong></div>
+                  </div>
+                  {ledgerCopied && <div className="report-banner banner-ok">{ledgerCopied}</div>}
+                  <div className="ledger-export-actions">
+                    <button
+                      type="button"
+                      className="report-submit-btn"
+                      onClick={() => {
+                        sfx.brassClick();
+                        setReportOpen(true);
+                      }}
+                    >
+                      ⚑ Write Note &amp; Send Game File
+                    </button>
+                    <button
+                      type="button"
+                      className="dock-btn"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(formatGameLogMarkdown(state, localPlayer));
+                        sfx.brassClick();
+                        setLedgerCopied('Copied detailed Markdown log!');
+                        window.setTimeout(() => setLedgerCopied(null), 2200);
+                      }}
+                    >
+                      📋 Copy Markdown Log
+                    </button>
+                    <button
+                      type="button"
+                      className="dock-btn"
+                      onClick={async () => {
+                        const payload = buildGameFilePayload(state, exportExtras);
+                        await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+                        sfx.brassClick();
+                        setLedgerCopied('Copied full JSON game file!');
+                        window.setTimeout(() => setLedgerCopied(null), 2200);
+                      }}
+                    >
+                      {'{ }'} Copy Full JSON Game File
+                    </button>
+                    <button
+                      type="button"
+                      className="dock-btn"
+                      onClick={() => {
+                        sfx.brassClick();
+                        downloadGameFileJson(state, exportExtras);
+                      }}
+                    >
+                      ⬇ Download .json Replay File
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* DUSK RESOLUTION THEATRE */}
         {activeDuskReport && (
@@ -2342,6 +2625,24 @@ export function ArenaView({
             </div>
           </div>
         )}
+
+        {/* IN-GAME FIELD REPORT & TELEMETRY DISPATCH MODAL */}
+        <FieldReportModal
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          state={state}
+          extras={{
+            mode,
+            screen: mode,
+            localPlayer,
+            roomCode,
+            activeIntent: intent,
+            selectedUnitUid,
+            errorMsg,
+            duskTheatreOpen: Boolean(activeDuskReport),
+          }}
+          reporterName={me.name}
+        />
       </div>
     </div>
   );

@@ -495,6 +495,36 @@ export interface DuskReport {
   dawnEvents: DuskDawnEvent[];
 }
 
+export interface GameHistoryEntry {
+  seq: number;
+  gen: number;
+  epoch: 1 | 2 | 3;
+  phaseBefore: Phase;
+  phaseAfter: Phase;
+  player: PlayerId;
+  actorName: string;
+  actionType: GameAction['type'];
+  cardId?: string;
+  cardName?: string;
+  nicheId?: string;
+  slotId?: string;
+  targetName?: string;
+  manaPaid?: { plants: string[]; bonus: Array<Aspect | 'C'> };
+  rawAction: GameAction;
+  verb: string;
+  summary: string;
+  logLines: string[];
+  p1Bio: number;
+  p2Bio: number;
+  p1BioDelta: number;
+  p2BioDelta: number;
+  p1HandCount: number;
+  p2HandCount: number;
+  p1BoardCount: number;
+  p2BoardCount: number;
+  triggeredDuskGen?: number;
+}
+
 export interface GameState {
   version: number;
   seed: number;
@@ -524,6 +554,7 @@ export interface GameState {
   winReason: string | null;
   log: GameLogEntry[];
   actionSeq?: number;
+  actionHistory?: GameHistoryEntry[];
   lastActionEvent?: ActionEvent;
   lastDuskReport?: DuskReport;
 }

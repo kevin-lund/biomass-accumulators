@@ -60,7 +60,7 @@ const port = Number(process.env.PORT || 8080);
 const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '256kb' }));
+app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ ok: true, service: 'biomass-accumulators' });
@@ -343,6 +343,85 @@ app.delete('/api/matches/:roomCode', async (req: Request, res: Response) => {
   } catch (err) {
     console.error('Cancel room error:', err);
     res.status(500).json({ error: 'Failed to cancel room.' });
+  }
+});
+
+// ===== PLAYTEST FIELD REPORTS & GAME FILE SUBMISSION =====
+// Works for both signed-in and anonymous Solo/Online players via Firebase Admin SDK.
+const VALID_REPORT_CATEGORIES = new Set(['bug', 'balance', 'ux', 'idea', 'note']);
+
+app.post('/api/feedback', async (req: Request, res: Response) => {
+  try {
+    const caller = await verifyCaller(req);
+    const body = req.body as {
+      category?: string;
+      note?: string;
+      mode?: string;
+      screen?: string;
+      reporterName?: string;
+      includeGameFile?: boolean;
+      summary?: Record<string, unknown>;
+      clientContext?: Record<string, unknown>;
+      gameFile?: unknown;
+    };
+
+    const rawNote = typeof body?.note === 'string' ? body.note.trim() : '';
+    if (!rawNote) {
+      res.status(400).json({ error: 'Please enter a short note before submitting.' });
+      return;
+    }
+    if (rawNote.length > 4000) {
+      res.status(400).json({ error: 'Report note is too long (max 4,000 characters).' });
+      return;
+    }
+
+    const category = typeof body?.category === 'string' && VALID_REPORT_CATEGORIES.has(body.category)
+      ? body.category
+      : 'note';
+
+    let gameFileJson = '';
+    if (body?.includeGameFile !== false && body?.gameFile !== undefined) {
+      gameFileJson = JSON.stringify(body.gameFile);
+      if (gameFileJson.length > 650_000) {
+        res.status(413).json({ error: 'Attached game file exceeds size limit.' });
+        return;
+      }
+    }
+
+    const reportId = `RPT-${generateRoomCode().slice(0, 4)}`;
+    const docRef = adminDb.collection('playtestReports').doc(reportId);
+    const createdAtIso = new Date().toISOString();
+
+    await docRef.set({
+      reportId,
+      status: 'open',
+      category,
+      note: rawNote,
+      mode: typeof body?.mode === 'string' ? body.mode.slice(0, 32) : 'unknown',
+      screen: typeof body?.screen === 'string' ? body.screen.slice(0, 32) : 'unknown',
+      reporterUid: caller?.uid ?? 'anonymous',
+      reporterName: sanitizeName(
+        caller?.name || body?.reporterName,
+        caller?.email || 'Playtester'
+      ),
+      summary: body?.summary ?? null,
+      clientContext: body?.clientContext ?? null,
+      hasGameFile: gameFileJson.length > 0,
+      gameFileBytes: gameFileJson.length,
+      gameFileJson,
+      createdAtIso,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    res.status(201).json({
+      ok: true,
+      reportId,
+      createdAtIso,
+      gameFileBytes: gameFileJson.length,
+    });
+  } catch (err) {
+    console.error('Submit feedback error:', err);
+    res.status(500).json({ error: 'Failed to submit field report.' });
   }
 });
 

@@ -8,7 +8,9 @@ import { ArenaView } from './components/ArenaView';
 import { AspectBadges } from './components/CardFrame';
 import { CardForgeView } from './components/CardForgeView';
 import { FieldGuideView } from './components/FieldGuideView';
+import { FieldReportModal } from './components/FieldReportModal';
 import { auth, getStandaloneAuthUrl, signInWithGoogle, signOutUser } from './firebase';
+import { initGlobalDiagnosticListeners } from './services/feedbackService';
 import { sfx } from './services/sfx';
 import {
   createOnlineMatch,
@@ -32,7 +34,12 @@ export function App() {
   );
   const [lobbyMode, setLobbyMode] = useState<LobbySubMode>('solo');
   const [compendiumOpen, setCompendiumOpen] = useState(false);
+  const [titleReportOpen, setTitleReportOpen] = useState(false);
   const [muted, setMuted] = useState(() => sfx.isMuted());
+
+  useEffect(() => {
+    initGlobalDiagnosticListeners();
+  }, []);
 
   // Sync #forge URL hash cleanly for instant dev reload into Card Forge Studio
   useEffect(() => {
@@ -368,6 +375,18 @@ export function App() {
               }}
             >
               📖 Compendium
+            </button>
+            <button
+              type="button"
+              id="btn-title-report"
+              className="dock-btn"
+              title="Dispatch a playtest bug report, balance note, or card idea"
+              onClick={() => {
+                sfx.brassClick();
+                setTitleReportOpen(true);
+              }}
+            >
+              ⚑ Report
             </button>
             <button
               type="button"
@@ -738,6 +757,15 @@ export function App() {
           </div>
         </div>
       )}
+
+      {/* ===== TITLE SCREEN FIELD REPORT MODAL ===== */}
+      <FieldReportModal
+        open={titleReportOpen}
+        onClose={() => setTitleReportOpen(false)}
+        state={null}
+        extras={{ mode: 'title', screen }}
+        reporterName={user?.displayName || undefined}
+      />
     </>
   );
 }

@@ -10,7 +10,7 @@ import { CardForgeView } from './components/CardForgeView';
 import { FieldGuideView } from './components/FieldGuideView';
 import { FieldReportModal } from './components/FieldReportModal';
 import { auth, getStandaloneAuthUrl, signInWithGoogle, signOutUser } from './firebase';
-import { initGlobalDiagnosticListeners } from './services/feedbackService';
+import { flushPendingFieldReports, initGlobalDiagnosticListeners } from './services/feedbackService';
 import { sfx } from './services/sfx';
 import {
   createOnlineMatch,
@@ -115,6 +115,8 @@ export function App() {
         setMyRooms([]);
         return;
       }
+
+      void flushPendingFieldReports();
 
       unsubRecords = subscribeToMatchRecords(
         current.uid,

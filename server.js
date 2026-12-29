@@ -5385,8 +5385,34 @@ app.post("/api/feedback", async (req, res) => {
     res.status(500).json({ error: "Failed to submit field report." });
   }
 });
+app.use(
+  "/assets",
+  express.static(path.join(distDir, "assets"), {
+    maxAge: "365d",
+    immutable: true
+  })
+);
+app.use(
+  "/art",
+  express.static(path.join(distDir, "art"), {
+    maxAge: "7d",
+    setHeaders: (res) => {
+      res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400");
+    }
+  })
+);
+app.get("/sw.js", (_req, res) => {
+  res.setHeader("Cache-Control", "no-cache");
+  res.sendFile(path.join(distDir, "sw.js"));
+});
+app.get("/manifest.webmanifest", (_req, res) => {
+  res.setHeader("Cache-Control", "no-cache");
+  res.type("application/manifest+json");
+  res.sendFile(path.join(distDir, "manifest.webmanifest"));
+});
 app.use(express.static(distDir, { index: false, maxAge: "1h" }));
 app.get("/{*splat}", (_req, res) => {
+  res.setHeader("Cache-Control", "no-cache");
   res.sendFile(path.join(distDir, "index.html"));
 });
 app.listen(port, host, () => {

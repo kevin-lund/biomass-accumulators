@@ -4,10 +4,14 @@ import {
   buildGameFilePayload,
   buildMatchSummary,
   downloadGameFileJson,
+  flushPendingFieldReports,
   formatGameLogMarkdown,
+  loadPendingReports,
   loadRecentReceipts,
   submitFieldReport,
+  subscribePendingReports,
   type GameFileExtras,
+  type PendingFieldReport,
   type ReportCategory,
   type SubmittedReportReceipt,
 } from '../services/feedbackService';
@@ -22,7 +26,7 @@ interface FieldReportModalProps {
   reporterName?: string;
   /** When true (during a match), docks as a non-blocking corner pad so the board stays visible and auto-closes on submit */
   docked?: boolean;
-  onSubmitted?: (info: { reportId: string; bytes: number; category: ReportCategory }) => void;
+  onSubmitted?: (info: { reportId: string; bytes: number; category: ReportCategory; queuedOffline?: boolean }) => void;
 }
 
 const CATEGORIES: Array<{ id: ReportCategory; icon: string; label: string; placeholder: string }> = [
@@ -71,11 +75,20 @@ export function FieldReportModal({
   const [note, setNote] = useState('');
   const [includeGameFile, setIncludeGameFile] = useState(Boolean(state));
   const [submitting, setSubmitting] = useState(false);
+  const [syncingQueue, setSyncingQueue] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lastSubmitted, setLastSubmitted] = useState<{ reportId: string; bytes: number } | null>(null);
+  const [lastSubmitted, setLastSubmitted] = useState<{ reportId: string; bytes: number; queuedOffline?: boolean } | null>(null);
   const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
   const [receipts, setReceipts] = useState<SubmittedReportReceipt[]>(() => loadRecentReceipts());
+  const [pendingReports, setPendingReports] = useState<PendingFieldReport[]>(() => loadPendingReports());
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    return subscribePendingReports(list => {
+      setPendingReports(list);
+      setReceipts(loadRecentReceipts());
+    });
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -84,6 +97,7 @@ export function FieldReportModal({
       setLastSubmitted(null);
       setCopiedMsg(null);
       setReceipts(loadRecentReceipts());
+      setPendingReports(loadPendingReports());
       window.setTimeout(() => textareaRef.current?.focus(), 30);
     }
   }, [open, state]);
@@ -127,16 +141,46 @@ export function FieldReportModal({
       sfx.phaseChime();
       setNote('');
       setReceipts(res.receipts);
-      onSubmitted?.({ reportId: res.reportId, bytes: res.gameFileBytes, category });
+      setPendingReports(loadPendingReports());
+      onSubmitted?.({
+        reportId: res.reportId,
+        bytes: res.gameFileBytes,
+        category,
+        queuedOffline: res.queuedOffline,
+      });
       if (docked) {
         onClose();
       } else {
-        setLastSubmitted({ reportId: res.reportId, bytes: res.gameFileBytes });
+        setLastSubmitted({
+          reportId: res.reportId,
+          bytes: res.gameFileBytes,
+          queuedOffline: res.queuedOffline,
+        });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleSyncPending() {
+    if (syncingQueue) return;
+    setSyncingQueue(true);
+    setError(null);
+    try {
+      const res = await flushPendingFieldReports();
+      setReceipts(loadRecentReceipts());
+      setPendingReports(loadPendingReports());
+      if (res.synced > 0) {
+        sfx.phaseChime();
+        setCopiedMsg(`Synced ${res.synced} queued note${res.synced === 1 ? '' : 's'}!`);
+        window.setTimeout(() => setCopiedMsg(null), 2600);
+      } else if (res.lastError) {
+        setError(res.lastError);
+      }
+    } finally {
+      setSyncingQueue(false);
     }
   }
 
@@ -265,8 +309,36 @@ export function FieldReportModal({
 
       {lastSubmitted && (
         <div className="report-banner banner-ok" id="report-success-banner">
-          ✓ Dispatched <strong>{lastSubmitted.reportId}</strong>
-          {lastSubmitted.bytes > 0 ? ` (${(lastSubmitted.bytes / 1024).toFixed(1)} KB)` : ''} — ready for review!
+          {lastSubmitted.queuedOffline ? (
+            <>
+              ☁ Saved offline as <strong>{lastSubmitted.reportId}</strong> — will auto-sync once you&apos;re back online!
+            </>
+          ) : (
+            <>
+              ✓ Dispatched <strong>{lastSubmitted.reportId}</strong>
+              {lastSubmitted.bytes > 0 ? ` (${(lastSubmitted.bytes / 1024).toFixed(1)} KB)` : ''} — ready for review!
+            </>
+          )}
+        </div>
+      )}
+
+      {pendingReports.length > 0 && (
+        <div
+          className="report-banner banner-ok"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}
+        >
+          <span>
+            ☁ <strong>{pendingReports.length}</strong> offline note{pendingReports.length === 1 ? '' : 's'} queued
+            {typeof navigator !== 'undefined' && navigator.onLine === false ? ' (offline)' : ''}
+          </span>
+          <button
+            type="button"
+            className="dock-btn"
+            disabled={syncingQueue}
+            onClick={() => void handleSyncPending()}
+          >
+            {syncingQueue ? 'Syncing…' : 'Sync Now'}
+          </button>
         </div>
       )}
 

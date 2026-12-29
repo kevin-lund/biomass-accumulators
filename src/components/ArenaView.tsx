@@ -3552,8 +3552,12 @@ export function ArenaView({
           }}
           reporterName={me.name}
           onSubmitted={info => {
-            setReportToast(`✓ Saved ${info.reportId}${info.bytes > 0 ? ` (${(info.bytes / 1024).toFixed(1)} KB game file)` : ''}`);
-            window.setTimeout(() => setReportToast(null), 3200);
+            setReportToast(
+              info.queuedOffline
+                ? `☁ Queued offline (${info.reportId}) — auto-syncs when online`
+                : `✓ Saved ${info.reportId}${info.bytes > 0 ? ` (${(info.bytes / 1024).toFixed(1)} KB game file)` : ''}`
+            );
+            window.setTimeout(() => setReportToast(null), 3500);
           }}
         />
       </div>

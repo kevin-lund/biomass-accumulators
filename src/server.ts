@@ -495,9 +495,43 @@ app.post('/api/feedback', async (req: Request, res: Response) => {
   }
 });
 
+// Aggressive tiered caching for slow/spotty connections:
+// - Hashed Vite JS/CSS bundles: 1 year immutable
+// - WebP card/niche/portrait art: 7 days + stale-while-revalidate
+// - Service worker, manifest, and SPA index.html: no-cache (always pick up new deploys when online)
+app.use(
+  '/assets',
+  express.static(path.join(distDir, 'assets'), {
+    maxAge: '365d',
+    immutable: true,
+  })
+);
+
+app.use(
+  '/art',
+  express.static(path.join(distDir, 'art'), {
+    maxAge: '7d',
+    setHeaders: res => {
+      res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+    },
+  })
+);
+
+app.get('/sw.js', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(distDir, 'sw.js'));
+});
+
+app.get('/manifest.webmanifest', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('application/manifest+json');
+  res.sendFile(path.join(distDir, 'manifest.webmanifest'));
+});
+
 app.use(express.static(distDir, { index: false, maxAge: '1h' }));
 
 app.get('/{*splat}', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(path.join(distDir, 'index.html'));
 });
 

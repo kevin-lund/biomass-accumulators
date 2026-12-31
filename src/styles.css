@@ -637,6 +637,24 @@ button:disabled {
   font-weight: 700;
 }
 
+.weather-emblem.is-forecast {
+  background: rgba(30, 58, 138, 0.34);
+  border: 1px dashed rgba(147, 197, 253, 0.72);
+  color: #dbeafe;
+}
+
+.weather-turns-pill {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(254, 243, 199, 0.35);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #fde68a;
+}
+
 .scout-emblem {
   display: flex;
   flex-direction: column;

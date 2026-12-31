@@ -9,6 +9,7 @@ import {
   computeNichePoolSplit,
   countDependentsOnHost,
   evaluateNiche,
+  getBracedValue,
   getGorgeValue,
   getSlotOccupants,
   hasPredatorInNiche,
@@ -236,20 +237,46 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
       }
     }
     if (fc.defId === 'crushing_depth') {
+      // Prioritize finishing an already-Stressed rival Creature (Double-Stress Natural Death -> Fodder!), else highest-dependent host!
       const oppTarget = opp.board
-        .filter(u => !u.isWasteland && !u.parasiteFor && !u.stressed && u.location.zone === 'home')
-        .sort((a, b) => countDependentsOnHost(state, b.uid) - countDependentsOnHost(state, a.uid))[0];
+        .filter(
+          u =>
+            !u.isWasteland &&
+            !u.parasiteFor &&
+            u.location.zone === 'home' &&
+            (cardDef(u.defId).kind !== 'Plant' || !u.stressed)
+        )
+        .sort((a, b) => {
+          const aKill = a.stressed && cardDef(a.defId).kind !== 'Plant' ? 10 : 0;
+          const bKill = b.stressed && cardDef(b.defId).kind !== 'Plant' ? 10 : 0;
+          return (bKill + countDependentsOnHost(state, b.uid)) - (aKill + countDependentsOnHost(state, a.uid));
+        })[0];
       if (oppTarget) {
         return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx, targetUid: oppTarget.uid };
       }
     }
-    if (fc.defId === 'sandstorm' && state.activeNiches.length > 0 && !state.activeWeather.some(w => w.defId === 'sandstorm')) {
+    if (
+      fc.defId === 'sandstorm' &&
+      state.activeNiches.length > 0 &&
+      !state.activeWeather.some(w => w.defId === 'sandstorm') &&
+      state.forecastWeather?.defId !== 'sandstorm'
+    ) {
       return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
     }
-    if (fc.defId === 'monsoon_flood' && state.activeNiches.length > 0 && !state.activeWeather.some(w => w.defId === 'monsoon_flood' && w.owner === pid)) {
+    if (
+      fc.defId === 'monsoon_flood' &&
+      state.activeNiches.length > 0 &&
+      !state.activeWeather.some(w => w.defId === 'monsoon_flood' && w.owner === pid) &&
+      !(state.forecastWeather?.defId === 'monsoon_flood' && state.forecastWeather.owner === pid)
+    ) {
       return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
     }
-    if (fc.defId === 'polar_blizzard' && state.activeNiches.length > 0 && !isPolarBlizzardActive(state)) {
+    if (
+      fc.defId === 'polar_blizzard' &&
+      state.activeNiches.length > 0 &&
+      !isPolarBlizzardActive(state) &&
+      state.forecastWeather?.defId !== 'polar_blizzard'
+    ) {
       return { type: 'CAST_FORCE', player: pid, handIndex: fc.idx };
     }
     if (fc.defId === 'sunbaked_frenzy' && state.activeNiches.length > 0) {
@@ -312,7 +339,7 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     return { type: 'PLAY_CREATURE', player: pid, handIndex: creatureCandidates[0].idx };
   }
 
-  // 7. Activate Exert abilities (Diamondback Matriarch Venom Strike, Venus Flytrap Snap-Trap)
+  // 7. Activate Exert abilities (Diamondback Matriarch Venom Strike)
   const matriarch = me.board.find(
     u => u.defId === 'diamondback_matriarch' && isOrganismActive(state, u) && !u.exerted && !u.acclimating
   );
@@ -323,16 +350,15 @@ export function chooseAiAction(state: GameState, pid: PlayerId): GameAction {
     }
   }
 
-  // 7b. Dr. Linnea Frost Epoch I: Grant Hardy to an active non-Hardy Creature before contesting!
+  // 7b. Dr. Linnea Frost Epoch I: Grant Braced 2 to an active Prey before contesting!
   if (!me.epochAbilityUsedThisGen && me.biologistId === 'linnea' && me.epoch === 1) {
     const target = me.board.find(
       u =>
         !u.isWasteland &&
         !u.parasiteFor &&
         isOrganismActive(state, u) &&
-        (cardDef(u.defId).kind === 'Prey' || cardDef(u.defId).kind === 'Predator') &&
-        !cardDef(u.defId).keywords.includes('Hardy') &&
-        !u.tempHardy
+        cardDef(u.defId).kind === 'Prey' &&
+        getBracedValue(u) === 0
     );
     if (target) {
       return { type: 'BIOLOGIST_ACTION', player: pid, targetUid: target.uid };

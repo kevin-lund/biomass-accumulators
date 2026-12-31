@@ -8,7 +8,9 @@ export type Keyword =
   | 'Symbiosis'
   | 'Fierce'
   | 'Drift'
-  | 'Hardy'
+  | 'Braced 1'
+  | 'Braced 2'
+  | 'Braced 3'
   | 'Swift'
   | 'Ambush'
   | 'Pack'
@@ -17,7 +19,7 @@ export type Keyword =
   | 'Abundant 2'
   | 'Abundant 3'
   | 'Invasive'
-  | 'Drought-Hardy'
+  | 'Weathered'
   | 'Gorge 1'
   | 'Gorge 2'
   | 'Scavenge'
@@ -80,8 +82,8 @@ export interface BoardOrganism {
   ambushedFromHand?: boolean;
   /** v0.3 Summoning Sickness: Creature cannot Contest, Drift, or use Exert abilities until next Dawn (bypassed by Swift / Ambush) */
   acclimating?: boolean;
-  /** Temporary Hardy granted for this Generation (e.g. Dr. Linnea Frost Epoch I) */
-  tempHardy?: boolean;
+  /** Temporary Braced X Threat-shield granted for this Generation (e.g. Dr. Linnea Frost Epoch I) */
+  tempBraced?: number;
   /** v0.5 Plant Trap: Parched Plant becomes Stressed immediately if Exerted this Generation! */
   parched?: boolean;
   /** v0.5 Dusk Stress Persistence: skips the immediate Dawn so Creature stays Stressed for 1 full Generation! */
@@ -94,7 +96,8 @@ export interface BoardOrganism {
   flytrapTriggeredThisGen?: boolean;
   stressed: boolean;
   exerted: boolean;
-  hardyUsedThisGen: boolean;
+  /** Legacy unused flag kept optional for backwards-compatible fixtures */
+  hardyUsedThisGen?: boolean;
   tempForage: number; // Until Dusk
   tempThreat: number; // Until Dusk
   doubleThreatThisDusk?: boolean;
@@ -199,6 +202,8 @@ export interface ActiveWeather {
   defId: string;
   owner: PlayerId;
   name: string;
+  /** 2-Generation Climate: ticks down 2 -> 1 -> Clear at Dawn unless replaced by Forecast */
+  turnsRemaining: number;
 }
 
 export interface ActiveAdaptation {
@@ -323,6 +328,7 @@ export type NicheCombatStep =
       targetDefId: string;
       targetOwner: PlayerId;
       stressed: boolean;
+      diedToFodder?: boolean;
       hardyBlocked?: boolean;
       note: string;
     }
@@ -373,6 +379,7 @@ export type NicheCombatStep =
         targetUid: string;
         targetName: string;
         stressed: boolean;
+        diedToFodder?: boolean;
         hardyBlocked?: boolean;
         reason: string;
       };
@@ -395,6 +402,7 @@ export type NicheCombatStep =
         forageAfter: number;
         overwhelmed: boolean;
         immune?: boolean;
+        bracedBlocked?: number;
       }>;
     }
   | {
@@ -405,6 +413,7 @@ export type NicheCombatStep =
       defId: string;
       name: string;
       stressed: boolean;
+      diedToFodder?: boolean;
       hardyBlocked?: boolean;
       jellyShielded?: boolean;
       isHazard?: boolean;
@@ -576,7 +585,10 @@ export interface GameState {
     epoch3: string[];
   };
   activeNiches: string[];
+  /** Max 1 Active Global Weather (2-Gen duration; ticks down at Dawn) */
   activeWeather: ActiveWeather[];
+  /** Incoming Weather Front queued when casting Weather into an active storm — rolls in at next Dawn! */
+  forecastWeather?: ActiveWeather | null;
   /** Permanent global/board Adaptations (arbitrary count allowed, balanced around cost!) */
   activeAdaptations: ActiveAdaptation[];
   /** Ecosystem-engineered Constructed Niches (e.g. Beaver Dam Engineer -> The Timber Pond) */
@@ -647,6 +659,7 @@ export interface NichePreyEval {
   scareApplied: number;
   overwhelmed: boolean;
   immuneToScare: boolean;
+  bracedBlocked?: number;
 }
 
 export interface NichePlayerScore {

@@ -38,17 +38,18 @@ const ALL_KEYWORDS: Keyword[] = [
   'Swift',
   'Ambush',
   'Drift',
-  'Hardy',
+  'Braced 1',
+  'Braced 2',
+  'Braced 3',
+  'Weathered',
   'Nomadic',
   'Pack',
-  'Drought-Hardy',
   'Invasive',
   'Abundant',
+  'Displace',
   'Gorge 1',
   'Gorge 2',
   'Scavenge',
-  'Fierce',
-  'Symbiosis',
 ];
 const ALL_EXTRA_COSTS: Array<{ key: keyof PowerBudgetConfig['shared']['extraCosts']; label: string }> = [
   { key: 'stressOwnPlant', label: 'Stress Own Plant' },
@@ -1740,8 +1741,8 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                       ? activeCard.kind === 'Plant'
                         ? formulaConfig.flora.abundantSecondSocket
                         : formulaConfig.prey.abundantSecondSocket
-                      : kw === 'Hardy' && activeCard.kind === 'Plant'
-                        ? formulaConfig.flora.hardyValue
+                      : kw === 'Weathered' && activeCard.kind === 'Plant'
+                        ? formulaConfig.flora.weatheredValue
                         : (formulaConfig.keywords[kw] ?? 0);
                   return (
                     <button
@@ -2286,15 +2287,28 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
                 }
               />
               <FormulaSlider
-                label="Keyword: Hardy"
-                value={formulaConfig.keywords.Hardy ?? 1.05}
-                min={0.2}
-                max={2.5}
+                label="Keyword: Braced 2"
+                value={formulaConfig.keywords['Braced 2'] ?? 1.45}
+                min={0.5}
+                max={3.0}
                 step={0.05}
                 onChange={v =>
                   setFormulaConfig(c => ({
                     ...c,
-                    keywords: { ...c.keywords, Hardy: v },
+                    keywords: { ...c.keywords, 'Braced 2': v },
+                  }))
+                }
+              />
+              <FormulaSlider
+                label="Keyword: Weathered"
+                value={formulaConfig.keywords.Weathered ?? 0.6}
+                min={0.1}
+                max={2.0}
+                step={0.05}
+                onChange={v =>
+                  setFormulaConfig(c => ({
+                    ...c,
+                    keywords: { ...c.keywords, Weathered: v },
                   }))
                 }
               />

@@ -3,6 +3,7 @@ import { ASPECT_META, CARDS, NICHES } from '../engine/cards';
 import {
   canAmbushFromHand,
   canAmbushIntoSlot,
+  canBounceUnit,
   canCommitToSlot,
   canMigrateCreature,
   canPlayCard,
@@ -1299,7 +1300,7 @@ export function ArenaView({
         !unit.isWasteland &&
         !unit.parasiteFor &&
         isOrganismActive(state, unit) &&
-        (def.kind === 'Prey' || def.kind === 'Predator')
+        def.kind === 'Prey'
       );
     }
     if (intent.kind === 'ability_target') {
@@ -1313,7 +1314,7 @@ export function ArenaView({
           def.kind === 'Prey'
         );
       }
-      return unit.owner === oppId && !unit.stressed && !unit.parasiteFor && unit.location.zone !== 'home';
+      return unit.owner === oppId && !unit.parasiteFor && unit.location.zone !== 'home';
     }
     if (intent.kind === 'force_target') {
       if (intent.defId === 'flash_heat' || intent.defId === 'wildfire_regrowth') {
@@ -1323,19 +1324,21 @@ export function ArenaView({
         return unit.owner === oppId && !unit.isWasteland && def.kind === 'Plant' && !unit.stressed;
       }
       if (intent.defId === 'riptide_shift') {
-        // v0.5 Aquatic Succession modal: Recall ANY contesting creature in a Niche OR Bounce a Sheltered friendly Creature to hand!
+        // v0.14 Aquatic Succession + Unanchored-Only Bounce Guardrail:
+        // Recall ANY contesting creature in a Niche OR Bounce an UNANCHORED Sheltered friendly Creature to hand!
         if (unit.stressed || unit.parasiteFor || unit.isWasteland) return false;
         if (def.kind !== 'Prey' && def.kind !== 'Predator') return false;
         if (unit.location.zone === 'niche') return true;
-        return unit.owner === localPlayer && unit.location.zone === 'home';
+        return unit.owner === localPlayer && unit.location.zone === 'home' && canBounceUnit(state, localPlayer, unit.uid);
       }
       if (intent.defId === 'crushing_depth') {
+        // v0.14 Umbral Wounded-Finisher: can hit already-Stressed rival Creatures for Double-Stress Natural Death -> Fodder!
         return (
           unit.owner === oppId &&
           !unit.isWasteland &&
           !unit.parasiteFor &&
-          !unit.stressed &&
-          unit.location.zone === 'home'
+          unit.location.zone === 'home' &&
+          (def.kind !== 'Plant' || !unit.stressed)
         );
       }
     }
@@ -1779,9 +1782,9 @@ export function ArenaView({
                       anchorRect: e.currentTarget.getBoundingClientRect(),
                       preferredSide: 'right',
                       headerTitle: def.name,
-                      headerSubtitle: 'Active Weather',
+                      headerSubtitle: `Active Weather · ${w.turnsRemaining ?? 1}G left`,
                       entries: [
-                        { key: `weather-rule-${w.defId}`, label: 'Active Effect', tone: 'kw' as const, text: def.rulesText },
+                        { key: `weather-rule-${w.defId}`, label: 'Active Climate', tone: 'kw' as const, text: def.rulesText },
                         ...extractGlossaryEntries(w.defId, undefined, state),
                       ].slice(0, 4),
                     });
@@ -1792,8 +1795,39 @@ export function ArenaView({
                     {w.defId === 'polar_blizzard' ? '❄' : w.defId === 'monsoon_flood' ? '🌧' : '☀'}
                   </span>
                   <span>{w.name}</span>
+                  <span className="weather-turns-pill" title={`${w.turnsRemaining ?? 1} Generation(s) remaining`}>
+                    {w.turnsRemaining ?? 1}G
+                  </span>
                 </div>
               ))}
+              {state.forecastWeather && (
+                <div
+                  className="weather-emblem is-forecast"
+                  style={{ borderStyle: 'dashed', opacity: 0.9 }}
+                  onMouseEnter={e => {
+                    const fw = state.forecastWeather!;
+                    const def = cardDef(fw.defId);
+                    setSideExplainer({
+                      anchorRect: e.currentTarget.getBoundingClientRect(),
+                      preferredSide: 'right',
+                      headerTitle: def.name,
+                      headerSubtitle: 'Incoming Forecast → Next Dawn (2G)',
+                      entries: [
+                        {
+                          key: `forecast-rule-${fw.defId}`,
+                          label: 'Rolls In Next Dawn',
+                          tone: 'info' as const,
+                          text: `Queued behind active Weather. Replaces current storm at next Dawn for 2 Generations: ${def.rulesText}`,
+                        },
+                      ],
+                    });
+                  }}
+                  onMouseLeave={() => setSideExplainer(null)}
+                >
+                  <span className="weather-icon">🌤</span>
+                  <span>Forecast: {state.forecastWeather.name}</span>
+                </div>
+              )}
               {me.duskPeekNote && (
                 <div className="scout-emblem" title={me.duskPeekNote}>
                   <span className="scout-eyebrow">SCOUTED</span>
@@ -2024,7 +2058,7 @@ export function ArenaView({
                     )}
                     {intent.kind === 'bio_aris_burn' && <>Burn-Botany — click one of your Healthy Plants (+1A Energy)</>}
                     {intent.kind === 'bio_bramble_reclaim' && <>Reclaim Soil — click one of your face-down Peat or Fodder to sprout a Verdant Canopy Sprout!</>}
-                    {intent.kind === 'bio_linnea_hardy' && <>Frost-Hardy Stock — click one of your Healthy Creatures to grant Hardy this Gen!</>}
+                    {intent.kind === 'bio_linnea_hardy' && <>Frost-Braced Stock — click one of your Healthy Prey to grant Braced 2 this Gen!</>}
                     {intent.kind === 'bio_mara_shift' &&
                       (!intent.selectedUid
                         ? 'Click one of your Drifting or Ambushing creatures to shift'

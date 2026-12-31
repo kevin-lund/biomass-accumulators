@@ -90,7 +90,7 @@ export function CardFrame({
   const exerted = boardUnit?.exerted ?? false;
   const parched = Boolean(boardUnit?.parched) && !stressed;
   const acclimating = Boolean(boardUnit?.acclimating) && !stressed && !isParasite;
-  const tempHardy = Boolean(boardUnit?.tempHardy) && !stressed;
+  const tempBraced = !stressed ? (boardUnit?.tempBraced ?? 0) : 0;
   const dormant =
     Boolean(forceDormant && !stressed) ||
     Boolean(boardUnit && gameState && !stressed && !isParasite && isOrganismDormant(gameState, boardUnit));
@@ -463,9 +463,9 @@ export function CardFrame({
             {stateCls !== 'ready' && !isParasite && (
               <span className={`tile-state-chip state-${stateCls}`}>{stateText}</span>
             )}
-            {tempHardy && (
-              <span className="tile-state-chip state-hardy" title="Fortified with Hardy this Generation">
-                ❄ Hardy
+            {tempBraced > 0 && (
+              <span className="tile-state-chip state-hardy" title={`Braced +${tempBraced}: reduces incoming Predator Threat by ${tempBraced} this Generation`}>
+                🛡 Braced +{tempBraced}
               </span>
             )}
           </div>

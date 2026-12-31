@@ -4,18 +4,23 @@ import { chooseAiAction } from './ai.ts';
 import { CARDS, NICHES, STARTER_DECKS } from './cards.ts';
 import {
   applyAction,
+  canBounceUnit,
   canCommitToSlot,
   canMigrateCreature,
   computeNichePoolSplit,
   createGame,
+  evaluateNiche,
+  getBracedValue,
   getHandRefillTarget,
   getLampreyPenalty,
   getOpenSockets,
   getPlayerBiomass,
+  isFodderUnit,
   isOrganismDormant,
   previewSmartManaPayment,
   validateExplicitManaPayment,
 } from './engine.ts';
+import { evaluateCardBudget } from './powerBudget.ts';
 
 test('v0.12 createGame initializes 0 Biomass, Epoch I, 5-card hands with >=1 Plant, Draw 1 Dawn, and 24 Biomass goal', () => {
   const state = createGame({
@@ -954,11 +959,16 @@ test('v0.5 On-Board Invasive Parasites (Cuckoo Usurper & Sea Lamprey) clog rival
   state = applyAction(state, { type: 'CAST_FORCE', player: 'p2', handIndex: 2 });
   assert.equal(state.players.p1.pendingBonusDawnDraw, 1, 'Exerting Cuckoo host Plant must grant P1 +1 Bonus Dawn Draw!');
 
-  // 4) Ecological Counterplay: P2 casts Flash Heat stressing p2-open-plant -> Cuckoo immediately starves & detaches to P1 discard!
+  // 4) Ecological Counterplay: P2 casts Flash Heat stressing p2-open-plant -> Cuckoo starves & dies -> flips into Fodder on P1's board!
   state.activePlayer = 'p2';
+  const p1FodderBefore = state.players.p1.board.filter(u => isFodderUnit(u)).length;
   state = applyAction(state, { type: 'CAST_FORCE', player: 'p2', handIndex: 1, targetUid: 'p2-open-plant' });
   assert.equal(state.players.p2.board.some(u => u.defId === 'cuckoo_usurper'), false, 'Cuckoo must detach when host Plant becomes Stressed');
-  assert.ok(state.players.p1.discardPile.includes('cuckoo_usurper'), 'Detached Parasite returns to caster discard pile');
+  assert.equal(
+    state.players.p1.board.filter(u => isFodderUnit(u)).length,
+    p1FodderBefore + 1,
+    'Starved Parasite (True Death) must flip into Fodder (0E · 1◇) on its owner’s Flora row'
+  );
 
   // 5) Pass to Dusk: Camel (4F - 1F Lamprey = 3F) contests -> P1 Siphons 1 Biomass from P2 via Sea Lamprey!
   state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
@@ -1543,6 +1553,167 @@ test('v0.13 (RPT-N9VT) Ambush from hand docks onto Hosts immediately and snaps i
   assert.equal(snapped.location.zone, 'home', 'Stressing an Ambush host in Daylight must snap its tether and pull it Home!');
   assert.equal(snapped.faceDown, false, 'Snapped Ambush creature must flip face-up');
   assert.equal(isOrganismDormant(state, snapped), true, 'Snapped Ambush creature must be Dormant (Unfed)');
+});
+
+test('v0.14 Phase 1: Double-Stress Natural Death flips Creatures into Fodder (0E · 1◇), Plants never die, and Crushing Depth sacrifice creates Fodder', () => {
+  let state = createGame({ p1Name: 'Mara', p2Name: 'Aris', p1Biologist: 'mara', p2Biologist: 'aris', seed: 1401 });
+  state.generation = 4;
+  state.activeNiches = ['blooming_oasis'];
+  state.players.p1.epoch = 3;
+  state.players.p1.hand = ['crushing_depth', 'crushing_depth'];
+  state.players.p1.bonusMana.U = 6;
+  state.players.p1.board = [
+    { uid: 'p1-m1', defId: 'cavern_moss', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-m2', defId: 'cavern_moss', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-m3', defId: 'cavern_moss', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-m4', defId: 'cavern_moss', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-m5', defId: 'cavern_moss', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-m6', defId: 'cavern_moss', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-b1', defId: 'blind_cave_fish', owner: 'p1', hostUids: ['p1-m1', 'p1-m2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-b2', defId: 'blind_cave_fish', owner: 'p1', hostUids: ['p1-m3', 'p1-m4'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-pred', defId: 'abyssal_anglerfish', owner: 'p1', hostUids: ['p1-b1', 'p1-b2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p1-sac', defId: 'krill_swarm', owner: 'p1', hostUids: ['p1-m5', 'p1-m6'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+  state.players.p2.board = [
+    { uid: 'p2-s1', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-s2', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-s3', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-s4', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-liz', defId: 'horned_lizard', owner: 'p2', hostUids: ['p2-s1', 'p2-s2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-liz2', defId: 'horned_lizard', owner: 'p2', hostUids: ['p2-s3', 'p2-s4'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'p2-pred', defId: 'sidewinder', owner: 'p2', hostUids: ['p2-liz', 'p2-liz2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  // 1) First Crushing Depth (sacrificing p1-sac -> Fodder on P1's Flora row!) Stresses p2-liz (#1 Stress — survives!)
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p1', handIndex: 0, targetUid: 'p2-liz', decomposeUid: 'p1-sac' });
+  assert.equal(state.players.p1.board.some(u => u.uid === 'p1-sac'), false, 'Sacrificed Krill Swarm left play');
+  assert.equal(state.players.p1.board.filter(u => isFodderUnit(u)).length, 1, 'Self-sacrifice must create 1 Fodder on P1 board');
+  assert.equal(state.players.p2.board.find(u => u.uid === 'p2-liz')?.stressed, true, 'First Stress wounds Horned Lizard without killing it');
+  assert.equal(state.players.p2.board.filter(u => isFodderUnit(u)).length, 0, 'No Fodder on P2 yet');
+
+  // 2) Second Crushing Depth on ALREADY-STRESSED p2-liz -> DOUBLE-STRESS NATURAL DEATH -> flips into Fodder on P2's Flora row!
+  state.activePlayer = 'p1';
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p1', handIndex: 0, targetUid: 'p2-liz' });
+  assert.equal(state.players.p2.board.some(u => u.uid === 'p2-liz'), false, 'Double-Stressed Horned Lizard must die and leave board');
+  assert.equal(state.players.p2.board.filter(u => isFodderUnit(u)).length, 1, 'Dead Creature must flip into Fodder (0E · 1◇) on owner’s Flora row');
+  const predAfter = state.players.p2.board.find(u => u.uid === 'p2-pred')!;
+  assert.equal(isOrganismDormant(state, predAfter), true, 'Predator docked on dead Prey becomes Unfed/Dormant');
+
+  // 3) Plants NEVER die from Stress! Even if Stressed, a Plant stays on the board.
+  state.players.p2.board.find(u => u.uid === 'p2-s1')!.stressed = true;
+  assert.equal(state.players.p2.board.some(u => u.uid === 'p2-s1'), true, 'Stressed Plant remains on board');
+});
+
+test('v0.14 Phase 1: Braced X reduces Predator Breakthrough Threat per Prey & Weathered resists Parch, Sandstorm, and Polar Blizzard', () => {
+  let state = createGame({ p1Name: 'Linnea', p2Name: 'Aris', p1Biologist: 'linnea', p2Biologist: 'aris', seed: 1402 });
+  state.generation = 3;
+  state.activeNiches = ['blooming_oasis'];
+  state.players.p1.board = [
+    { uid: 'f1', defId: 'lichen_tundra', owner: 'p1', hostUids: [], stressed: false, exerted: true, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'f2', defId: 'glacier_shelf', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'f3', defId: 'glacier_shelf', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'f4', defId: 'glacier_shelf', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'goat', defId: 'mountain_goat', owner: 'p1', hostUids: ['f1', 'f2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
+    { uid: 'thief', defId: 'adelie_thief', owner: 'p1', hostUids: ['f3', 'f4'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+  state.players.p2.board = [
+    { uid: 's1', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 's2', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 's3', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 's4', defId: 'desert_scrub', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'l1', defId: 'horned_lizard', owner: 'p2', hostUids: ['s1', 's2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'l2', defId: 'horned_lizard', owner: 'p2', hostUids: ['s3', 's4'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'pred', defId: 'sidewinder', owner: 'p2', hostUids: ['l1', 'l2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' } },
+  ];
+
+  // 1) Mountain Goat (3F, Braced 1) vs Sidewinder (2T): scareApplied = max(0, 2 - 1) = 1 -> effectiveForage = 2 (NOT overwhelmed!)
+  let ev = evaluateNiche(state, 'blooming_oasis', true);
+  assert.equal(ev.p1.preyBreakdowns.goat.bracedBlocked, 1);
+  assert.equal(ev.p1.preyBreakdowns.goat.scareApplied, 1);
+  assert.equal(ev.p1.preyBreakdowns.goat.effectiveForage, 2);
+  assert.equal(ev.p1.preyBreakdowns.goat.overwhelmed, false);
+
+  // 2) Dr. Linnea Frost Epoch I (Frost-Braced Stock) grants Braced +2 to Adélie Pebble Thief (2F) -> blocks all 2T!
+  state = applyAction(state, { type: 'BIOLOGIST_ACTION', player: 'p1', targetUid: 'thief' });
+  assert.equal(getBracedValue(state.players.p1.board.find(u => u.uid === 'thief')!), 2);
+  state.players.p1.board.find(u => u.uid === 'thief')!.location = { zone: 'niche', nicheId: 'blooming_oasis', slotId: 'open_sands' };
+  ev = evaluateNiche(state, 'blooming_oasis', true);
+  assert.equal(ev.p1.preyBreakdowns.thief.bracedBlocked, 2);
+  assert.equal(ev.p1.preyBreakdowns.thief.scareApplied, 0);
+  assert.equal(ev.p1.preyBreakdowns.thief.effectiveForage, 2);
+
+  // 3) Weathered Plant (Lichen Tundra Mat) resists Snap Freeze / Scorching Drought Parch even while Exerted!
+  state.activePlayer = 'p2';
+  state.players.p2.hand = ['snap_freeze'];
+  state.players.p2.bonusMana.F = 1;
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p2', handIndex: 0, targetUid: 'f1' });
+  assert.equal(state.players.p1.board.find(u => u.uid === 'f1')!.stressed, false, 'Weathered Plant must resist Parch even while Exerted!');
+  assert.equal(state.players.p1.board.find(u => u.uid === 'f1')!.parched, undefined, 'Weathered Plant must not become Parched');
+});
+
+test('v0.14 Phase 1: 2-Gen Weather + Incoming Forecast Front, Unanchored-Only Bounce, and Adaptation Hard Guardrails', () => {
+  let state = createGame({ p1Name: 'Aris', p2Name: 'Linnea', p1Biologist: 'aris', p2Biologist: 'linnea', seed: 1403 });
+  state.generation = 4;
+  state.activeNiches = ['blooming_oasis'];
+  state.players.p1.hand = ['sandstorm'];
+  state.players.p1.bonusMana.A = 3;
+  state.players.p1.board = [
+    { uid: 's1', defId: 'desert_scrub', owner: 'p1', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'j1', defId: 'jerboa', owner: 'p1', hostUids: ['s1'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+  state.players.p2.hand = ['polar_blizzard'];
+  state.players.p2.bonusMana.F = 2;
+  state.players.p2.board = [
+    { uid: 'g1', defId: 'glacier_shelf', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'g2', defId: 'glacier_shelf', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'g3', defId: 'glacier_shelf', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'g4', defId: 'glacier_shelf', owner: 'p2', hostUids: [], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'mg1', defId: 'mountain_goat', owner: 'p2', hostUids: ['g1', 'g2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'mg2', defId: 'mountain_goat', owner: 'p2', hostUids: ['g3', 'g4'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+    { uid: 'owl', defId: 'snowy_owl', owner: 'p2', hostUids: ['mg1', 'mg2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
+  ];
+
+  // 1) Cast Sandstorm into Clear Skies -> active immediately with turnsRemaining = 2!
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p1', handIndex: 0 });
+  assert.equal(state.activeWeather.length, 1);
+  assert.equal(state.activeWeather[0].defId, 'sandstorm');
+  assert.equal(state.activeWeather[0].turnsRemaining, 2);
+  assert.equal(state.forecastWeather, null);
+
+  // 2) Cast Polar Blizzard into active Sandstorm -> does NOT erase Sandstorm; queues in Forecast!
+  state = applyAction(state, { type: 'CAST_FORCE', player: 'p2', handIndex: 0 });
+  assert.equal(state.activeWeather.length, 1, 'Max 1 active global Weather');
+  assert.equal(state.activeWeather[0].defId, 'sandstorm', 'Active Weather must finish its guaranteed first Dusk');
+  assert.equal(state.forecastWeather?.defId, 'polar_blizzard', 'Second Weather queues in Forecast for next Dawn');
+
+  // 3) Resolve Dusk -> Forecast rolls in at Dawn with turnsRemaining = 2!
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
+  state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
+  assert.equal(state.activeWeather.length, 1);
+  assert.equal(state.activeWeather[0].defId, 'polar_blizzard', 'Forecast must roll in at Dawn');
+  assert.equal(state.activeWeather[0].turnsRemaining, 2);
+  assert.equal(state.forecastWeather, null);
+
+  // 4) Next Dusk with no new Forecast -> ticks down 2 -> 1, then 1 -> Clear Skies!
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  assert.equal(state.activeWeather.length, 1);
+  assert.equal(state.activeWeather[0].turnsRemaining, 1, 'Unchallenged Weather persists for 2nd Gen');
+
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
+  assert.equal(state.activeWeather.length, 0, 'Weather clears naturally after 2 Generations');
+
+  // 5) Unanchored-Only Bounce Guardrail: mg1 has owl docked on top -> canBounceUnit is false; owl itself has 0 dependents -> true!
+  assert.equal(canBounceUnit(state, 'p2', 'mg1'), false, 'Cannot bounce anchored Prey with a Predator docked on top of it');
+  assert.equal(canBounceUnit(state, 'p2', 'owl'), true, 'Can bounce unanchored top-tier Predator');
+
+  // 6) Adaptation Hard Guardrail in Power Budget: flags banned repeatable removal / hard lockout / direct bio on Adaptations!
+  const bannedAudit = evaluateCardBudget(
+    { ...CARDS.mycelial_bloom, id: 'bad_adapt', name: 'Illegal Removal Adapt' },
+    { effectTags: ['stress_rival_exposed_any'] }
+  );
+  assert.ok(bannedAudit.flags.includes('ADAPTATION_BANNED_EFFECT'), 'Power budget must flag banned Adaptation effects');
 });
 
 

@@ -1,6 +1,7 @@
 import { BIOLOGISTS, CARDS, NICHES, STARTER_DECKS } from './cards';
 import type {
   ActionEvent,
+  ActiveWeather,
   Aspect,
   BiologistDef,
   BoardOrganism,
@@ -209,6 +210,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     },
     activeNiches: [],
     activeWeather: [],
+    forecastWeather: null,
     activeAdaptations: [],
     constructedNiches: [],
     lockedNiches: [],
@@ -231,6 +233,48 @@ export function createGame(opts: CreateGameOptions): GameState {
 
   addLog(state, `Generation 1 begins! Cultivate Flora or pitch a card face-down as Peat (+1E) or Fodder (1◇ Socket). Gen 2 opens a Rush Niche.`);
   return state;
+}
+
+// ===== v0.14 ASPECT PIE PHASE 1 HELPERS (BRACED X, WEATHERED, 2-GEN WEATHER + FORECAST, UNANCHORED BOUNCE) =====
+
+export function getBracedValue(unit: BoardOrganism): number {
+  const def = cardDef(unit.defId);
+  let base = 0;
+  if (def.keywords.includes('Braced 3')) base = 3;
+  else if (def.keywords.includes('Braced 2')) base = 2;
+  else if (def.keywords.includes('Braced 1')) base = 1;
+  return base + (unit.tempBraced ?? 0);
+}
+
+export function isWeatheredDef(def: CardDefinition): boolean {
+  return def.keywords.includes('Weathered');
+}
+
+export function hasDockedDependents(state: GameState, owner: PlayerId, uid: string): boolean {
+  return state.players[owner].board.some(u => !u.parasiteFor && u.hostUids.includes(uid));
+}
+
+/** Universal Guardrail: Bounce (hostile OR friendly) only targets unanchored organisms with 0 docked dependents. */
+export function canBounceUnit(state: GameState, owner: PlayerId, uid: string): boolean {
+  const unit = state.players[owner].board.find(u => u.uid === uid);
+  if (!unit || unit.isWasteland || unit.parasiteFor) return false;
+  return !hasDockedDependents(state, owner, uid);
+}
+
+/** 2-Gen Weather + Incoming Forecast Front: Clear Skies -> Active (2 Gens); Active Weather -> Queued in Forecast for next Dawn. */
+function castWeatherFront(
+  state: GameState,
+  def: CardDefinition,
+  owner: PlayerId
+): { mode: 'active' | 'forecast'; replacedForecastName?: string } {
+  const entry: ActiveWeather = { defId: def.id, owner, name: def.name, turnsRemaining: 2 };
+  if (state.activeWeather.length === 0) {
+    state.activeWeather = [entry];
+    return { mode: 'active' };
+  }
+  const replacedForecastName = state.forecastWeather?.name;
+  state.forecastWeather = entry;
+  return { mode: 'forecast', replacedForecastName };
 }
 
 // ===== v0.3 ADAPTATIONS, LOCKS & CONSTRUCTED NICHE HELPERS =====
@@ -350,9 +394,9 @@ export function isHostFeedingUnit(
   const hostDef = cardDef(host.defId);
   const depDef = cardDef(dependent.defId);
 
-  // Drought-Hardy Prey stay fed even when their linked Arid Plant is Stressed!
+  // Weathered Prey stay fed even when their linked Arid/Frigid Plant is Stressed!
   if (host.stressed) {
-    if (depDef.keywords.includes('Drought-Hardy') && hostDef.kind === 'Plant' && hostDef.aspects.includes('A')) {
+    if (isWeatheredDef(depDef) && hostDef.kind === 'Plant' && (hostDef.aspects.includes('A') || hostDef.aspects.includes('F'))) {
       return true;
     }
     return false;
@@ -485,7 +529,7 @@ export function findValidHostUids(
 
   const me = state.players[pid];
   const opp = state.players[otherPlayer(pid)];
-  const droughtHardy = def.keywords.includes('Drought-Hardy');
+  const weathered = isWeatheredDef(def);
 
   if (req.kind === 'invasive_opponent_prey') {
     const oppPrey = opp.board
@@ -528,7 +572,7 @@ export function findValidHostUids(
     if (ud.kind !== targetKind) return false;
     if (getOpenSockets(state, u, excludeChildUid) <= 0) return false;
     if (u.stressed) {
-      if (!(droughtHardy && targetKind === 'Plant' && ud.aspects.includes('A'))) return false;
+      if (!(weathered && targetKind === 'Plant' && (ud.aspects.includes('A') || ud.aspects.includes('F')))) return false;
     } else if (isOrganismDormant(state, u)) {
       return false;
     }
@@ -627,7 +671,7 @@ export function validateExplicitHostUids(
   const req = def.foodReq;
   if (req.kind === 'none') return hostUids.length === 0;
   const oppId = otherPlayer(pid);
-  const droughtHardy = def.keywords.includes('Drought-Hardy');
+  const weathered = isWeatheredDef(def);
 
   if (req.kind === 'invasive_opponent_prey') {
     if (hostUids.length !== 1) return false;
@@ -670,7 +714,7 @@ export function validateExplicitHostUids(
     } else {
       const hd = cardDef(h.defId);
       if (hd.kind !== targetKind) return false;
-      if (h.stressed && !(droughtHardy && targetKind === 'Plant' && hd.aspects.includes('A'))) return false;
+      if (h.stressed && !(weathered && targetKind === 'Plant' && (hd.aspects.includes('A') || hd.aspects.includes('F')))) return false;
       if (!h.stressed && isOrganismDormant(state, h)) return false;
     }
     const used = (counts.get(h.uid) ?? 0) + 1;
@@ -709,7 +753,7 @@ export function getCandidateHostUidsForCard(state: GameState, pid: PlayerId, def
 
   const me = state.players[pid];
   const opp = state.players[otherPlayer(pid)];
-  const droughtHardy = def.keywords.includes('Drought-Hardy');
+  const weathered = isWeatheredDef(def);
 
   if (req.kind === 'invasive_opponent_prey') {
     for (const u of opp.board) {
@@ -745,7 +789,7 @@ export function getCandidateHostUidsForCard(state: GameState, pid: PlayerId, def
     const ud = cardDef(u.defId);
     if (ud.kind !== targetKind) continue;
     if (getOpenSockets(state, u) <= 0) continue;
-    if (u.stressed && !(droughtHardy && targetKind === 'Plant' && ud.aspects.includes('A'))) continue;
+    if (u.stressed && !(weathered && targetKind === 'Plant' && (ud.aspects.includes('A') || ud.aspects.includes('F')))) continue;
     if (!u.stressed && isOrganismDormant(state, u)) continue;
     if (hasNeutralSlot || hostAspects(u).some(a => req.aspectChoices.includes(a))) {
       result.add(u.uid);
@@ -793,12 +837,12 @@ function getReadyManaSources(player: PlayerState, state?: GameState): ManaSource
     const dependents = player.board.filter(d => !d.parasiteFor && d.hostUids.includes(u.uid));
     const vulnerableDeps = dependents.filter(d => {
       const dd = cardDef(d.defId);
-      // Drought-Hardy Prey stay fed on Stressed Arid Plants!
-      if (dd.keywords.includes('Drought-Hardy') && def.aspects.includes('A')) return false;
+      // Weathered Prey stay fed on Stressed Arid/Frigid Plants!
+      if (isWeatheredDef(dd) && (def.aspects.includes('A') || def.aspects.includes('F'))) return false;
       return true;
     });
     // Strategic safety priority:
-    // Bonus (0) -> Wasteland (1) -> Empty Plant (2) -> Drought-Hardy-only Plant (3)
+    // Bonus (0) -> Wasteland (1) -> Empty Plant (2) -> Weathered-only Plant (3)
     // -> Fewest vulnerable dependents (4 + count) -> +2 Venus Flytrap -> +10 Cuckoo -> +25 Parched!
     let safetyRank = dependents.length === 0 ? 2 : vulnerableDeps.length === 0 ? 3 : 4 + vulnerableDeps.length;
     if (def.canExertAbility) safetyRank += 2;
@@ -1263,11 +1307,13 @@ export function canAmbushFromHand(
   if (state.phase !== 'daylight') return { ok: false, reason: 'Not Daylight' };
   if (state.activePlayer !== pid) return { ok: false, reason: 'Not your turn' };
   if (state.activeNiches.length === 0) return { ok: false, reason: 'No active Niches this Gen' };
-  if (isPolarBlizzardActive(state)) return { ok: false, reason: 'Blocked by Polar Blizzard' };
   const player = state.players[pid];
   const defId = player.hand[handIndex];
   if (!defId) return { ok: false, reason: 'Invalid card' };
   const def = cardDef(defId);
+  if (isPolarBlizzardActive(state) && !isWeatheredDef(def)) {
+    return { ok: false, reason: 'Blocked by Polar Blizzard' };
+  }
   if (!def.keywords.includes('Ambush')) return { ok: false, reason: 'Card does not have Ambush' };
   const payment = findManaPayment(player, def.manaCost, def.aspectPips, def.anyOfPip, state);
   if (!payment) return { ok: false, reason: `Need ${def.manaCost} Energy` };
@@ -1299,7 +1345,61 @@ function siphonBiomass(state: GameState, thief: PlayerId, amount: number, reason
   addLog(state, `${state.players[thief].name} siphoned +${amount} Biomass (${reason})!`);
 }
 
-/** v0.5 Ecological Parasite Counterplay: when a host becomes Stressed or leaves play, any Parasites docked on it starve & detach! */
+/** Helper to flip a dying Creature face-down onto its owner's Flora row as Fodder (0E · 1◇ Neutral Socket). */
+function spawnFodderOnBoard(state: GameState, owner: PlayerId): BoardOrganism {
+  const fodder: BoardOrganism = {
+    uid: makeUid('fodder_patch', state),
+    defId: 'fodder_patch',
+    owner,
+    hostUids: [],
+    isWasteland: true,
+    pitchKind: 'fodder',
+    stressed: false,
+    exerted: false,
+    acclimating: false,
+    tempForage: 0,
+    tempThreat: 0,
+    location: { zone: 'home' },
+  };
+  state.players[owner].board.push(fodder);
+  return fodder;
+}
+
+/**
+ * v0.14 True Creature Death -> Guaranteed Fodder Creation (0E · 1◇):
+ * Removes a dying Creature (Double-Stress, self-sacrifice, or starved Parasite — NOT Displace or Bounce!),
+ * flips it onto its owner's Flora row as Fodder, starves any Parasites on it, and unanchors dependents.
+ */
+function killCreatureToFodder(state: GameState, boardOwner: PlayerId, uid: string, reason: string): BoardOrganism | null {
+  const board = state.players[boardOwner].board;
+  const idx = board.findIndex(u => u.uid === uid);
+  if (idx === -1) return null;
+  const [dying] = board.splice(idx, 1);
+  const def = cardDef(dying.defId);
+  const realOwner = dying.parasiteFor ?? boardOwner;
+
+  // Starve any Parasites that were docked on this dying Creature
+  purgeParasitesOnHost(state, boardOwner, uid, `${def.name} died`);
+
+  // Any dependents docked on `uid` lose this host link and become Dormant / pulled Home
+  for (const dep of board) {
+    if (dep.hostUids.includes(uid)) {
+      dep.hostUids = dep.hostUids.filter(id => id !== uid);
+      if (dep.location.zone !== 'home' && isOrganismDormant(state, dep)) {
+        dep.location = { zone: 'home' };
+        dep.faceDown = false;
+      }
+    }
+  }
+
+  // Flip the dead Creature onto its owner's Flora row as Fodder (0E · 1◇ Neutral Socket)
+  spawnFodderOnBoard(state, realOwner);
+  syncConstructedNiches(state);
+  addLog(state, `💀 ${def.name} (${state.players[realOwner].name}) died (${reason}) → flipped into Fodder (0E · 1◇)!`);
+  return dying;
+}
+
+/** v0.5 Ecological Parasite Counterplay: when a host becomes Stressed or leaves play, any Parasites docked on it starve & die -> Fodder! */
 function purgeParasitesOnHost(state: GameState, hostOwner: PlayerId, hostUid: string, reason: string): string[] {
   const board = state.players[hostOwner].board;
   const detachedNames: string[] = [];
@@ -1308,11 +1408,10 @@ function purgeParasitesOnHost(state: GameState, hostOwner: PlayerId, hostUid: st
     if (p.parasiteFor && p.hostUids.includes(hostUid)) {
       board.splice(i, 1);
       const pDef = cardDef(p.defId);
-      if (!pDef.isToken) {
-        state.players[p.parasiteFor].discardPile.push(p.defId);
-      }
+      // v0.14 Starved Parasite is True Death -> flips into Fodder on its owner's Flora row!
+      spawnFodderOnBoard(state, p.parasiteFor);
       detachedNames.push(pDef.name);
-      addLog(state, `${pDef.name} starved & detached (${reason})!`);
+      addLog(state, `💀 ${pDef.name} starved (${reason}) → flipped into Fodder on ${state.players[p.parasiteFor].name}'s board!`);
     }
   }
   return detachedNames;
@@ -1345,7 +1444,7 @@ function cleanseOneOrganism(state: GameState, pid: PlayerId): string | null {
   return null;
 }
 
-/** Removes an organism from play to its owner's discard pile (Decompose), freeing its host's socket and detaching any Parasites. */
+/** Removes an organism from play to its owner's discard pile (Decompose, e.g., Displace), freeing its host's socket and detaching any Parasites. */
 function decomposeOrganism(state: GameState, owner: PlayerId, uid: string, reason: string): BoardOrganism | null {
   const p = state.players[owner];
   const idx = p.board.findIndex(u => u.uid === uid);
@@ -1372,33 +1471,46 @@ function decomposeOrganism(state: GameState, owner: PlayerId, uid: string, reaso
   return removed;
 }
 
-/** v0.5 Plant Trap: Parches target Plant — Stresses immediately if already Exerted, else arms a Parched trap for this Gen! */
+/** v0.5/v0.14 Plant Trap: Parches target Plant — Weathered Plants resist; Exerted Plants Stress immediately; Ready Plants arm a Parched trap! */
 function parchPlant(
   state: GameState,
   plant: BoardOrganism,
   reason: string
-): { stressedNow: boolean; parchedArmed: boolean; hardyBlocked: boolean } {
+): { stressedNow: boolean; parchedArmed: boolean; weatheredBlocked: boolean } {
   if (plant.stressed || plant.isWasteland || plant.parasiteFor) {
-    return { stressedNow: false, parchedArmed: false, hardyBlocked: false };
+    return { stressedNow: false, parchedArmed: false, weatheredBlocked: false };
   }
   const def = cardDef(plant.defId);
+  if (isWeatheredDef(def)) {
+    addLog(state, `${def.name} (${state.players[plant.owner].name}) resisted ${reason} (Weathered)!`);
+    return { stressedNow: false, parchedArmed: false, weatheredBlocked: true };
+  }
   if (plant.exerted) {
-    const hit = applyStress(state, plant, `${reason} (Exerted)`, true);
-    return { stressedNow: hit, parchedArmed: false, hardyBlocked: !hit };
+    const res = applyStressDetailed(state, plant, `${reason} (Exerted)`, true);
+    return { stressedNow: res.applied, parchedArmed: false, weatheredBlocked: false };
   }
   plant.parched = true;
   addLog(state, `${def.name} (${state.players[plant.owner].name}) became Parched (${reason} — Stresses if Exerted this Gen)!`);
-  return { stressedNow: false, parchedArmed: true, hardyBlocked: false };
+  return { stressedNow: false, parchedArmed: true, weatheredBlocked: false };
 }
 
-function applyStress(state: GameState, unit: BoardOrganism, reason: string, isDaylight = true): boolean {
-  if (unit.stressed || unit.isWasteland || unit.parasiteFor) return false;
+function applyStressDetailed(
+  state: GameState,
+  unit: BoardOrganism,
+  reason: string,
+  isDaylight = true
+): { applied: boolean; diedToFodder: boolean } {
+  if (unit.isWasteland || unit.parasiteFor) return { applied: false, diedToFodder: false };
   const def = cardDef(unit.defId);
-  if ((def.keywords.includes('Hardy') || unit.tempHardy) && !unit.hardyUsedThisGen) {
-    unit.hardyUsedThisGen = true;
-    addLog(state, `${def.name} shrugged off Stress with Hardy (${reason}).`);
-    return false;
+
+  // v0.14 Double-Stress Natural Death: Stressing an already-Stressed CREATURE kills it -> Fodder (0E · 1◇)!
+  // Plants NEVER die from Stress (they remain Stressed and regrow at Dawn).
+  if (unit.stressed) {
+    if (def.kind === 'Plant') return { applied: false, diedToFodder: false };
+    killCreatureToFodder(state, unit.owner, unit.uid, `Double-Stress: ${reason}`);
+    return { applied: true, diedToFodder: true };
   }
+
   unit.stressed = true;
   unit.exerted = false;
   unit.parched = false;
@@ -1413,7 +1525,7 @@ function applyStress(state: GameState, unit: BoardOrganism, reason: string, isDa
     unit.faceDown = false;
   }
 
-  // v0.5 Ecological Parasite Counterplay: stressing a host immediately starves & detaches any Parasites docked on it!
+  // v0.5 Ecological Parasite Counterplay: stressing a host immediately starves & kills any Parasites docked on it -> Fodder!
   purgeParasitesOnHost(state, unit.owner, unit.uid, `${def.name} became Stressed`);
 
   // If a lower host got Stressed during Daylight, pull any newly Dormant dependents out of Niches!
@@ -1447,7 +1559,11 @@ function applyStress(state: GameState, unit: BoardOrganism, reason: string, isDa
     }
   }
   addLog(state, `${def.name} (${state.players[unit.owner].name}) became Stressed (${reason}).`);
-  return true;
+  return { applied: true, diedToFodder: false };
+}
+
+function applyStress(state: GameState, unit: BoardOrganism, reason: string, isDaylight = true): boolean {
+  return applyStressDetailed(state, unit, reason, isDaylight).applied;
 }
 
 // ===== NICHE EVALUATION (FORAGE VS. THREAT) =====
@@ -1508,10 +1624,12 @@ export function canAmbushIntoSlot(
   slot: NicheSlotDef,
   pid?: PlayerId
 ): { ok: boolean; reason?: string } {
-  if (isPolarBlizzardActive(state)) return { ok: false, reason: 'Blocked by Polar Blizzard' };
+  const def = cardDef(defId);
+  if (isPolarBlizzardActive(state) && !isWeatheredDef(def)) {
+    return { ok: false, reason: 'Blocked by Polar Blizzard' };
+  }
   if (isNicheLocked(state, niche.id)) return { ok: false, reason: 'Niche is Sealed by Glacier Seal' };
   if (isSlotLocked(state, niche.id, slot.id)) return { ok: false, reason: 'Slot is Frozen by Snap Freeze' };
-  const def = cardDef(defId);
   if (pid && def.kind === 'Predator' && !def.keywords.includes('Pack') && hasPredatorInNiche(state, pid, niche.id)) {
     return { ok: false, reason: 'Territorial limit: max 1 Predator per Niche (unless Pack)' };
   }
@@ -1532,7 +1650,7 @@ function getEffectiveSlotForageBonus(
   rivalHasArcherfish: boolean
 ): number {
   if (!slot || def.kind !== 'Prey') return 0;
-  if (isPolarBlizzardActive(state) || rivalHasArcherfish) return 0;
+  if ((isPolarBlizzardActive(state) && !isWeatheredDef(def)) || rivalHasArcherfish) return 0;
   let bonus = slot.bonusForage ?? 0;
   if (slot.aspectBonusForage && def.aspects.some(a => slot.aspectBonusForage!.aspects.includes(a))) {
     bonus += slot.aspectBonusForage.bonus;
@@ -1542,7 +1660,7 @@ function getEffectiveSlotForageBonus(
 
 function getEffectiveSlotThreatBonus(state: GameState, slot: NicheSlotDef | undefined, def: CardDefinition): number {
   if (!slot || def.kind !== 'Predator') return 0;
-  if (isPolarBlizzardActive(state)) return 0;
+  if (isPolarBlizzardActive(state) && !isWeatheredDef(def)) return 0;
   return slot.bonusThreat ?? 0;
 }
 
@@ -1713,7 +1831,7 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
 
   const defensiveShield: Record<PlayerId, number> = { p1: 0, p2: 0 };
   const scareReduction: Record<PlayerId, number> = { p1: 0, p2: 0 };
-  const preyRawList: Record<PlayerId, Array<{ uid: string; defId: string; rawForage: number; immuneToScare: boolean }>> = {
+  const preyRawList: Record<PlayerId, Array<{ uid: string; defId: string; rawForage: number; immuneToScare: boolean; braced: number }>> = {
     p1: [],
     p2: [],
   };
@@ -1735,7 +1853,7 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
 
       if (def.kind === 'Prey') {
         const immune = Boolean(slot?.immuneToScare || u.defId === 'axolotl_matriarch');
-        preyRawList[pid].push({ uid: u.uid, defId: u.defId, rawForage: rawF, immuneToScare: immune });
+        preyRawList[pid].push({ uid: u.uid, defId: u.defId, rawForage: rawF, immuneToScare: immune, braced: getBracedValue(u) });
         scores[pid].forage += rawF;
         if (def.defensiveThreat) {
           defensiveShield[pid] += def.defensiveThreat;
@@ -1748,9 +1866,9 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
     }
   }
 
-  // v0.4 Apex Standoff & Per-Prey AoE Scare:
+  // v0.4/v0.14 Apex Standoff & Per-Prey AoE Scare (with Braced X Threat Shield!):
   // 1) Predators clash (Winner Threat - Loser Threat - Defensive Shields = Breakthrough AoE Threat).
-  // 2) Breakthrough Threat subtracts from EACH opposing Prey individually!
+  // 2) Breakthrough Threat subtracts from EACH opposing Prey individually, reduced by that Prey's Braced X!
   // 3) Only Prey whose individual Forage drops to 0 are Overwhelmed (Hunted)!
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const opp = otherPlayer(pid);
@@ -1764,7 +1882,9 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
     let overwhelmedCount = 0;
     for (const item of preyRawList[pid]) {
       const monsoonDrop = monsoonActiveBy[pid] && item.rawForage >= 3 ? 1 : 0;
-      const scareApplied = item.immuneToScare ? 0 : Math.max(0, breakthrough - monsoonDrop);
+      const preBracedScare = item.immuneToScare ? 0 : Math.max(0, breakthrough - monsoonDrop);
+      const bracedBlocked = item.immuneToScare ? 0 : Math.min(preBracedScare, item.braced);
+      const scareApplied = Math.max(0, preBracedScare - bracedBlocked);
       const effF = Math.max(0, item.rawForage - scareApplied);
       const isOverwhelmed = !item.immuneToScare && item.rawForage > 0 && effF === 0;
       scores[pid].preyBreakdowns[item.uid] = {
@@ -1774,6 +1894,7 @@ export function evaluateNiche(state: GameState, nicheId: string, revealHidden: b
         scareApplied,
         overwhelmed: isOverwhelmed,
         immuneToScare: item.immuneToScare,
+        ...(bracedBlocked > 0 ? { bracedBlocked } : {}),
       };
       effSum += effF;
       if (isOverwhelmed) overwhelmedCount += 1;
@@ -2114,14 +2235,14 @@ function resolveDuskAndCensus(state: GameState): void {
     }
   }
 
-  // 2. Active Sandstorm Weather
+  // 2. Active Sandstorm Weather (skips Arid and Weathered Prey!)
   for (const w of state.activeWeather) {
     if (w.defId === 'sandstorm') {
       for (const pid of ['p1', 'p2'] as PlayerId[]) {
-        for (const u of state.players[pid].board) {
+        for (const u of [...state.players[pid].board]) {
           if (u.stressed || u.location.zone !== 'niche') continue;
           const def = cardDef(u.defId);
-          if (def.kind !== 'Prey' || def.aspects.includes('A')) continue;
+          if (def.kind !== 'Prey' || def.aspects.includes('A') || isWeatheredDef(def)) continue;
           const nicheId = u.location.nicheId;
           const slot = NICHES[nicheId].slots.find(s => s.id === (u.location as { slotId: string }).slotId);
           if (slot?.protected) continue;
@@ -2146,19 +2267,6 @@ function resolveDuskAndCensus(state: GameState): void {
                 targetOwner: pid,
                 stressed: true,
                 note,
-              });
-            } else {
-              nichePreSteps[nicheId]?.push({
-                type: 'weather_hit',
-                weatherDefId: w.defId,
-                weatherName: w.name,
-                weatherOwner: w.owner,
-                targetUid: u.uid,
-                targetDefId: u.defId,
-                targetOwner: pid,
-                stressed: false,
-                hardyBlocked: true,
-                note: `${def.name} shrugged off Sandstorm with Hardy!`,
               });
             }
           }
@@ -2329,6 +2437,7 @@ function resolveDuskAndCensus(state: GameState): void {
             forageAfter: effF,
             overwhelmed: Boolean(bd?.overwhelmed),
             immune: Boolean(bd?.immuneToScare),
+            ...(bd?.bracedBlocked ? { bracedBlocked: bd.bracedBlocked } : {}),
           };
         });
         combatSteps.push({
@@ -2966,16 +3075,44 @@ function runCensusAndAdvanceDawn(
       u.tempForage = 0;
       u.tempThreat = 0;
       u.doubleThreatThisDusk = false;
-      u.hardyUsedThisGen = false;
       u.acclimating = false;
-      u.tempHardy = false;
+      u.tempBraced = 0;
       u.parched = false;
       u.cuckooTriggeredThisGen = false;
       u.flytrapTriggeredThisGen = false;
     }
   }
 
-  state.activeWeather = [];
+  // v0.14 2-Gen Weather + Incoming Forecast Front Dawn Rollover:
+  // If a Forecast is queued, it rolls in now (replacing the outgoing Weather after its guaranteed Dusk!).
+  // Otherwise, the active Weather ticks down (2 -> 1 -> Clear Skies).
+  const weatherDawnNotes: string[] = [];
+  if (state.forecastWeather) {
+    const incoming = { ...state.forecastWeather, turnsRemaining: 2 };
+    const outgoing = state.activeWeather[0];
+    state.activeWeather = [incoming];
+    state.forecastWeather = null;
+    const msg = outgoing
+      ? `🌤 Forecast arrived: ${incoming.name} replaced ${outgoing.name} (2 Gens)!`
+      : `🌤 Forecast arrived: ${incoming.name} rolled in (2 Gens)!`;
+    weatherDawnNotes.push(msg);
+    addLog(state, msg);
+  } else if (state.activeWeather.length > 0) {
+    const active = state.activeWeather[0];
+    const nextTurns = (active.turnsRemaining ?? 1) - 1;
+    if (nextTurns <= 0) {
+      state.activeWeather = [];
+      const msg = `☀ ${active.name} cleared — skies are Clear!`;
+      weatherDawnNotes.push(msg);
+      addLog(state, msg);
+    } else {
+      active.turnsRemaining = nextTurns;
+      const msg = `☁ ${active.name} persists (${nextTurns} Gen remaining).`;
+      weatherDawnNotes.push(msg);
+      addLog(state, msg);
+    }
+  }
+
   state.lockedNiches = [];
   state.lockedSlots = [];
   if (state.firstPassedThisGen) {
@@ -3005,6 +3142,9 @@ function runCensusAndAdvanceDawn(
       clearedAcclimatingUids: [...clearedAcclimatingByPlayer.p2],
     },
   };
+  if (weatherDawnNotes.length > 0) {
+    report.weatherEvents = [...report.weatherEvents, ...weatherDawnNotes];
+  }
   const dawnEvents = runAutomaticDawn(state, shelteredAtDusk, shelteredUidsAtDusk, dawnByPlayer);
   report.dawnEvents = dawnEvents;
   report.dawnByPlayer = dawnByPlayer;
@@ -3775,7 +3915,7 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         );
         if (sac) {
           decomposedName = cardDef(sac.defId).name;
-          decomposeOrganism(state, action.player, sac.uid, 'Crushing Depth Aristocrats (-2E)');
+          killCreatureToFodder(state, action.player, sac.uid, 'Crushing Depth Aristocrats (-2E)');
           discount = 2;
         }
       } else if (def.altExertCost) {
@@ -3849,38 +3989,70 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
             opp.board.find(u => u.uid === action.targetUid && !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed) ??
             opp.board.find(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed && u.exerted) ??
             opp.board.find(u => !u.isWasteland && !u.parasiteFor && cardDef(u.defId).kind === 'Plant' && !u.stressed);
+          let parchMsg = '2-Gen Weather (+1F Arid Prey)';
           if (oppPlant) {
             affectedUids.push(oppPlant.uid);
             const res = parchPlant(state, oppPlant, 'Scorching Drought');
             if (res.stressedNow) stressedUids.push(oppPlant.uid);
-            subtitle = res.stressedNow
+            parchMsg = res.stressedNow
               ? `Parched Exerted ${cardDef(oppPlant.defId).name} → Stressed immediately!`
               : res.parchedArmed
                 ? `Parched ${cardDef(oppPlant.defId).name} (Stresses if Exerted this Gen!)`
-                : `${cardDef(oppPlant.defId).name} resisted with Hardy!`;
-          } else {
-            subtitle = 'Weather active (+1F Arid Prey)';
+                : `${cardDef(oppPlant.defId).name} resisted (Weathered)!`;
           }
-          state.activeWeather.push({ defId: def.id, owner: action.player, name: def.name });
-          addLog(state, `${p.name} unleashed Scorching Drought!`);
+          const wf = castWeatherFront(state, def, action.player);
+          subtitle =
+            wf.mode === 'forecast'
+              ? `${parchMsg} · Forecast queued for next Dawn!`
+              : `${parchMsg} · Active 2 Gens!`;
+          addLog(
+            state,
+            wf.mode === 'forecast'
+              ? `${p.name} queued Scorching Drought in the Forecast (rolls in next Dawn)!`
+              : `${p.name} unleashed Scorching Drought (2 Gens)!`
+          );
           break;
         }
         case 'sandstorm': {
-          state.activeWeather.push({ defId: def.id, owner: action.player, name: def.name });
-          subtitle = 'Weather: weak non-Arid Exposed Prey Stress at Dusk';
-          addLog(state, `${p.name} summoned Sandstorm!`);
+          const wf = castWeatherFront(state, def, action.player);
+          subtitle =
+            wf.mode === 'forecast'
+              ? 'Forecast queued for next Dawn: Exposed ≤2F non-Arid, non-Weathered Prey Stress at Dusk'
+              : 'Active 2 Gens: Exposed ≤2F non-Arid, non-Weathered Prey Stress at Dusk';
+          addLog(
+            state,
+            wf.mode === 'forecast'
+              ? `${p.name} queued Sandstorm in the Forecast (rolls in next Dawn)!`
+              : `${p.name} summoned Sandstorm (2 Gens)!`
+          );
           break;
         }
         case 'monsoon_flood': {
-          state.activeWeather.push({ defId: def.id, owner: action.player, name: def.name });
-          subtitle = 'Weather: ≥3F Prey Scare-shielded & Niche wins grant +1 Bonus Dawn Draw';
-          addLog(state, `${p.name} summoned Monsoon Flood!`);
+          const wf = castWeatherFront(state, def, action.player);
+          subtitle =
+            wf.mode === 'forecast'
+              ? 'Forecast queued for next Dawn: ≥3F Prey Scare-shielded & Niche wins +1 Dawn Draw'
+              : 'Active 2 Gens: ≥3F Prey Scare-shielded & Niche wins grant +1 Bonus Dawn Draw';
+          addLog(
+            state,
+            wf.mode === 'forecast'
+              ? `${p.name} queued Monsoon Flood in the Forecast (rolls in next Dawn)!`
+              : `${p.name} summoned Monsoon Flood (2 Gens)!`
+          );
           break;
         }
         case 'polar_blizzard': {
-          state.activeWeather.push({ defId: def.id, owner: action.player, name: def.name });
-          subtitle = 'Global Weather: Named Slot bonuses disabled · Drift & Ambush blocked!';
-          addLog(state, `${p.name} unleashed Polar Blizzard!`);
+          const wf = castWeatherFront(state, def, action.player);
+          subtitle =
+            wf.mode === 'forecast'
+              ? 'Forecast queued for next Dawn: disables Named Slots & blocks non-Weathered Drift/Ambush!'
+              : 'Active 2 Gens: disables Named Slot bonuses & blocks non-Weathered Drift/Ambush!';
+          addLog(
+            state,
+            wf.mode === 'forecast'
+              ? `${p.name} queued Polar Blizzard in the Forecast (rolls in next Dawn)!`
+              : `${p.name} unleashed Polar Blizzard (2 Gens)!`
+          );
           break;
         }
         case 'mycelial_bloom':
@@ -3910,7 +4082,7 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
               ? `Parched Exerted ${cardDef(oppPlant.defId).name} → Stressed immediately!`
               : res.parchedArmed
                 ? `Parched ${cardDef(oppPlant.defId).name} (Stresses if Exerted this Gen!)`
-                : `${cardDef(oppPlant.defId).name} resisted with Hardy!`;
+                : `${cardDef(oppPlant.defId).name} resisted (Weathered)!`;
             addLog(state, `${p.name} cast Snap Freeze on ${cardDef(oppPlant.defId).name}!`);
           } else {
             subtitle = 'Snap Freeze fizzled (no target)';
@@ -3959,29 +4131,22 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
           break;
         }
         case 'riptide_shift': {
-          // v0.5 Aquatic Succession: can displace a rival in Niche, retreat friendly from Niche, OR bounce a Sheltered friendly Creature to hand (freeing its socket!)
+          // v0.5/v0.14 Aquatic Succession + Unanchored-Only Bounce Guardrail:
+          // Bouncing a creature to hand is ONLY legal when nothing is docked on top of it!
           const explicitBounce = p.board.find(
             u =>
               u.uid === action.targetUid &&
               !u.isWasteland &&
               !u.parasiteFor &&
               u.location.zone === 'home' &&
-              (cardDef(u.defId).kind === 'Prey' || cardDef(u.defId).kind === 'Predator')
+              (cardDef(u.defId).kind === 'Prey' || cardDef(u.defId).kind === 'Predator') &&
+              canBounceUnit(state, action.player, u.uid)
           );
           if (explicitBounce) {
             const bIdx = p.board.findIndex(u => u.uid === explicitBounce.uid);
             if (bIdx !== -1) {
               p.board.splice(bIdx, 1);
               purgeParasitesOnHost(state, action.player, explicitBounce.uid, `${cardDef(explicitBounce.defId).name} bounced to hand`);
-              for (const dep of p.board) {
-                if (dep.hostUids.includes(explicitBounce.uid)) {
-                  dep.hostUids = dep.hostUids.filter(id => id !== explicitBounce.uid);
-                  if (dep.location.zone !== 'home' && isOrganismDormant(state, dep)) {
-                    dep.location = { zone: 'home' };
-                    dep.faceDown = false;
-                  }
-                }
-              }
               if (p.hand.length < MAX_HAND_LIMIT) p.hand.push(explicitBounce.defId);
               else p.discardPile.push(explicitBounce.defId);
               syncConstructedNiches(state);
@@ -4011,19 +4176,30 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
           break;
         }
         case 'crushing_depth': {
+          // v0.14 Umbral Wounded-Finisher synergy: can target already-Stressed rival Creatures to trigger Double-Stress Natural Death -> Fodder!
+          const isValidTarget = (u: BoardOrganism) => {
+            if (u.isWasteland || u.parasiteFor || u.location.zone !== 'home') return false;
+            const d = cardDef(u.defId);
+            if (d.kind === 'Plant') return !u.stressed;
+            return true; // Healthy OR already-Stressed Creature (Double-Stress kills -> Fodder!)
+          };
           const target =
-            opp.board.find(u => u.uid === action.targetUid && !u.isWasteland && !u.parasiteFor && !u.stressed && u.location.zone === 'home') ??
-            opp.board.find(u => !u.isWasteland && !u.parasiteFor && !u.stressed && u.location.zone === 'home');
+            opp.board.find(u => u.uid === action.targetUid && isValidTarget(u)) ??
+            opp.board.find(u => isValidTarget(u) && u.stressed && cardDef(u.defId).kind !== 'Plant') ??
+            opp.board.find(u => isValidTarget(u));
           if (target) {
             affectedUids.push(target.uid);
-            const hit = applyStress(state, target, 'Crushing Depth', true);
-            if (hit) stressedUids.push(target.uid);
+            const targetName = cardDef(target.defId).name;
+            const res = applyStressDetailed(state, target, 'Crushing Depth', true);
+            if (res.applied) stressedUids.push(target.uid);
             siphonBiomass(state, action.player, 1, 'Crushing Depth Siphon');
             biomassDelta = { player: action.player, amount: 1, reason: 'Crushing Depth Siphon' };
-            const sacNote = decomposedName ? ` (Decomposed ${decomposedName})` : '';
-            subtitle = hit
-              ? `Stressed ${cardDef(target.defId).name} & siphoned +1 Biomass!${sacNote}`
-              : `Resisted Stress · Siphoned +1 Biomass!${sacNote}`;
+            const sacNote = decomposedName ? ` (Sacrificed ${decomposedName} → Fodder)` : '';
+            subtitle = res.diedToFodder
+              ? `💀 Double-Stressed ${targetName} → Fodder & siphoned +1 Biomass!${sacNote}`
+              : res.applied
+                ? `Stressed ${targetName} & siphoned +1 Biomass!${sacNote}`
+                : `Siphoned +1 Biomass!${sacNote}`;
           }
           break;
         }
@@ -4100,17 +4276,18 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
 
       if (src.defId === 'diamondback_matriarch') {
         const target =
-          opp.board.find(u => u.uid === action.targetUid && !u.stressed && !u.parasiteFor && u.location.zone !== 'home') ??
+          opp.board.find(u => u.uid === action.targetUid && !u.parasiteFor && u.location.zone !== 'home') ??
           opp.board.find(u => !u.stressed && !u.parasiteFor && u.location.zone !== 'home');
         if (target) {
           affectedUids.push(target.uid);
-          const hit = applyStress(state, target, 'Diamondback Venom Strike', true);
-          if (hit) stressedUids.push(target.uid);
+          const targetName = cardDef(target.defId).name;
+          const res = applyStressDetailed(state, target, 'Diamondback Venom Strike', true);
+          if (res.applied) stressedUids.push(target.uid);
           awardBiomass(state, action.player, 1, 'Venom Strike Burn');
           biomassDelta = { player: action.player, amount: 1, reason: 'Venom Strike' };
-          subtitle = hit
-            ? `Stressed ${cardDef(target.defId).name} & gained +1 Biomass!`
-            : `Hardy blocked Stress · +1 Biomass!`;
+          subtitle = res.diedToFodder
+            ? `💀 Double-Stressed ${targetName} → Fodder & gained +1 Biomass!`
+            : `Stressed ${targetName} & gained +1 Biomass!`;
         } else {
           addLog(state, `${p.name} exerted Diamondback Matriarch (no Exposed target).`);
         }
@@ -4264,28 +4441,27 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
         return state;
       }
 
-      // Dr. Linnea Frost — Epoch I ONLY: Frost-Hardy Stock (give Healthy Creature Hardy this Gen!)
+      // Dr. Linnea Frost — Epoch I ONLY: Frost-Braced Stock (give Healthy Prey Braced 2 this Gen!)
       if (p.biologistId === 'linnea' && p.epoch === 1) {
         const isEligible = (u: BoardOrganism) => {
           if (u.isWasteland || u.parasiteFor || !isOrganismActive(state, u)) return false;
-          const d = cardDef(u.defId);
-          return d.kind === 'Prey' || d.kind === 'Predator';
+          return cardDef(u.defId).kind === 'Prey';
         };
         const target =
           p.board.find(u => u.uid === action.targetUid && isEligible(u)) ??
-          p.board.find(u => isEligible(u) && !cardDef(u.defId).keywords.includes('Hardy') && !u.tempHardy) ??
+          p.board.find(u => isEligible(u) && getBracedValue(u) === 0) ??
           p.board.find(u => isEligible(u));
-        if (!target) throw new Error('Need a Healthy Creature to grant Hardy');
-        target.tempHardy = true;
+        if (!target) throw new Error('Need a Healthy Prey to grant Braced 2');
+        target.tempBraced = (target.tempBraced ?? 0) + 2;
         p.epochAbilityUsedThisGen = true;
-        addLog(state, `Dr. Linnea Frost fortified ${cardDef(target.defId).name} with Hardy this Generation!`);
+        addLog(state, `Dr. Linnea Frost braced ${cardDef(target.defId).name} with Braced 2 this Generation!`);
         recordActionEvent(state, {
           player: action.player,
           kind: 'biologist',
           defId: target.defId,
           verb: 'EPOCH I ABILITY',
-          title: 'Frost-Hardy Stock',
-          subtitle: `Granted Hardy to ${cardDef(target.defId).name} this Gen`,
+          title: 'Frost-Braced Stock',
+          subtitle: `Granted Braced 2 to ${cardDef(target.defId).name} this Gen`,
           affectedUids: [target.uid],
         });
         advanceTurn(state);
@@ -4311,7 +4487,9 @@ function applyActionCore(state: GameState, action: GameAction): GameState {
 
       // Drift into Currents (face-up, destination hidden until Dusk!)
       if (action.useDrift && def.keywords.includes('Drift')) {
-        if (isPolarBlizzardActive(state)) throw new Error('Polar Blizzard blocks Drift commits');
+        if (isPolarBlizzardActive(state) && !isWeatheredDef(def)) {
+          throw new Error('Polar Blizzard blocks Drift commits');
+        }
         creature.location = { zone: 'drift' };
         creature.faceDown = false;
         addLog(state, `${p.name} sent ${def.name} into Currents (Drift — picks Niche at Dusk)!`);

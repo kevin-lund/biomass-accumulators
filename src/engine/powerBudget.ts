@@ -53,7 +53,7 @@ export const POWER_BUDGET_CONFIG = {
     abundantSecondSocket: 2.0, // 1 -> 2 sockets is a HUGE pyramid upside
     dualAspectEnergy: 0.45, // Produces 2 colors of Energy
     dualAspectSocket: 0.4, // Flexible 2-color Food Socket
-    hardyValue: 0.85,
+    weatheredValue: 0.7, // Immune to Parch & Weather!
     /** Active combat/removal Exert abilities on Plants are banned by design — heavily penalized */
     activeAbilityMultiplier: 2.2,
   },
@@ -108,7 +108,7 @@ export const POWER_BUDGET_CONFIG = {
     repeatableExertMultiplier: 1.6,
   },
 
-  /** TRACK 4: PHENOMENA (One-Shot Events/Weather vs. Permanent Adaptations) */
+  /** TRACK 4: PHENOMENA (Events vs. 2-Gen Forecast Weather vs. Permanent Adaptations) */
   phenomenon: {
     oneShotFloor: 0.85,
     oneShotManaLinear: 0.8,
@@ -118,6 +118,16 @@ export const POWER_BUDGET_CONFIG = {
       1: 0.0,
       2: 0.45,
       3: 0.95,
+    } as Record<1 | 2 | 3, number>,
+    /** 2-Gen Weather + Forecast gets ~1.5x per-Gen juice over Adaptations to justify fragility/delay */
+    weatherFloor: 1.35,
+    weatherManaLinear: 1.0,
+    weatherManaQuad: 0.13,
+    weatherConvexStart: 2,
+    weatherPackTierBonus: {
+      1: 0.0,
+      2: 0.65,
+      3: 1.3,
     } as Record<1 | 2 | 3, number>,
     adaptationFloor: 1.35,
     adaptationManaLinear: 0.85,
@@ -150,15 +160,17 @@ export const POWER_BUDGET_CONFIG = {
     },
   },
 
-  /** Shared Keywords (used by Prey & Predator tracks; Flora Hardy is on flora.hardyValue) */
+  /** Shared Keywords (used by Prey & Predator tracks; Flora Weathered is on flora.weatheredValue) */
   keywords: {
     Swift: 1.05, // Bypasses Acclimating, visible on board
     Ambush: 2.0, // Bypasses Acclimating + hidden from hand + hosts visible
     Drift: 1.0, // Deferred Niche commitment at Dusk
-    Hardy: 1.05, // Shrugs off first Stress each Generation
+    'Braced 1': 0.75, // Reduces incoming Predator Threat by 1 at Dusk
+    'Braced 2': 1.45, // Reduces incoming Predator Threat by 2 at Dusk
+    'Braced 3': 2.15, // Reduces incoming Predator Threat by 3 at Dusk
     Pack: 1.5, // Breaks 1-Predator-per-Niche territorial limit
     Nomadic: 0.65, // Can Migrate between open Healthy Food Sockets in Daylight
-    'Drought-Hardy': 0.55, // Immune to Stressed host Plant
+    Weathered: 0.6, // Immune to Weather & Parch; endures Stressed A/F host Plants
     Invasive: 0.85, // Enters on rival board clogging a Food Socket (cannot Contest)
     'Gorge 1': 1.45, // Capitalizer: +1 bonus Biomass above Pool cap on Niche win (>0F)
     'Gorge 2': 3.0, // Apex Capitalizer: +2 bonus Biomass above Pool cap on Niche win (>0F)
@@ -224,10 +236,10 @@ export const POWER_BUDGET_CONFIG = {
     outcompete_friendly_predator: 0.75,
     bounce_friendly_socket_modal: 0.45,
     aristocrats_decompose_discount: 0.7,
-    weather_arid_prey_plus_1f: 1.3,
-    weather_sandstorm_sweep: 2.95,
-    weather_monsoon_flood: 3.6,
-    weather_polar_blizzard: 4.5,
+    weather_arid_prey_plus_1f: 2.3,
+    weather_sandstorm_sweep: 5.2,
+    weather_monsoon_flood: 5.6,
+    weather_polar_blizzard: 5.8,
     ambush_minus_2f_prey: 1.5,
     ambush_or_drift_stress_predator: 2.65,
     displace_slot_or_retreat: 2.0,
@@ -259,7 +271,7 @@ export type PowerBudgetConfig = {
     abundantSecondSocket: number;
     dualAspectEnergy: number;
     dualAspectSocket: number;
-    hardyValue: number;
+    weatheredValue: number;
     activeAbilityMultiplier: number;
   };
   prey: {
@@ -304,6 +316,11 @@ export type PowerBudgetConfig = {
     oneShotManaQuad: number;
     oneShotConvexStart: number;
     oneShotPackTierBonus: Record<1 | 2 | 3, number>;
+    weatherFloor: number;
+    weatherManaLinear: number;
+    weatherManaQuad: number;
+    weatherConvexStart: number;
+    weatherPackTierBonus: Record<1 | 2 | 3, number>;
     adaptationFloor: number;
     adaptationManaLinear: number;
     adaptationManaQuad: number;
@@ -539,12 +556,14 @@ export function evaluateTrackManaBudget(
   manaCost: number,
   track: Exclude<BudgetTrack, 'flora'>,
   config: PowerBudgetConfig = POWER_BUDGET_CONFIG,
-  isAdaptation = false
+  phenomenonSubtype: 'event' | 'weather' | 'adaptation' | boolean = 'event'
 ): number {
   if (manaCost <= 0) return 0;
   let linear: number;
   let quad: number;
   let convexStart: number;
+  const sub =
+    phenomenonSubtype === true ? 'adaptation' : phenomenonSubtype === false ? 'event' : phenomenonSubtype;
   if (track === 'prey') {
     linear = config.prey.manaLinear;
     quad = config.prey.manaQuad;
@@ -553,10 +572,14 @@ export function evaluateTrackManaBudget(
     linear = config.predator.manaLinear;
     quad = config.predator.manaQuad;
     convexStart = config.predator.manaConvexStart;
-  } else if (isAdaptation) {
+  } else if (sub === 'adaptation') {
     linear = config.phenomenon.adaptationManaLinear;
     quad = config.phenomenon.adaptationManaQuad;
     convexStart = config.phenomenon.adaptationConvexStart;
+  } else if (sub === 'weather') {
+    linear = config.phenomenon.weatherManaLinear;
+    quad = config.phenomenon.weatherManaQuad;
+    convexStart = config.phenomenon.weatherConvexStart;
   } else {
     linear = config.phenomenon.oneShotManaLinear;
     quad = config.phenomenon.oneShotManaQuad;
@@ -740,8 +763,8 @@ export function evaluateCardBudget(
         valueLines.push({ label: 'Flexible dual-aspect Socket', bp: cfg.flora.dualAspectSocket });
       }
     }
-    if (def.keywords.includes('Hardy')) {
-      valueLines.push({ label: 'Keyword: Hardy', bp: cfg.flora.hardyValue });
+    if (def.keywords.includes('Weathered')) {
+      valueLines.push({ label: 'Keyword: Weathered', bp: cfg.flora.weatheredValue });
     }
 
     // Hard design guardrail: Plants should NOT have active combat/removal Exert abilities!
@@ -974,22 +997,34 @@ export function evaluateCardBudget(
     );
   } else {
     // =========================================================================
-    // TRACK 4: PHENOMENA (One-Shot Events/Weather vs. Permanent Adaptations)
+    // TRACK 4: PHENOMENA (Events vs. 2-Gen Forecast Weather vs. Permanent Adaptations)
     // =========================================================================
     const isAdaptation = def.kind === 'Adaptation';
+    const isWeather = def.kind === 'Weather';
+    const subtype: 'event' | 'weather' | 'adaptation' = isAdaptation ? 'adaptation' : isWeather ? 'weather' : 'event';
     costLines.push({
-      label: isAdaptation ? 'Permanent Adaptation floor' : 'One-shot Phenomenon floor',
-      bp: isAdaptation ? cfg.phenomenon.adaptationFloor : cfg.phenomenon.oneShotFloor,
+      label: isAdaptation
+        ? 'Permanent Adaptation floor'
+        : isWeather
+          ? '2-Gen Climate Weather floor'
+          : 'One-shot Event floor',
+      bp: isAdaptation
+        ? cfg.phenomenon.adaptationFloor
+        : isWeather
+          ? cfg.phenomenon.weatherFloor
+          : cfg.phenomenon.oneShotFloor,
     });
     if (def.manaCost > 0) {
       costLines.push({
         label: `Energy ${def.manaCost}E (convex)`,
-        bp: round2(evaluateTrackManaBudget(def.manaCost, 'phenomenon', cfg, isAdaptation)),
+        bp: round2(evaluateTrackManaBudget(def.manaCost, 'phenomenon', cfg, subtype)),
       });
     }
     const tierBonus = isAdaptation
       ? cfg.phenomenon.adaptationPackTierBonus[def.tier]
-      : cfg.phenomenon.oneShotPackTierBonus[def.tier];
+      : isWeather
+        ? cfg.phenomenon.weatherPackTierBonus[def.tier]
+        : cfg.phenomenon.oneShotPackTierBonus[def.tier];
     if (tierBonus > 0) {
       costLines.push({ label: `Pack ${def.tier} Phenomenon tier`, bp: tierBonus });
     }
@@ -998,6 +1033,24 @@ export function evaluateCardBudget(
 
     for (const tag of annotation.extraCostTags ?? []) {
       costLines.push({ label: `Cost: ${tag}`, bp: cfg.shared.extraCosts[tag] });
+    }
+
+    // Adaptation Hard Guardrails (ASPECT_PIE.md):
+    // Adaptations are personal evolved biology — ban repeatable removal, hard lockouts, and unconditional Biomass printing!
+    if (isAdaptation) {
+      const bannedAdaptationTags = new Set<EffectTag>([
+        'stress_rival_plant',
+        'parch_rival_plant',
+        'stress_rival_exposed_small_prey',
+        'stress_rival_exposed_any',
+        'stress_rival_sheltered_any',
+        'snap_trap_minus_2f_or_stress',
+        'lock_niche_slots_gen',
+        'direct_bio_1',
+      ]);
+      if (annotation.effectTags.some(t => bannedAdaptationTags.has(t))) {
+        flags.push('ADAPTATION_BANNED_EFFECT');
+      }
     }
 
     // Value side

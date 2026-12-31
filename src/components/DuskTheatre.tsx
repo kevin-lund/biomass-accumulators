@@ -186,7 +186,7 @@ function describeCombatStep(
       const myBrk = localPlayer === 'p1' ? step.p1Unshielded : step.p2Unshielded;
       const oppBrk = localPlayer === 'p1' ? step.p2Unshielded : step.p1Unshielded;
       const clashExtra = step.clashStress
-        ? ` · ${step.clashStress.stressed ? `${step.clashStress.targetName} Stressed!` : `${step.clashStress.targetName} resisted (Hardy)!`}`
+        ? ` · ${step.clashStress.diedToFodder ? `💀 ${step.clashStress.targetName} died → Fodder!` : step.clashStress.stressed ? `${step.clashStress.targetName} Stressed!` : `${step.clashStress.targetName} resisted!`}`
         : '';
       if (myBrk === 0 && oppBrk === 0) {
         return `Predators Collide! ${myT}T − ${oppT}T = 0 — all Threat canceled!${clashExtra}`;
@@ -198,13 +198,16 @@ function describeCombatStep(
     }
     case 'scare_strike': {
       const perPrey = (step.affectedPrey ?? [])
-        .map(p => `${p.name} ${p.forageBefore}→${p.forageAfter}F${p.overwhelmed ? ' (0F!)' : ''}`)
+        .map(
+          p =>
+            `${p.name} ${p.forageBefore}→${p.forageAfter}F${p.bracedBlocked ? ` (🛡 Braced -${p.bracedBlocked})` : ''}${p.overwhelmed ? ' (0F!)' : ''}`
+        )
         .join(' · ');
       return `Remaining -${step.scareAmount} Threat hits every ${actor(step.defender)} Prey: ${perPrey}`;
     }
     case 'prey_hunted':
       if (step.jellyShielded) return `${step.name} protected from Stress (${step.reason})!`;
-      if (step.hardyBlocked) return `${step.name} shrugged off Stress with Hardy!`;
+      if (step.diedToFodder) return `💀 ${step.name} took Double-Stress and flipped into Fodder!`;
       return step.isHazard
         ? `${step.name} caught in ${step.reason} and became Stressed!`
         : `${step.name} hit 0 Forage and became STRESSED!`;

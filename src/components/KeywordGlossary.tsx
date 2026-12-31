@@ -14,9 +14,11 @@ export const KEYWORD_DEFS: Record<Keyword, string> = {
   Swift: 'Enters ready — skips Acclimating so it can Contest Niches (and host Predators) on the same Generation.',
   Ambush: 'Play face-down straight from hand into any open Niche slot; flips at Dusk and docks onto matching sockets.',
   Drift: 'Commit to central Currents during Daylight, then drop into any unlocked Niche at Dusk.',
-  Hardy: 'Shrugs off the first Stress it would take each Generation.',
-  'Drought-Hardy': 'Stays fed even while its linked Arid Plant is Stressed, and endures Arid Weather.',
-  Invasive: 'Deploys onto a rival’s open Food Socket as a Parasite. Cannot Contest; detaches if its host is Stressed or Cleansed.',
+  'Braced 1': 'Reduces incoming Predator Threat applied to this Prey at Dusk by 1.',
+  'Braced 2': 'Reduces incoming Predator Threat applied to this Prey at Dusk by 2.',
+  'Braced 3': 'Reduces incoming Predator Threat applied to this Prey at Dusk by 3.',
+  Weathered: 'Immune to Weather hazards and Parch. Stays fed even while its linked Arid/Frigid Plant is Stressed.',
+  Invasive: 'Deploys onto a rival’s open Food Socket as a Parasite. Cannot Contest; starves into Fodder if its host is Stressed.',
   Abundant: 'Provides 2 Food Sockets — can feed two separate creatures OR satisfy both sockets of a 2-Socket creature alone.',
   'Abundant 2': 'Provides 2 Food Sockets — can feed two separate creatures OR satisfy both sockets of a 2-Socket creature alone.',
   'Abundant 3': 'Provides 2 Food Sockets — can feed two separate creatures OR satisfy both sockets of a 2-Socket creature alone.',
@@ -53,7 +55,7 @@ export function extractGlossaryEntries(
       key: 'rule-fodder',
       label: 'Fodder (0E · 1◇ Socket)',
       tone: 'info',
-      text: 'Face-down Pitch Flora: produces 0 Energy, but opens 1 Neutral ◇ Food Socket to satisfy the 2nd slot of any 1+◇ Prey.',
+      text: 'Face-down Flora (from Pitch or a dead Creature): produces 0 Energy, but opens 1 Neutral ◇ Food Socket to satisfy the 2nd slot of any 1+◇ Prey.',
     });
     return out;
   }
@@ -82,7 +84,7 @@ export function extractGlossaryEntries(
         key: 'status-parasite',
         label: 'Parasite',
         tone: 'warn',
-        text: 'Occupies this Food Socket and cannot Contest. Detaches if its host is Stressed or Cleansed.',
+        text: 'Occupies this Food Socket and cannot Contest. Starves into Fodder if its host is Stressed or Cleansed.',
       });
     } else {
       if (boardUnit.parched && !boardUnit.stressed) {
@@ -96,23 +98,23 @@ export function extractGlossaryEntries(
       if (boardUnit.stressed && def.kind === 'Predator') {
         push({
           key: 'status-wounded',
-          label: 'Wounded Predator',
+          label: 'Wounded Predator (Fatal on 2nd Stress)',
           tone: 'warn',
-          text: 'Recovers at Dawn only if ≥1 linked Prey stayed Sheltered at Home (or via Cleanse).',
+          text: 'Recovers at Dawn only if ≥1 linked Prey stayed Sheltered at Home. Taking a 2nd Stress kills it → flips into Fodder (0E · 1◇)!',
         });
       } else if (boardUnit.stressed && def.kind === 'Prey') {
         push({
           key: 'status-stressed-prey',
-          label: 'Stressed Prey',
+          label: 'Stressed Prey (Fatal on 2nd Stress)',
           tone: 'warn',
-          text: 'Cannot Contest or feed Predators this Generation; recovers automatically next Dawn.',
+          text: 'Cannot Contest or feed Predators this Gen; recovers next Dawn. Taking a 2nd Stress kills it → flips into Fodder (0E · 1◇)!',
         });
       } else if (boardUnit.stressed && def.kind === 'Plant') {
         push({
           key: 'status-stressed-plant',
           label: 'Stressed Plant',
           tone: 'warn',
-          text: 'Provides 0 Energy and renders dependent Prey Unfed until it regrows next Dawn.',
+          text: 'Provides 0 Energy and renders dependent Prey Unfed until it regrows next Dawn (Plants never die from Stress).',
         });
       } else if (gameState && isOrganismDormant(gameState, boardUnit)) {
         push({
@@ -130,12 +132,12 @@ export function extractGlossaryEntries(
           text: 'Just entered play — ready to Contest Niches starting next Dawn.',
         });
       }
-      if (boardUnit.tempHardy && !boardUnit.stressed) {
+      if ((boardUnit.tempBraced ?? 0) > 0 && !boardUnit.stressed) {
         push({
-          key: 'kw-Hardy',
-          label: 'Hardy (Temp)',
+          key: 'kw-tempBraced',
+          label: `Braced +${boardUnit.tempBraced} (Temp)`,
           tone: 'kw',
-          text: KEYWORD_DEFS.Hardy,
+          text: `Reduces incoming Predator Threat applied to this Prey at Dusk by ${boardUnit.tempBraced} this Generation.`,
         });
       }
       if (gameState && def.kind === 'Prey') {

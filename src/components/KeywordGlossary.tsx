@@ -31,6 +31,7 @@ export const KEYWORD_DEFS: Record<Keyword, string> = {
   Scavenge: 'Even if you do not win its Niche, skims +1 Biomass above the Pool cap if this Prey survives (>0F).',
   Displace: 'Optional: when playing this creature, you may Decompose a friendly same-kind creature at Home to free its sockets (still requires any remaining open socket).',
   'Apex Displace': 'Mandatory: MUST Decompose a friendly same-kind creature at Home to enter play, freeing its sockets (still requires any remaining open socket).',
+  Lingering: 'A Lingering Weather cannot be made to Linger again and always fades after its Dusk (holding back any Forecast only on the turn Linger was applied).',
 };
 
 export function extractGlossaryEntries(

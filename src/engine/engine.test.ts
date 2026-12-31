@@ -6,7 +6,9 @@ import {
   applyAction,
   canBounceUnit,
   canCommitToSlot,
+  canLingerWeather,
   canMigrateCreature,
+  clearActiveWeather,
   computeNichePoolSplit,
   createGame,
   evaluateNiche,
@@ -17,8 +19,10 @@ import {
   getPlayerBiomass,
   isFodderUnit,
   isOrganismDormant,
+  lingerActiveWeather,
   previewSmartManaPayment,
   validateExplicitManaPayment,
+  willWeatherFadeTonight,
 } from './engine.ts';
 import { evaluateCardBudget } from './powerBudget.ts';
 
@@ -1673,36 +1677,60 @@ test('v0.14 Phase 1: 2-Gen Weather + Incoming Forecast Front, Unanchored-Only Bo
     { uid: 'owl', defId: 'snowy_owl', owner: 'p2', hostUids: ['mg1', 'mg2'], stressed: false, exerted: false, tempForage: 0, tempThreat: 0, location: { zone: 'home' } },
   ];
 
-  // 1) Cast Sandstorm into Clear Skies -> active immediately with turnsRemaining = 2!
+  // 1) Cast Sandstorm into Clear Skies -> active immediately (Fresh: activeAtDawn=false, stays tonight -> 2 Dusks if unchallenged)!
   state = applyAction(state, { type: 'CAST_FORCE', player: 'p1', handIndex: 0 });
   assert.equal(state.activeWeather.length, 1);
   assert.equal(state.activeWeather[0].defId, 'sandstorm');
-  assert.equal(state.activeWeather[0].turnsRemaining, 2);
+  assert.equal(state.activeWeather[0].activeAtDawn, false);
+  assert.equal(willWeatherFadeTonight(state), false, 'Fresh Weather with no Forecast stays tonight');
+  assert.equal(canLingerWeather(state), false, 'Cannot Linger a Fresh Weather that is not fading tonight');
   assert.equal(state.forecastWeather, null);
 
-  // 2) Cast Polar Blizzard into active Sandstorm -> does NOT erase Sandstorm; queues in Forecast!
+  // 2) Cast Polar Blizzard into active Sandstorm -> queues in Forecast; Sandstorm now fades tonight!
   state = applyAction(state, { type: 'CAST_FORCE', player: 'p2', handIndex: 0 });
   assert.equal(state.activeWeather.length, 1, 'Max 1 active global Weather');
-  assert.equal(state.activeWeather[0].defId, 'sandstorm', 'Active Weather must finish its guaranteed first Dusk');
+  assert.equal(state.activeWeather[0].defId, 'sandstorm', 'Active Weather finishes its guaranteed first Dusk');
   assert.equal(state.forecastWeather?.defId, 'polar_blizzard', 'Second Weather queues in Forecast for next Dawn');
+  assert.equal(willWeatherFadeTonight(state), true, 'Queued Forecast causes active Weather to fade tonight');
+  assert.equal(canLingerWeather(state), true, 'Fading Weather is eligible to Linger once');
 
-  // 3) Resolve Dusk -> Forecast rolls in at Dawn with turnsRemaining = 2!
+  // 3) Apply Linger on Sandstorm -> skips tonight's fade (holding back Polar Blizzard in Forecast!) and becomes Lingering!
+  assert.equal(lingerActiveWeather(state), true);
+  assert.equal(state.activeWeather[0].lingering, true);
+  assert.equal(willWeatherFadeTonight(state), false, 'Just-Lingered Weather skips tonight fade');
+  assert.equal(canLingerWeather(state), false, 'Lingering Weather cannot Linger again');
+
+  // Resolve Dusk 1 -> Sandstorm stays as Lingering, Polar Blizzard waits in Forecast!
   state = applyAction(state, { type: 'HARD_PASS', player: 'p1' });
   state = applyAction(state, { type: 'HARD_PASS', player: 'p2' });
   assert.equal(state.activeWeather.length, 1);
-  assert.equal(state.activeWeather[0].defId, 'polar_blizzard', 'Forecast must roll in at Dawn');
-  assert.equal(state.activeWeather[0].turnsRemaining, 2);
-  assert.equal(state.forecastWeather, null);
+  assert.equal(state.activeWeather[0].defId, 'sandstorm', 'Lingered Weather holds on for 1 borrowed Gen');
+  assert.equal(state.activeWeather[0].lingering, true);
+  assert.equal(state.activeWeather[0].activeAtDawn, true);
+  assert.equal(state.forecastWeather?.defId, 'polar_blizzard', 'Forecast waits in line while active Weather Lingers');
+  assert.equal(willWeatherFadeTonight(state), true, 'Hard rule: Lingering Weather always fades after its next Dusk');
+  assert.equal(canLingerWeather(state), false, 'Cannot double-Linger a Lingering Weather');
 
-  // 4) Next Dusk with no new Forecast -> ticks down 2 -> 1, then 1 -> Clear Skies!
+  // 4) Resolve Dusk 2 -> Lingering Sandstorm hard-fades; Polar Blizzard rolls in from Forecast for 1 full Gen (activeAtDawn=true)!
   state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
   state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
   assert.equal(state.activeWeather.length, 1);
-  assert.equal(state.activeWeather[0].turnsRemaining, 1, 'Unchallenged Weather persists for 2nd Gen');
+  assert.equal(state.activeWeather[0].defId, 'polar_blizzard', 'Forecast rolls in at Dawn once Lingering Weather fades');
+  assert.equal(state.activeWeather[0].activeAtDawn, true, 'Forecast rollover starts active at Dawn (1 full Gen)');
+  assert.equal(state.activeWeather[0].turnsRemaining, 1);
+  assert.equal(state.forecastWeather, null);
+  assert.equal(willWeatherFadeTonight(state), true, 'Forecast rollover fades after its Dusk unless Lingered');
 
+  // 5) Resolve Dusk 3 -> Polar Blizzard fades naturally to Clear Skies!
   state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
   state = applyAction(state, { type: 'HARD_PASS', player: state.activePlayer });
-  assert.equal(state.activeWeather.length, 0, 'Weather clears naturally after 2 Generations');
+  assert.equal(state.activeWeather.length, 0, 'Forecast Weather fades after its 1 full Generation');
+
+  // 6) Arid Evaporate (clearActiveWeather) clears even a Lingering Weather early!
+  state.activeWeather = [{ defId: 'polar_blizzard', owner: 'p2', name: 'Polar Blizzard', activeAtDawn: true, lingering: true, lingeredTonight: true, turnsRemaining: 2 }];
+  const cleared = clearActiveWeather(state);
+  assert.equal(cleared?.defId, 'polar_blizzard');
+  assert.equal(state.activeWeather.length, 0, 'Direct Weather clear overrides even Lingering');
 
   // 5) Unanchored-Only Bounce Guardrail: mg1 has owl docked on top -> canBounceUnit is false; owl itself has 0 dependents -> true!
   assert.equal(canBounceUnit(state, 'p2', 'mg1'), false, 'Cannot bounce anchored Prey with a Predator docked on top of it');

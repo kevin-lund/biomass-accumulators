@@ -24,7 +24,8 @@ export type Keyword =
   | 'Gorge 2'
   | 'Scavenge'
   | 'Displace'
-  | 'Apex Displace';
+  | 'Apex Displace'
+  | 'Lingering';
 
 export type FoodRequirement =
   | { kind: 'none' }
@@ -202,7 +203,13 @@ export interface ActiveWeather {
   defId: string;
   owner: PlayerId;
   name: string;
-  /** 2-Generation Climate: ticks down 2 -> 1 -> Clear at Dawn unless replaced by Forecast */
+  /** True once this Weather has been active at Dawn (including Forecast rollovers). Fades after Dusk unless made to Linger. */
+  activeAtDawn: boolean;
+  /** True once extended via Linger (or printed with Lingering). Cannot Linger again; always fades once activeAtDawn (or immediately if native). */
+  lingering?: boolean;
+  /** True on the Daylight turn Linger was applied so tonight's Dusk fade is skipped (holding back any Forecast) before fading next Dusk. */
+  lingeredTonight?: boolean;
+  /** UI/legacy convenience mirror: 2 if staying past tonight's Dusk, 1 if fading after tonight's Dusk. */
   turnsRemaining: number;
 }
 

@@ -261,19 +261,75 @@ export function canBounceUnit(state: GameState, owner: PlayerId, uid: string): b
   return !hasDockedDependents(state, owner, uid);
 }
 
-/** 2-Gen Weather + Incoming Forecast Front: Clear Skies -> Active (2 Gens); Active Weather -> Queued in Forecast for next Dawn. */
+/** Weather Rule: Active Weather fades after Dusk if it was active at Dawn, or if a Forecast is waiting (unless it Lingered tonight). Lingering Weather always fades after its next Dusk. */
+export function willWeatherFadeTonight(state: GameState): boolean {
+  const active = state.activeWeather[0];
+  if (!active) return false;
+  if (active.lingeredTonight) return false;
+  if (active.lingering) return true;
+  return active.activeAtDawn || Boolean(state.forecastWeather);
+}
+
+/** True if the active Weather is fading tonight and has not already become Lingering. */
+export function canLingerWeather(state: GameState): boolean {
+  const active = state.activeWeather[0];
+  if (!active) return false;
+  if (active.lingering || active.lingeredTonight) return false;
+  return willWeatherFadeTonight(state);
+}
+
+/** Frigid Linger: prevents a fading Weather from fading tonight (holding back any Forecast); stamps it Lingering so it ALWAYS fades next Dusk and cannot Linger again. */
+export function lingerActiveWeather(state: GameState): boolean {
+  if (!canLingerWeather(state)) return false;
+  const active = state.activeWeather[0]!;
+  active.lingering = true;
+  active.lingeredTonight = true;
+  active.turnsRemaining = 2;
+  return true;
+}
+
+/** Arid Evaporate / direct Weather clear: clears active Weather immediately (even if Lingering). */
+export function clearActiveWeather(state: GameState): ActiveWeather | null {
+  const active = state.activeWeather[0] ?? null;
+  if (!active) return null;
+  state.activeWeather = [];
+  return active;
+}
+
+/** Dawn-Fade Weather + Incoming Forecast Front: Clear Skies -> Active (Fresh); Active Weather -> Queued in Forecast for next Dawn (1 full Gen). */
 function castWeatherFront(
   state: GameState,
   def: CardDefinition,
   owner: PlayerId
 ): { mode: 'active' | 'forecast'; replacedForecastName?: string } {
-  const entry: ActiveWeather = { defId: def.id, owner, name: def.name, turnsRemaining: 2 };
+  const nativeLingering = def.keywords.includes('Lingering');
   if (state.activeWeather.length === 0) {
+    const entry: ActiveWeather = {
+      defId: def.id,
+      owner,
+      name: def.name,
+      activeAtDawn: false,
+      lingering: nativeLingering,
+      lingeredTonight: false,
+      turnsRemaining: nativeLingering ? 1 : 2,
+    };
     state.activeWeather = [entry];
     return { mode: 'active' };
   }
   const replacedForecastName = state.forecastWeather?.name;
-  state.forecastWeather = entry;
+  state.forecastWeather = {
+    defId: def.id,
+    owner,
+    name: def.name,
+    activeAtDawn: true,
+    lingering: nativeLingering,
+    lingeredTonight: false,
+    turnsRemaining: 1,
+  };
+  const current = state.activeWeather[0];
+  if (current) {
+    current.turnsRemaining = willWeatherFadeTonight(state) ? 1 : 2;
+  }
   return { mode: 'forecast', replacedForecastName };
 }
 
@@ -3083,34 +3139,52 @@ function runCensusAndAdvanceDawn(
     }
   }
 
-  // v0.14 2-Gen Weather + Incoming Forecast Front Dawn Rollover:
-  // If a Forecast is queued, it rolls in now (replacing the outgoing Weather after its guaranteed Dusk!).
-  // Otherwise, the active Weather ticks down (2 -> 1 -> Clear Skies).
+  // v0.14.1 Dawn-Fade Weather + Forecast Front + Lingering Rollover:
+  // Active Weather fades after Dusk if it was active at Dawn, or if a Forecast is waiting — UNLESS it Lingered tonight.
+  // Lingering Weather skips tonight's fade (holding back any Forecast), then ALWAYS fades after its next Dusk and cannot Linger again.
   const weatherDawnNotes: string[] = [];
-  if (state.forecastWeather) {
-    const incoming = { ...state.forecastWeather, turnsRemaining: 2 };
-    const outgoing = state.activeWeather[0];
-    state.activeWeather = [incoming];
-    state.forecastWeather = null;
-    const msg = outgoing
-      ? `🌤 Forecast arrived: ${incoming.name} replaced ${outgoing.name} (2 Gens)!`
-      : `🌤 Forecast arrived: ${incoming.name} rolled in (2 Gens)!`;
-    weatherDawnNotes.push(msg);
-    addLog(state, msg);
-  } else if (state.activeWeather.length > 0) {
+  if (state.activeWeather.length > 0) {
     const active = state.activeWeather[0];
-    const nextTurns = (active.turnsRemaining ?? 1) - 1;
-    if (nextTurns <= 0) {
-      state.activeWeather = [];
-      const msg = `☀ ${active.name} cleared — skies are Clear!`;
+    if (!willWeatherFadeTonight(state)) {
+      const wasLingered = Boolean(active.lingeredTonight);
+      active.lingeredTonight = false;
+      active.activeAtDawn = true;
+      active.turnsRemaining = 1;
+      const msg = wasLingered
+        ? `❄ ${active.name} lingers into Dawn (always fades tonight${state.forecastWeather ? `; ${state.forecastWeather.name} waits in Forecast` : ''}).`
+        : `☁ ${active.name} persists into Dawn (fades after Dusk).`;
+      weatherDawnNotes.push(msg);
+      addLog(state, msg);
+    } else if (state.forecastWeather) {
+      const incoming: ActiveWeather = {
+        ...state.forecastWeather,
+        activeAtDawn: true,
+        lingeredTonight: false,
+        turnsRemaining: 1,
+      };
+      state.activeWeather = [incoming];
+      state.forecastWeather = null;
+      const msg = `🌤 Forecast arrived: ${incoming.name} replaced ${active.name} (active at Dawn; fades after Dusk).`;
       weatherDawnNotes.push(msg);
       addLog(state, msg);
     } else {
-      active.turnsRemaining = nextTurns;
-      const msg = `☁ ${active.name} persists (${nextTurns} Gen remaining).`;
+      state.activeWeather = [];
+      const msg = `☀ ${active.name} faded — skies are Clear!`;
       weatherDawnNotes.push(msg);
       addLog(state, msg);
     }
+  } else if (state.forecastWeather) {
+    const incoming: ActiveWeather = {
+      ...state.forecastWeather,
+      activeAtDawn: true,
+      lingeredTonight: false,
+      turnsRemaining: 1,
+    };
+    state.activeWeather = [incoming];
+    state.forecastWeather = null;
+    const msg = `🌤 Forecast arrived: ${incoming.name} rolled in at Dawn (fades after Dusk).`;
+    weatherDawnNotes.push(msg);
+    addLog(state, msg);
   }
 
   state.lockedNiches = [];

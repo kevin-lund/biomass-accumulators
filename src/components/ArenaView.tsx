@@ -1772,7 +1772,25 @@ export function ArenaView({
             />
 
             <div className="rail-mid-badges">
-              {state.activeWeather.map((w, idx) => (
+              {state.activeWeather.map((w, idx) => {
+                const fadesTonight = !w.lingeredTonight && (Boolean(w.lingering) || w.activeAtDawn || Boolean(state.forecastWeather));
+                const badgeText = w.lingeredTonight
+                  ? 'LINGERING'
+                  : w.lingering
+                    ? 'LINGERING · FADES'
+                    : fadesTonight
+                      ? 'FADES DUSK'
+                      : 'NEW';
+                const badgeTitle = w.lingeredTonight
+                  ? 'Lingering — skips tonight’s fade (Forecast waits); always fades next Dusk.'
+                  : w.lingering
+                    ? 'Lingering — always fades after tonight’s Dusk and cannot Linger again.'
+                    : fadesTonight
+                      ? state.forecastWeather
+                        ? `Fades after Dusk as Forecast (${state.forecastWeather.name}) rolls in at Dawn.`
+                        : 'Active since Dawn — fades after tonight’s Dusk.'
+                      : 'Fresh Weather — stays through tonight’s Dusk, then fades next Dusk.';
+                return (
                 <div
                   key={`${w.defId}-${idx}`}
                   className="weather-emblem"
@@ -1782,9 +1800,9 @@ export function ArenaView({
                       anchorRect: e.currentTarget.getBoundingClientRect(),
                       preferredSide: 'right',
                       headerTitle: def.name,
-                      headerSubtitle: `Active Weather · ${w.turnsRemaining ?? 1}G left`,
+                      headerSubtitle: `Active Weather · ${badgeText}`,
                       entries: [
-                        { key: `weather-rule-${w.defId}`, label: 'Active Climate', tone: 'kw' as const, text: def.rulesText },
+                        { key: `weather-rule-${w.defId}`, label: 'Active Climate', tone: 'kw' as const, text: `${def.rulesText} (${badgeTitle})` },
                         ...extractGlossaryEntries(w.defId, undefined, state),
                       ].slice(0, 4),
                     });
@@ -1795,11 +1813,12 @@ export function ArenaView({
                     {w.defId === 'polar_blizzard' ? '❄' : w.defId === 'monsoon_flood' ? '🌧' : '☀'}
                   </span>
                   <span>{w.name}</span>
-                  <span className="weather-turns-pill" title={`${w.turnsRemaining ?? 1} Generation(s) remaining`}>
-                    {w.turnsRemaining ?? 1}G
+                  <span className="weather-turns-pill" title={badgeTitle}>
+                    {badgeText}
                   </span>
                 </div>
-              ))}
+                );
+              })}
               {state.forecastWeather && (
                 <div
                   className="weather-emblem is-forecast"
@@ -1807,17 +1826,20 @@ export function ArenaView({
                   onMouseEnter={e => {
                     const fw = state.forecastWeather!;
                     const def = cardDef(fw.defId);
+                    const heldByLinger = Boolean(state.activeWeather[0]?.lingeredTonight);
                     setSideExplainer({
                       anchorRect: e.currentTarget.getBoundingClientRect(),
                       preferredSide: 'right',
                       headerTitle: def.name,
-                      headerSubtitle: 'Incoming Forecast → Next Dawn (2G)',
+                      headerSubtitle: heldByLinger ? 'Incoming Forecast · Delayed by Lingering' : 'Incoming Forecast → Next Dawn (1 Gen)',
                       entries: [
                         {
                           key: `forecast-rule-${fw.defId}`,
-                          label: 'Rolls In Next Dawn',
+                          label: heldByLinger ? 'Waiting in Line' : 'Rolls In Next Dawn',
                           tone: 'info' as const,
-                          text: `Queued behind active Weather. Replaces current storm at next Dawn for 2 Generations: ${def.rulesText}`,
+                          text: heldByLinger
+                            ? `Active Weather is Lingering tonight — this Forecast waits 1 extra Generation, then rolls in for 1 full Generation: ${def.rulesText}`
+                            : `Queued behind active Weather. Rolls in at next Dawn for 1 full Generation (fades after that Dusk): ${def.rulesText}`,
                         },
                       ],
                     });

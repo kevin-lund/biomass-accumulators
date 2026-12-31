@@ -45,12 +45,21 @@ Food-Socket availability intentionally caps how fast players flood the creature 
 | **Weather** | **Medium-Term** *(2 Gens, 1 Active + Forecast)* | Global climate momentum — warp table-wide rules for 1–2 Dusks and fight over tomorrow's sky. |
 | **Adaptations** | **Permanent** *(Rest of match)* | Personal evolved biology — durable, build-around upgrades to *your own* ecosystem. |
 
-### Weather Rules: **"2-Generation Climate + Incoming Forecast Front"**
+### Weather Rules: **"Dawn-Fade Climate + Forecast Front + `Lingering`"**
 - The battlefield has **1 Active Weather** slot and **1 Incoming Front (Forecast)** slot.
-- **Clear Skies → Enters Immediately (2 Dusks):** Casting Weather into Clear Skies takes effect immediately with `2` duration counters (ticks down `2 → 1 → Clear` at Dawn).
-- **Active Weather → Queues in Forecast:** Casting Weather while another Weather is active **never deletes today's Weather before Dusk**. Instead, it enters the visible **Forecast** slot and rolls in at next Dawn (cutting the active storm from 2 Dusks to 1). Casting a 3rd Weather replaces the Forecast.
+- **Core Fade Rule:** *Active Weather fades after Dusk if it was active at Dawn, or if a Forecast is waiting.*
+  - **Played into Clear Skies (Fresh):** Takes effect immediately, survives tonight's Dusk, flips to **Fades Dusk** at Dawn, and fades after its 2nd Dusk *(2 Dusks total)*.
+  - **Played while Weather is Active (Forecast):** Never deletes today's Weather before Dusk. Instead, queues in the visible **Forecast** slot, causing the active Weather to fade after tonight's Dusk. At next Dawn, the Forecast rolls in as active (**1 full Generation**: active at Dawn → fades after that Dusk). Casting a 3rd Weather replaces the Forecast.
+- **`Linger` / `Lingering` (Hard-Capped 1-Time Extension):**
+  - *`Linger`:* Prevent a fading Weather from fading tonight *(holding back any queued Forecast for 1 Gen)*; it becomes **`Lingering`**.
+  - **Hard Rule:** **`Lingering` Weather always fades** after its next Dusk and **cannot Linger again** *(still clearable early by direct clear effects)*. Design space: ultra-swingy flash storms can also be printed with native **`Lingering`** (1 Dusk, unextendable).
 - **Power Budget Juice:** Because Weather is temporary (1–2 Gens), delayable by Forecast, and often symmetrical, Weather gets **~1.5×–2.0× the per-Generation BP punch** of an equivalently priced Adaptation, plus exclusive access to global hazards and climate Stax.
-- **All 5 Aspects Get Weather** so any Biome can contest the Forecast (with **Arid** & **Frigid** owning the Hostile Stax climates, and `V`/`Q`/`U` owning supportive/synergistic climates like *Pollen Bloom*, *High Tide*, *New Moon*).
+- **5-Aspect Weather Interaction Pie** *(all 5 Aspects get Weather, each interacting with the sky differently)*:
+  - **Arid (`A`) — *Evaporator / Skybreaker*:** Directly clears active Weather early (including `Lingering` fronts) or forces an active front to fade tonight, plus hosts Drought/Sandstorm resource Stax.
+  - **Frigid (`F`) — *Permafrost / `Linger`*:** Primary owner of **`Linger`** — stalls a fading Weather for 1 final Generation (holding back an incoming Forecast), plus hosts Blizzard/Freeze tempo Stax.
+  - **Aquatic (`Q`) — *Jet Stream / Forecast Steerer*:** Manipulates the Forecast queue (swapping, replacing, or cycling Forecast timing) and hosts supportive Tide/Monsoon climates.
+  - **Verdant (`V`) — *Canopy Shelter & Clear Skies*:** Rewards **Clear Skies** (or shields own Flora/Prey beneath the Canopy from hostile Weather) and hosts blooming/growth climates (*Pollen Bloom*).
+  - **Umbral (`U`) — *Storm-Parasite*:** Piggybacks on *any* active Weather (friend or foe — bonus triggers under dark/stormy skies) and hosts *New Moon* / ambush-friendly climates.
 
 ### Adaptations Hard Boundaries *(Zero "Disenchant Sideboard Tax")*
 Because Adaptations are permanent, instant, and require `0` Sockets, they represent **your organisms' evolved biology** and obey **4 hard bans** *(barring extreme, narrow Epoch III Aspect exceptions)*:
@@ -189,6 +198,11 @@ Because Adaptations are permanent, instant, and require `0` Sockets, they repres
 | **Niche/Slot Lockout & Glacial Stax** | — | — | — | — | **P** |
 | **Clash-Stressing Defeated Predators** | — | — | — | — | **P** |
 | **Pass-First / Initiative Payoffs** | — | — | — | — | **P** |
+| **Weather: Clear Skies / Canopy Shelter** | **P** | — | — | — | — |
+| **Weather: Forecast Steering (`Jet Stream`)** | — | **P** | — | — | — |
+| **Weather: Storm-Parasite Payoffs** | — | — | **P** | — | — |
+| **Weather: Early Clear (`Evaporate`)** | — | — | — | **P** | — |
+| **Weather: `Linger` *(1-Time Extend)*** | — | — | — | — | **P** |
 
 ---
 

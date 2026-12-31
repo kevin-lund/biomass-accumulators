@@ -1,0 +1,275 @@
+# Biomass Accumulators — Aspect Council Dispute Ledger
+
+> **Maintained By:** Executive Design Director  
+> **Purpose:** Permanent, transparent record of every meaningful Council disagreement, cross-Aspect trade-off, pie-bleed challenge, and Core Rules / Aspect Pie stress-test across Phases 0–2.  
+> **Charter Reference:** [docs/council/EXECUTIVE.md](EXECUTIVE.md) · **Checkpoint Brief:** [docs/council/PHASE0_EXECUTIVE_BRIEF.md](PHASE0_EXECUTIVE_BRIEF.md)
+
+---
+
+## How Entries Are Structured
+
+Every logged dispute uses four sections: **(1) Issue & Stakes**, **(2) Initial Positions**, **(3) How the Debate Iterated**, and **(4) Executive Decision, Rationale & Standing Precedent** (with explicit Human Designer escalation when a Core Rule in `GDD.md` or Aspect Pie pillar in `ASPECT_PIE.md` is affected).
+
+---
+
+## Human Designer (Kevin) Ratification Queue
+
+*(Core Rules [`GDD.md`] and Aspect Pie [`ASPECT_PIE.md`] amendments recommended by the Executive Design Director after full 5-Aspect Council stress-testing.)*
+
+| ID | Topic | Target Document | Executive Recommendation | Status |
+|---|---|---|---|---|
+| **[DL-002](#dl-002-the-invasive-parasite-double-bug-universal-prune-valve--owner-discard-vs-opponent-fodder)** | `Invasive` Universal `Prune` (`1E` + Stress Host) & Owner-Discard Death (No Opponent `Fodder`) | `GDD.md §3`, `ASPECT_PIE.md §1` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
+| **[DL-005](#dl-005-aquatic-1-omni-water-sockets--1-socket-shelter-only-reef-symbionts)** | Codify Aquatic `1★` Omni-Water Socket Notation | `GDD.md §2–3`, `ASPECT_PIE.md §3.2` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
+| **[DL-006](#dl-006-above-cap-biomass-parity-glacial-dominance-scaling-glacier-seal-caps--vu-economy)** | Clarify Frigid *Glacial Dominance* Trigger (`0` Opposing Surviving Prey) & `Glacier Seal` Caps | `ASPECT_PIE.md §3.5` | **APPROVE** *(5–0 Amended)* | Awaiting Kevin |
+| **[DL-007a](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Orphaned Predators on Prey Death → `Unfed` + Auto-Re-Tether | `GDD.md §2, §5` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
+| **[DL-007b](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Canonical `Cleanse` Definition & Mid-Daylight `Unfed` / Cleanse Symmetry | `GDD.md §2, §5` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
+| **[DL-007c](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Canonical Saprophyte Hosting (Host-State Expansion Through Dawn Regrowth) | `ASPECT_PIE.md §3.3` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
+| **[DL-007d](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Defensive Ward Math Locked to Step-2 Breakthrough Absorption | `GDD.md §6`, `ASPECT_PIE.md §3.1` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
+| **[DL-007e](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | `Ambush` Honest Visible Tethers, `Unfed` Flip-and-Retreat, & Zero `Drift+Ambush` | `GDD.md §3`, `ASPECT_PIE.md §3.3` | **APPROVE** *(Amended — Reject Tether Blur)* | Awaiting Kevin |
+| **[DL-007f](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | `Drift` Resolution (`Currents = Exposed`, Daylight-First Named Slots) & Safe `Displace` Transfer | `GDD.md §3, §6` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
+| **[DL-007g](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | `Evaporate` Leaves Forecast Intact, `Scavenge` on Ties, & Predator Recovery Confirmation | `GDD.md §5–7` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
+
+---
+
+## Recorded Disputes
+
+---
+
+## [DL-001] The Epoch II `1-Socket` Predator Bridge & 5-Aspect Differentiation
+- **Phase:** Phase 0
+- **Status:** `RESOLVED (Binding)` *(operates cleanly inside `GDD.md §1–2`'s "by default 2 Food Sockets" pyramid baseline; surfaced in Brief for visibility)*
+- **Parties Involved:** All 5 Aspects (`Q`, `F`, `A`, `V`, `U`) & Executive Director
+
+### 1. Issue & Stakes
+Phase 0 socket audits revealed two severe mathematical bottlenecks under a strict `2-Socket` Flora → `2-Socket` Prey → `2-Socket` Predator curve (`1 Flora/Gen`, `Acclimating` blocks hosting):
+1. **Gen 6 Predator Dead Zone:** Baseline `2-Socket` Predators cannot dock until Gen 5 and cannot contest a Niche until **Gen 6**—leaving Epoch II (Gen 3–5, `19` Biomass contested) almost devoid of Predator Clash and Hunt Bounty gameplay for non-`Abundant` / non-`Swift` decks.
+2. **The `Pack` Geometry Bug:** Fielding *two* `2-Socket` `Pack` Predators requires `4` Acclimated Prey = **`8` Flora Food Sockets = Gen 8–10**, rendering Aquatic's Primary `Pack` (*Orcas*) and Frigid's Secondary `Pack` (*Arctic Wolves*) mathematically unplayable in zero-`Abundant` Biomes (`Q+F`, `Q+U`, `A+Q`, `F+U`)!
+
+Simultaneously, four Aspects requested Pack II `1-Socket` Predators docking on Gen 3 → waking on Gen 4, risking a catastrophic **Gen 4 AoE Scare blowout** against `2F` Pack I Prey and collapsing Aspect differentiation.
+
+### 2. Initial Positions
+- **Aquatic (`Q-1`) & Frigid (`F-1`):** Independently proved the `Pack` Geometry Bug and proposed **Pack II `1-Socket` `Pack`/Specialist Predators (`1–2T`, no `Swift`)** docking Gen 3 → active Gen 4.
+- **Arid (`A-3`):** Proposed Pack II **`1-Socket` Lean Predators (`2T`, no `Swift`)** as *"Arid primary, selective elsewhere,"* alongside Pack II `2-Socket` `3T` `Swift` Predators (Gen 5).
+- **Verdant (`V-6`):** Proposed a Pack II **`1-Socket` `0T` Defensive Ward Predator (`-2` Breakthrough)** to stop early Threats from shredding wide Gen 4 flocks without adding offensive Threat.
+- **Umbral (`U`):** Initially relied on Gen 5 `2-Socket` `Ambush` Predators (bypassing `Acclimating`), without requesting a `1-Socket` Predator.
+
+### 3. How the Debate Iterated
+- **Verdant Challenge #1 & Arid Challenge E:** Both warned that giving `A`, `F`, AND `Q` unconditional `2T` `1-Socket` Predators breaks the game: (1) a `2T` Gen 4 Predator effortlessly AoE-wipes all `2F` Pack I Prey (`0F` + Dusk-Stress + Hunt Bounty), (2) `Q+F` Polar Sea could stack two `1-Socket` `2T` `Pack` Predators for **`4T` on Gen 5 off just 2 Prey**, and (3) Arid loses its distinct Epoch II solo hunter identity. Verdant also flagged that putting **Clash-Stress** on a Gen 4 `1-Socket` Frigid Predator would unfairly lock down Verdant's `0T` Ward before Verdant even had 2 Prey.
+- **Arid Challenge C1 (Ward Math):** Arid proved that Verdant's proposed Pack II `1-Socket` `0T` Ward at **`-2` Breakthrough** completely zeroes `2T` Predators and shrinks `3T` solo Predators to `1` Breakthrough (zero Overwhelms against `2F` flocks!), and that a Pack III `1T / -4` Ward (`5T` total mitigation) blanks even Arid's `5T` Pack III Apex! Arid proposed **`-1` Breakthrough** for a `1-Socket` Ward (`-2` requires `2-Socket`) and **`1T / -3`** max for Pack III Apex Ward.
+- **Umbral Challenge B (Parity):** Umbral argued that if all four rivals receive Gen 4 `1-Socket` Predators, Umbral shouldn't be left as the sole Aspect without Gen 4 Predator defense—requesting a Pack II `1-Socket` non-`Ambush` Saprophyte/Specialist Predator (`1–2T`).
+- **Arid's 5-Way Differentiation Pitch:** Arid proposed cleanly splitting Pack II `1-Socket` Predators by Aspect role (`A` = `2T` solo; `Q`/`F` = `1T` `Pack` scaling `+1T` only when partnered; `V` = `0T` Ward; `U` = Gen 5 `Ambush`), while Verdant pushed for `1T` base across `Q`/`F`/`V` and conditional `2T` on `A`.
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding):** **APPROVE a strictly differentiated Pack II `1-Socket` Predator Bridge** with universal safety rails (**Pack II+ only · ZERO `Swift` · ZERO `Ambush` · ZERO Clash-Stress on any `1-Socket` Predator**) and distinct 5-Aspect roles:
+  1. **Arid (`A`):** May print **1** Pack II `1-Socket` **Lean Solo Hunter at `2T`** (strictly `No Swift`, `No Pack`, honestly priced `≥2E`—preserving Arid's unique Epoch II solo predatory bite).
+  2. **Aquatic (`Q`) & Frigid (`F`):** Pack II `1-Socket` **`Pack` Scouts sit strictly at `1T` baseline** (may gain `+1T` **ONLY when paired with another friendly Predator in the same Niche**). Alone on Gen 4 they chip `1T` and contest Clash without wiping `2F` Prey; partnered on Gen 5–6 they unlock `Pack` cleanly off 2–3 Prey without creating a Gen 5 `4T` `Q+F` exploit!
+  3. **Verdant (`V`):** Pack II `1-Socket` **`0T` Defensive Ward capped at `-1` Breakthrough** (`-2` Breakthrough requires a full `2-Socket` Ward; Pack III `2-Socket` `1T` Apex Ward capped at **`-3` Breakthrough**, so `5T` Apexes / `Pack` teams still threaten `1–2` Breakthrough).
+  4. **Umbral (`U`):** Authorized **1** Pack II `1-Socket` **`1T` Saprophyte/Specialist Predator** (may dock onto a Stressed Prey, `No Ambush`, `No Swift`, utility/wound payoff rather than raw `2T` AoE—giving Umbral Gen 4 Clash presence while keeping `2-Socket` `Ambush` Predators as its Gen 5 signature punch).
+  5. **Pyramid Protection:** All unconditional `2T+` `Pack`/utility Predators, all `3T+` solo Predators, all `Swift`/`Ambush` Predators, and all **Clash-Stress** Predators remain strictly **`2-Socket`**.
+- **Rationale:** Run the exact Gen 4 matchup math against Arid's sole `1-Socket` `2T` Hunter: Verdant's `0T / -1` Ward drops it to `1` Breakthrough (`2F` flocks survive!); Aquatic's `1T` `Pack` Scout drops it to `1` Breakthrough (`2F` supports survive; `3F` solo sits at `2F`!); Frigid's `1T` Wolf or `2F / Braced 1` drops it to `1` Breakthrough (`2F` survives!); Umbral's `1T` Saprophyte drops it to `1` Breakthrough (`2F` survives!). Every single Aspect has crisp, distinct, interactive Gen 4 Predator play with zero AoE wipeouts and zero broken `Pack` geometry.
+- **Standing Precedent (`P0-01`):** *Pack II `1-Socket` Predators are an authorized Epoch II curve & `Pack` bridge—never in Pack I, never with `Swift`/`Ambush`/Clash-Stress, capped at `0T/-1 Ward` (`V`), `1T Pack` (`Q`/`F`), `1T Saprophyte` (`U`), and `2T Solo` (`A`).*
+- **Human Designer Escalation:** None required (`GDD.md §1–2` specifies 2-Socket as the "by default" baseline); summarized in `PHASE0_EXECUTIVE_BRIEF.md` for visibility.
+
+---
+
+## [DL-002] The `Invasive` Parasite Double-Bug: Universal `Prune` Valve & Owner-Discard vs. Opponent `Fodder`
+- **Phase:** Phase 0
+- **Status:** `ESCALATED (Awaiting Human Designer Ratification)`
+- **Parties Involved:** Umbral (`U`) vs. Verdant (`V`), Arid (`A`), Aquatic (`Q`), Frigid (`F`)
+
+### 1. Issue & Stakes
+Two compounding mechanical bugs were exposed in `GDD.md §3`'s canonical `Invasive` rule (*"starves into `Fodder` on the host's board if its host is Stressed or Cleansed"*):
+1. **Un-Removable Flora Lockout (Macro-Risk #5):** `A` and `U` have **zero Cleanse** (and Cleanse-light decks may not draw Cleanse). A Flora-hosted `Invasive` Parasite permanently destroyed a Food Socket for the rest of the match.
+2. **Perverse Opponent-Ramp Bug (Macro-Risk #2):** If an `Invasive` Parasite flips face-down onto the *opponent's* Flora row as `Fodder` (`0E · 1◇`), then playing a `2E` Parasite onto an Arid Flora lets Arid Thermal Burst for `+1A` Energy *and* gain a permanent free `1◇` Food Socket—turning Umbral's disruption into an opponent ramp spell while trapping Umbral's card out of its own Discard/Compost pile!
+
+### 2. Initial Positions
+- **Verdant (`V-1`), Arid (`A-2`), Aquatic (`Q-5`), Frigid (`F-5`):** Initially demanded a counterplay release valve for Flora-hosted `Invasive` Parasites while *simultaneously* celebrating starving/Cleansing Parasites into free permanent `Fodder` on their own Flora rows.
+- **Umbral (`U-1`):** Proved you cannot combine a universal release valve with opponent `Fodder` windfalls without making `Invasive` unplayable self-sabotage. Proposed: (a) universal **`Prune` (`1E` + Stress Host, Daylight Action)**, and (b) starved/Cleansed `Invasive` Parasites die to **Umbral's Discard Pile (Decompose)**—zero opponent `Fodder`.
+
+### 3. How the Debate Iterated
+- In Round 2, Umbral offered a narrow olive branch (Cleanse *specifically* might still spawn a `Fodder` token, though Umbral preferred uniform Owner-Discard).
+- Remarkably, **all four rivals (`V`, `Q`, `A`, `F`) completely conceded the opponent-`Fodder` windfall and endorsed `Prune` + Umbral Discard in full!**
+- Rivals added four crisp operational guardrails:
+  - **Arid (`A`):** Stressing your own parasitized Flora via **Thermal Burst** starves the Parasite immediately for free (no `1E` Prune tax), and **`Displace`ing** a parasitized Creature starves its enemy Parasite to Umbral's Discard (never transferring it).
+  - **Frigid (`F`):** An already-`Exerted` Healthy Flora can still be Pruned (pay `1E` from that Flora or elsewhere, then Stress it).
+  - **Aquatic (`Q`):** **Unanchored Bounce** may legally target an `Invasive` Parasite on your own board (returning it to Umbral's hand without feeding Compost or Stressing your Host).
+  - **Aquatic, Arid, Frigid:** Flora-targeting `Invasive` Parasites stay strictly **Pack II+ (`≥2E`)**, never `1E` Gen 2 locks.
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Recommend APPROVE to Kevin + Binding Set Guardrails):**
+  1. **Universal `Prune` Release Valve (`GDD.md §3`):** The Host's controller may take a Daylight Action — **`Prune` (`1E` + Stress the Host)** — to starve an attached `Invasive` Parasite *(legal on an already-`Exerted` Healthy Flora; Stressing a Host via Thermal Burst or `Displace`ing a parasitized Creature also starves the Parasite for free)*.
+  2. **Uniform Owner-Discard Death (`GDD.md §3` & `ASPECT_PIE.md §1`):** Whenever an `Invasive` Parasite starves or is Cleansed, it goes to **its owner's Discard Pile (Decompose)**—creating **zero** opponent `Fodder`. *(Reject the Cleanse-only `Fodder` exception: Cleanse is already strictly superior to `Prune` because it avoids both the `1E` tax and Host Stress/chain-snapping, and uniform Owner-Discard avoids awkward phantom token creation and card-ownership zones!)*
+  3. **Binding Set Guardrails:** Flora-targeting `Invasive` Parasites must be **Pack II+ (`≥2E`)**; **Unanchored Bounce** legally targets an `Invasive` Parasite on your own board (returning it to its owner's hand).
+- **Rationale:** Achieves 5–0 consensus, fixes both Macro-Risk #2 and Macro-Risk #5 in two crisp sentences, keeps card-ownership zones clean, preserves Cleanse's huge edge over `Prune`, and keeps `Invasive` genuinely playable against Arid and Verdant.
+- **Standing Precedent (`P0-02`):** *`Invasive` Parasites carry universal `Prune` (`1E` + Stress Host), always die to Owner's Discard (never opponent `Fodder`), are Pack II+ (`≥2E`) when targeting Flora, and are legal Unanchored Bounce targets.*
+- **Human Designer Escalation:** **YES — Recommend Kevin ratify the `GDD.md §3` & `ASPECT_PIE.md §1` `Invasive` amendment.**
+
+---
+
+## [DL-003] `Braced X` + `Weathered` Anti-Stacking & Cross-Aspect Stat-Band Ceilings
+- **Phase:** Phase 0
+- **Status:** `RESOLVED (Binding)`
+- **Parties Involved:** Arid (`A`), Frigid (`F`), Aquatic (`Q`), Verdant (`V`), Umbral (`U`)
+
+### 1. Issue & Stakes
+Because Dusk AoE Scare (`Effective_Forage = max(0, Base_Forage - max(0, Breakthrough_T - Braced_X))`) scales linearly per point of `Forage`, `Threat`, and `Braced X`, four high-stakes stat and keyword collisions surfaced in Phase 0:
+1. **`Braced X` + `Weathered` Invincibility Bug:** Stacking both on one Frigid Prey blanks Predator Threat (`Braced`), Heat Weather (`Weathered`), AND `Parch` (`Weathered` stays fed on Stressed Frigid Flora)—erasing Frigid's #4 Blind Spot (`ASPECT_PIE.md §3.5`).
+2. **`Braced` Forage Ceilings vs. Zero-`Braced` Aquatic & Arid Threat:** Frigid asked for `3F / Braced 1` or `2F / Braced 2` in Pack I, `4F / Braced 1` in Pack II, and `5F / Braced 3` in Pack III.
+3. **Aquatic `3-Socket` `Lone Giant` Ceiling:** `5–6F` (`Q`, `F`, `U`) vs. `6–7F` (`V`, `A`).
+4. **Arid `5T` + `Swift` + `Apex Displace` Triple-Stack:** Proposed in `ADVOCATE_ARID.md` for Gen 6.
+
+### 2. Initial Positions
+- **Arid (`A-1`):** Demanded a blanket ban on native `Braced X` + `Weathered` across Packs I–II; proposed capping Pack I `Braced` at `Braced 1` (`2F / Braced 1`), Pack II at `Braced 2`, Pack III at `Braced 3`; proposed a Gen 6 `5T + Swift + Apex Displace` closer.
+- **Frigid (`F-4`):** Warned against over-taxing `Braced` Prey down to `1F` (which loses Gen 3–4 Forage checks when no Predator is present); initially proposed Pack I `3F / Braced 1` or `2F / Braced 2`, Pack II `4F / Braced 1` or `3F / Braced 2`, Pack III `4–5F / Braced 2–3`.
+- **Aquatic (`Q-4`):** Proposed `3F` Pack I Solo → `4F` Pack II Lone Giant → `5–6F + Gorge 2` Pack III `3-Socket` Apex Prey, plus Pack I–II Predators at `1–2T` / `2–3T`.
+- **Verdant (`V-6`) & Umbral (`U-5`):** Backed `2–3T` Pack II solo Threat caps and strict Forage taxes on `Braced` Prey.
+
+### 3. How the Debate Iterated
+- **Aquatic Challenge #1 & Arid Challenge A1 (Devastating `Braced` Math):**
+  - Aquatic proved that Frigid's `2-Socket` **`5F / Braced 3`** takes `0` Scare from a `3T` Predator (`5F` effective, hosts a Predator, zero Solo limit), **out-Foraging Aquatic's `3-Socket, 0-Predator-Socket` `6F` Blue Whale** (`6 - 3 = 3F` effective)!
+  - Arid proved Pack I **`2F / Braced 2`** blanks Pack II `3T` Predators from overwhelming it (`3 - 2 = 1` → `1F` survives, zero Hunt Bounty!). Verdant proved Pack I `2E` `3F / Braced 1` gives `Braced 1` for free compared to vanilla `3F` workhorses.
+  - **Frigid's Concession:** Frigid accepted **`Braced 1` max in Pack I** (`Braced 1 → Braced 2 → Braced 3` across Packs I–III) and **zero `Braced + Weathered` in Pack I**, while pushing back on Arid's total Pack II ban: Frigid needs at least **1** Pack II `Braced 1 + Weathered` card to break parity under its own Pack II Blizzard (and proved `3T` Predators still crush `2–3F / Braced 1`, while partner-Flora `Parch` still snaps it in `V+F`/`Q+F`/`F+U`).
+- **Frigid Challenge C (`5T + Swift + Apex Displace`) & Challenge D (`6F` Lone Giant):**
+  - Frigid showed that stapling **`5T` + `Swift` + `Apex Displace`** onto one Arid card lets Arid decompose a Clash-Stressed Gen 5 Predator *and* immediately Overwhelm Frigid's `3F / Braced 2` Pack II wall (`5 - 2 = 3` → `0F`) on Gen 6 before Frigid's Pack III acclimates!
+  - Frigid and Umbral both proved **`6F`** (not `7F`) is the mathematical sweet spot for Aquatic's `3-Socket` Megafauna (`6F` vs `4T` Polar Apex = `2F` surviving, beaten by `4F / Braced 2` to deny `Gorge 2`, while dominating unguarded lanes).
+- **Arid Challenge C2 (`1F` Speedster Correction):** Arid caught that under `GDD.md §6`'s Carrying Capacity Cap, a `1F` speedster can only harvest `1` of the `2` Biomass in the Gen 2 Skirmish Niche—so Arid needs a `2F` Gen 2 option (either `2F` fragile `0`-Pred-Socket `1-Socket` speedster or `2F` `2-Socket` `Swift`).
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding):**
+  1. **`Braced X` + `Weathered` Anti-Stacking Rule:**
+     - **Pack I:** **HARD BAN** on native `Braced X` + `Weathered` together.
+     - **Pack II:** Permit **at most ONE** Frigid card combining **`Braced 1` + `Weathered`** (`≤3F`, strictly `Braced 1`—breaks Blizzard parity while staying vulnerable to `3T` Predators and partner-Flora `Parch`).
+     - **Pack III:** Permit **at most ONE** earned Megafauna combining **`Braced 2` + `Weathered`** (never `Braced 3 + Weathered`).
+  2. **Binding Cross-Aspect Stat-Band Ceilings:**
+     - **Pack I Prey (`1–2E`):** Standard/utility `2F` (`1–2E`), vanilla / Aquatic Solo workhorse **`3F`** (`2E`). Arid `1-Socket` speedsters (`0` Pred Sockets): **`1F–2F`** (`2F` fragile speedster legal so Gen 2 Niche carries `2B`). **Frigid `Braced` Pack I:** Strictly **`Braced 1` max**, capped at **`2F / Braced 1`** (`1–2E`; `3F / Braced 1` requires `≥3E` or conditional—never free `Braced 1` at `2E`!).
+     - **Pack II Prey (`2–3E`):** Standard `2–4F` (`Q` Lone Giant **`4F`** + cond. `Gorge 1`). **Frigid `Braced` Pack II:** Strictly **`Braced 2` max**, capped at **`2–3F / Braced 2`** or **`3F / Braced 1` + utility** *(NO unconditional `4F / Braced 1` at `2–3E`!)*.
+     - **Pack III Prey / Megafauna (`3–5E`):** **Frigid `2-Socket` Armored Megafauna** capped at **`4F / Braced 2`** or **`3–4F / Braced 3`** *(HARD BAN on `5F / Braced 3`; a `5F` Frigid body caps at `Braced 1` or requires `3` Sockets)*. **Aquatic `3-Socket, 0-Pred-Socket` Apex Prey** hard-capped at **`5–6F` + `Gorge 2`** (NOT `7F`!) + optional `Displace` + non-Biomass **Tidal Wake** *(NO free Apex Predator bounce on Tidal Wake)*.
+     - **`V+F` `Braced` Guardrail:** Zero permanent blanket `Braced` buffs; external `Braced` grants strictly 1-Gen single-target or compact-board gated (`≤2` Prey in Niche).
+     - **Predator Threat Ceilings:** Pack I zero `3T` (`≤1–2T`); Pack II `1-Socket` per `DL-001`; Pack II `2-Socket` **`2T–3T`** baseline (higher only via Daylight Events/Thermal effort); Pack III `2-Socket` Apex **`4T–5T`** baseline (`V` Apex Ward `1T / -3` max).
+  3. **HARD BAN on `5T` + `Swift` + `Apex Displace` Triple-Stack:** Arid chooses per Pack III Apex: **`4T + Swift + Apex Displace`** OR **`5T + Apex Displace` (no `Swift` — must Acclimate)**.
+- **Rationale:** Every single combat breakpoint across Packs I–III now interlocks cleanly: `Braced` feels heroic without eclipsing Aquatic's `3-Socket` Leviathans, Frigid breaks parity under its own Blizzard without bricking Arid, and Clash-Stress remains meaningful entering Gen 6.
+- **Standing Precedent (`P0-03`):** *`Braced` scales `1 → 2 → 3` by Pack Tier with a real Forage tax (`≤2F/B1` Pack I, `≤3F/B2` Pack II, `≤4F/B2–3` Pack III); `Braced + Weathered` banned in Pack I (max 1 `B1+W` in Pack II, 1 `B2+W` in Pack III); `3-Socket` Lone Giants cap at `6F + Gorge 2`; `5T + Swift + Apex Displace` triple-stack is banned.*
+- **Human Designer Escalation:** None — binding set balance guardrails within Executive authority.
+
+---
+
+## [DL-004] The 5-Way Sky Compact — Rejecting Aquatic `Jet Stream` "Pull Forecast Forward"
+- **Phase:** Phase 0
+- **Status:** `RESOLVED (Binding)` *(enforces existing `GDD.md §7` & `ASPECT_PIE.md §2`)*
+- **Parties Involved:** Aquatic (`Q`) vs. Arid (`A`), Frigid (`F`), Verdant (`V`) *(with Umbral `U` stakeholder)*
+
+### 1. Issue & Stakes
+Aquatic (`Q-3d`) proposed defining its **`Jet Stream`** Forecast Steering to include **"Pull Forecast Forward"**—promoting a queued Forecast straight into the Active Weather slot mid-Daylight (deleting today's Active Weather before tonight's Dusk, unless `Lingering`). This collided directly with both `GDD.md §7` and Arid's exclusive Weather-clearing Pie.
+
+### 2. Initial Positions
+- **Aquatic (`Q-3d`):** Argued blocking "Pull Forecast Forward" on `Lingering` Weather respected both Frigid (`Linger`) and Arid (`Evaporate` clears `Lingering` and creates Clear Skies).
+- **Arid (`A`), Frigid (`F`), Verdant (`V`):** Unanimously rejected mid-Daylight "Pull Forecast Forward."
+
+### 3. How the Debate Iterated
+- **Arid (`B1`) & Verdant (`Challenge 4`):** Cited `GDD.md §7` verbatim: *"Played while Weather is Active (Forecast): **Never erases today's Weather before Dusk.**"* Deleting today's Active Weather early is Arid's exclusive **`Evaporate`** license—90% of active fronts (*Sandstorm*, *Pollen Bloom*) aren't `Lingering`.
+- **Frigid (`Challenge B`):** Delivered the knockout edge case: a **Fresh Blizzard** cast on Gen 4 cannot even be stamped `Lingering` until its fading turn (Gen 5). "Pull Forecast Forward" would let Aquatic delete Frigid's Fresh Blizzard mid-Daylight on Gen 4 before it got even **1 Dusk** or a chance to `Linger`!
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding):** **REJECT mid-Daylight "Pull Forecast Forward" over Active Weather.** **LOCK the Canonical 5-Way Sky Compact:**
+  1. **Arid (`Evaporate`):** Sole Aspect that clears Active Weather early (including `Lingering`) → yields Clear Skies tonight while leaving any queued Forecast intact for Dawn. Every `Evaporate` card must be modal/board-attached (never a dead Clear Skies brick).
+  2. **Frigid (`Linger`):** Primary owner of extending a fading Active Weather 1 final Gen (stamping `Lingering`, holding back Forecast); attach to modal Events, Pass-First triggers, or Creature/Adaptation riders.
+  3. **Aquatic (`Jet Stream` — Strictly Forecast Slot):** **Divert/Flush Forecast** (discard a queued Forecast so today's Fresh Weather completes its 2nd Dusk), **Swap/Replace/Cycle Forecast** (re-shape tomorrow's sky), or **Scout Weather**—**NEVER** erasing an Active Weather before Dusk. *(Promoting a queued Forecast into **Clear Skies**—e.g., after an `Evaporate`—is legal because zero Active Weather is erased.)*
+  4. **Verdant (`Canopy Shelter` & Clear Skies):** Canopy Shelter requires dense Healthy Flora (`Abundant`/Canopy threshold) and shields **only against hostile Weather hazards**—never `Parch` or Stressed hosts (respecting `Weathered`). Clear Skies payoffs live as bonus upside on functional cards.
+  5. **Umbral (`Storm-Parasite`):** Checks `"While any Weather is Active"` (so Daylight `Evaporate` interactively turns off Dusk Storm-Parasites, while `Lingering` Blizzards and Weather chains fuel them).
+- **Rationale:** Preserves `GDD.md §7`'s ironclad 1-Dusk guarantee for Fresh Weather, prevents Pie overlap between `Q` and `A`, and gives all 5 Aspects completely distinct, non-overlapping verbs for fighting over the sky.
+- **Standing Precedent (`P0-04`):** *Tomorrow's sky (`Forecast`) belongs to Aquatic (`Jet Stream`); erasing today's sky belongs exclusively to Arid (`Evaporate`); extending fading sky belongs to Frigid (`Linger`); Canopy Shelter shields Weather hazards only; Storm-Parasite checks Active Weather.*
+- **Human Designer Escalation:** None — strictly enforces canonical `GDD.md §7` & `ASPECT_PIE.md §2`.
+
+---
+
+## [DL-005] Aquatic `1★` Omni-Water Sockets & `1-Socket` Shelter-Only Reef Symbionts
+- **Phase:** Phase 0
+- **Status:** `ESCALATED (Part A — 1★ Symbol) / RESOLVED (Part B — Binding)`
+- **Parties Involved:** Aquatic (`Q`) vs. Verdant (`V`), Arid (`A`), Umbral (`U`), Frigid (`F`)
+
+### 1. Issue & Stakes
+Aquatic (`Q-2`) surfaced a genuine socket squeeze in zero-`Abundant` Aquatic Biomes (`Q+F`, `Q+U`, `A+Q`): fielding a Sheltered Support + a Midgame Harvester occupies `4` of `6` Gen 6 Flora Sockets, physically blocking Aquatic's marquee **`3-Socket` Apex Prey** unless Aquatic has a socket-compression lever. Aquatic proposed two mechanisms:
+- **Part A:** Formalize *"Omni-Water Sockets"* as **`1★`** (`1` universal socket satisfying any Aspect pip).
+- **Part B:** Authorize 1–2 **`1-Socket` Shelter-Only Reef Symbionts** (`0` Predator Sockets, `0F` / Cannot Contest).
+
+### 2. Initial Positions
+- **Aquatic (`Q-2`):** Pitched both `1★` Omni-Water Sockets and 1–2 `1-Socket` Shelter-Only Symbionts (while noting its own fallback: dual-purpose `2F` Pack I `2-Socket` Supports + upward `Displace` on `3-Socket` Apexes).
+- **Verdant (`Challenge 2`) & Arid (`B2`):** Both endorsed `1★` Omni-Water Sockets (clear contrast with Verdant's `2`-socket `Abundant`), with Verdant requiring cost discipline on Pack I `1★` Flora. Both pushed back hard against `1-Socket` Prey outside Arid (eroding the 2-Socket Pyramid and creating cheap Home pseudo-Adaptations).
+- **Umbral (`Challenge D`):** Noted that a permanent `0F` Home statue dodges both Predator Scare AND Umbral's `Exposed`-only Daylight Stress, asking for a cap of at most 1 card (still vulnerable to `Parch`).
+- **Frigid (`Challenge D`):** Conditionally liked 1–2 cards for slow `Q+F` Polar Sea curves, noting `0` Predator Sockets prevents it from nursing Stressed Predators.
+
+### 3. How the Debate Iterated
+- Aquatic listened cleanly and offered a gracious compromise: **drop all Pack I `1-Socket` Symbionts** (respecting Arid's Pack I `1-Socket` exclusivity), lean primarily on **`2F` dual-purpose `2-Socket` Pack I Supports + upward `Displace` on `3-Socket` Apexes**, and ask at most for **1** iconic `0F / 0` Pred-Socket Reef Polyp if the Executive approves.
+- Arid agreed to tolerate at most **1** tightly gated `1-Socket` Shelter-Only Symbiont (`0` Pred Sockets, `0F`/Cannot Contest, zero Energy/Socket ramp) contingent on rejecting `Jet Stream` "Pull Forecast Forward" (resolved in `DL-004`).
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision:**
+  - **Part A (`1★` Omni-Water Sockets — APPROVE & Escalate Notation to Kevin):** Codify **`1★`** as **1 Universal Food Socket** satisfying any single Aspect requirement (strictly `1` socket—never `Abundant`'s `2`). **Binding Cost Guardrail:** Any Pack I `0E` Flora granting `1★` either produces typed `+1Q` Energy (not omni-Energy) OR `entersExerted`, so it never strictly outclasses basic Flora.
+  - **Part B (`1-Socket` Shelter-Only Reef Symbiont — Binding Cap of Max 1 in Pack II):** Aquatic's primary geometry backbone is **Dual-Purpose `2-Socket` Pack I Supports (`2F`) + Upward `Displace` on `3-Socket` Apexes**. Zero `1-Socket` Prey in Pack I outside Arid. Aquatic is authorized **at most ONE iconic Pack II `1-Socket` Shelter-Only Reef Symbiont** with strict hard rails: **`0` Predator Sockets**, **`0F` / "Cannot Contest Niches"**, **zero extra Food Sockets**, **zero Energy ramp**, **zero Biomass printing**, and tethered to a Flora (vulnerable to `Parch`).
+- **Rationale:** Gives Aquatic razor-sharp contrast against Verdant (*Universal Sockets vs. More Sockets*), preserves Pack I's 2-Socket Pyramid and Arid's Pack I `1-Socket` monopoly, prevents pseudo-Adaptation spam, and still grants `Q+F`/`Q+U` one flavorful ecological Reef Polyp bridge in Epoch II.
+- **Standing Precedent (`P0-05`):** *`1★` = 1 Universal Socket (Aquatic exclusive; Pack I `0E` `1★` Flora yields `+1Q` or `entersExerted`). Zero non-Arid `1-Socket` Prey in Pack I; max 1 Pack II `1-Socket` Shelter-Only Reef Symbiont in Aquatic (`0F`, `0` Pred Sockets, Cannot Contest, no ramp/Biomass).*
+- **Human Designer Escalation:** Recommend Kevin codify the **`1★` Omni-Water Socket** symbol in `GDD.md §2–3` & `ASPECT_PIE.md §3.2`.
+
+---
+
+## [DL-006] Above-Cap Biomass Parity: *Glacial Dominance* Scaling, `Glacier Seal` Caps & `V+U` Economy
+- **Phase:** Phase 0
+- **Status:** `RESOLVED (Binding)` *(with *Glacial Dominance* wording & `Glacier Seal` guardrails escalated for `ASPECT_PIE.md §3.5` clarity)*
+- **Parties Involved:** All 5 Aspects (`F`, `V`, `Q`, `A`, `U`)
+
+### 1. Issue & Stakes
+Because Gen 2–5 central Niche Pools sum to only **`21` Biomass**, protecting the **Gen 6–9 Epoch III climax** (Macro-Risk #3) demanded cross-Aspect parity on every Above-Cap Biomass engine, map-geometry modifier, and socket/economy accelerator.
+
+### 2. Initial Positions
+- **Frigid (`F-2`, `F-3`):** Proposed defining *Glacial Dominance* as *"win a Niche with `0` opposing surviving Prey"* for **`+2` Biomass in Pack II–III**, and proposed `Glacier Seal` guardrails (Empty-Niche Only, Min-1-Open-Niche Floor, 1-Gen Events).
+- **Verdant (`V-3`, `V-4`, `V-5`):** Proposed `entersExerted` Pack I `Abundant` Flora, Constructed Niches capped at `1/player` + `2B` Pack II Pool + Healthy Engineer maintenance, Climax Engines `+1B` Pack II / `+2B` Pack III, and one-shot `entersExerted` `Fodder` Reclamation (`≥1–2E`).
+- **Aquatic (`Q-4`), Umbral (`U-5`, `U-6`), Arid (`A-5`):** Pledged Pack II `Gorge 1` → Pack III `Gorge 2`; Pack II Dusk Pool-Interception Siphon (`0` Above-Cap) → Pack III `Steal 1`; zero unconditional face-burn Events; zero `0E`/`1-Socket` self-sac Prey; finite exiled Compost.
+
+### 3. How the Debate Iterated
+- **4-Way Pushback on Pack II `+2B` *Glacial Dominance*:** Verdant, Aquatic, Umbral, and Arid ALL endorsed the interactive *"0 opposing surviving Prey"* trigger (any single `1F` survivor turns it off!)—but unanimously rejected **`+2B` in Pack II**, noting it double-dips with Hunt Bounty (`+3` Above-Cap in Epoch II!) and breaks parity with Pack II `Gorge 1` and `+1B` Climax Engines. **Frigid gracefully conceded `+1B` Pack II / `+2B` Pack III (non-stacking, max 1/Gen).**
+- **Verdant & Arid Amendments to `Glacier Seal`:** Verdant caught that casting two *Glacier Seals* against a 3-Niche board (*Timber Pond*) collapses `3 → 1`, requesting **Max 1 Niche Sealed per Generation** (preserving the `2→1` / `1→2` map tug-of-war). Arid requested **`≥2E`** cost on full Niche Seals so Gen 4 Frigid can't seal *and* drop a full Blizzard/threat effortlessly.
+- **Verdant's Voluntary Tightening (`V+U` & Cleanse):** To satisfy `U`, `Q`, `F`, and `A` watchlists, Verdant tightened `Fodder` Reclamation to **`≥2E`**, one-shot, `entersExerted` (`Peat` → `V` Flora `≥1E`, `entersExerted`) AND pledged **strictly single-target, non-repeatable Cleanse** (zero `0E` repeatable or Pack I–II mass-board Cleanse).
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding + Escalate *Glacial Dominance* / `Glacier Seal` Clarification to `ASPECT_PIE.md §3.5`):**
+  1. **Universal Above-Cap Biomass Parity:**
+     - **Pack II Ceiling = `+1` Biomass** across all Aspects (`Q` conditional `Gorge 1`; `V` Climax Engine `+1B` contesting `≥2` Niches; `F` *Glacial Dominance* `+1B` winning with `0` opposing surviving Prey, max 1/Gen; `U` Pack II Siphon = **Dusk Pool Interception**, adding `0` Above-Cap; `A` capped `Scavenge` on 1–2 modest-Forage mono slots + zero unconditional face-burn).
+     - **Pack III Ceiling = `+2` Biomass** (earned, non-stacking): `Q` `Gorge 2` (`3-Socket` Apex); `V` Climax Engine `+2B` (unbroken Canopy + `≥2` Niches); `F` *Glacial Dominance* `+2B` (`0` opposing surviving Prey, **max 1 trigger/Gen**); `U` true **`Steal 1 Biomass`** (1–2 earned Pack III headliners).
+  2. **Map-Geometry Tug-of-War (`Glacier Seal` vs. Constructed Niche):**
+     - **`Glacier Seal` (`F`):** Empty Niche only; Min-1-Open-Niche floor; **Max 1 Niche Sealed per Generation**; strictly 1-Gen Events costing **`≥2E`** (may target an empty Constructed Niche; when 1 Niche is open, only Named Slots may be frozen).
+     - **Constructed Niche (`V`):** Max **1** active per player; **`2B` Pool cap Pack II** (`3B` Pack III); **Active Maintenance** (collapses at Dusk if its Habitat Engineer is Stressed, Unfed, or dead); fully contestable.
+  3. **Pack I Tempo & `V+U` / Cleanse Integrity Pacts:**
+     - Pack I `Abundant` Flora (`0E`, `+1V`, `2S`) = **`entersExerted`**; Pack I Arid `1-Socket` speedsters = **`0` Predator Sockets**; Pack I Umbral = **zero `2E` high-Forage `Ambush` Prey**; Frigid Pass-First = **gated off random Gen 1 Initiative coin-flips** (Pack II+, Energy cost, or `≥1` Sheltered Creature).
+     - `V+U` Economy: `Fodder` → `V` Flora Reclamation is **one-shot, `≥2E`, `entersExerted`** (`Peat` → `V` Flora `≥1E`, `entersExerted`); `U` `Fodder` upgrades transform existing `Fodder`; zero `0E`/`1-Socket` self-sac Prey; Shared Compost **exiles/consumes** Discard cards (zero infinite recursion).
+     - Cleanse Density (`V`/`Q`/`F`): Strictly **single-target and non-repeatable** (zero `0E` repeatable or Pack I–II mass-board Cleanse).
+     - `A+Q` Recall Guardrail: Zero `0–1E` repeatable Friendly Recall loops.
+- **Rationale:** Locks the **Gen 6–9** competitive finish window symmetrically across all 5 Aspects—nobody gets unfairly nerfed while nobody can accidentally turn Epoch II into a Gen 5 goldfish meta.
+- **Standing Precedent (`P0-06`):** *Above-Cap Biomass scales cleanly (`+1` Pack II → `+2` Pack III, Pool-Interception Siphon in Pack II); max 1 Niche Sealed/Gen (`≥2E`, empty, ≥1 open) vs. max 1 Maintained Constructed Niche/player (`2B` Pack II); Cleanse stays single-target/non-repeatable; `V+U` Reclamation is one-shot `≥2E` `entersExerted`.*
+- **Human Designer Escalation:** Recommend Kevin codify the **0-opposing-surviving-Prey *Glacial Dominance* definition** and **`Glacier Seal` guardrails** in `ASPECT_PIE.md §3.5`.
+
+---
+
+## [DL-007] Core Rules & Edge-Case Clarifications Bundle (7 Interlocking Engine Rules)
+- **Phase:** Phase 0
+- **Status:** `ESCALATED (Awaiting Human Designer Ratification)`
+- **Parties Involved:** All 5 Aspects (5–0 convergence on 6 items; 4–1 resolved amendment on `Ambush` tether honesty)
+
+### 1. Issue & Stakes
+Phase 0 stress-testing exposed **seven genuine ambiguities or missing rules** in `GDD.md` and `ASPECT_PIE.md` that directly govern Phase 1 card wording and digital engine implementation.
+
+### 2. Initial Positions & 3. How the Debate Iterated
+- **7a. Orphaned Predators (`U-3`):** `GDD.md` defined `Unfed` when a Host is Stressed, but left a total gap when a supporting Prey **dies into `Fodder`**. Umbral proposed: no cascade-death; the Predator becomes **`Unfed` (Dormant)** and automatically re-tethers when an open, Healthy, Acclimated matching Prey socket exists. **5–0 Unanimous Endorsement.**
+- **7b. Canonical `Cleanse` & Mid-Daylight `Unfed` Symmetry (`V-1`, `A-2`, `V` Challenge #5):** Verdant defined `Cleanse` (`Stressed`, `Parched`, attached `Invasive`; never `Acclimating` or `Exerted`). Arid confirmed mid-Daylight Flora Stress (`Parch`/Thermal Burst) immediately renders committed non-`Weathered` dependents `Unfed` (`0F`/`0T`, no `Gorge`/`Scavenge`). Verdant added the mandatory converse: **Daylight `Cleanse` on that Stressed Flora immediately wakes its `Unfed` dependents** (able to commit/contest this Dusk!). **5–0 Unanimous Endorsement.**
+- **7c. Canonical Saprophyte Hosting (`U-4`):** Because Stressed Flora regrow automatically at Dawn (`GDD.md §5`), Saprophytes would break every Dawn if they *required* continuous Stressed Hosts. Umbral defined Saprophytes as **host-state expansion** (*may dock onto Stressed matching Hosts and stay fed while Stressed; gain a bonus/trigger from Stressed Hosting*). **5–0 Unanimous Endorsement.**
+- **7d. Defensive Ward Math in Step 2 (`V-2`):** Verdant caught that wording Defensive Wards as Step-1 `-T` debuffs lets `Ward + Pack` convert defensive Shields into offensive AoE Scare! Locking Wards to **Step-2 Breakthrough Absorption** (*"Reduce opposing Breakthrough Threat in this Niche by `X`"*) closes the loophole AND preserves Frigid's Clash-Stress counterplay. **5–0 Unanimous Endorsement.**
+- **7e. `Ambush` Tether Honesty, `Unfed` Retreat & Zero `Drift+Ambush` (`U-2`, `Q-3`):** Umbral exposed a contradiction in `ASPECT_PIE.md §3.3` (*"`? Prey` vs `? Pred`"* vs. *"visibly tethered to Hosts"*), proposing visible tethers + upfront real Energy + `Unfed` `Ambush` flipping face-up and retreating Home—but asked for *"optional Pack II–III hybrid/Saprophyte exceptions"* blurring Flora vs. Prey tethers. **Aquatic (`Challenge 4`) pushed back hard:** in `Q+U` Abyssal Trench, keeping **Flora tether = Prey, Prey tether = Predator** 100% honest (alongside banning `Drift` + `Ambush` on one card) is non-negotiable for readability!
+- **7f. `Drift` Resolution & Safe `Displace` Transfers (`Q-3`):** Aquatic proposed: (i) Daylight-committed Creatures always claim **Named Slot** bonuses before Dusk `Drift` drops; (ii) units hovering in **Currents (`Drift`)** count as **Exposed** (do NOT nurse Stressed Predators; valid targets for Umbral's Daylight `Exposed`-only Stress!) and must drop into an unlocked Niche at Dusk if one exists; (iii) you cannot `Displace` a friendly Host with docked dependents unless every dependent has a valid open socket to transfer onto. **5–0 Unanimous Endorsement.**
+- **7g. `Evaporate` Forecast Rollover, `Scavenge` on Ties, & Predator Recovery Confirmation (`A-2`, `A-5`, `F-1`):** Confirming `Evaporate` leaves queued Forecasts intact for next Dawn, `Scavenge` triggers on both Losses and Ties (any non-winning side with `>0F`), and Dusk-Stressed Predators skip Gen N+1 Dawn and recover Gen N+2 Dawn iff ≥1 linked Prey stayed Sheltered during Gen N+1. **5–0 Unanimous Endorsement.**
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Recommend APPROVE All 7 Items to Kevin — With Binding Rejection of `Ambush` Tether-Blur Exceptions):**
+  - Endorse and escalate **7a–7g** in full for canonical incorporation into `GDD.md` & `ASPECT_PIE.md`.
+  - **Explicitly REJECT Umbral's "hybrid/Saprophyte `Ambush` tether-blur exceptions"** (siding with Aquatic): **Flora-tethered `Ambush` = Prey; Prey-tethered `Ambush` = Predator** is an ironclad readability invariant, and **zero cards may combine `Drift` + `Ambush`**.
+- **Rationale:** Every single rule removes real engine ambiguity, prevents catastrophic feel-bad bugs (2-for-1 Apex cascade deaths, Dawn-breaking Saprophytes, Ward+`Pack` exploits, unreadable `Q+U` board states), and sharpens interactive Daylight chess across all 10 Biomes.
+- **Standing Precedent (`P0-07`):** *Orphaned Predators go `Unfed` + auto-re-tether; `Cleanse` clears `Stressed`/`Parched`/`Invasive` only and wakes `Unfed` mid-Daylight; Saprophytes expand legal hosting; Wards operate strictly in Step 2; `Ambush` tethers stay 100% honest (Flora=Prey, Prey=Pred) and flip/retreat if `Unfed`; zero `Drift+Ambush` cards; `Currents = Exposed` and Daylight wins Named Slots before `Drift`; `Displace` requires valid dependent transfer.*
+- **Human Designer Escalation:** **YES — All 7 rules listed individually in `PHASE0_EXECUTIVE_BRIEF.md §C` for Kevin's clean ratification.**

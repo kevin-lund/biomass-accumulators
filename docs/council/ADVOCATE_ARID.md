@@ -180,11 +180,22 @@ Before Phase 1 card drafting begins, Arid places **5 concrete proposals** on the
 4. **No Gen 6-only Predator lockout**—Arid MUST have real Pack II Predator presence on Gen 4–5 (`1-Socket` lean Gen 4 Predator + `Swift` Gen 5 Predator).
 5. **No cheap repeatable `Parch` or unconditional face-burn**—even inside Arid, keep our disruption tactical and our Biomass interactive.
 
-### Settled Compromises
-- *None yet (Phase 0 manifesto initialized).*
+### Settled Compromises *(Phase 0 Ratified — `P0-01`–`P0-08`)*
+- **`P0-01` (5-Way Pack II `1-Socket` Predator Bridge):** Arid secured exclusive ownership of the Pack II `1-Socket` `2T` Lean Solo Hunter (`≥2E`, zero `Swift`/`Pack`/Clash-Stress); `Q`/`F` `Pack` scouts capped at `1T` solo; `V` `1-Socket` Ward capped at `0T / -1` Breakthrough (`1T / -3` Pack III Apex Ward); `U` max 1 `1T` Saprophyte.
+- **`P0-02` (`Invasive` `Prune` & Owner-Discard):** Arid endorsed Owner-Discard death for starved Parasites in exchange for universal `Prune` (`1E` + Stress Host, legal on Exerted Flora), free Thermal Burst & `Displace` starvation, and `≥2E` Pack II+ Flora Parasite gating.
+- **`P0-03` (Stat Bands & Anti-Stacking):** Pack I `Braced` capped at `Braced 1` (`≤2F/B1`) and `Braced + Weathered` banned in Pack I (max 1 `B1+W` Pack II, max 1 `B2+W` Pack III). Arid accepted a HARD BAN on `5T + Swift + Apex Displace` triple-stacks (`4T+Swift+Apex Displace` OR `5T+Apex Displace` Acclimating) and `0` Predator Sockets on Pack I `1-Socket` speedsters (`1–2F`).
+- **`P0-04` (5-Way Sky Compact):** Arid retains **exclusive `Evaporate`** (early Active Weather clear, even `Lingering`, preserving queued Forecast; modal/board-attached); Aquatic `Jet Stream` restricted strictly to the Forecast slot.
+- **`P0-05` (`1★` & Reef Symbiont Cap):** Tolerated max 1 Pack II `1-Socket` `0F / 0` Pred-Socket Reef Symbiont in `Q` (zero ramp/Biomass); zero non-Arid `1-Socket` Prey in Pack I.
+- **`P0-06` (Above-Cap Parity & Economy):** Above-Cap caps locked at `+1B` Pack II / `+2B` Pack III across all Aspects (Arid zero unconditional face-burn Events; `F` *Glacial Dominance* `+1B→+2B` max `1/Gen`; `Glacier Seal` `≥2E`, empty Niche, max 1/Gen; `V` Pack I `Abundant` `entersExerted`).
+- **`P0-07` (Core Rules Edge Cases):** Confirmed mid-Daylight `Parch`/Thermal `Unfed` (and `Ambush` flip-and-retreat), Orphaned Predators → `Unfed` + auto-re-tether, Daylight-first Named Slots before `Drift`, `Scavenge` firing on Ties, and Canonical `Cleanse` symmetrically waking `Unfed` dependents.
+- **`P0-08` (`Perish` & `Displace` Pivot — Kevin Amended):** Repealed universal `Fodder` death (default death → Discard; manual `Peat`/`Fodder` pitching stays universal). `Displace`/`Apex Displace` counts as Death (Post-Dock timing) with ZERO innate `Displace` in `U`. Strict 3-Aspect **`Perish`** cut (`U` Primary, `Q` & `A` Secondary, `0` in `V`/`F`): Arid gets **2–3 Secondary `Perish`** cards (Floating `+1A`, `Parch`, Predator `+1T` Frenzy, Impulse/Rummage — strictly zero Creature-Stress, zero Burn-on-death, zero Draw, zero `Fodder`/Flora).
 
-### Watchlist for Phase 0 Debate & Phase 1 Design
-- **Frigid Advocate:** Watch `Braced X` ceilings, `Weathered` overlap, `Glacier Seal` + `Parch` synergy in `A+F`, and Clash-Stress severity vs. Arid's zero-Cleanse Predators.
-- **Umbral Advocate:** Watch `Invasive` Parasite host targets & starvation valves, `Ambush` host-snapping vs. `Parch`, and keeping surgical wounded finishers cleanly in `U` while `A` owns symmetrical Heat Weather.
-- **Verdant Advocate:** Watch `Abundant` + `V+A` Savanna Gen 2–3 curve speeds, `Fodder` Reclamation pacing, and Ward Predator Threat-reduction caps.
-- **Aquatic Advocate:** Watch `Q` Pack II Lone Giant Forage ceilings vs. Arid Threat, `Drift` tells/counterplay, and `A+Q` `Swift` + Recall ETB loop prevention.
+### Phase 1 Distilled Learnings *(Mono-Pool Audit & Revision)*
+- **Pack I Purity Wins:** Keeping `Sun-Cracked Scrub` a clean vanilla `0E` Ready Flora (reserving lean-hand payoffs for Pack III `Crucible Grit`) makes Arid's Opening 7 (`Scrub`, `Saguaro`, `Dune Jerboa`, `Pronghorn Runner`, `Canyon Jackal`, `Solar Surge`) razor-crisp and zero-bloat.
+- **5-Aspect Megaflora & Weather Safe-Floors:** Pack II Megaflora anchors honestly at **`1E` + `entersExerted`** (`Alkali Saltpan`), and climate Stax (`Scorching Drought` at `4th+` Exert) must always leave opponents a fair midgame baseline even when `Linger`ed in `A+F` Alpine Steppe.
+- **Earned Predation Burn Only:** Cutting unblockable Clash-consolation Burn off `Martial Eagle` ensures `Ward 3`, `Braced 2–3`, `6F` Apexes, and `4T+` Clashes cleanly reward opponent counterplay while keeping `+2B` Overwhelm Burn at exact `P0-06` Pack III parity.
+- **Arid Keepers Validated by Council:** `Solar Surge` (universal cross-Biome Thermal Burst + free Parasite starve), `Crucible Grit` (iconic `Peat`/`Fodder` Scarcity Grit + Impulse 1), `Scorching Drought` (`4th+` Exert chess), and `Red-Dust Haboob` (Predators `+1T` + full-Daylight-window Sheltered Stressed execution).
+
+### Watchlist for Phase 2 Dual-Aspect & Executive Adjudication
+- **Executive Rulings Needed:** `Martial Eagle` `+2B` Overwhelm parity (`P0-06`), 5-Aspect Megaflora parity (`Cathedral Redwood`, `Titan Corpse-Flower`), Aquatic solo `+1F` aura caps & `Hammerhead Shark` (`2E` `3T` `Drift`), Verdant `Timber Wolf` (`V+A` `Pack` loophole) & `Understory Canopy`, Umbral `Reaper's Toll` (`1U` self-sac Steal) & `Marrow Jackal` (`1-Socket` `2T`), and Frigid `Boreal Spruce` (`P0-03` backdoor) & `Polar Vortex` (`3`-Gen lock).
+- **Phase 2 Arid Biomes (`V+A`, `A+Q`, `A+F`, `A+U`):** Ensure Dual-Aspect Biome signposts highlight each Biome's unique chemistry without stacking `A+F` weather locks or `V+A` Pack II `6T` surges.

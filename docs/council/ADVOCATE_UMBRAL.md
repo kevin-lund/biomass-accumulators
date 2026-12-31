@@ -149,10 +149,27 @@ Before Phase 1 card design begins, Umbral puts **six concrete proposals** on the
 - **NO** infinite Decompose recursion or `0E`/`1-Socket` self-sacrifice loops that break `V+U` Flora pacing.
 
 ### Settled Compromises
-- *(None yet — awaiting Phase 0 Council Debate & Executive Rulings.)*
+- **`P0-01` (Epoch II `1-Socket` Predator Bridge):** Umbral receives **1** Pack II `1-Socket` `1T` Saprophyte Predator (zero `Swift`, zero `Ambush`, zero Clash-Stress); `2T+` / `Ambush` Predators stay strictly `2-Socket`.
+- **`P0-02` (`Invasive` `Prune` & Owner-Discard Death):** Universal **`Prune` (`1E` + Stress Host)** solves zero-Cleanse lockouts, and ALL starved/Cleansed `Invasive` Parasites die to **Umbral's Discard Pile** (zero free opponent `Fodder`!). Flora-targeting Parasites are Pack II+ (`≥2E`) and legal Unanchored Bounce targets.
+- **`P0-03` (Stat-Band & Keyword Anti-Stacking):** Pack I `2–3F` Prey, Pack II `2–4F` Prey / `2–3T` Predators, Pack III `4–5T` Apexes; `Braced + Weathered` banned in Pack I (tightly capped II–III); `Q` 3-Socket Apex capped at `5–6F + Gorge 2`.
+- **`P0-04` (5-Way Sky Compact):** Umbral's **Storm-Parasite** checks `"While any Weather is Active"`; `A` `Evaporate` clears Active Weather early (leaving Forecast intact); `F` `Linger` extends 1 Gen; `Q` `Jet Stream` manipulates Forecast only.
+- **`P0-05` (`Q` `1★` & Symbiont Cap):** `Q` capped at max 1 Pack II `1-Socket` `0F` Shelter-Only Reef Symbiont (`0` Pred Sockets, Cannot Contest).
+- **`P0-06` (Above-Cap Parity & Economy Pacts):** Pack II Umbral Siphon anchors on **Dusk Pool Interception** (`0` Above-Cap clock compression), reserving earned **`Steal 1 Biomass`** for Pack III. Zero `2E` high-Forage Pack I `Ambush` Prey; Shared Compost exiles/consumes finite cards; Cleanse strictly single-target & non-repeatable; `V` `Fodder` Reclaim one-shot `≥2E` `entersExerted`.
+- **`P0-07` (Engine Edge-Case Bundle):** Orphaned Predators become `Unfed` + auto-re-tether; Saprophytes expand hosting & survive Dawn Flora regrowth; `Ambush` tethers stay 100% honest (`Flora=Prey`, `Prey=Pred`), `Unfed` `Ambush` flips & retreats Home, and **zero cards combine `Drift` + `Ambush`**; `Currents = Exposed` (interactive with Umbral's Exposed-only Stress!).
+- **`P0-08` (`Perish` & `Displace` Pivot):** Canonical death-trigger keyword is **`Perish`** (strict 3-Aspect Cut: **`U` Primary ~4–6 cards**, `Q` & `A` Secondary, **zero** in `V` & `F`). Universal `Fodder`-on-death repealed (default death → Owner's Discard). **`Displace` counts as Death** (Post-Dock timing) while **Umbral has ZERO innate `Displace`**, powered by Umbral's own Sacrifice/Cull outlets & Martyr `Ambush` traps—and exploding when partnered with `V`/`Q`/`A`/`F` `Displace`! Umbral exclusively owns `Perish` → `Fodder` (`0E·1◇`, Pack I–II) / `entersExerted` Typed `U` Flora (Pack II–III) and Retaliatory Exposed-Creature Stress.
 
-### Watchlist
-- **Verdant (`V`) Advocate:** Watch Cleanse density (if Pack I–II `V` prints cheap repeatable/wide Cleanse, `U`'s entire Double-Stress & Parasite identity collapses) and `V+U` `Fodder` Reclamation rates.
-- **Arid (`A`) Advocate:** Watch Gen 2–5 Biomass velocity (`Scavenge` + Predation Burn) and cheap `Parch` density against `Ambush` hosts; align on `A+U` Thermal Burst + Saprophyte synergy.
-- **Aquatic (`Q`) Advocate:** Watch `Q+U` Dual Hidden Info (`Drift` + `Ambush`) complexity ceiling and Lone Giant `Forage` vs. `Gorge` clock compression.
-- **Frigid (`F`) Advocate:** Watch `Braced X` caps (especially `V+F` stacking) and `Glacier Seal` lockout duration; celebrate `F` `Lingering` Blizzards feeding `U` Storm-Parasites!
+### Phase 1 Learnings & Locked Mono-Pool Architecture
+- **16-Card Mono Backbone Stabilized (`6` P1 / `6` P2 / `4` P3):** Anchored by **5 `Perish` cards**, an honest **`3E` shared `Ambush` poker band** (`Death-Cap Hopper` vs. `Dusk-Leech Moth` + `Trapdoor Huntsman`), **3 Saprophytes**, `New Moon` Weather, and `Mycelial Network` Sacrifice/Compost recursion.
+- **Hard-Won Round 3 Guardrails:**
+  - *No Self-Enabling `Steal 1` or Full-Health `1U` Deletions:* `Reaper's Toll` requires a pre-existing `Stressed` target, caps Sacrifice discount at `-1E` (`2U` min), and gates `Steal 1` strictly on an **opposing** Creature death.
+  - *No Punishing `Prune` & No Parasite Loops:* `Cordyceps Tendril`'s `Perish` mills 2 (pure Compost, zero Energy ramp), and `Mycelial Network` costs `1U` + exiles 2 Discard + excludes `Invasive` Creatures.
+  - *True Retaliatory `Perish`:* `Death-Cap Hopper`'s Exposed Stress requires dying during **Dusk or while `Exposed`**, blocking Home-zone repeatable Sacrifice sniping.
+  - *Strict `P0-01` & Megaflora Parity:* `Marrow Jackal` is hard-locked at `1T` (`1U`, Shared Compost `Perish`), and `Titan Corpse-Flower` costs `2E` (Energy-neutral Ready under Weather, zero net `+1E` burst).
+  - *Pack I Clarity:* Trimmed `Festering Wound` to 7 words (no cantrip) and `Marrow Millipede` to 1 crisp Saprophyte sentence while fiercely defending `Burying Beetle` (`2E`, `3F`, `Perish → Fodder`) as Umbral's sole Pack I–II `3F` workhorse and 3/4 rivals' #1 Keeper.
+
+### Watchlist *(Heading into Phase 2 Dual-Aspect Biomes)*
+- **Verdant (`V`) / `V+U` (*Mycelial Understory*):** Ensure `V` Cleanse trims from 4 → 2–3 cards; build exciting `V+U` signposts bridging `U` `Perish → Fodder` with `V` constructive `Displace` & Reclaim without breaking `1/Gen` Flora pacing.
+- **Aquatic (`Q`) / `Q+U` (*Abyssal Trench*):** Watch solo-Prey `+1F` aura stacking (`Cleaner Wrasse`/`Pelagic Mastery`); preserve zero `Drift + Ambush` overlap while showcasing `Drift` + `Ambush` mind-games and upward `Displace` onto `U` `Perish` units.
+- **Arid (`A`) / `A+U` (*Nocturnal Desert*):** Watch `Martial Eagle` Gen 6 velocity & `Alkali Saltpan` parity; celebrate `A` Thermal Burst + `U` Saprophytes and `A` `Displace` + `U` `Perish` in Phase 2 signposts!
+- **Frigid (`F`) / `F+U` (*Permafrost Cavern*):** Watch `Polar Vortex` 3-Gen lock & *Glacial Dominance* non-stacking; build unforgettable `F+U` signposts bridging Clash-Stress + `Lingering` Blizzards with `U` Wounded Finishers & Storm-Parasites!
+

@@ -173,12 +173,26 @@ Before Phase 1 card design begins, Frigid places **five concrete proposals** on 
 - **NO pie-bleed onto `Braced X`, Clash-Stress, Niche Lockout, Pass-First payoffs, or Weather `Linger`** by rival Aspects.
 - **NO degenerate prison Stax in Frigid:** Zero permanent Niche seals, zero 0-open-Niche locks, zero retroactive Niche cancellations.
 
-### Settled Compromises
-- *(None yet — Phase 0 Manifesto stage.)*
+### Settled Compromises *(Phase 0 Ratified Precedents `P0-01`–`P0-08`)*
+- **`P0-01` (Epoch II `1-Socket` Predator Bridge):** Accepted `1T` Pack II `1-Socket` `Pack` Scout (`+1T` only when partnered; zero `Swift`/`Ambush`/Clash-Stress); Clash-Stress stays strictly `2-Socket`.
+- **`P0-02` (`Invasive` `Prune` & Discard Death):** Dropped free-`Fodder` harvest on Cleansed Parasites in exchange for universal `Prune` (`1E` + Stress Host) and Owner-Discard death (`≥2E` Pack II+ on Flora).
+- **`P0-03` (Stat-Band & Anti-Stacking Compact):** Accepted Pack I `≤2F/B1`, Pack II `≤3F/B2`, Pack III `≤4F/B2–3` (no `5F/B3`), zero permanent blanket `Braced`, and `Braced + Weathered` caps (`0` P1 / max `1` `B1+W ≤3F` P2 / max `1` `B2+W` P3, never `B3+W`) in exchange for banning Arid `5T+Swift+Apex Displace` and capping `Q` `3-Socket` Lone Giants at `5–6F + Gorge 2`.
+- **`P0-04` (5-Way Sky Compact):** Protected 1-Dusk Weather guarantee (rejected `Q` mid-Daylight Forecast pull); committed to modal/rider `Linger` sources and respected `A` exclusive `Evaporate`.
+- **`P0-05` (Aquatic `1★` & Symbiont Cap):** Supported `1★` Omni-Water (`1` socket) and max `1` Pack II `1-Socket` Shelter-Only Reef Symbiont (`0F`, `0` Pred-Socket, Cannot Contest) for `Q+F` Polar Sea health.
+- **`P0-06` (Above-Cap, Lockout & Cleanse Pacts):** Ratified *Glacial Dominance* (`0` opposing surviving Prey: `+1B` P2 / `+2B` P3, max `1/Gen`), `Glacier Seal` (empty Niche, ≥1 open floor, max `1/Gen`, `≥2E` 1-Gen Event), Pass-First gated off Gen 1 coin-flips, and single-target non-repeatable Cleanse.
+- **`P0-07` (Core Engine Edge Cases):** Confirmed Step-2 Ward math (preserving Clash-Stress!), Predator Dusk-Stress recovery (Gen N+2 Dawn iff ≥1 linked Prey stayed Sheltered Gen N+1), Orphaned Predators → `Unfed`, and Daylight Named-Slot priority over `Drift`.
+- **`P0-08` (`Perish` & `Displace` Pivot — Kevin Amended):** Repealed universal dead-Creature → `Fodder`. Accepted **ZERO `Perish`** in Frigid (pure Endurance/Stasis foil alongside `V`); retained 1–2 Pack II–III heavy Territorial `Displace` closers to fuel `F+U`, `Q+F`, and `A+F` `Perish` synergies.
 
-### Watchlist
-- **`Q+F` (Polar Sea) Early Survival:** Monitor both `Q` and `F` Pack I curves together to guarantee Polar Sea has a crisp, interactive Gen 2–4 game plan.
-- **`A+F` (Alpine Steppe) Friction Ceiling:** Monitor `A` `Parch`/Heat + `F` Freeze/Seal to ensure Alpine Steppe feels tense and scrappy, not oppressive.
-- **`V+F` (Boreal Taiga) `Braced` Scaling:** Audit every `V` flock buff and `F` `Braced` card together in Phase 1–2.
-- **`F+U` (Permafrost Cavern) Double-Stress Cadence:** Monitor Clash-Stress + `U` Wounded Finisher efficiency so killing an Apex Predator feels earned and counterable.
-- **Verdant `Fodder` Reclamation + `U` Sacrifice:** Watch `V+U` closely so it doesn't silently shatter the `1/Gen` Flora socket ceiling.
+### Phase 1 Distilled Learnings *(Mono-Pool Design & Cross-Pool Audit)*
+- **Zero Stat Backdoors on Flora:** Never attach passive `+1F` combat buffs to `0E` Pack I Flora (*Boreal Spruce* reworked to Pass-First un-Exerted Energy storage—zero net ramp, zero `P0-03` breach).
+- **Safe-Floor & Per-Niche Stax Wins Both-Sides Fun:** Taxing the `2nd+` commit (*Whiteout Blizzard*) and capping at `2` non-`Weathered` **per Niche** (*Polar Vortex*) preserve Frigid's anti-swarm dominance while eliminating Gen 4 paralysis and 3-Gen global prison locks.
+- **Price Repeatable `Linger` & Enforce Non-Stacking Dominance:** Charging `1F` on *Musk Ox*'s Sheltered `Linger` prevents zero-cost 6-Gen Weather chains; explicit player-level non-stacking keeps *Glacial Dominance* strictly within `P0-06`'s `+2B` ceiling.
+- **Never Forcibly Exert Opposing Flora:** Freezing an un-Exerted Flora (*"cannot be Exerted"*, *Glacier Seal* Mode 2) delivers clean `-1E` tempo friction without opening an `A+F` instant-`Parch` trap.
+- **Pack I–III Core Keepers Validated by All 4 Rivals:** *Musk Ox*, *Snow Leopard*, *Winter Reserve*, *Polar Bear*, *Dall Ram*, *Tundra Caribou*, *Hoarfrost Shell*, and *Woolly Mammoth* form a rock-solid, zero-`Braced+Weathered`, zero-`Perish` Glacier backbone.
+
+### Watchlist *(Entering Executive Phase 1 Sign-Off & Phase 2 Dual-Aspect Biomes)*
+- **`P0-04` Canopy Shelter Boundary:** Ensure Verdant's *Understory Canopy* shields Weather Stress/`-F` hazards without granting permanent global `Weathered` immunity to Frigid climate taxes/caps.
+- **`Q+F` (Polar Sea) Balance:** Confirm Aquatic trims stackable solo `+1F` auras (*Cleaner Wrasse*, *Pelagic Mastery*) so `Q+F` drifting *Woolly Mammoth* stays at `4F/B3` (never `6F/B3`!).
+- **`A+F` (Alpine Steppe) Stax Ceiling:** Confirm *Scorching Drought* rises to `4th+` Flora so `A+F` *Scorching Drought* + `Linger` doesn't lock opponents at `2E` for 3 Gens.
+- **`F+U` (Permafrost Cavern) Execution Math:** Confirm *Festering Wound* & *Reaper's Toll* trims keep Clash-Stress + Wounded Finisher lethal yet interactive.
+- **Phase 2 Dual-Aspect Signposts:** Design crisp 3–4 card Dual-Aspect suites for `V+F`, `A+F`, `Q+F`, and `F+U` that bridge each partner's mechanics without violating any `P0-01`–`P0-08` guardrails.

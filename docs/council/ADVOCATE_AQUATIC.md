@@ -158,11 +158,21 @@ Aquatic brings **five concrete, surgical proposals** to the Phase 0 Council Deba
 - **NO cheap repeatable Hostile Bounce** (one-shot Events or tightly gated Epoch III ripples only) and **NO passive Biomass printers** in Adaptations.
 - **Protect Aquatic's exclusivity** on `Drift`, `3-Socket` `0`-Predator-Socket Apex Prey, Friendly Recall, Omni-Water Sockets, and Forecast Steering (`Jet Stream`).
 
-### Settled Compromises
-- *(None yet — Phase 0 Debate pending.)*
+### Settled Compromises *(Phase 0 Ratified Precedents `P0-01`–`P0-08`)*
+- **`P0-01` (Pack II `1-Socket` Predator Bridge):** Aquatic gets a Pack II `1-Socket` `1T` `Pack` Scout (`+1T` only when partnered; zero `Swift`/`Ambush`/Clash-Stress); unconditional `2T+` Predators remain `2-Socket`.
+- **`P0-02` (`Invasive` `Prune` & Discard Death):** Accepted Owner-Discard death (no free `Fodder` gift) paired with universal `Prune` (`1E` + Stress Host), Pack II+ (`≥2E`) Flora Parasites, and Unanchored Bounce legality against Parasites.
+- **`P0-03` (Stat-Band & Anti-Stacking Compact):** Frigid `Braced` Forage capped (`Pack I ≤2F/B1`, `Pack II ≤3F/B2`, `Pack III 2S ≤4F/B2–3`; `Braced + Weathered` tightly gated); Aquatic `3-Socket, 0-Pred-Socket` Apex hard-capped at **`5–6F + Gorge 2`** (not `7F`; no free Apex bounce on Tidal Wake); Pack II Lone Giant `4F`.
+- **`P0-04` (5-Way Sky Compact):** Dropped mid-Daylight `Jet Stream` "Pull Forecast Forward" over Active Weather; `Jet Stream` strictly manipulates the **Forecast** slot (Flush/Divert/Swap/Scout; promote into Clear Skies only), preserving `A` `Evaporate` & `F` `Linger`.
+- **`P0-05` (`1★` Omni-Water & Reef Symbiont Cap):** `1★` codified as `1` universal Food Socket (Pack I `0E` `1★` Flora gives `+1Q` or `entersExerted`); zero Pack I `1-Socket` Prey; max **1** Pack II `1-Socket` Shelter-Only Reef Symbiont (`0F`, `0` Pred Sockets, Cannot Contest, zero ramp/Biomass).
+- **`P0-06` (Above-Cap Parity & Guardrails):** `Gorge` capped at `1` (Pack II) → `2` (Pack III) matching `V` Climax & `F` *Glacial Dominance* (`+1→+2`); Cleanse strictly single-target & non-repeatable; zero `0–1E` repeatable Recall loops.
+- **`P0-07` (Engine Edge Cases):** Orphaned Predators → `Unfed` + auto-re-tether; `Currents = Exposed`; Daylight commits claim Named Slots before `Drift`; `Displace` requires valid dependent transfer; zero `Drift + Ambush` cards; honest visible `Ambush` tethers.
+- **`P0-08` (`Perish` & `Displace` Pivot):** Universal `Fodder`-on-death repealed (default death → Owner's Discard); `Displace` counts as Death (strict Post-Dock Timing); `U` has zero innate `Displace`; **`Perish`** is strictly 3-Aspect (`U` Primary, **`Q` Secondary [1–2 trophic cards]**, `A` Secondary; zero in `V` & `F`).
+- **Phase 1 Mono-Pool Calibration (`POOL_AQUATIC.md` Round 3):**
+  - Eliminated persistent solo-Prey `+1F` aura stacking (only Pack I symmetrical Weather *High Tide* grants `+1F`; *Cleaner Wrasse* pivoted to Predator Dawn-recovery nurse + `Scout 1`; *Pelagic Mastery* stripped of `+1F` and hard-capped at `1/Gen` `Drift` + `max +2 total Gorge Biomass/Gen`).
+  - Kept `Drift` Predators strictly capped at `3E` / flat `2T` (*Hammerhead Shark*) so `Drift` never creates un-blockable `3T` AoE wipes; aligned `1-Socket` `Pack` Scout (*Orca Outrider*) to `2E` matching *Arctic Wolf*.
+  - Restricted *Orca Matriarch* ETB bounce to opposing Prey/`Invasive` Parasites (zero free `4E` Apex Predator bounce) and banned retroactive committed-Niche take-backs on *Tidal Surge* (`2E`, Home-only) and *Jet Stream* (Home ↔ Currents).
+  - Protected *Krill Swarm* (`1E`, `2F`, `1★` Pred Socket, `Perish: Draw 1`), *Leatherback Voyager*, and *Blue Whale* (`6F`, `Gorge 2`, `Displace`) as unanimous Council keepers.
 
-### Watchlist *(For Phase 0–2 Rival Audits)*
-- **Arid (`A`):** Watch Gen 2–5 `Swift` + `Scavenge` + Predation Burn clock compression (don't let Arid consistently kill on Gen 5 before Pack III unlocks!) and ensure `Evaporate` leaves room for Aquatic's `Jet Stream` Forecast play.
-- **Verdant (`V`):** Watch `V+U` sacrifice → `Fodder` → Reclaim loops breaking the `1/Gen` socket cap, and watch Constructed 3rd Niche + Climax Engines compressing the Gen 5–6 clock.
-- **Frigid (`F`):** Watch `Glacier Seal` + Blizzard lockouts in `A+F` / `Q+F` and ensure `Braced X` caps cleanly so `V+F` doesn't invalidate Predator Threat—while partnering with Frigid to champion **`1-Socket` `Pack` Predators** and **Epoch III clock protection**!
-- **Umbral (`U`):** Watch Flora-targeted `Invasive` Parasites for non-Cleanse lockouts, and ensure `Ambush` + `Drift` in `Q+U` stays transparent and readable via open Energy and visible Host tethers.
+### Watchlist *(For Phase 2 Dual-Aspect Signposts & Final Balance)*
+- **Phase 2 Biome Signpost Opportunities:** Iconic **`Q+U` *Abyssal Whale Fall*** (`Perish` signpost!), **`V+Q` Wetland** 3rd-Niche + `Pack` bridge (watch Above-Cap stacking with *Timber Pond* + *Primeval Climax*!), **`A+Q` Tidal Oasis** `Nomadic` / `Scout` / `Perish` bridge, and **`Q+F` Polar Sea** Gen 2–4 stabilizer + `Pack` Orca/Wolf bridge.
+- **Cross-Set Executive Rulings to Track:** Formalization of **`Scout X`**, Megaflora cost parity (`Alkali Saltpan`, `Cathedral Redwood`, `Titan Corpse-Flower`), *Reaper's Toll* `1U` kill fix, *Martial Eagle* Above-Cap/consolation fix, *Timber Wolf* `6T` fix, and *Boreal Spruce* / *Polar Vortex* fixes.

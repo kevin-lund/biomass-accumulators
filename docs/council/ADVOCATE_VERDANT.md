@@ -198,11 +198,24 @@ Before Phase 1 card design begins, Verdant puts **6 concrete proposals** on the 
 3. **Cleanse Must Answer `Parch`, `Stressed`, and `Invasive`:** Stripping `Parch` or `Invasive` from Cleanse would leave Verdant's wide `Abundant` chains helpless against `A` and `U` disruption.
 4. **No Cheap Pack I–II `3T+` AoE Wipe Predators:** If `3T` Threat arrives on Gen 3–4 before Ward Guardians wake up, going wide dies as an archetype.
 
-### Settled Compromises
-- *(None yet — Phase 0 Debate pending.)*
+### Settled Compromises *(Phase 0 Ratified by Kevin — Binding for Phase 1–2)*
+- **`P0-01` (Epoch II `1-Socket` Predator Bridge):** Verdant secures a Pack II `1-Socket` `0T` Ward (`-1` Breakthrough; `-2` requires `2-Socket`; Pack III Apex Ward capped at `1T / -3`), strictly Step-2 Breakthrough Absorption (`P0-07`). `Q`/`F` get `1-Socket` `1T` `Pack` Scouts (`+1T` partnered), `U` gets 1 `1T` Saprophyte, `A` gets 1 `2T` Lean Solo Hunter (`≥2E`, no `Pack`); zero `Swift`/`Ambush`/Clash-Stress on `1-Socket` Predators.
+- **`P0-02` (`Invasive` `Prune` & Owner-Discard Death):** Universal `Prune` (`1E` + Stress Host) eliminates permanent Flora lockouts; starved/Cleansed `Invasive` Parasites go to Owner's Discard Pile (Cleanse stays strictly superior with `0` Host Stress).
+- **`P0-03` (Stat-Band & Keyword Anti-Stacking):** `Braced + Weathered` banned Pack I (tightly capped P2–P3), zero permanent blanket `Braced` (`V+F` safe), Pack I Prey `2–3F`, Pack II Prey `2–4F`, `Q` Apex capped `5–6F + Gorge 2`, Pack I zero `3T`, Pack II `2-Socket` `2–3T`, Pack III Apex `4–5T` (no `5T+Swift+Apex Displace`).
+- **`P0-04` (5-Way Sky Compact):** Verdant `Canopy Shelter` shields structured Canopy strictly against hostile Weather hazards (never `Parch`/Stressed hosts); `Q` `Jet Stream` restricted to Forecast slot; `A` exclusively owns early Active-Weather clear (`Evaporate`).
+- **`P0-05` (`1★` Omni-Water & Reef Symbiont Cap):** `Q` `1★` is strictly `1` flexible socket (preserving Verdant's `2`-socket `Abundant` exclusivity); zero non-Arid Pack I `1-Socket` Prey.
+- **`P0-06` (Above-Cap Parity, Map Geometry & Economy Pacts):** Above-Cap caps at `+1B` P2 / `+2B` P3 across all Aspects (`V` Climax `+1→+2`); Constructed Niches capped at `1/player`, `2B` P2 / `3B` P3, Healthy Engineer maintained; `Glacier Seal` capped at max `1` empty Niche/Gen (`≥2E`); Pack I `Abundant` Flora = `entersExerted`; `V` `Fodder` Reclaim = one-shot `≥2E` `entersExerted`; Cleanse strictly single-target & non-repeatable.
+- **`P0-07` (Engine Edge Cases):** Orphaned Predators → `Unfed` + auto-re-tether; `Cleanse` removes `Stressed`/`Parched`/`Invasive` only and wakes `Unfed` dependents mid-Daylight symmetrically to `Parch`; Ward = Step-2 Breakthrough strictly.
+- **`P0-08` (`Perish` & `Displace` Pivot — Kevin Amendment):** Universal `Fodder`-on-death repealed (default death → Owner's Discard). Canonical death-trigger keyword is **`Perish`** — strict 3-Aspect cut (`U` Primary, `Q`/`A` Secondary; **ZERO `Perish` in Verdant `V` & Frigid `F`** to preserve Life/Endurance foils!). `Displace` counts as Death (Post-Dock Timing) with zero innate `Displace` in Umbral—giving Verdant's constructive `Displace` explosive succession chemistry across `V+U`, `V+Q`, and `V+A`!
 
-### Active Watchlist (For Phase 0 Debate & Phase 1–2 Audits)
-- **Frigid (`F`):** Watch *Glacier Seal* cost/scope vs. Constructed Niches; watch `Braced X` Prey base `Forage` ceilings; watch `V+F` Boreal Taiga to prevent mass-`Braced` on wide boards.
-- **Aquatic (`Q`):** Watch `Lone Giant` `Forage + Gorge` ceilings combined with `Drift` (must not outscore two entire Niches solo).
-- **Arid (`A`):** Watch `Parch` cost/efficiency against `Abundant` multi-Prey chains, and Pack I `Swift` + `1-Socket` speed in `V+A` Savanna.
-- **Umbral (`U`):** Watch `Invasive` Flora Parasites' escape valves for non-Cleanse decks, and `Ambush` Predator Threat ceilings in Pack II.
+### Phase 1 Learnings *(Mono-Pool & Cross-Audit Distillation)*
+- **Pack I Discipline Paid Off:** All 4 rivals praised Verdant's 5-card Pack I (`Sunlit Fern`, `Banyan Sapling`, `Woodland Elk`, `Canopy Finch`, `Morning Dew`) as spotless and fast-reading—keep this bar intact in Phase 2 Dual-Aspect Pack I signposts!
+- **Restraint Sharpens Identity:** Trimming `Timber Wolf` to pure `2T Pack`, cutting stapled ETB Cleanse off `Pollen Bloom` and `Silverback Guardian` (leaving 2 dedicated Cleanse Events), and standardizing `Cathedral Redwood` to `1V + entersExerted` eliminated every rival fear while keeping Verdant's core fantasies (`Banyan Sapling`, `Dam-Building Beaver`, `Understory Canopy`, `Silverback Guardian`, `Primeval Climax`) completely intact.
+- **Precision Wording Prevents Pie-Bleed:** Defining `Canopy Shelter` strictly as *"Weather effects cannot Stress your Organisms or reduce their Forage"* (excluding `Parch`, Energy taxes, and commit caps) and clarifying *The Timber Pond*'s immediate Daylight collapse eliminated all `P0-04` and counterplay ambiguity.
+- **Phase 2 Dual-Aspect Watchouts:** Watch `V+Q` triple-lane `Pelagic Mastery` `Gorge` stacking, `V+A` Savanna Gen 2–5 clock speed alongside Arid `Swift` Burn, `V+F` keeping `Braced` non-blanket, and `V+U` leaning joyfully into Verdant's 3 constructive `Displace` activators (`Beaver`, `Forest Gaur`, `Silverback`) cracking Umbral's `Perish` engine!
+
+### Active Watchlist (For Phase 2 Dual-Aspect Biomes)
+- **Frigid (`F`):** Watch *Glacier Seal* Mode 2 (`A+F` instant-`Parch`), *Boreal Spruce* (`P0-03` `Braced` ceilings), *Whiteout Blizzard* / *Polar Vortex* non-`Weathered` friction, and *Glacial Dominance* non-stacking.
+- **Aquatic (`Q`):** Watch `Cleaner Wrasse` + `Pelagic Mastery` solo `+1F`/`Gorge` stacking (especially in 3-Niche `V+Q`), `Orca Matriarch` ETB Apex bounce, and `1E` `Tidal Surge` Niche-escape.
+- **Arid (`A`):** Watch `Sun-Cracked Scrub` / `Alkali Saltpan` Megaflora parity, `Scorching Drought` `3rd+` lock (`A+F` `Linger`), and `Martial Eagle` Clash-consolation Burn.
+- **Umbral (`U`):** Watch `Burying Beetle` (`3F` vs weak-Forage blind spot), `Cordyceps Tendril` (`Perish: +1U` & `Mycelial Network` recursion), and `Reaper's Toll` `1U` self-sac Steal.

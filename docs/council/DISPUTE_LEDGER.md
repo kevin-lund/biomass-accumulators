@@ -18,17 +18,13 @@ Every logged dispute uses four sections: **(1) Issue & Stakes**, **(2) Initial P
 
 | ID | Topic | Target Document | Executive Recommendation | Status |
 |---|---|---|---|---|
-| **[DL-002](#dl-002-the-invasive-parasite-double-bug-universal-prune-valve--owner-discard-vs-opponent-fodder)** | `Invasive` Universal `Prune` (`1E` + Stress Host) & Owner-Discard Death (No Opponent `Fodder`) | `GDD.md §3`, `ASPECT_PIE.md §1` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
-| **[DL-005](#dl-005-aquatic-1-omni-water-sockets--1-socket-shelter-only-reef-symbionts)** | Codify Aquatic `1★` Omni-Water Socket Notation | `GDD.md §2–3`, `ASPECT_PIE.md §3.2` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
-| **[DL-006](#dl-006-above-cap-biomass-parity-glacial-dominance-scaling-glacier-seal-caps--vu-economy)** | Clarify Frigid *Glacial Dominance* Trigger (`0` Opposing Surviving Prey) & `Glacier Seal` Caps | `ASPECT_PIE.md §3.5` | **APPROVE** *(5–0 Amended)* | Awaiting Kevin |
-| **[DL-007a](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Orphaned Predators on Prey Death → `Unfed` + Auto-Re-Tether | `GDD.md §2, §5` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
-| **[DL-007b](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Canonical `Cleanse` Definition & Mid-Daylight `Unfed` / Cleanse Symmetry | `GDD.md §2, §5` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
-| **[DL-007c](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Canonical Saprophyte Hosting (Host-State Expansion Through Dawn Regrowth) | `ASPECT_PIE.md §3.3` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
-| **[DL-007d](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Defensive Ward Math Locked to Step-2 Breakthrough Absorption | `GDD.md §6`, `ASPECT_PIE.md §3.1` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
-| **[DL-007e](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | `Ambush` Honest Visible Tethers, `Unfed` Flip-and-Retreat, & Zero `Drift+Ambush` | `GDD.md §3`, `ASPECT_PIE.md §3.3` | **APPROVE** *(Amended — Reject Tether Blur)* | Awaiting Kevin |
-| **[DL-007f](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | `Drift` Resolution (`Currents = Exposed`, Daylight-First Named Slots) & Safe `Displace` Transfer | `GDD.md §3, §6` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
-| **[DL-007g](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | `Evaporate` Leaves Forecast Intact, `Scavenge` on Ties, & Predator Recovery Confirmation | `GDD.md §5–7` | **APPROVE** *(5–0 Unanimous)* | Awaiting Kevin |
-| **[DL-008](#dl-008-death-trigger--displace-pivot-repeal-universal-fodder-death-post-dock-displace-pie-split--keyword-pick)** | Repeal Universal `Fodder` Death, `Displace` = Death (Post-Dock), Zero-`Displace` Umbral, Death-Trigger Pie & Keyword (**`Remains`**) | `GDD.md §1–3, §5`, `ASPECT_PIE.md §1, §3–4` | **APPROVE** *(5–0 Unanimous; Keyword Pick: **`Remains`**)* | Awaiting Kevin |
+| **[DL-002](#dl-002-the-invasive-parasite-double-bug-universal-prune-valve--owner-discard-vs-opponent-fodder)** | `Invasive` Universal `Prune` (`1E` + Stress Host) & Owner-Discard Death (No Opponent `Fodder`) | `GDD.md §3`, `ASPECT_PIE.md §1` | **APPROVE** *(5–0 Unanimous)* | `RATIFIED (v1.1)` |
+| **[DL-005](#dl-005-aquatic-1-omni-water-sockets--1-socket-shelter-only-reef-symbionts)** | Codify Aquatic `1★` Omni-Water Socket Notation | `GDD.md §2–3`, `ASPECT_PIE.md §3.2` | **APPROVE** *(5–0 Unanimous)* | `RATIFIED (v1.1)` |
+| **[DL-006](#dl-006-above-cap-biomass-parity-glacial-dominance-scaling-glacier-seal-caps--vu-economy)** | Clarify Frigid *Glacial Dominance* Trigger (`0` Opposing Surviving Prey) & `Glacier Seal` Caps | `ASPECT_PIE.md §3.5` | **APPROVE** *(5–0 Amended)* | `RATIFIED (v1.1)` |
+| **[DL-007a–g](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Phase 0 Core Rules & Edge-Case Bundle (7 Interlocking Engine Rules) | `GDD.md §2–7`, `ASPECT_PIE.md §3` | **APPROVE** *(5–0 / Amended)* | `RATIFIED (v1.1)` |
+| **[DL-008](#dl-008-death-trigger--displace-pivot-repeal-universal-fodder-death-post-dock-displace-pie-split--keyword-pick)** | Repeal Universal `Fodder` Death, `Displace` = Death (Post-Dock), Zero-`Displace` Umbral, & `Perish` (3-Aspect Cut) | `GDD.md §1–3, §5`, `ASPECT_PIE.md §1, §3–4` | **APPROVE** *(Amended: `Perish`, `U`/`Q`/`A` only)* | `RATIFIED (v1.1)` |
+| **[DL-010](#dl-010-verdant-contested-revisions-timber-wolf-cleanse-trim-silverback-guardian--canopy-shelter-scope)** | Codify `Canopy Shelter` Scope (Weather Stress & Forage Penalties Only) & Immediate Constructed Niche Collapse | `GDD.md §5`, `ASPECT_PIE.md §2, §3.1` | **APPROVE** *(5–0 Converged)* | Awaiting Kevin |
+| **[DL-013](#dl-013-aquatic--frigid-revisions--vocabulary-escalations-pelagic-mastery-cleaner-wrasse-boreal-spruce-polar-vortex--scout-x)** | Formalize **`Scout X`** Utility Action Verb (Keep `Mill` & `Impulse` Plain Text) | `GDD.md §2` | **APPROVE** *(5 Cards; Clears 3-Card Bar)* | Awaiting Kevin |
 
 ---
 
@@ -323,5 +319,146 @@ Stakes: Touches core mortality rules (`GDD.md §1–3, §5`), Umbral's `ASPECT_P
 - **Rationale:** Simplifies core rules by deleting the universal flip-to-`Fodder` exception web, solves Macro-Risk #2 cleanly, deepens Umbral's uniqueness, and turns `Displace` into one of the most memorable cross-Biome deckbuilding engines in the game—with zero ramp exploits and razor-sharp Pie boundaries.
 - **Standing Precedent (`P0-08` — RATIFIED & AMENDED BY KEVIN):** *Canonical keyword is **`Perish`**. Default Creature death → Owner's Discard (manual `Peat`/`Fodder` pitching stays universal); `Displace` counts as Death with strict Post-Dock trigger timing; Umbral has zero innate `Displace` (uses Sacrifice/Cull + partner `Displace`). **Strict 3-Aspect `Perish` Cut (Proactive-Activator Test):** `U` Primary (~4–6 cards: exclusive `Fodder`/(`entersExerted` Pack II–III) Flora creation, Retaliatory Exposed-Creature Stress, Siphon/Compost); `Q` Secondary (1–2 cards: upward trophic `Displace` Scout/Draw, Rehydrate, Forecast); `A` Secondary (2–3 cards: `Displace`/`Apex Displace` `+1A` Energy, `Parch`, `+1T` Frenzy, Impulse/Rummage — zero Burn/Creature-Stress/Draw/Flora); **`V` & `F` = ZERO `Perish`** (preventing dead keyword soup on preservation/endurance Aspects while keeping constructive/Territorial `Displace` for Dual-Aspect `Perish` engines).*
 - **Human Designer Ratification Record (Dec 31, 2026):** Kevin ratified all **10 Checkpoint #1 clarifications** (`DL-002`, `DL-005`, `DL-006`, `DL-007`) AND **`DL-008`** with two sharp human refinements: **(1) Selected `Perish`** as the canonical keyword for crisp first-read clarity, and **(2) Cut `Perish` cleanly from `V` and `F`** after auditing which Aspects have genuine proactive activators (`Sacrifice`/`Displace`). All Phase 0 rulings `P0-01`–`P0-08` are now **LOCKED** for Phase 1.
+
+---
+
+## [DL-009] Cross-Set Cost & Stat Harmonization (`Orca Outrider` vs. `Arctic Wolf`, 5-Aspect Megaflora Parity, Pack I `1E` Prey Cycle)
+- **Phase:** Phase 1 — Round 4 Adjudication
+- **Status:** `RESOLVED (Binding)`
+- **Parties Involved:** All 5 Aspects (`V`, `Q`, `U`, `A`, `F`) & Executive Director
+
+### 1. Issue & Stakes
+Cross-Aspect audits of the 80-card Mono Core Set uncovered three structural cost/stat asymmetries across mirror slots:
+1. **The Simultaneous `1-Socket` `Pack` Scout Swap:** In Round 1, Aquatic's `Orca Outrider` was `1E` and Frigid's identical twin `Arctic Wolf` was `2E`. In Round 3, Aquatic moved `Orca Outrider` **up to `2E`** to match Frigid, while Frigid simultaneously moved `Arctic Wolf` **down to `1E`** to match Aquatic!
+2. **5-Aspect Megaflora Tempo Parity:** Round 1 Megaflora spanned `0E` (`Alkali Saltpan`), net-`0E` Ready `Abundant` (`Cathedral Redwood`), net-`+1E` Ready-in-Weather (`Titan Corpse-Flower`), and honest `1E` `entersExerted` (`Giant Kelp`, `Ancient Permafrost Pine`). By Round 3, all 5 converged on honest tempo taxes—except `Alkali Saltpan` (`1A`, `+2A`, `entersExerted`) lacked `Weathered` despite sharing Pack II Megaflora parity with `Ancient Permafrost Pine` (`Weathered`) and `Giant Kelp` (`1★`).
+3. **Pack I `1E` `2F` Prey Audits:** Frigid challenged Aquatic's `Krill Swarm` (`1E`, `2F`, `1★` Pred Socket, `Perish: Draw 1`), asking for `1F` or `2E`; Arid challenged Frigid's `Dall Ram` (`1E`, `2F`, `Braced 1`), asking for `2E`.
+
+### 2. Initial Positions
+- **Aquatic (`Q`) & Frigid (`F`):** Both agreed `Orca Outrider` and `Arctic Wolf` must share identical costs—Aquatic edited to `2E`, Frigid edited to `1E` (alongside `1E` `Canopy Owl` and `1E` `Marrow Jackal`).
+- **Arid (`A`):** Pushed `Alkali Saltpan` up to `1A` `entersExerted` in Round 3; challenged `Dall Ram` at `1E`.
+- **Verdant (`V`) & Umbral (`U`):** Harmonized `Cathedral Redwood` (`1V`, `entersExerted`, `Abundant`, Pack III) and `Titan Corpse-Flower` (`2E`, `entersExerted`, Energy-neutral Ready in Weather, Pack III).
+
+### 3. How the Debate Iterated
+- Comparing all five `P0-01` Pack II `1-Socket` Predators side-by-side (`Canopy Owl` `1V`, `Marrow Jackal` `1U`, `Arctic Wolf` `1F`, `Orca Outrider` `2E`, `Sidewinder Stalker` `2E`) revealed an unmistakable 2-tier cost ladder: **`1E`** for every `0T–1T` bridge (`V`, `Q`, `F`, `U`), cleanly `1E` below Arid's exclusive **`2T`** solo hunter (`Sidewinder Stalker` at `2E`)—and docking a `1E` `Pack` Scout on Gen 3 lets slow `Q+F` Polar Sea pair it with a `2E` Phenomenon on `3E`!
+- Comparing all five Pack I `1E` Prey (`Canopy Finch` `2F→3F`, `Krill Swarm` `2F + 1★ + Perish: Draw 1`, `Marrow Millipede` `2F→3F Saprophyte`, `Dune Jerboa` `1-Socket 2F`, `Dall Ram` `2F/Braced 1`) proved that **all 5 form a razor-balanced horizontal cycle**; nerfing either `Krill Swarm` (3/4 rivals' #1 Keeper!) or `Dall Ram` would break `Q+F` Polar Sea's Gen 2–3 curve.
+- Checking all five Pack II `2-Socket` Predators (`Timber Wolf` `2E 2T Pack`, `Hammerhead Shark` `3E 2T Drift/Nomadic`, `Trapdoor Huntsman` `3E 3T Ambush`, `Caracal Striker` `3E 3T Swift`, `Snow Leopard` `3E 3T Clash-Stress`) confirmed complete cross-set balance with zero further edits required.
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding):**
+  1. **Patch `Orca Outrider` (`POOL_AQUATIC.md #10`) from `2E (1Q+1◇)` → `1E (1Q)`:** Locks all four `0T–1T` `P0-01` `1-Socket` Predators at **`1E`** (`Canopy Owl`, `Orca Outrider`, `Arctic Wolf`, `Marrow Jackal`), cleanly `1E` below Arid's exclusive `2T` `Sidewinder Stalker` (`2E`).
+  2. **Patch `Alkali Saltpan` (`POOL_ARID.md #7`) to Add `Weathered`:** Brings all three Pack II Megaflora into exact 3-way parity (`Giant Kelp` `1★`, `Ancient Permafrost Pine` `Weathered`, `Alkali Saltpan` `Weathered` — all `1E`, `+2E`, `entersExerted`, while still legally accepting voluntary `Solar Surge` Thermal Burst!). Affirms Pack III Megaflora `Cathedral Redwood` (`1V`, `Abundant`, `entersExerted`) and `Titan Corpse-Flower` (`2E`, `entersExerted`, Energy-neutral Ready in Weather).
+  3. **Uphold the 5-Card Pack I `1E` `2F` Prey Cycle & Pack II `2-Socket` Predator Lineup Unchanged:** Keep `Krill Swarm` (`1Q`, `2F`, `1★`, `Perish: Draw 1`) and `Dall Ram` (`1F`, `2F`, `Braced 1`) untouched.
+- **Rationale:** Eliminates accidental parallel-edit drift and creates crisp, teachable vertical and horizontal symmetry across all 5 mono pools.
+- **Standing Precedent (`P1-01`):** *Pack II `1-Socket` Predators cost `1E` (`0–1T`) vs. `2E` (`2T` Arid solo); Pack II Megaflora pay `1E + entersExerted` with 1 in-Pie trait; Pack I `1E` `2-Socket` Prey anchor cleanly at `2F` + 1 crisp Aspect signature.*
+- **Human Designer Escalation:** None — binding card-level harmonization.
+
+---
+
+## [DL-010] Verdant Contested Revisions (`Timber Wolf`, Cleanse Trim, `Silverback Guardian` & `Canopy Shelter` Scope)
+- **Phase:** Phase 1 — Round 4 Adjudication
+- **Status:** `RESOLVED (Binding — Card Stats) / ESCALATED (Canopy Shelter & Immediate Pond Collapse)`
+- **Parties Involved:** Verdant (`V`) vs. Aquatic (`Q`), Arid (`A`), Frigid (`F`), Umbral (`U`)
+
+### 1. Issue & Stakes
+Round 2 audits flagged four high-impact issues in Verdant's pool: `Timber Wolf` hitting `6T` in Epoch II (`+1T` partner bonus), `4`-card Cleanse saturation (`Pollen Bloom` + `Silverback Guardian` stapled ETB Cleanse), `Understory Canopy` wording mimicking global `Weathered`, and `Silverback Guardian` costing `3E` vs. rival `4E` offensive Apex Predators.
+
+### 2. Initial Positions
+- **Verdant (`V`):** Accepted 6 edits directly—trimmed `Timber Wolf` to clean `2E · 2T · Pack`, harmonized `Cathedral Redwood` to `1V + entersExerted`, cut Cleanse from 4 → 2 dedicated Events (replacing `Pollen Bloom` ETB Cleanse with Clear Skies `Bank +1V` and stripping ETB Cleanse from `Silverback Guardian`), clarified *The Timber Pond* collapses **immediately** on Daylight disruption, and narrowed `Understory Canopy` strictly to **Weather Stress & Forage penalties**. Held the line on (1) **`Silverback Guardian` at `3E (2V+1C)`** and (2) **`Understory Canopy` at `≥4` Healthy Flora**.
+- **Aquatic (`Q`):** Requested raising `Silverback Guardian` to `4E` *in addition* to cutting ETB Cleanse.
+- **Arid (`A`) & Frigid (`F`):** Challenged `Understory Canopy` blanking *Whiteout Blizzard* commit taxes, *Polar Vortex* caps, and *Scorching Drought* `Parch` at `≥4` Flora (`A` asked for `≥5` Flora / `Abundant`-only; `F` asked to restrict `Canopy Shelter` to Weather Stress/Forage damage hazards only). Both praised `3E` `Silverback Guardian` (minus ETB Cleanse) as a Top-2 Keeper.
+
+### 3. How the Debate Iterated
+- Verdant adopted Frigid's exact scope narrowing on `Understory Canopy` (*"Weather effects cannot Stress your Organisms or reduce their Forage — does not protect against `Parch`, Stressed Hosts, Energy taxes, or commit caps"*). This completely satisfied Frigid's and Arid's Weather-tax objections without needing to push the threshold to `≥5` Flora (which would lock a Pack II Adaptation out of Gen 4 *New Moon*).
+- On `Silverback Guardian`, stripping ETB Cleanse left a pure `1T / Ward 3 / Displace` defensive body that enters `Acclimating`, generates zero AoE Scare, zero Hunt Bounties, zero Biomass, and loses every Step-1 Clash to Frigid punishers—making `4E` an unfair over-tax compared to `4–5T` offensive Apexes.
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding + Escalate 2 Rules Clarifications to Kevin):**
+  1. **Uphold `Silverback Guardian` at `3E (2V+1C)` (`1T · Ward 3 · Displace`, zero ETB Cleanse).**
+  2. **Uphold `Understory Canopy` at `≥4` Healthy Flora** under its revised, airtight scope (blocking **Weather Stress and Weather Forage penalties only**).
+  3. **Escalate to Kevin (Recommend APPROVE):** Formally codify **(a) Canonical `Canopy Shelter` Scope** in `ASPECT_PIE.md §2, §3.1` and **(b) Immediate Constructed Niche Collapse** in `GDD.md §5` (*"if the maintaining Organism becomes Stressed, `Unfed`, or leaves play during Daylight, the Constructed Niche collapses immediately and committed Creatures return Home without scoring"*).
+- **Rationale:** Preserves Verdant's signature defensive canopy identity without encroaching on `A`/`F`'s `Weathered`, keeps Cleanse disciplined at 2 dedicated Events, and guarantees clean Daylight counterplay against *The Timber Pond*.
+- **Standing Precedent (`P1-02`):** *Purely defensive Apex Predators (`1T / Ward 3`) price cleanly at `3E` below `4–5T` offensive Apexes (`4E`); `Canopy Shelter` shields strictly against Weather Stress & `-F` penalties (never `Parch`, Energy taxes, or commit caps); Constructed Niches collapse immediately on Daylight disruption.*
+- **Human Designer Escalation:** **YES — Recommend Kevin ratify `Canopy Shelter` scope & Immediate Constructed Niche Collapse.**
+
+---
+
+## [DL-011] Arid Contested Revisions (`Martial Eagle` `+2B` Overwhelm & `Red-Dust Haboob` 2-Dusk Fresh Duration)
+- **Phase:** Phase 1 — Round 4 Adjudication
+- **Status:** `RESOLVED (Binding)`
+- **Parties Involved:** Arid (`A`) vs. Aquatic (`Q`), Umbral (`U`), Frigid (`F`), Verdant (`V`)
+
+### 1. Issue & Stakes
+Round 2 audits rightly flagged early-ramp and unblockable-Burn risks in Arid (`Sun-Cracked Scrub` free `+1C` ramp, `0E` `Alkali Saltpan`, `+2T` + `Evaporate` on `Sirocco Break`, `3rd+` Flora `Scorching Drought` prison locks, and `Martial Eagle`'s unblockable Clash-consolation Burn). Two contested points remained after Arid's 7 Round 3 fixes: (1) whether `Martial Eagle` should grant **`+2B` or `+1B`** on Overwhelm, and (2) whether `Red-Dust Haboob` should stay **Fresh 2-Dusk** or be stamped native **`Lingering` (1 Dusk)**.
+
+### 2. Initial Positions
+- **Arid (`A`):** Accepted all 7 core nerfs/reworks (stripped `Sun-Cracked Scrub` ramp, raised `Alkali Saltpan` to `1A`, trimmed `Sirocco Break` to `+1T`, raised `Scorching Drought` to `4th+` Exert, trimmed `Gemsbok Charger`, **deleted `Martial Eagle`'s Clash-consolation Burn**, and replaced `Red-Dust Haboob`'s `-1F` with symmetrical `"All Predators have +1T at Dusk"`). Held firm on **`Martial Eagle` `+2B` Overwhelm** and **2-Dusk Fresh `Red-Dust Haboob`**.
+- **Aquatic (`Q`), Umbral (`U`), Frigid (`F` alt):** Requested cutting `Martial Eagle` Overwhelm Burn from `+2B` → `+1B` (worrying `+1` Hunt Bounty + `+2` Burn = `+3B` in one Niche). Umbral also requested native `Lingering` on `Red-Dust Haboob`.
+
+### 3. How the Debate Iterated
+- Arid demonstrated exact `P0-06` Pack III parity: `Permafrost Reign` (`+2B`), `Blue Whale` (`Gorge 2`), `Primeval Climax` (`+2B`), and `Nocturne Shrike` (`Steal 1` = `2`-pt swing) ALL stack on top of universal `+1B` Hunt Bounties for `+3B`/3-pt swings!
+- More importantly, with Clash-consolation Burn **removed** and `Sirocco Break` trimmed to `+1T`, a bare `4T` `Martial Eagle` deals **zero Overwhelms (`0B` Burn, `0B` Bounty)** into every single rival Aspect's native Epoch III defenses (`Silverback Guardian`, `Musk Ox`/`Woolly Mammoth`, `Blue Whale`, `Nocturne Shrike`/`Trapdoor Huntsman`)—AND pays mandatory `Apex Displace` (destroying an existing Predator!) + `4E (2A+2C)`. Cutting it to `+1B` would make it score no more than Pack II `Caracal Striker` (`3E`, no `Apex Displace`).
+- On `Red-Dust Haboob`, dropping `-1F` in favor of symmetrical `All Predators +1T` eliminated all `New Moon` overlap—and its two-beat Double-Stress lethality (Gen 6 Dusk-Stressed `Exposed` Prey survives Gen 6 → opponent gets a full Gen 7 Daylight window to Cleanse/Recall/`Evaporate`/Forecast before Gen 7 End of Dusk kills Sheltered Stressed units!) literally **requires** 2-Dusk Fresh duration.
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding):**
+  1. **Uphold `Martial Eagle` at `4E · 4T · Swift · Apex Displace` + `+2B` on Overwhelm** (zero Clash consolation).
+  2. **Uphold `Red-Dust Haboob` at Normal Fresh 2-Dusk Duration** (`"All Predators have +1T at Dusk"` + End-of-Dusk Sheltered-Stressed non-`Weathered` kill).
+  3. **Polish Patch (`POOL_ARID.md #16 Crucible Grit`):** Drop the bold `"Impulse 1"` keyword label in favor of clean plain text (*"exile the top card of your Draw Pile; you may play it this Generation"*) since it appears on only 1 card (below `EXECUTIVE.md §III`'s 3-card keyword bar).
+- **Rationale:** Both cards pass the 3-Part Outlier Bar (`Fun × Effort × Identity`) with flying colors once Clash consolation and early ramp are stripped.
+- **Standing Precedent (`P1-03`):** *`P0-06`'s `+2B` Pack III Above-Cap ceiling applies symmetrically alongside universal `+1B` Hunt Bounties provided the payoff is 100% blankable by rival combat defenses; two-beat Dusk-Stress Weather stays normal 2-Dusk Fresh so opponents always get a full Daylight counterplay window.*
+- **Human Designer Escalation:** None — binding set balance ruling (flagged in `PHASE1_EXECUTIVE_BRIEF.md §D` for Kevin's eyeball check as a headline Pack III closer).
+
+---
+
+## [DL-012] Umbral Contested Revisions (`Burying Beetle` `3F` vs. `2F` & `Festering Wound` `Exposed` Predator Targeting)
+- **Phase:** Phase 1 — Round 4 Adjudication
+- **Status:** `RESOLVED (Binding)`
+- **Parties Involved:** Umbral (`U`) vs. Verdant (`V`), Frigid (`F`) *(with `Q`, `A` concurring on `Burying Beetle`)*
+
+### 1. Issue & Stakes
+After Umbral accepted 8 high-impact fixes (`Reaper's Toll` `2U` floor + already-`Stressed` + opposing-Creature Death; `Cordyceps Tendril` `Perish` → top-2-to-Discard; `Mycelial Network` `1U` + non-`Invasive`; `Death-Cap Hopper` Dusk/`Exposed` gate; `Marrow Jackal` locked `1T` + `1U`; `Titan Corpse-Flower` `2E` Energy-neutral; `Festering Wound` cantrip cut; Pack I wording trims), two contested items remained:
+1. Verdant asked to nerf `Burying Beetle` (`Pack I · 2E · 3F · Perish: Flip as Fodder`) down to `2F`.
+2. Frigid floated restricting `Festering Wound` (`2E`, cantrip removed) to `"Exposed Prey"` only, blocking it from targeting committed `Exposed` Predators.
+
+### 2. Initial Positions
+- **Verdant (`V`):** Argued `2E · 3F · Perish: Fodder` power-crept vanilla `2E · 3F` `Woodland Elk` and violated Umbral's *"Weak Raw Forage Ceilings."*
+- **Umbral (`U`):** Proved `Burying Beetle` is Umbral's **ONLY unconditional `3F` Prey across Pack I and Pack II** (dropping it to `2F` lets a single Gen 4 `2T` `Sidewinder Stalker` 1-shot wipe 100% of Umbral's early board!), noted `3/4` rivals (`Q`, `A`, `F`) named it their **#1 Keeper**, and showed Umbral's raw Forage ceiling across all 16 cards stays strictly `3F`. On `Festering Wound`, argued cutting the cantrip already made it an honest 1-for-1 at `2E`, and targeting committed `Exposed` Predators (never Sheltered Home Predators!) is vital counterplay for a zero-`Braced`, zero-Cleanse, zero-`Pack` Aspect.
+
+### 3. How the Debate Iterated
+- Cross-pool comparison confirmed `2E · 3F` + 1 signature keyword is canonical Pack I rate (`F`'s `Tundra Caribou` is `2E · 3F · Weathered`; `V`'s `Canopy Finch` is `1E · 2F→3F`), while `Woodland Elk` thrives inside Verdant's `Abundant` + flock `+1F` + Ward ecosystem. Flipping `Burying Beetle` onto the Flora row also keeps it out of Discard (zero Compost fuel).
+- On `Festering Wound`, trimming it to **7 words (`2E`, zero cantrip)** completely eliminated Frigid's tempo/card-advantage worry while keeping `"Exposed or already-Stressed Creature"` super clean and interactive.
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding):**
+  1. **Uphold `Burying Beetle` untouched at `2E (1U+1) · 3F · Perish: Flip as Fodder`.**
+  2. **Uphold `Festering Wound` untouched at `2E (1U+1) · "Stress target Exposed or already-Stressed Creature."`** (zero cantrip, legal vs. committed `Exposed` Predators).
+- **Rationale:** Protects Umbral's Gen 3–4 survivability against `2T` Predators without breaching Umbral's `3F` raw Forage ceiling, and keeps Pack I interaction lean and memorable.
+- **Standing Precedent (`P1-04`):** *`2E · 3F` + 1 clean keyword is legal Pack I baseline even for weak-Forage Aspects (provided raw base Forage stays capped at `3F` across the pool); `2E` one-shot non-cantrip `Exposed`-Stress Events may legally target committed Predators.*
+- **Human Designer Escalation:** None — binding card-level ruling.
+
+---
+
+## [DL-013] Aquatic & Frigid Revisions + Vocabulary Escalations (`Pelagic Mastery`, `Cleaner Wrasse`, `Boreal Spruce`, `Polar Vortex`, & `Scout X`)
+- **Phase:** Phase 1 — Round 4 Adjudication
+- **Status:** `RESOLVED (Binding — Cards) / ESCALATED (Scout X Formalization)`
+- **Parties Involved:** Aquatic (`Q`), Frigid (`F`), Arid (`A`), Verdant (`V`), Umbral (`U`)
+
+### 1. Issue & Stakes
+Round 2 audits flagged Aquatic's triple-stacking solo `+1F` auras (`Cleaner Wrasse` + `Pelagic Mastery` + `Orca Matriarch`), `Hammerhead Shark` (`2E 3T Drift`), `Orca Matriarch` bouncing Apex Predators, and retroactive Niche take-backs (`Tidal Surge`/`Jet Stream`)—plus Frigid's `Boreal Spruce` (`P0-03` `+1F` stat backdoor), `0E` repeatable `Musk Ox` `Linger`, `Glacier Seal` instant-`Parch` loophole, stacking *Glacial Dominance*, and global `max 2` `Polar Vortex` lock. Both Advocates accepted massive, thorough Round 3 overhauls, leaving four final review checks plus vocabulary formalization (`Scout X` vs. `Mill`/`Impulse`).
+
+### 2. Initial Positions & 3. How the Debate Iterated
+- **Aquatic (`Q`):** Stripped `+1F` completely from `Cleaner Wrasse`, `Pelagic Mastery`, and `Orca Matriarch` (leaving temporary symmetrical `High Tide` as Aquatic's sole persistent solo `+1F`!); reworked `Cleaner Wrasse` into a zero-stat Predator-grooming Reef Nurse (`+1/Gen Scout 1` + ETB Cleanse); bounded `Pelagic Mastery` to `1/Gen` non-`Ambush` `Drift` + `max +2` total `Gorge` Biomass/Gen; fixed `Hammerhead Shark` (`3E 2T`), `Orca Matriarch` (Prey/Parasite bounce only + partnered Overwhelm draw), and `Tidal Surge`/`Jet Stream` (`2E`, Home↔Currents only). Rebutted Arid's ask to restrict `Pelagic Mastery` `Drift` to "Aquatic-only Prey" by citing Executive Criterion #4 (*The 4-Biome Test*) now that `+1F` stacking is gone!
+- **Frigid (`F`):** Reworked `Boreal Spruce` to Gen 2+ Pass-First un-Exerted Energy carry (`+1C` next Dawn — zero stat backdoor, zero net Energy ramp, zero Gen 1 coin-flip!); added `1F` cost to `Musk Ox` Sheltered `Linger`; fixed `Glacier Seal` Mode 2 to Freeze un-Exerted Flora cleanly (closing the `A+F` reverse-`Parch` exploit!); added safe `2nd+` commit floor to `Whiteout Blizzard`; explicitly made *Glacial Dominance* non-stacking (`max +2B/Gen` highest only); and scoped `Polar Vortex` to **`max 2 non-Weathered Creatures per Niche (and max 2 in Currents)`**.
+- **Vocabulary (`V`, `Q`, `F`, `U`):** All endorsed formalizing **`Scout X`** in `GDD.md §2` (used across **5** Aquatic mono cards—clearing the 3-card bar!). Putting top `2` cards into Discard (`Rot-Vein Shelf`, `Cordyceps Tendril`) appears on only 2 cards, and exile-play-this-Gen (`Crucible Grit`) appears on only 1 card.
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding + Escalate `Scout X` to Kevin):**
+  1. **Uphold `Pelagic Mastery` (`1/Gen` cross-Biome non-`Ambush` `Drift` + `max +2` total `Gorge` Biomass/Gen) & `Cleaner Wrasse` rework (`0F`, `0` Pred Sockets, Predator-recovery nurse + `1/Gen Scout 1` + ETB Cleanse):** Zero `P0-03`/`P0-05`/`P0-06` violations; peak 4-Biome modularity!
+  2. **Uphold `Boreal Spruce` (Gen 2+ Pass-First un-Exerted Energy carry `+1C` next Dawn) & `Polar Vortex` (`max 2` non-`Weathered` per Niche / Currents + Named-Slot lock):** Zero net Energy ramp, zero stat backdoor, zero multi-Niche prison lock!
+  3. **Escalate to Kevin (Recommend APPROVE):** Formalize **`Scout X`** in `GDD.md §2` (*"Look at the top `X` cards of your Draw Pile; put any number on the bottom and the rest back on top in any order"*). Keep top-cards-to-Discard (`Mill`) and exile-play-this-Gen (`Impulse`) as **plain text** (below the 3-card keyword bar).
+- **Rationale:** Rewards exemplary Round 3 self-discipline from both Aquatic and Frigid, locks global non-stacking Above-Cap hygiene across the entire set, and keeps `GDD.md`'s vocabulary razor-lean.
+- **Standing Precedent (`P1-05`):** *Global non-stacking caps apply to Above-Cap Adaptation/Weather combos (`Glacial Dominance` highest-only `≤+2B/Gen`; `Pelagic Mastery` `≤+2` total `Gorge`/Gen); `Drift` shifting operates strictly Home↔Currents (zero retroactive Niche take-backs); `Scout X` is a canonical utility verb while `<3`-card verbs stay plain text.*
+- **Human Designer Escalation:** **YES — Recommend Kevin formalize `Scout X` in `GDD.md §2`.**
+
 
 

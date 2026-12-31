@@ -26,8 +26,9 @@ import type {
 } from './types';
 
 export const DEFAULT_BIOMASS_GOAL = 24;
+export const STARTING_HAND_SIZE = 7;
 export const DAWN_DRAW_COUNT = 1;
-export const MAX_HAND_LIMIT = 8;
+export const MAX_HAND_LIMIT = 9;
 
 // Per-action log collector so actionHistory captures 100% of log lines even after state.log's 90-line cap
 let activeActionLogSink: string[] | null = null;
@@ -226,8 +227,8 @@ export function createGame(opts: CreateGameOptions): GameState {
   shuffleInPlace(state.nicheDecks.epoch2, state);
   shuffleInPlace(state.nicheDecks.epoch3, state);
 
-  drawCards(state, state.players.p1, 5);
-  drawCards(state, state.players.p2, 5);
+  drawCards(state, state.players.p1, STARTING_HAND_SIZE);
+  drawCards(state, state.players.p2, STARTING_HAND_SIZE);
   ensureOpeningPlant(state, state.players.p1);
   ensureOpeningPlant(state, state.players.p2);
 

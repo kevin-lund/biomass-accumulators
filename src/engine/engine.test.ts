@@ -26,7 +26,7 @@ import {
 } from './engine.ts';
 import { evaluateCardBudget } from './powerBudget.ts';
 
-test('v0.12 createGame initializes 0 Biomass, Epoch I, 5-card hands with >=1 Plant, Draw 1 Dawn, and 24 Biomass goal', () => {
+test('v1.0 createGame initializes 0 Biomass, Epoch I, 7-card hands with >=2 Plants, Draw 1 Dawn, and 24 Biomass goal', () => {
   const state = createGame({
     p1Name: 'Aris',
     p2Name: 'Mara',
@@ -40,10 +40,10 @@ test('v0.12 createGame initializes 0 Biomass, Epoch I, 5-card hands with >=1 Pla
   assert.equal(state.players.p1.biomass, 0);
   assert.equal(state.players.p1.epoch, 1);
   assert.equal(getHandRefillTarget(state.players.p1.epoch), 1);
-  assert.equal(state.players.p1.hand.length, 5);
-  assert.equal(state.players.p2.hand.length, 5);
-  assert.ok(state.players.p1.hand.some(id => CARDS[id].kind === 'Plant'), 'Opening 5 must guarantee >=1 Plant');
-  assert.ok(state.players.p2.hand.some(id => CARDS[id].kind === 'Plant'), 'Opening 5 must guarantee >=1 Plant');
+  assert.equal(state.players.p1.hand.length, 7);
+  assert.equal(state.players.p2.hand.length, 7);
+  assert.ok(state.players.p1.hand.filter(id => CARDS[id].kind === 'Plant').length >= 2, 'Opening 7 must guarantee >=2 Plants');
+  assert.ok(state.players.p2.hand.filter(id => CARDS[id].kind === 'Plant').length >= 2, 'Opening 7 must guarantee >=2 Plants');
 });
 
 test('physical food-chain links snap immediately when host Plant is Stressed; only Nomadic creatures can Migrate (Option A)', () => {
@@ -1389,7 +1389,8 @@ test('v0.12 Draw-Pile-Only Pack Injection, Free Evolution Rummage, and 0->1->1->
   assert.equal(NICHES.sunlit_clearing.biomassPool, 2);
   assert.equal(NICHES.sunlit_clearing.bountyKey, 'biomass_only');
 
-  // Put a marker card in P1's discardPile to prove Evolution does NOT reshuffle discard into drawPile!
+  // Trim P1 hand to 4 (simulating normal Gen 1–2 plays) & put a marker card in discardPile to prove Evolution does NOT reshuffle discard into drawPile!
+  state.players.p1.hand = state.players.p1.hand.slice(0, 4);
   state.players.p1.discardPile = ['flash_heat'];
   const drawLenBefore = state.players.p1.drawPile.length;
 
@@ -1399,7 +1400,7 @@ test('v0.12 Draw-Pile-Only Pack Injection, Free Evolution Rummage, and 0->1->1->
   assert.equal(state.generation, 3);
   assert.deepEqual(state.activeNiches, ['tidal_pool'], 'Gen 3 must open single Transitional Niche (Tidal Pool)');
   assert.deepEqual(state.players.p1.discardPile, ['flash_heat'], 'Evolution MUST NOT merge discardPile into drawPile!');
-  assert.equal(state.players.p1.drawPile.length, drawLenBefore + 9 - 1, 'drawPile should gain 9 Pack II cards minus 1 Dawn Draw');
+  assert.equal(state.players.p1.drawPile.length, drawLenBefore + 9 - 1, 'drawPile gains 9 Pack II cards minus 1 additional Dawn Draw (alongside 1 guaranteed Pack II card = 2 total)');
   assert.equal(state.players.p1.pendingEvolutionRummage, true, 'Evolution must unlock Free Rummage');
 
   // Use Free Evolution Rummage -> pitches 1, draws 1, does NOT pass turn!

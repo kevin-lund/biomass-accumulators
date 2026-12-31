@@ -1,7 +1,7 @@
 # Biomass Accumulators — Canonical 5-Aspect Pie & Phenomena Charter
 
-> **Status:** Locked Canonical Design Reference (v1.0 — Dec 31, 2026)  
-> **Scope:** Governs all future Biologist design, card creation, keyword allocation, Phenomena rules, and 4-Track Power Budget weights.
+> **Status:** Locked Canonical Design Reference (v1.1 — Phase 0 Council & Human Designer Ratified)  
+> **Scope:** Governs all Biologist design, ground-up card creation, keyword allocation, Phenomena rules, and future Power Budget calibration.
 
 ---
 
@@ -15,23 +15,25 @@
 ### Universal Baseline (Every Aspect Gets This)
 - Complete 3-tier ecosystem (`Flora`, `Prey`, `Predators`) and all three `Phenomena` (`Events`, `Weather`, `Adaptations`).
 - Active participation in **contesting Niches** (no pure solitaire "ignore the board" Aspect), even when Aspects profit from Niches differently.
-- Universal `Peat` (`+1C · 0S`) and `Fodder` (`0E · 1◇`) pitching.
-- Selective access to **`Displace`** (flavored per Aspect's geometry).
+- Universal `Peat` (`+1E · 0S`) and `Fodder` (`0E · 1◇`) `1/Gen` manual pitching.
+- Access to **`Displace`** in `V`, `Q`, `A`, and (late/heavy) `F` — **explicitly ZERO innate `Displace` in Umbral (`U`)** so pairing `U` with a `Displace` Aspect creates emergent Dual-Aspect `Perish` succession engines.
 
 ### Core Universal Rules & Guardrails
-1. **Double-Stress Natural Death → `Fodder`:**
-   - Stressing an already-Stressed **Creature** kills it *(Plants never die from Stress — they stay Stressed and regrow at Dawn)*.
-   - Whenever a Creature **dies** (Double-Stress, self-sacrifice, starved Parasite, or lethal decay — **NOT** `Displace` or Bounce), it **flips face-down onto its owner's Flora row as `Fodder` (`0E · 1◇`)**.
-   - *Design rationale:* Creates organic mortality without 1-shot combat blowouts, zero Energy ramp, and softens losses by recycling nutrients back into soil.
-2. **Renamed / Refined Core Keywords:**
-   - **`Braced X`** *(replaces binary `Hardy`)*: Reduces incoming Predator Threat applied to this Prey at Dusk by `X`. Keeps Double-Stress interactive via non-Threat disruption while giving Frigid clean, legible armor math.
-   - **`Weathered`** *(replaces `Drought-Hardy`)*: Immune to Weather and `Parch` effects. Shared natively by Arid and Frigid to break parity under hostile climates.
+1. **Natural Mortality, `Perish` & Umbral-Exclusive Soil-on-Death:**
+   - Stressing an already-Stressed **Creature** kills it *(Flora never dies from Stress — it stays Stressed and regrows at Dawn)*.
+   - A Creature **dies** via **Double-Stress, Sacrifice/Cull, Starved/Cleansed `Invasive`, Lethal Decay, or `Displace`/`Apex Displace`** *(NOT Bounce/Recall)*.
+   - Dead Creatures go straight to their **owner's Discard Pile (Decompose)** by default — firing any **`Perish`** trigger *(Strict 3-Aspect Cut: **`U` Primary**, **`Q` & `A` Secondary**, **`0` in `V` & `F`**)*. Turning into **`Fodder` (`0E · 1◇`)** or **`entersExerted` Typed `U` Flora** on death is **Umbral-exclusive**.
+   - **Post-Dock `Displace` Timing:** Incoming Creature satisfies all sockets & completes docking **before** the Displaced Creature's `Perish` trigger resolves.
+2. **Renamed / Refined Core Keywords & Universal Actions:**
+   - **`Braced X`** *(replaces binary `Hardy`)*: Reduces incoming Predator Breakthrough Threat applied to this Prey at Dusk by `X`.
+   - **`Weathered`** *(replaces `Drought-Hardy`)*: Immune to Weather hazards and `Parch`. Shared natively by Arid and Frigid to break parity under hostile climates.
+   - **`Prune` (`1E` + Stress Host, Daylight Action):** Universal release valve starving an attached `Invasive` Parasite to its owner's Discard Pile (legal on `Exerted` Flora; Thermal Burst & `Displace` starve for free; Cleanse starves with `0` Host Stress).
 3. **Hard Mechanical Guardrails (All 5 Aspects):**
-   - **No Active Combat/Removal Abilities on Plants** (`PLANT_ACTIVE_ABILITY` ban).
+   - **No Active Combat/Removal Abilities on Flora** (`PLANT_ACTIVE_ABILITY` ban).
    - **No Cheap Repeatable Removal** across any Aspect (repeatable Home-zone sniping is banned; sniping belongs in one-shot Events or tightly gated effects).
-   - **Unanchored-Only Hostile Bounce:** Returning an opposing organism to hand may *only* target an organism with **zero dependent creatures docked on top of it** (never backdoor-nuking an entire 3-tier chain). Friendly Recall/Bounce stays legal on unanchored own units.
-   - **`Abundant` Flora-Only Norm:** `Abundant` (`2` Food Sockets) belongs almost exclusively to **Verdant Flora**. `Abundant` Prey is ultra-rare globally (never in Verdant, never common) because it short-circuits the Prey layer.
-   - **Early Evolution:** Explicitly tabled for now; Evolution remains tied to the Epoch schedule (Gen 3 → Epoch II, Gen 6 → Epoch III).
+   - **Unanchored-Only Hostile Bounce:** Returning an opposing organism to hand may *only* target an organism with **zero dependent creatures docked on top of it** *(legally targets an `Invasive` Parasite on your board)*. Friendly Recall/Bounce stays legal on unanchored own units.
+   - **`Abundant` Flora-Only Norm:** `Abundant` (`2` Food Sockets) belongs primarily to **Verdant Flora** (`entersExerted` in Pack I). `Abundant` Prey is ultra-rare globally (never in Verdant, never common).
+   - **No Early Evolution:** Evolution remains tied strictly to the Epoch schedule (Gen 3 → Epoch II, Gen 6 → Epoch III).
 
 ---
 
@@ -74,56 +76,56 @@ Because Adaptations are permanent, instant, and require `0` Sockets, they repres
 
 ### Aspect 1/5: Verdant (`V`) — *The Living Canopy*
 - **0. North Star:** Sunlit climax forest & mutualism. *Grow wide through abundant sockets and habitat engineering, then out-flank rivals across more Niches than they can defend.*
-- **1. Food-Web Geometry:** **Tall Flora Base → Wide, Teeming Fauna Web.** Comfortably sustains `3–5` active Prey via `Abundant` Flora, reclaimed `Peat`/`Fodder`, and Megaflora. Uses selective constructive `Displace` (*Beaver Dam*) to build lasting habitats. **No `Abundant` Prey.**
+- **1. Food-Web Geometry:** **Tall Flora Base → Wide, Teeming Fauna Web.** Comfortably sustains `3–5` active Prey via `Abundant` Flora (`entersExerted` in Pack I), reclaimed `Peat`/`Fodder`, and Megaflora. Uses constructive `Displace` to build lasting habitats (and crack partner `Perish` triggers in Dual-Aspect Biomes). **No `Abundant` Prey; ZERO `Perish`.**
 - **2. Rule-Breaking License:**
-  - Exclusive primary home of **`Abundant` Flora** (`2` Food Sockets) & **Reclaiming `Peat`/`Fodder`** into typed Flora.
-  - Primary home of **Constructed Niches** (*The Timber Pond* — adding a 3rd Niche to stretch enemy defenses).
-  - Shared primary **`Pack`** Predators + unique **Defensive Ward Predators** (`0–1T`, *"reduce opposing Threat here by X"* — protects wide Prey without granting proactive AoE Scare).
-  - Conditional **Climax Engine Biomass** (Dusk Biomass gated on healthy, unbroken structures/chains).
+  - Exclusive primary home of **`Abundant` Flora** (`2` Food Sockets) & **Reclaiming `Peat`/`Fodder`** into typed Flora (one-shot, `entersExerted`).
+  - Primary home of **Constructed Niches** (max `1/player`, `2B` Pack II / `3B` Pack III, Healthy Engineer maintained).
+  - Shared primary **`Pack`** Predators + unique **Defensive Ward Predators** (`0–1T`, **Step-2 Breakthrough Absorption**: *"reduce opposing Breakthrough Threat here by X"* — never Step-1 Clash `-T`).
+  - Conditional **Climax Engine Biomass** (`+1B` Pack II / `+2B` Pack III gated on unbroken Canopy & contesting `≥2` Niches).
 - **3. Niche & Scoring Axis:** **Multi-Niche Coverage** (contesting 2–3 Niches at once so rival 1-Predator defenses can't cover all fronts), flock/neighbor Forage buffs, Shared Grazing, and Climax Engine payoffs.
-- **4. Interaction Pattern:** Structural & defensive — reshaping the Niche map, **Cleanse / Healing** to negate rival Stress before Double-Stress kills, and `Pack`/Ward Predator protection.
+- **4. Interaction Pattern:** Structural & defensive — reshaping the Niche map, single-target non-repeatable **Cleanse** to negate rival Stress before Double-Stress kills, Canopy Shelter (Weather-only), and `Pack`/Ward Predator protection.
 - **5. Tempo & Information Posture:** Transparent, proactive, snowballing midrange engine. Takes many constructive actions (often passes second). Modest card flow tied strictly to ecosystem breadth milestones.
 - **6. Defining Mechanical Blind Spots:**
   - **Weak Solo Predator Threat** (cannot drop cheap high-`T` solo bullies; relies on `Pack` or `0–1T` Ward Guardians).
-  - **No Direct Stress / `Parch` Removal** (weak offensive reach against lone megafauna).
+  - **No Direct Stress / `Parch` Removal & Zero `Perish`** (Preservation foil to Umbral).
   - **Low Mobility** (no `Swift`, no `Drift`, no `Nomadic`).
 
 ---
 
 ### Aspect 2/5: Aquatic (`Q`) — *The Living Tide*
 - **0. North Star:** Flexibility, fluid movement, universal life-support (*"All life needs water"*), and tall tidal inevitability. *Stay unpinnable with sheltered reef supports and fluid currents, then sweep Niches with colossal, AoE-resistant megafauna.*
-- **1. Food-Web Geometry:** **Sheltered Home Support Fauna → Tall Solo Megafauna (Direct Foil to Verdant).** Small reef symbionts stay Sheltered at Home giving passives (and letting Predators recover from Stress!) while leaving the Niche clear for **1 massive Harvester** — culminating in **3-Socket, `0`-Predator-Socket Apex Prey** (*Blue Whale*, *Whale Shark*) or upward-`Displace` chains (*Krill Swarm → Whale*). **Zero `Abundant` Plants; zero Energy Banking.**
+- **1. Food-Web Geometry:** **Sheltered Home Support Fauna → Tall Solo Megafauna (Direct Foil to Verdant).** Small reef symbionts stay Sheltered at Home giving passives (and letting Predators recover from Stress!) while leaving the Niche clear for **1 massive Harvester** — culminating in **3-Socket, `0`-Predator-Socket Apex Prey** (`5–6F + Gorge 2`) or upward-`Displace` chains (*Krill → Whale*) with **Secondary `Perish`** (`1–2` cards: Scout/Draw 1, Rehydrate, Forecast Steering). **Zero `Abundant` Plants; zero Energy Banking.**
 - **2. Rule-Breaking License:**
-  - Primary home of **`Drift`** (hovering in Currents; *open identity, hidden destination*), **`Nomadic`** (fluid dodging/re-docking), and **Friendly Recall / Positional Shifting**.
-  - Primary home of **Lone Giant / Solo-Prey Niche Payoffs** (*"If this is your only Prey here..."*) and **3-Socket, `0`-Predator-Socket Apex Prey** + primary **`Gorge`**.
-  - **Universal Support / Omni-Water Fixing:** Water Flora & Sheltered Supports providing flexible/omni-aspect Energy or Sockets and Rehydration/Cleanse (`S`).
-  - Shared primary **`Pack`** Predators (*Orca Pods*).
+  - Primary home of **`Drift`** (hovering in Currents = **Exposed**; *open identity, hidden destination*; Daylight commits claim Named Slots first), **`Nomadic`** (fluid dodging/re-docking), and **Friendly Recall / Positional Shifting**.
+  - Primary home of **Lone Giant / Solo-Prey Niche Payoffs** (*"If this is your only Prey here..."*) and **3-Socket, `0`-Predator-Socket Apex Prey** + primary **`Gorge`** (`1` Pack II → `2` Pack III).
+  - **Universal Support / `1★` Omni-Water Fixing:** `1★` Universal Food Socket (strictly `1` socket, never `Abundant`) + Sheltered Supports (max 1 Pack II `1-Socket` `0F / 0` Pred-Socket Reef Symbiont) & Rehydration/Cleanse (`S`).
+  - Shared primary **`Pack`** Predators (incl. Pack II `1-Socket` `1T` `Pack` Scout) + Secondary **`Perish`** (`1–2` trophic succession cards).
 - **3. Niche & Scoring Axis:** Dropping **one colossal, mobile Harvester** into the highest-value Niche to shrug off `-2T` AoE Scare and **`Gorge`** the whole pool, plus last-second **`Drift`** steals after the opponent commits their Predator.
-- **4. Interaction Pattern:** Positional & reactive — unanchored Bounce, slot shifts, Friendly Recall to dodge Stress, `Drift` commitment standoffs, and `Pack` double-teams. *(No repeatable Home sniping.)*
+- **4. Interaction Pattern:** Positional & reactive — unanchored Bounce, slot shifts, Friendly Recall to dodge Stress, `Drift` commitment standoffs, Forecast-only **`Jet Stream`**, and `Pack` double-teams. *(No repeatable Home sniping; zero `Drift + Ambush` cards.)*
 - **5. Tempo & Information Posture:** Slippery, reactive tempo → late-game inevitability. **Open Identity, Hidden Destination** (`Drift` foil to Umbral's `Ambush`). Card flow via **Scouting & Deck Selection** rather than reckless draw.
 - **6. Defining Mechanical Blind Spots:**
   - **No Direct Stress / `Parch` / Burn Attrition.**
   - **No `Abundant` Flora** (cannot multiply sockets to go wide).
-  - **No Turn 1–2 `Swift` / `1-Socket` Rush** (early Prey are low-Forage Home supports).
+  - **No Turn 1–2 `Swift` / `1-Socket` Rush** (zero Pack I `1-Socket` Prey).
   - **No `Braced X`** (survives by dodging & giant Forage buffers, not armor).
 
 ---
 
 ### Aspect 3/5: Umbral (`U`) — *The Unseen Cycle*
-- **0. North Star:** The unknown, cycles of death & regrowth, and parasitism. *Weaponize hidden threats, rival sockets, Stressed hosts, and Double-Stress `Fodder` death so every setback — yours or theirs — fuels your rise.*
-- **1. Food-Web Geometry:** **Cyclical & Parasitic (High Turnover + Borrowed Roots).** Treats its own board as compost (self-sacrifice, cannibalistic `Displace`, upgrading dead `Fodder` into typed `U` soil) while extending sideways onto the opponent's board via **Invasive Parasites**. Solitary, concealed Predators (zero `Pack`).
+- **0. North Star:** The unknown, cycles of death & regrowth, and parasitism. *Weaponize hidden threats, rival sockets, Stressed hosts, and `Perish` mortality so every setback — yours or theirs — fuels your rise.*
+- **1. Food-Web Geometry:** **Cyclical & Parasitic (High Turnover + Borrowed Roots).** Treats its own board as compost via **Sacrifice / Cull outlets** and **Primary `Perish`** (`~4–6` cards — exclusive **`Fodder` (`0E · 1◇`)** in Pack I–II & **`entersExerted` Typed `U` Flora** in Pack II–III!) while extending sideways onto the opponent's board via **Invasive Parasites**. **ZERO innate `Displace`** (so partnering `U` with `V`/`Q`/`A`/`F` `Displace` creates emergent Dual-Aspect `Perish` engines!). Solitary, concealed Predators (zero `Pack`).
 - **2. Rule-Breaking License:**
-  - Primary home of **`Ambush`** (face-down from hand straight into a Niche while visibly tethered to Hosts — *hidden identity*).
-  - Primary home of **Invasive Parasites** (*Cuckoo*, *Lamprey*, *Cordyceps* — breaking the "own board only" socket rule to clog/curse rival hosts).
-  - Primary home of **Saprophytes** (breaking the "Healthy Host only" rule — docking onto & thriving on **Stressed Hosts**).
-  - Primary harvester of **Double-Stress Natural Death → `Fodder`** (triggering deaths via self-sacrifice & conditional wounded-finishers, upgrading `Fodder` into `U` Flora, and **Shared Decompose Compost Digestion** using *either* player's discard pile as nutrients).
-  - Primary home of **Parasitic Siphon / Steal Biomass**.
-- **3. Niche & Scoring Axis:** Forcing opponent misallocation against hidden `? Prey` vs `? Pred` `Ambush` traps, siphoning Biomass off rival wins/hosts, and grinding down rival sockets while recycling dead bodies.
-- **4. Interaction Pattern:** Psychological, parasitic & opportunistic — open-Energy `Ambush` pressure, Parasite socket-clogging/curses, and **conditional finishers** (*"Stress target already-Stressed or Exposed creature"*) that organically push wounded units into Double-Stress `Fodder` death without being unconditional hard removal.
-- **5. Tempo & Information Posture:** Deceptive, grinding mid-to-late tempo. **Hidden Identity** *(foil to Aquatic's Hidden Destination)*. Card flow via **Decompose Recursion / Composting** (treating Decompose as a resource/second hand). Holds Energy open late to threaten `Ambush`.
+  - Primary home of **`Ambush`** (face-down from hand straight into a Niche with honest visible Home tethers: Flora=Prey, Prey=Pred — hiding **Card Identity, Stats & Dusk Triggers** within shared Energy bands; retreats Home face-up if `Unfed`; zero `2E` high-Forage Pack I `Ambush`).
+  - Primary home of **`Invasive` Parasites** (Pack II+ `≥2E` on Flora; clog/curse rival sockets; universal `Prune` counterplay; starve to Owner's Discard Pile).
+  - Primary home of **Saprophytes** (host-state expansion: may dock onto & stay fed on **Stressed Hosts**, surviving Dawn regrowth seamlessly, plus max 1 Pack II `1-Socket` `1T` Saprophyte Predator).
+  - **Primary owner of `Perish` (~4–6 cards):** Exclusive **`Fodder` / `entersExerted` Typed `U` Flora** on death, **exclusive Retaliatory Exposed-Creature Stress**, and **Shared Decompose Compost** (exiling/consuming cards from *either* Discard Pile as finite nutrients).
+  - Primary home of **Parasitic Siphon** (Pack II **Dusk Pool Interception** → Pack III earned **`Steal 1 Biomass`**).
+- **3. Niche & Scoring Axis:** Forcing opponent misallocation against hidden `Ambush` identity/stat/trigger bluffs, siphoning Biomass off rival wins/hosts, and grinding down rival boards via Double-Stress & `Perish`.
+- **4. Interaction Pattern:** Psychological, parasitic & opportunistic — open-Energy `Ambush` pressure, Parasite socket-clogging/curses, Storm-Parasite (`While any Weather is Active`), and **conditional wounded finishers** (*"Stress target already-Stressed or Exposed creature"*) pushing wounded units into Double-Stress death.
+- **5. Tempo & Information Posture:** Deceptive, grinding mid-to-late tempo. **Hidden Identity** *(foil to Aquatic's Hidden Destination)*. Card flow via **Decompose Recursion / Composting**. Holds Energy open late to threaten `Ambush`.
 - **6. Defining Mechanical Blind Spots:**
   - **Weak Raw Forage Ceilings** (loses honest stat wars if bluffs are called).
-  - **No `Braced X` & No Cleanse / Chain Protection** (recycles losses instead of preventing them; tethered `Ambush` hosts snap easily).
+  - **No `Braced X`, No Cleanse / Chain Protection, & ZERO Innate `Displace`.**
   - **No `Abundant`, No `Pack`, No `Swift` Rush.**
   - **Dependency / Setup Tax** (Parasites need rival Hosts; Saprophytes/finishers need Stressed boards).
 
@@ -131,39 +133,39 @@ Because Adaptations are permanent, instant, and require `0` Sockets, they repres
 
 ### Aspect 4/5: Arid (`A`) — *The Crucible of Scarcity*
 - **0. North Star:** Urgency, high-risk thermal burst, harsh scarcity Stax, and "life finds a way" grit. *Strike before anyone else is set up, dry out the battlefield with heat and scarcity, and squeeze Biomass out of every clash and scrap.*
-- **1. Food-Web Geometry:** **Lean, Fragile, Low-to-the-Ground Pyramid.** Runs fast `1-Socket` speedsters balanced by structural downsides (e.g., *Jerboa*: `0` Predator Sockets) and lean `1A + 1◇` Prey. Solves late-game slots via aggressive `Displace` / `Apex Displace`, self-burn turnover, and Epoch III **"Thriving in Scarcity"** (living directly off `Peat`/`Fodder` and harsh boards). Solitary, fast, high-Threat Predators (zero `Pack`).
+- **1. Food-Web Geometry:** **Lean, Fragile, Low-to-the-Ground Pyramid.** Runs fast Pack I `1-Socket` speedsters (`1–2F`, **`0` Predator Sockets**) and lean `1A + 1◇` Prey. Solves late-game slots via aggressive **`Displace` / `Apex Displace`** paired with **Secondary `Perish`** (`2–3` cards: Floating `+1A` Energy, `Parch`, Predator `+1T` Frenzy, Impulse/Rummage — zero Creature-Stress, zero Burn-on-death!), self-burn turnover, and Epoch III **Scarcity Grit**. Solitary, fast, high-Threat Predators (zero `Pack`; exclusive Pack II `1-Socket` `2T` Lean Solo Hunter `≥2E`; no `5T+Swift+Apex Displace` triple-stack).
 - **2. Rule-Breaking License:**
-  - Primary home of **`Swift`** (bypassing `Acclimating` to grab Gen 2–3 Niches and First-into-Slot bonuses) & **`1-Socket` Speedsters** (with real downsides).
-  - Primary home of **Thermal Burst** (stressing own Healthy Plants for immediate `+1A/+2A` Energy) paired with secondary **Scorched-Earth `Nomadic`** (migrating off your own burned/Parched Plants!).
-  - Primary home of **`Scavenge`** (scoring Biomass even on Niche losses) & **Predation Burn / Extra Hunt Bounties**, plus secondary **`Gorge`**.
-  - Primary home of **`Parch` & Resource/Scarcity Stax** (drying out Flora/Energy and Dusk heat Weather like *Sandstorm* that threatens Double-Stress Death) + shared primary **`Weathered`** to break parity.
-  - Epoch III **Scarcity Grit** (docking on `Peat` / thriving on barren or empty-hand boards).
-- **3. Niche & Scoring Axis:** Early Gen 2–3 Niche grabs, First-into-Slot bonuses, relentless chip via `Scavenge`, and high-Threat Predator Hunt Bounties/Burn before slower engines stabilize.
+  - Primary home of **`Swift`** (bypassing `Acclimating` to grab Gen 2–3 Niches and First-into-Slot bonuses) & **`1-Socket` Speedsters** (`0` Predator Sockets).
+  - Primary home of **Thermal Burst** (stressing own Healthy Flora for immediate `+1A/+2A` Energy — also starving attached `Invasive` Parasites for free!) paired with secondary **Scorched-Earth `Nomadic`**.
+  - Primary home of **`Scavenge`** (fires on Losses and Ties) & **Predation Burn / Extra Hunt Bounties** (zero unconditional face-burn Events), plus secondary **`Gorge`** & secondary **`Perish`**.
+  - Primary home of **`Parch` & Resource/Scarcity Stax**, exclusive **`Evaporate`** (clearing Active Weather early while preserving queued Forecast), and shared primary **`Weathered`**.
+  - Epoch III **Scarcity Grit** (docking on `Peat` / thriving on barren or lean-hand boards).
+- **3. Niche & Scoring Axis:** Early Gen 2–3 Niche grabs, First-into-Slot bonuses, relentless chip via `Scavenge`, and fast high-Threat Predator Hunt Bounties before slower engines stabilize.
 - **4. Interaction Pattern:** Proactive hostility — `Parch` economy squeezes, symmetrical Heat Weather pushing wounded Prey into Double-Stress Death, and fast Threat forcing opponents onto the back foot.
 - **5. Tempo & Information Posture:** Hyper-proactive, open, telegraphed first-mover aggro/tempo. Spends Energy aggressively up front. **Weakest net card draw in the game** (frantic rummaging/impulse only).
 - **6. Defining Mechanical Blind Spots:**
   - **Worst Net Card Advantage / Draw** (runs dry fast in long matches without a paired Aspect).
   - **No Cleanse & No `Braced X`** (`Weathered` only protects against Weather/`Parch`, never combat Scare or Decay).
   - **No `Abundant` Flora & No `Pack`.**
-  - **Self-Inflicted Chain Fragility** (Thermal Burst temporarily leaves own units `UNFED`).
+  - **Self-Inflicted Chain Fragility** (Thermal Burst temporarily leaves own units `Unfed`).
 
 ---
 
 ### Aspect 5/5: Frigid (`F`) — *The Glacial Bastion*
 - **0. North Star:** Stoic endurance, glacial tempo Stax, patient Initiative mastery, and punishing polar apexes. *Freeze the pace of the match with lockouts and blizzards, absorb incoming Threat with `Braced` phalanxes, and dominate late through patience and retaliation.*
-- **1. Food-Web Geometry:** **Compact, Fortified, Immovable Armored Core.** Fewer, durable, defensive-tall Prey (*Musk Ox*, *Walrus*, *Adélie Penguin*) that stay relevant from early to late game — immovable walls rather than wide floods (`V`) or mobile solo sweepers (`Q`). Topped by punishing Polar Apex Predators plus secondary **`Pack`** (*Arctic Wolves*).
+- **1. Food-Web Geometry:** **Compact, Fortified, Immovable Armored Core.** Fewer, durable, defensive-tall Prey (`Braced 1→2→3` with honest Forage taxes; `Braced + Weathered` banned in Pack I, max 1 `B1+W` Pack II, max 1 `B2+W` Pack III) topped by punishing Polar Apex Predators plus secondary **`Pack`** (incl. Pack II `1-Socket` `1T` `Pack` Scout) and 1–2 Pack II–III heavy Territorial `Displace` closers. **ZERO `Perish`** (Endurance/Stasis foil).
 - **2. Rule-Breaking License:**
-  - Exclusive primary home of **`Braced X`** (reduces incoming Predator Threat on this Prey by `X`, shielding Frigid phalanxes from Dusk Scare and Double-Stress Death).
-  - Primary home of **Glacial Tempo Stax & Lockouts** (*Glacier Seal* sealing a Niche/Slot, Freeze/Exert disruption, symmetrical Blizzard friction) + shared primary **`Weathered`** to break parity.
-  - Primary home of **Clash Punishment** (*Snow Leopard* — breaking the "defeated Predator goes unscathed" rule by Stressing the losing opposing Predator, threatening Double-Stress Death!).
-  - Primary home of **Pass-First / Initiative & Hibernation Payoffs** (*Winter Reserve*, *Hibernation Den* — earning draw, Cleanse, or buffs by passing early / sheltering).
+  - Exclusive primary home of **`Braced X`** (reduces incoming Predator Breakthrough Threat by `X`; zero permanent blanket `Braced` buffs).
+  - Primary home of **Glacial Tempo Stax & Lockouts** (`Glacier Seal`: empty Niche only, ≥1 open floor, max `1` sealed/Gen, `≥2E` 1-Gen Event; Freeze/Exert disruption; symmetrical Blizzard friction), primary **`Linger`** on Weather, and shared primary **`Weathered`**.
+  - Primary home of **Clash Punishment** (Stressing the losing opposing Predator in a Step-1 Clash — strictly `2-Socket` Predators).
+  - Primary home of **Pass-First / Initiative & Hibernation Payoffs** (gated off random Gen 1 coin-flips) + ***Glacial Dominance*** (`+1B` Pack II / `+2B` Pack III, max `1/Gen`, when winning a Niche with **`0` opposing surviving Prey**).
   - Secondary **`Pack`** Predators.
-- **3. Niche & Scoring Axis:** Shrinking the map (sealing one Niche/Slot) so opponents must collide with Frigid's fortified lane, winning cleanly behind `Braced X` Prey walls, and cashing **Uncontested Niche** payoffs (*Glacial Dominance*).
-- **4. Interaction Pattern:** Symmetrical Tempo Stax, choke-point lockouts, and brutal combat retaliation (Clash-Stressing Predators, blanking AoE Scare).
-- **5. Tempo & Information Posture:** Deliberate, open, patient control. **Masters of Hard Passing First** to seize Initiative and trigger restraint-gated card advantage (*Winter Reserve*).
+- **3. Niche & Scoring Axis:** Shrinking the map (sealing one empty Niche/Slot) so opponents must collide with Frigid's fortified lane, winning cleanly behind `Braced X` Prey walls, and cashing ***Glacial Dominance*** clean-sweep payoffs.
+- **4. Interaction Pattern:** Symmetrical Tempo Stax, interactive Initiative choke-point races (`Glacier Seal`), Weather `Linger`, and brutal combat retaliation (Clash-Stressing Predators, blanking AoE Scare).
+- **5. Tempo & Information Posture:** Deliberate, open, patient control. **Masters of Hard Passing First** to seize Initiative and trigger restraint-gated card advantage.
 - **6. Defining Mechanical Blind Spots:**
-  - **Zero Tempo Acceleration & Worst Mobility** (NO `Swift`, NO `1-Socket` rush, NO `Drift`, NO `Nomadic`, NO burst Energy).
-  - **No `Abundant` Flora & Poor Multi-Niche Width** (struggles against 2–3 open Niches without Lockout).
+  - **Zero Tempo Acceleration & Worst Mobility** (NO `Swift`, NO `1-Socket` Prey, NO `Drift`, NO `Nomadic`, NO burst Energy).
+  - **No `Abundant` Flora, Poor Multi-Niche Width, & Zero `Perish`.**
   - **No Direct Biomass Burn / Siphon / `Scavenge`** (must win Niches cleanly; vulnerable to early Biomass deficits).
   - **Vulnerable to Non-Threat Disruption** (`Braced X` blocks Predator Threat only — still vulnerable to `Parch`, Parasites, and non-combat Decay).
 
@@ -175,31 +177,33 @@ Because Adaptations are permanent, instant, and require `0` Sockets, they repres
 
 | Mechanic / Rule-Break | `V` Verdant | `Q` Aquatic | `U` Umbral | `A` Arid | `F` Frigid |
 |---|:---:|:---:|:---:|:---:|:---:|
-| **`Abundant` Flora** *(2 Sockets)* | **P** | — | — | — | — |
-| **Constructed Niches** | **P** | — | — | — | — |
-| **Cleanse / Healing** | **P** | **S** *(Rehydrate)* | — | — | **S** *(Hibernate)* |
-| **Defensive Ward Predators** *(`0–1T`)* | **P** | — | — | — | — |
+| **`Abundant` Flora** *(2 Sockets; Pack I `entersExerted`)* | **P** | — | — | — | — |
+| **Constructed Niches** *(1/player; 2B P2 / 3B P3)* | **P** | — | — | — | — |
+| **Cleanse / Healing** *(single-target, non-repeatable)* | **P** | **S** *(Rehydrate)* | — | — | **S** *(Hibernate)* |
+| **Defensive Ward Predators** *(Step-2 Breakthrough)* | **P** | — | — | — | — |
 | **`Drift` & Friendly Recall** | — | **P** | — | — | — |
-| **Lone Giant / 3-Socket Apex Prey** | — | **P** | — | — | — |
-| **Sheltered Supports & Omni-Water Fixing** | — | **P** | — | — | — |
+| **Lone Giant / 3-Socket Apex Prey** *(`≤6F + Gorge 2`)* | — | **P** | — | — | — |
+| **Sheltered Supports & `1★` Omni-Water Fixing** | — | **P** | — | — | — |
 | **`Pack` Predators** | **P** | **P** | — | — | **S** |
 | **`Nomadic`** | — | **P** *(dodge)* | — | **S** *(scorched earth)* | — |
-| **`Gorge`** *(over cap on win)* | — | **P** | — | **S** | — |
-| **`Ambush`** *(hidden from hand)* | — | — | **P** | — | — |
-| **Invasive Parasites** *(rival sockets)* | — | — | **P** | — | — |
-| **Saprophytes & Death/`Fodder` Harvest** | — | — | **P** | — | — |
+| **`Gorge`** *(over cap on win: `1` P2 / `2` P3)* | — | **P** | — | **S** | — |
+| **`Displace` / `Apex Displace`** *(Counts as Death)* | **S** *(constructive)* | **P** *(upward)* | — | **P** *(outcompete)* | **S** *(Pack II–III heavy)* |
+| **`Perish`** *(Death-Trigger; 3-Aspect Cut)* | — | **S** *(1–2 trophic)* | **P** *(4–6: Flora/Stress)* | **S** *(2–3: +1A/Parch)* | — |
+| **`Ambush`** *(honest visible tethers; zero `Drift+Ambush`)* | — | — | **P** | — | — |
+| **`Invasive` Parasites** *(`Prune` valve; Discard death)* | — | — | **P** | — | — |
+| **Saprophytes & `Perish` `Fodder`/Flora** | — | — | **P** | — | — |
 | **Conditional Wounded Finishers & Siphon** | — | — | **P** | — | — |
 | **`Swift` & `1-Socket` Speedsters** | — | — | — | **P** | — |
-| **Thermal Burst** *(stress own Plant)* | — | — | — | **P** | — |
+| **Thermal Burst** *(stress own Flora)* | — | — | — | **P** | — |
 | **`Scavenge` & Predation Burn** | — | — | — | **P** | — |
 | **`Parch` & Resource Stax** | — | — | — | **P** | — |
 | **`Weathered`** *(Weather/`Parch` proof)* | — | — | — | **P** | **P** |
-| **`Braced X`** *(reduce Threat by `X`)* | — | — | — | — | **P** |
-| **Niche/Slot Lockout & Glacial Stax** | — | — | — | — | **P** |
+| **`Braced X`** *(reduce Breakthrough by `X`)* | — | — | — | — | **P** |
+| **Niche/Slot Lockout (`Glacier Seal`) & Glacial Stax** | — | — | — | — | **P** |
 | **Clash-Stressing Defeated Predators** | — | — | — | — | **P** |
-| **Pass-First / Initiative Payoffs** | — | — | — | — | **P** |
+| **Pass-First / Initiative & *Glacial Dominance*** | — | — | — | — | **P** |
 | **Weather: Clear Skies / Canopy Shelter** | **P** | — | — | — | — |
-| **Weather: Forecast Steering (`Jet Stream`)** | — | **P** | — | — | — |
+| **Weather: Forecast Steering (`Jet Stream` — Forecast only)** | — | **P** | — | — | — |
 | **Weather: Storm-Parasite Payoffs** | — | — | **P** | — | — |
 | **Weather: Early Clear (`Evaporate`)** | — | — | — | **P** | — |
 | **Weather: `Linger` *(1-Time Extend)*** | — | — | — | — | **P** |

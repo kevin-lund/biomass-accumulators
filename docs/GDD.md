@@ -1,6 +1,6 @@
-# Biomass Accumulators — Living Game Design Document (v1.0)
+# Biomass Accumulators — Living Game Design Document (v1.1)
 
-> **Status:** Canonical Rules Spine (v1.0 — Clean-Room Reference)  
+> **Status:** Canonical Rules Spine (v1.1 — Phase 0 Council & Human Designer Ratified)  
 > **Companion Document:** [docs/ASPECT_PIE.md](ASPECT_PIE.md) *(Canonical 5-Aspect Identity Sheets, Phenomena Guardrails, Keyword Allocation Matrix, and 10 Dual-Aspect Biomes).*  
 > **Scope:** Authoritative core rules, game loop, combat/scoring math, resource economy, and keyword definitions. Intentionally contains **zero legacy card lists or legacy Biologist kits** so set design starts cleanly from first principles.
 
@@ -13,12 +13,12 @@
 ### Core Design Tenets
 1. **Pyramid Food Chains (2-Socket Baseline):** Organisms physically **dock and tether** onto the organisms feeding them (`Flora → Prey → Predator`). By default, Creatures require **2 Food Sockets** (e.g., `1<Aspect> + 1◇` or `2<Aspect>`), naturally creating a pyramid-shaped ecosystem where every Prey and Apex Predator feels earned—not spammed.
 2. **Interactive Victory ("Niches = Combat, Direct Biomass = Burn"):** Creatures generate **`0` passive Victory Points** just for sitting on your board. To reach **24 Biomass**, your ecosystem must venture into shared **Niches** to harvest Biomass Pools, overwhelm rival Prey for Hunt Bounties, or assemble fragile, conditional Aspect engines.
-3. **3-Tier Ecological Stress & Natural Mortality:**
+3. **3-Tier Ecological Stress, Natural Mortality & `Perish`:**
    - **Flora (Economy):** Disrupted via **`Parched`** traps; Stressed Flora snaps upward links (rendering dependents `Unfed` without Stressing them) and regrows automatically at Dawn. **Flora never dies from Stress.**
    - **Prey (Tempo / Scoring):** Dusk-Stressed Prey miss 1 full Generation of contesting.
-   - **Predators (Defense / Disruption):** Stressed Predators only recover at Dawn if at least 1 linked Prey stayed **Sheltered** at Home.
-   - **Double-Stress Natural Death → `Fodder`:** Stressing an already-Stressed **Creature** kills it, flipping it face-down onto its owner's Flora row as **`Fodder` (`0E · 1◇`)**—creating organic mortality while recycling nutrients back into the soil.
-4. **3-Epoch Deck Evolution:** Matches evolve across **3 Epochs** (Gen 1–2 Epoch I → Gen 3–5 Epoch II → Gen 6+ Epoch III). Rather than flooding hands every turn, players open with **7 cards**, draw **1/Gen in Epoch I → 2/Gen in Epochs II–III**, and inject new Evolution Packs straight into their **Draw Pile** alongside **1 guaranteed new-Pack card** and **1 free Evolution Rummage**.
+   - **Predators (Defense / Disruption):** Dusk-Stressed Predators skip the immediate Dawn and recover at the following Dawn **only if ≥1 linked Prey stayed Sheltered at Home** during that skipped Generation.
+   - **Natural Mortality & `Perish`:** A Creature **dies** via **Double-Stress** *(taking Stress while already Stressed)*, **Sacrifice / Cull**, **Starved / Cleansed `Invasive` Parasite**, **Lethal Decay**, or **`Displace` / `Apex Displace`** *(NOT Bounce or Recall)*. Dead Creatures go to their **owner's Discard Pile (Decompose)** by default—triggering any **`Perish`** ability on that Creature *(e.g., Umbral-exclusive `Perish` cards that flip onto the Flora row as `Fodder` or Typed `U` Flora!)*.
+4. **3-Epoch Deck Evolution:** Matches evolve across **3 Epochs** (Gen 1–2 Epoch I → Gen 3–5 Epoch II → Gen 6+ Epoch III). Players open with **7 cards**, draw **1/Gen in Epoch I → 2/Gen in Epochs II–III**, and inject new Evolution Packs straight into their **Draw Pile** alongside **1 guaranteed new-Pack card** and **1 free Evolution Rummage**.
 5. **The Spare-Energy Phenomena Loop:** Because Food-Socket geometry naturally paces how quickly Creatures hit the board, players routinely have spare **Energy** to invest in **Events** *(Now)*, **Weather** *(Medium-Term Dawn-Fade + Forecast + `Lingering`)*, and **Adaptations** *(Permanent personal biology)*.
 6. **Strictly Dual-Aspect Biologists (10 Real-World Biomes):** Every Biologist combines **2 of the 5 Aspects** (`V`, `Q`, `U`, `A`, `F`) and swaps to **1 single active Epoch ability** at a time across Epochs I, II, and III.
 
@@ -34,20 +34,21 @@
 | **Epoch (`I`, `II`, `III`)** | The 3 escalating chapters of a match (**Gen 1–2 Epoch I**, **Gen 3–5 Epoch II**, **Gen 6+ Epoch III**), governing Pack unlocks, Dawn Draw (`1 → 2`), Niche Biomass stakes, and each Biologist's active ability. |
 | **Initiative** | Turn order in Daylight. Whichever player **Hard Passes first** in a Generation claims Initiative for the next Generation. |
 
-### Card Types & Universal Pitch Flora
+### Card Types, Socket Symbols & Universal Pitch Flora
 | Term | Definition |
 | :--- | :--- |
 | **Aspect** | One of the 5 ecological affinities: **Verdant (`V`)**, **Aquatic (`Q`)**, **Umbral (`U`)**, **Arid (`A`)**, and **Frigid (`F`)**. Cards have 1 Aspect (~75–80% of the set) or 2 Aspects (~20–25% Biome signposts). |
 | **Flora (Plant)** | Tier 1 Organism (**`1/Gen`** play limit). **Exerts** for Aspect **Energy** (`+1E`, or `+2E` Megaflora whose unspent change floats as Colorless Energy for the Generation) and opens **1 Food Socket** (`2` if **`Abundant`**) above it. Enters Ready unless marked `entersExerted`. Never carries active combat/removal abilities. |
+| **`1★` (Omni-Water Socket)** | **1 Universal Food Socket** *(Aquatic exclusive)* that satisfies any single Aspect requirement. Strictly **1 socket** (distinct from Verdant's `2`-socket `Abundant`). |
 | **`Peat` (`+1E · 0S`)** | Universal face-down Pitch Flora (`1/Gen` Flora play): discard any card from hand face-down to create a `Peat` that exerts for **`+1` Colorless Energy**, **`0` Aspect fixing**, and **`0` Food Sockets**. |
-| **`Fodder` (`0E · 1◇`)** | Universal face-down Pitch Flora (`1/Gen` Flora play) — AND what every dead Creature turns into: produces **`0` Energy**, but opens **`1` Neutral `◇` Food Socket** (satisfies the neutral socket of any `1<Aspect> + 1◇` Prey). |
-| **Prey** | Tier 2 Creature. Physically **docks** onto Healthy Plant Food Sockets (**2-Socket baseline**: typically `1<Aspect> + 1◇` or `2<Aspect>`). Primary Niche **Harvesters** via **`Forage` (`F`)**; opens **1 Predator Socket** above it (`0` on Lone Giant / 3-Socket Apex Prey). |
-| **Predator** | Tier 3 Creature. Physically **docks** onto Healthy Prey Food Sockets (**2-Socket baseline**). Territorial Niche **Hunters & Bodyguards** via **`Threat` (`T`)** (1 Predator per player per Niche unless **`Pack`**). |
+| **`Fodder` (`0E · 1◇`)** | Universal face-down Pitch Flora (`1/Gen` Flora play) — AND created exclusively by select Umbral **`Perish`** abilities: produces **`0` Energy**, but opens **`1` Neutral `◇` Food Socket** (satisfies the neutral socket of any `1<Aspect> + 1◇` Prey). |
+| **Prey** | Tier 2 Creature. Physically **docks** onto Healthy Plant Food Sockets (**2-Socket baseline**: typically `1<Aspect> + 1◇` or `2<Aspect>`). Primary Niche **Harvesters** via **`Forage` (`F`)**; opens **1 Predator Socket** above it (`0` on Lone Giant / 3-Socket Apex Prey & Pack I `1-Socket` Arid speedsters). |
+| **Predator** | Tier 3 Creature. Physically **docks** onto Healthy Prey Food Sockets (**2-Socket baseline**; Pack II+ differentiated `1-Socket` specialists per Aspect Pie). Territorial Niche **Hunters & Bodyguards** via **`Threat` (`T`)** (1 Predator per player per Niche unless **`Pack`**). |
 | **Event** | One-shot **Phenomenon** (`0` Food Sockets) — immediate tactical swing during Daylight, then discarded. |
 | **Weather** | Global **Phenomenon** (`0` Food Sockets) — alters table-wide rules via the **1 Active + 1 Forecast** sky slots (see Section 7). |
 | **Adaptation** | Permanent **Phenomenon** (`0` Food Sockets) — attaches to your Biologist for the rest of the match as evolved biology, subject to the 4 Hard Bans (see Section 7). |
 
-### Organism States & Zones
+### Organism States, Actions & Zones
 | Term | Definition |
 | :--- | :--- |
 | **Biomass** | Permanent accumulated Victory Points. **First player to `24` Biomass at Census wins** (tiebreaker: higher Biomass; then tie). Creatures provide **`0` passive Biomass** on their own. |
@@ -55,9 +56,11 @@
 | **Acclimating** | Summoning sickness on freshly played Creatures: until your next Dawn, an Acclimating Creature **cannot Contest Niches, `Drift`, activate Exert abilities, OR serve as an open Food Socket to host upper-tier Creatures**. Bypassed by **`Swift`** and **`Ambush`**. |
 | **Exerted** | Tapped for Energy (Flora) or an activated ability this Generation. **Still maintains its Food Links** and refreshes automatically at Dawn if Healthy. |
 | **Parched** | Armed trap placed on a Flora by opponent disruption: if the Flora is already Exerted it **Stresses immediately**; otherwise it remains `Parched` for the Generation and **Stresses the instant you Exert it**! |
-| **Stressed** | Deactivated state that snaps upward Food Links and starves any `Invasive` Parasite on that host. Taking a **2nd Stress while already Stressed kills a Creature** → flips into **`Fodder` (`0E · 1◇`)** on its owner's Flora row. (Flora never dies from Stress.) |
-| **Unfed (Dormant)** | State of a Creature whose lower Food Link snapped because a host became Stressed. Cannot Contest, activate abilities, or satisfy prerequisites until its host recovers (or if **`Nomadic`**, until it Migrates to open sockets). Being `Unfed` does **not** count as `Stressed`. |
-| **Sheltered / Exposed** | **Sheltered** = safe at Home in your food chain (and able to nurse a Stressed Predator docked above it!). **Exposed** = committed to a central **Niche** (or Currents) for the Generation. |
+| **Stressed** | Deactivated state that snaps upward Food Links and starves any `Invasive` Parasite on that host. Taking a **2nd Stress while already Stressed kills a Creature** (sending it to its owner's Discard Pile and firing any **`Perish`** trigger). Flora never dies from Stress. |
+| **Unfed (Dormant)** | State of a Creature whose lower Food Link snapped because a Host became Stressed **or a supporting Prey died** *(Orphaned Predators never cascade-die; they become `Unfed` and automatically re-tether once a matching Healthy, Acclimated Prey socket is open)*. Mid-Daylight Flora Stress (`Parch`/Thermal Burst) immediately renders committed non-`Weathered` dependents `Unfed` (`0F`/`0T`, no `Gorge`/`Scavenge`, retreats Home; an `Unfed` `Ambush` flips face-up and retreats Home). Being `Unfed` does **not** count as `Stressed`. |
+| **`Cleanse`** | Removes **`Stressed`**, removes **`Parched`** (on Flora), and starves any attached **`Invasive`** Parasite (to its owner's Discard Pile). **Never** clears `Acclimating` or `Exerted`. Cleansing a Stressed Flora during the same Daylight symmetrically regrows it and immediately wakes its `Unfed` dependents! |
+| **`Prune`** | Universal Daylight Action (`1E` + **Stress the Host**, legal even on an `Exerted` Healthy Flora): starves an attached **`Invasive`** Parasite on your board (sending it to its owner's Discard Pile). *(Note: Stressing a parasitized Flora via Thermal Burst or `Displace`ing a parasitized Creature also starves the Parasite for free; Unanchored Bounce may also target an `Invasive` Parasite on your board.)* |
+| **Sheltered / Exposed** | **Sheltered** = safe at Home in your food chain (and able to nurse a Stressed Predator docked above it!). **Exposed** = committed to a central **Niche** OR hovering in central **Currents (`Drift`)** for the Generation. |
 
 ---
 
@@ -68,18 +71,19 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
 | Keyword | Rules Meaning |
 | :--- | :--- |
 | **`Swift`** | Enters Ready — skips `Acclimating` (can Contest Niches and host Predators on the same Generation). |
-| **`Ambush`** | Play face-down **straight from hand** into an open Niche slot (paying Energy & docking onto matching Home sockets immediately; hides **identity** until Dusk; bypasses `Acclimating`). |
-| **`Drift`** | Commit face-up to central **Currents** during Daylight, then assign to any unlocked Niche simultaneously at Dusk (open identity, hidden **destination**). |
+| **`Ambush`** | Play face-down **straight from hand** into an open Niche slot, paying real Energy upfront and visibly docking onto matching Home sockets (**Flora tether = Prey, Prey tether = Predator**; hides Card Identity, Stats & Dusk Triggers until Dusk; bypasses `Acclimating`). If an `Ambush` Creature becomes `Unfed` before Dusk, it flips face-up and retreats Home as `Unfed`. **Never combined with `Drift` on the same card.** |
+| **`Drift`** | Commit face-up to central **Currents** during Daylight (counts as **Exposed** — does not nurse Stressed Predators), then assign simultaneously to any unlocked Niche at Dusk (must drop if an unlocked Niche exists). Daylight-committed Creatures always claim Named Slot bonuses before Dusk `Drift` drops. |
 | **`Braced X`** | Reduces incoming Predator Breakthrough Threat applied to this Prey at Dusk by **`X`** *(e.g. `Braced 1`, `Braced 2`, `Braced 3`)*. |
 | **`Weathered`** | Immune to Weather hazards and `Parch`. Stays fed even while a linked Arid/Frigid Flora is Stressed. |
-| **`Abundant`** | Provides **`2` Food Sockets** instead of `1` (can feed two separate Creatures OR satisfy both sockets of a 2-Socket Creature alone). Flora-only norm (ultra-rare on Prey globally; never on Verdant Prey). |
+| **`Abundant`** | Provides **`2` Food Sockets** instead of `1` (can feed two separate Creatures OR satisfy both sockets of a 2-Socket Creature alone). Flora-only norm (ultra-rare on Prey globally; never on Verdant Prey; Pack I `Abundant` Flora `entersExerted`). |
 | **`Pack`** | Bypasses the 1-Predator-per-Niche territorial cap — may join alongside another friendly Predator in the same Niche. |
 | **`Nomadic`** | May **Migrate** once per Generation during Daylight to open matching Healthy Food Sockets. (Sockets are otherwise locked.) |
-| **`Invasive`** | Deploys onto a **rival's** open Food Socket as an on-board Parasite. Occupies the slot and cannot Contest; starves into **`Fodder`** on the host's board if its host is Stressed or Cleansed. |
+| **`Invasive`** | Deploys onto a **rival's** open Food Socket as an on-board Parasite (Flora-targeting Parasites are Pack II+, `≥2E`). Occupies the slot and cannot Contest; starves to its **owner's Discard Pile** if its Host is Stressed, Cleansed, or `Prune`d (`1E` + Stress Host). |
 | **`Gorge X`** | If you **win** this Niche and this Prey survives (`>0F`), harvest **`+X` bonus Biomass ABOVE the Niche Pool cap**. |
-| **`Scavenge`** | If you do **not** win this Niche and this Prey survives (`>0F`), still skim **`+1` bonus Biomass ABOVE the Niche Pool cap**. |
-| **`Displace`** | *Optional:* When playing this Creature, you may Decompose a friendly same-kind Creature at Home to free its sockets (still requires any remaining open socket; transfers docked upper-tier dependents when valid). Does **not** create `Fodder`. |
-| **`Apex Displace`** | *Mandatory:* **Must** Decompose a friendly same-kind Creature at Home to enter play, freeing its sockets (still requires any remaining open socket). Does **not** create `Fodder`. |
+| **`Scavenge`** | If you do **not** win this Niche **(Losses and Ties)** and this Prey survives (`>0F`), still skim **`+1` bonus Biomass ABOVE the Niche Pool cap**. |
+| **`Displace`** | *Optional:* When playing this Creature, you may kill (Decompose) a friendly same-kind Creature at Home to free its sockets. **Counts as Death** (triggers **`Perish`**!). **Post-Dock Timing & Safety:** The incoming Creature must legally satisfy all required sockets *(existing open sockets + target's freed sockets)*, transfer any docked dependents onto valid open sockets *(illegal if a dependent would have no legal socket)*, and complete docking **BEFORE** the Displaced Creature's `Perish` trigger resolves. |
+| **`Apex Displace`** | *Mandatory:* **Must** kill (Decompose) a friendly same-kind Creature at Home to enter play, following the exact same Death, safety, and Post-Dock timing rules as **`Displace`**. |
+| **`Perish`** | Triggers whenever this Creature **dies** *(via Double-Stress, Sacrifice/Cull, Starved/Cleansed `Invasive`, Lethal Decay, or `Displace`/`Apex Displace` — NOT Bounce/Recall)*. Owned strictly by **Umbral (`U` Primary)**, **Aquatic (`Q` Secondary)**, and **Arid (`A` Secondary)** — **zero** in Verdant (`V`) and Frigid (`F`). *(Note: An Umbral `Perish` card that flips onto the Flora row as `Fodder` or `U` Flora stays on board instead of entering Discard.)* |
 | **`Lingering`** | A Weather stamped **`Lingering`** cannot be made to `Linger` again and **always fades** after its Dusk. *(When `Linger` is applied to a fading Weather during Daylight, it skips tonight's fade—holding back any Forecast—then fades after next Dusk.)* |
 
 ---
@@ -103,10 +107,10 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
 - **1 Flora Play / Generation:** Each Generation you may play **1 real Flora** OR pitch any card face-down as **`Peat` (`+1E · 0S`)** or **`Fodder` (`0E · 1◇`)**.
 - **Strategic Energy Payment:** Playing cards costs **Energy** (Colorless + Aspect Pips, or `anyOf` dual pips). Players explicitly see and may customize which Flora they Exert—critical because Exerting a `Parched` Flora Stresses it and snaps the chain above it.
 - **Floating Energy:** Megaflora (`+2E`) and Energy rituals leave unspent change in your **Floating Energy** pool until Dusk (resets at Dawn; banked Dusk Energy arrives cleanly at next Dawn).
-- **Baseline Pyramid Tempo:** Because Flora is `1/Gen`, Creatures require `2` Sockets, and `Acclimating` blocks both contesting and hosting:
+- **Baseline Pyramid Tempo:** Because Flora is `1/Gen`, baseline Creatures require `2` Sockets, and `Acclimating` blocks both contesting and hosting:
   - **Gen 1:** Play Flora #1 *(0 Niches — pure setup)*.
-  - **Gen 2:** Play Flora #2 → dock first `2`-Socket Prey *(Acclimating; 1 small Rush Niche open for curve-breakers like `Swift`, `Abundant`, or `1`-Socket speedsters)*.
-  - **Gen 3 (Epoch II):** First Prey contests Niche 1; play Flora #3.
+  - **Gen 2:** Play Flora #2 → dock first `2`-Socket Prey *(Acclimating; 1 small Rush Niche open for curve-breakers like `Swift` or Arid `1`-Socket speedsters)*.
+  - **Gen 3 (Epoch II):** First Prey contests Niche 1; play Flora #3; Pack II **`1-Socket` Specialist / `Pack` / Ward Predators** may dock onto your Acclimated Prey *(waking Gen 4)*.
   - **Gen 4:** Play Flora #4 → dock second Prey *(2 Niches now active)*.
   - **Gen 5:** First `2`-Socket Predator docks onto your two Acclimated Prey *(Acclimating)*.
   - **Gen 6+ (Epoch III):** Apex Predators, 3-Socket Megafauna, Weather wars, and Adaptations close out the race to **24 Biomass**.
@@ -118,10 +122,10 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
 1. **Dawn (Automatic Recovery, Weather Rollover & Evolution):**
    - Clear `Acclimating`, `Exerted`, `Parched`, and unbanked Floating Energy; deliver any banked Dusk Energy.
    - **3-Tier Stress Recovery:**
-     - *Flora:* All Stressed Flora regrow to Healthy (waking `Unfed` dependents).
+     - *Flora:* All Stressed Flora regrow to Healthy (waking `Unfed` dependents; Saprophytes docked on them stay fed seamlessly).
      - *Prey:* Dusk-Stressed Prey clear their skip flag and stay Stressed 1 full Gen; Daylight-Stressed Prey recover if fed.
-     - *Predators:* Skip immediate Dawn if Dusk-Stressed; otherwise recover **only if ≥1 linked Prey stayed Sheltered at Home** during the previous Generation.
-   - **Weather Rollover:** Active Weather fades if it was active at Dawn or if a Forecast is waiting—**unless** it was made to `Linger` tonight (which delays the Forecast 1 Gen, then hard-fades next Dusk). If active Weather fades, any queued Forecast rolls in as active at Dawn (1 full Gen).
+     - *Predators:* A Dusk-Stressed Predator (Stressed Gen N) skips Gen N+1 Dawn (staying Stressed all Gen N+1), then recovers at Gen N+2 Dawn **iff ≥1 linked Prey stayed Sheltered at Home during Gen N+1**.
+   - **Weather Rollover:** Active Weather fades if it was active at Dawn or if a Forecast is waiting—**unless** it was made to `Linger` tonight (which delays the Forecast 1 Gen, then hard-fades next Dusk). If active Weather fades (or skies were cleared early via `Evaporate`), any queued Forecast rolls in as active at Dawn (1 full Gen).
    - **Epoch Evolution (Gen 3 & Gen 6):** Swap Biologist ability, deliver 1 guaranteed Pack card, shuffle Pack into Draw Pile, unlock Free Evolution Rummage.
    - **Dawn Draw:** Draw `1` (Epoch I) or `2` (Epochs II–III) + Bonus Dawn Draws.
    - **Deal Active Niches** following the Early Niche Ramp:
@@ -130,9 +134,9 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
      - **Gen 3:** `1` Transitional Niche *(3 Biomass Pool)*
      - **Gen 4–5:** `2` Epoch II Niches *(4 Biomass Pools)*
      - **Gen 6+:** `2` Epoch III Niches *(5–6 Biomass Pools)*
-     - *(Plus any active **Constructed Niche** maintained on the board.)*
+     - *(Plus any active **Constructed Niche** maintained on the board — max 1 per player, `2B` Pack II / `3B` Pack III.)*
 2. **Daylight (Alternating 1-Action Turns):**
-   - Starting with the **Initiative** player, players alternate taking **1 Action** (Play Flora / Pitch `Peat` or `Fodder`, Dock Creature, Cast Phenomenon, Commit Creature to Niche or `Drift`, Activate Ability, `Nomadic` Migrate, Evolution Rummage, or **Hard Pass**).
+   - Starting with the **Initiative** player, players alternate taking **1 Action** (Play Flora / Pitch `Peat` or `Fodder`, Dock Creature, Cast Phenomenon, Commit Creature to Niche or `Drift`, Activate Ability, `Nomadic` Migrate, `Prune` Parasite, Evolution Rummage, or **Hard Pass**).
    - Once you **Hard Pass**, you take no more actions this Generation; the **first player to Hard Pass** earns Initiative for the next Generation. Daylight ends when both players have Hard Passed.
 3. **Dusk Showdown (Niche Resolution):**
    - Resolve simultaneous `Drift` drops (from Currents into unlocked Niches) and flip face-down `Ambush` cards.
@@ -145,7 +149,7 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
 
 ## 6. Dusk Niche Showdown & Scoring Math
 
-Each active Niche has a **Biomass Pool** (`2–6` Biomass), an optional **Utility Bounty** for the Niche winner (e.g., Cleanse, Bonus Dawn Draw, Banked Energy), and **Named Slots** (granting small tactical bonuses to the first eligible Creature committed there).
+Each active Niche has a **Biomass Pool** (`2–6` Biomass), an optional **Utility Bounty** for the Niche winner (e.g., Cleanse, Bonus Dawn Draw, Banked Energy), and **Named Slots** (granting small tactical bonuses to the first eligible Daylight-committed Creature placed there).
 
 ### Territorial 1-Predator Limit
 - Each player may commit at most **1 Predator per Niche** (bypassed only by **`Pack`**).
@@ -153,13 +157,14 @@ Each active Niche has a **Biomass Pool** (`2–6` Biomass), an optional **Utilit
 
 ### 4-Step Niche Resolution Order
 1. **Step 1 — Predator Clash (1v1 Standoff):**
-   - Sum each side's total Predator **Threat (`T`)** (modified by Named Slots, Defensive Ward reductions, and buffs).
+   - Sum each side's total Predator **Threat (`T`)** (modified by Named Slots and buffs).
    - Compare totals: **Winning Predator Breakthrough Threat = `max(0, Winner_T - Loser_T)`**.
    - **Loser stays Unscathed by default** (Stressing a defeated Predator in a Clash is a specific Frigid/card mechanic, not a base rule).
-2. **Step 2 — Per-Prey AoE Scare & Hunt Bounty:**
-   - Apply the winning Predator's **Breakthrough Threat** simultaneously as an **AoE reduction** against **each opposing Prey's Forage (`F`)** in that Niche, minus each Prey's **`Braced X`** armor:
-     - `Effective_Forage = max(0, Base_Forage - max(0, Breakthrough_T - Braced_X))`
-   - Any opposing Prey reduced to **`0` Effective Forage** is **Overwhelmed → Stressed** *(Dusk-Stressed; or **killed into `Fodder`** if somehow already Stressed!)*.
+2. **Step 2 — Per-Prey AoE Scare, Defensive Ward Absorption & Hunt Bounty:**
+   - First subtract any **Defensive Ward Absorption** on the defending side from the winning Predator's Breakthrough Threat: `Net_Breakthrough = max(0, Breakthrough_T - Ward_Absorb)`. *(Wards strictly reduce Step-2 Breakthrough, never Step-1 Clash Threat!)*
+   - Apply `Net_Breakthrough` simultaneously as an **AoE reduction** against **each opposing Prey's Forage (`F`)** in that Niche, minus each Prey's **`Braced X`** armor:
+     - `Effective_Forage = max(0, Base_Forage - max(0, Net_Breakthrough - Braced_X))`
+   - Any opposing Prey reduced to **`0` Effective Forage** is **Overwhelmed → Stressed** *(Dusk-Stressed; or **killed** if somehow already Stressed!)*.
    - **Flat Hunt Bounty:** If the winning Predator overwhelms **≥1** opposing Prey in that Niche, its controller earns a flat **`+1` Biomass Hunt Bounty** *(regardless of whether it scared 1 Prey or 4 Prey)*.
 3. **Step 3 — Surviving Prey Harvest (Carrying Capacity + Margin Sweep + Shared Grazing):**
    - Sum each side's surviving **`Effective_Forage`** (`f1`, `f2`).
@@ -171,7 +176,7 @@ Each active Niche has a **Biomass Pool** (`2–6` Biomass), an optional **Utilit
        2. **Shared Grazing:** Any remaining Pool splits **1-for-1 round-robin** (Winner first, then Loser) until the Pool is empty or a player hits their `Effective_Forage` Carrying Capacity.
 4. **Step 4 — Above-Cap Prey Payoffs (`Gorge` & `Scavenge`):**
    - **`Gorge X`:** Each surviving (`>0F`) `Gorge X` Prey on the **winning** side harvests **`+X` bonus Biomass ABOVE the Pool cap**.
-   - **`Scavenge`:** Each surviving (`>0F`) `Scavenge` Prey on the **non-winning** side harvests **`+1` bonus Biomass ABOVE the Pool cap**.
+   - **`Scavenge`:** Each surviving (`>0F`) `Scavenge` Prey on a **non-winning** side **(Losses and Ties)** harvests **`+1` bonus Biomass ABOVE the Pool cap**.
 
 ---
 
@@ -182,13 +187,13 @@ Each active Niche has a **Biomass Pool** (`2–6` Biomass), an optional **Utilit
 - **Core Fade Rule:** *Active Weather fades after Dusk if it was active at Dawn, or if a Forecast is waiting.*
   - **Cast into Clear Skies (Fresh):** Active immediately; survives tonight's Dusk → flips to `activeAtDawn` at Dawn → fades after its 2nd Dusk *(2 Dusks total)*.
   - **Cast into Active Weather (Forecast):** Never erases today's Weather before Dusk. Queues in **Forecast**, causing the active Weather to fade tonight; rolls in at Dawn for **1 full Generation** (`activeAtDawn = true`, fades after that Dusk). A 3rd Weather replaces the Forecast.
-- **`Linger` / `Lingering`:** Prevents a fading Weather from fading tonight *(holding back any queued Forecast for 1 Gen)* and stamps it **`Lingering`**. **`Lingering` Weather always fades after its next Dusk and cannot Linger again** *(still clearable early by direct clear effects)*.
-- **5-Aspect Weather Interaction Pie:**
-  - **Arid (`A`):** Evaporate / clear active Weather early (even `Lingering`).
-  - **Frigid (`F`):** Primary **`Linger`** (stall a fading storm 1 final Gen).
-  - **Aquatic (`Q`):** Jet Stream (manipulate / steer the Forecast slot).
-  - **Verdant (`V`):** Canopy Shelter & Clear Skies payoffs.
-  - **Umbral (`U`):** Storm-Parasite payoffs (triggers under *any* active Weather).
+- **`Linger` / `Lingering`:** Prevents a fading Weather from fading tonight *(holding back any queued Forecast for 1 Gen)* and stamps it **`Lingering`**. **`Lingering` Weather always fades after its next Dusk and cannot Linger again** *(still clearable early by Arid `Evaporate`)*.
+- **5-Aspect Weather Interaction Pie (5-Way Sky Compact):**
+  - **Arid (`A`) — `Evaporate`:** Exclusively clears Active Weather early (even `Lingering`), yielding Clear Skies tonight while leaving any queued Forecast intact for Dawn.
+  - **Frigid (`F`) — `Linger`:** Primary owner of stalling a fading Weather 1 final Gen.
+  - **Aquatic (`Q`) — `Jet Stream`:** Strictly manipulates the **Forecast** slot (Divert/Flush, Swap/Replace, Scout; never erases an Active Weather before Dusk).
+  - **Verdant (`V`) — `Canopy Shelter` & Clear Skies:** Shields structured Canopy against hostile Weather hazards only (never `Parch`/Stressed hosts).
+  - **Umbral (`U`) — `Storm-Parasite`:** Checks `"While any Weather is Active"`.
 
 ### Adaptations: 4 Hard Bans *(Zero "Disenchant Tax")*
 Adaptations are permanent personal biology (`0` Food Sockets) and obey **4 hard bans** *(barring extreme, narrow Epoch III Aspect exceptions)*:
@@ -200,8 +205,8 @@ Adaptations are permanent personal biology (`0` Food Sockets) and obey **4 hard 
 ### Universal Engine Guardrails
 - **No Active Combat/Removal Abilities on Flora.**
 - **No Cheap Repeatable Removal** *(repeatable Home-zone sniping is banned; sniping belongs in one-shot Events or tightly gated effects)*.
-- **Unanchored-Only Hostile Bounce:** Returning a rival Organism to hand may **only** target an Organism with **`0` dependent Creatures docked on top of it**.
-- **`Abundant` Flora-Only Norm:** `Abundant` (`2` Food Sockets) belongs primarily to Verdant Flora; `Abundant` Prey is ultra-rare globally and never in Verdant.
+- **Unanchored-Only Hostile Bounce:** Returning a rival Organism to hand may **only** target an Organism with **`0` dependent Creatures docked on top of it** *(and legally targets an `Invasive` Parasite on your board)*.
+- **`Abundant` Flora-Only Norm:** `Abundant` (`2` Food Sockets) belongs primarily to Verdant Flora (`entersExerted` in Pack I); `Abundant` Prey is ultra-rare globally and never in Verdant.
 - **No Early Evolution:** Evolution occurs strictly on Gen 3 (Epoch II) and Gen 6 (Epoch III).
 
 ---
@@ -210,7 +215,7 @@ Adaptations are permanent personal biology (`0` Food Sockets) and obey **4 hard 
 
 - **Complexity Scales with Pack Tier:**
   - **Pack I (Epoch I):** Clean, legible building blocks—vanilla workhorses, single-keyword staples, crisp 1-line rules. Aspect identity shines through **stat allocation, cost/socket geometry, and core keywords**, not paragraphs of text.
-  - **Pack II (Epoch II):** Synergy engines, build-arounds, Weather fronts, Parasites, and tactical Events.
+  - **Pack II (Epoch II):** Synergy engines, build-arounds, differentiated `1-Socket` specialist Predators, Weather fronts, Parasites, and tactical Events.
   - **Pack III (Epoch III):** Iconic Apex Predators, 3-Socket Megafauna, climactic Weather/Adaptations, and Ecosystem-defining finishers.
 - **Justifying Power Outliers (3-Part Test):** Any intentionally pushed card must earn its strength by being **(1) Fun to play with and against**, **(2) Requiring real setup or deckbuilding effort**, and **(3) Deeply in-identity for its Aspect**.
 - **Full Aspect & Biome Specifications:** See **[docs/ASPECT_PIE.md](ASPECT_PIE.md)** for the 7-part Identity Sheets for all 5 Aspects (`V`, `Q`, `U`, `A`, `F`), the Keyword Allocation Matrix, and the 10 Dual-Aspect Biomes.

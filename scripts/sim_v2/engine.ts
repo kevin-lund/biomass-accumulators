@@ -65,6 +65,7 @@ function createPlayerState(id: PlayerId, deck: BiomeDeckDef): PlayerState {
     exilePile: [],
     board: [],
     plantsPlayedThisGen: 0,
+    preyPlayedThisGen: 0,
     floraExertedCountThisGen: 0,
     nonWeatheredCommitsThisGen: 0,
     floatingEnergy: makeEmptyEnergy(),
@@ -78,6 +79,8 @@ function createPlayerState(id: PlayerId, deck: BiomeDeckDef): PlayerState {
     nichesContestedThisGen: 0,
     glacialDominanceWonThisGen: false,
     whalesFallInterceptionPending: false,
+    friendlyFloraStressedThisGen: false,
+    creatureDiedOrOverwhelmedThisGen: false,
     impulseCardId: null,
     scorchedChargeUids: [],
     mycorrhizalBloomNicheIds: [],
@@ -601,9 +604,18 @@ export function getFloraEnergyInfo(
   return { amount: def.energyAmount, aspects: def.energyAspects };
 }
 
-export function getEffectiveCardCost(state: GameState, def: CardDef): number {
+export function getEffectiveCardCost(state: GameState, def: CardDef, pid?: PlayerId): number {
   let c = def.cost;
   if (state.activeWeather?.defId === 'new_moon' && def.keywords.includes('Ambush')) {
+    c = Math.max(1, c - 1);
+  }
+  if (
+    state.activeWeather?.defId === 'spring_sunshower' &&
+    def.kind === 'Prey' &&
+    !def.keywords.includes('Invasive') &&
+    pid &&
+    state.players[pid].preyPlayedThisGen === 0
+  ) {
     c = Math.max(1, c - 1);
   }
   return c;
@@ -768,6 +780,7 @@ export function executeEnergyPayment(state: GameState, pid: PlayerId, plan: Ener
     if (u.parched) {
       u.parched = false;
       u.stressed = true;
+      p.friendlyFloraStressedThisGen = true;
       starveAttachedInvasives(state, u);
     }
     if (
@@ -778,6 +791,7 @@ export function executeEnergyPayment(state: GameState, pid: PlayerId, plan: Ener
     ) {
       u.stressed = true;
       u.parched = false;
+      p.friendlyFloraStressedThisGen = true;
       starveAttachedInvasives(state, u);
     }
   }
@@ -929,6 +943,7 @@ export function parchFlora(state: GameState, targetFlora: BoardUnit): boolean {
   if (targetFlora.exerted) {
     targetFlora.stressed = true;
     targetFlora.parched = false;
+    state.players[targetFlora.boardOwner].friendlyFloraStressedThisGen = true;
     starveAttachedInvasives(state, targetFlora);
     syncConstructedNiches(state);
     checkAmbushHostSnaps(state);
@@ -997,6 +1012,10 @@ export function killUnit(
   if (idx === -1) return;
   const wasExposed = unit.location.kind === 'niche' || unit.location.kind === 'currents';
   bOwner.board.splice(idx, 1);
+
+  if (isCreature(unit) && !isInvasive(unit)) {
+    state.players[unit.owner].creatureDiedOrOverwhelmedThisGen = true;
+  }
 
   // Detach dependents if Prey died, then try auto-re-tether
   if (getUnitKind(unit) === 'Prey') {
@@ -1172,7 +1191,33 @@ export function flushForecast(state: GameState): boolean {
   return true;
 }
 
-export function castWeather(state: GameState, pid: PlayerId, defId: string): void {
+export function triggerReefSanctuaryCommit(state: GameState, pid: PlayerId): void {
+  const rs = state.adaptations.find(a => a.owner === pid && a.defId === 'reef_sanctuary' && !a.usedThisGen);
+  if (rs) {
+    rs.usedThisGen = true;
+    performScout(state, pid, 1);
+  }
+}
+
+export function migratePreyToHealthySockets(state: GameState, pid: PlayerId, u: BoardUnit): boolean {
+  if (getUnitKind(u) !== 'Prey' || isInvasive(u) || u.location.kind !== 'home') return false;
+  const p = state.players[pid];
+  const def = CARDS_V2[u.defId];
+  const newHosts = findHostAssignment(state, pid, def, u.uid);
+  if (!newHosts) return false;
+  u.hostUids = newHosts;
+  if (def.id === 'salt_flat_flamingo') {
+    performScout(state, pid, 1);
+    u.tempForage += 1;
+  } else if (def.id === 'wildebeest_stampede' && !p.wildebeestTriggeredThisGen) {
+    p.wildebeestTriggeredThisGen = true;
+    const allyPrey = p.board.find(b => b.uid !== u.uid && getUnitKind(b) === 'Prey' && !b.stressed && !isInvasive(b));
+    if (allyPrey) allyPrey.tempForage += 1;
+  }
+  return true;
+}
+
+export function castWeather(state: GameState, pid: PlayerId, defId: string, targetUid?: string): void {
   state.telemetry.weatherCasts++;
   if (defId === 'high_tide') performScout(state, pid, 2);
   if (defId === 'jet_stream') {
@@ -1196,15 +1241,24 @@ export function castWeather(state: GameState, pid: PlayerId, defId: string): voi
   }
 
   if (state.activeWeather === null) {
+    const isSpringSunshower = defId === 'spring_sunshower';
     state.activeWeather = {
       defId,
       owner: pid,
-      activeAtDawn: false,
-      lingering: false,
+      activeAtDawn: isSpringSunshower, // Lingering 1-Dusk Weather: fades after this Dusk and cannot Linger again!
+      lingering: isSpringSunshower,
       lingeredTonight: false,
     };
     if (defId === 'pollen_bloom') {
       state.players[pid].bankedDawnEnergy.V += 1;
+    } else if (isSpringSunshower) {
+      // v1.4 DL-022 Spring Sunshower Clear Skies ETB: target friendly Prey +1F Dusk!
+      const p = state.players[pid];
+      const prey =
+        p.board.find(u => u.uid === targetUid && getUnitKind(u) === 'Prey' && !isInvasive(u)) ??
+        p.board.find(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind !== 'home') ??
+        p.board.find(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && !u.stressed);
+      if (prey) prey.tempForage += 1;
     }
   } else {
     if (state.forecastWeather) {
@@ -1214,7 +1268,7 @@ export function castWeather(state: GameState, pid: PlayerId, defId: string): voi
       defId,
       owner: pid,
       activeAtDawn: false,
-      lingering: false,
+      lingering: defId === 'spring_sunshower',
       lingeredTonight: false,
     };
   }
@@ -1366,7 +1420,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
   if (action.type === 'play_creature') {
     const def = CARDS_V2[action.cardId];
     if (!def || (def.kind !== 'Prey' && def.kind !== 'Predator')) return false;
-    const effCost = getEffectiveCardCost(state, def);
+    const effCost = getEffectiveCardCost(state, def, pid);
     const plan = findEnergyPayment(state, pid, effCost, def.pips);
     if (!plan) return false;
 
@@ -1377,7 +1431,11 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       // Check Predator 1-per-Niche cap for Ambush Predator
       if (def.kind === 'Predator' && !def.keywords.includes('Pack')) {
         const existingNonPack = p.board.some(
-          u => getUnitKind(u) === 'Predator' && u.location.kind === 'niche' && u.location.nicheId === n.id
+          u =>
+            getUnitKind(u) === 'Predator' &&
+            u.location.kind === 'niche' &&
+            u.location.nicheId === n.id &&
+            !(CARDS_V2[u.defId].keywords.includes('Pack') || !!u.tempPack)
         );
         if (existingNonPack) return false;
       }
@@ -1401,6 +1459,9 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     recordCardPlayed(state, pid, action.cardId);
 
     const isInv = def.keywords.includes('Invasive');
+    if (def.kind === 'Prey' && !isInv) {
+      p.preyPlayedThisGen++;
+    }
     const targetBoardOwner: PlayerId = isInv ? oppPid : pid;
     const hasSwift =
       def.keywords.includes('Swift') ||
@@ -1541,6 +1602,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
           readyPrey.tempDrift = true;
           readyPrey.location = { kind: 'currents' };
           p.committedToCurrentsThisGen = true;
+          triggerReefSanctuaryCommit(state, pid);
         }
       } else if (def.id === 'truffle_boar') {
         const target = findBestCleanseTarget(state, pid);
@@ -1575,7 +1637,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     recordCardPlayed(state, pid, action.cardId);
 
     if (def.kind === 'Weather') {
-      castWeather(state, pid, def.id);
+      castWeather(state, pid, def.id, action.targetUid);
       return true;
     }
 
@@ -1636,6 +1698,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       u.location = { kind: 'currents' };
       p.committedToCurrentsThisGen = true;
       if (!isWeathered(u)) p.nonWeatheredCommitsThisGen++;
+      triggerReefSanctuaryCommit(state, pid);
       return true;
     }
 
@@ -1647,8 +1710,11 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       const friendlyPredsHere = p.board.filter(
         b => getUnitKind(b) === 'Predator' && b.location.kind === 'niche' && b.location.nicheId === niche.id
       );
-      if (friendlyPredsHere.length > 0 && !def.keywords.includes('Pack')) {
-        const hasNonPackAlready = friendlyPredsHere.some(b => !CARDS_V2[b.defId].keywords.includes('Pack'));
+      const uHasPack = def.keywords.includes('Pack') || !!u.tempPack;
+      if (friendlyPredsHere.length > 0 && !uHasPack) {
+        const hasNonPackAlready = friendlyPredsHere.some(
+          b => !(CARDS_V2[b.defId].keywords.includes('Pack') || !!b.tempPack)
+        );
         if (hasNonPackAlready) return false;
       }
     }
@@ -1730,18 +1796,8 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     if (action.ability === 'nomadic_migrate') {
       if (!(def.keywords.includes('Nomadic') || u.tempNomadic)) return false;
       if (u.migratedThisGen || u.location.kind !== 'home') return false;
-      const newHosts = findHostAssignment(state, pid, def, u.uid);
-      if (!newHosts) return false;
-      u.hostUids = newHosts;
+      if (!migratePreyToHealthySockets(state, pid, u)) return false;
       u.migratedThisGen = true;
-      if (def.id === 'salt_flat_flamingo') {
-        performScout(state, pid, 1);
-        u.tempForage += 1;
-      } else if (def.id === 'wildebeest_stampede' && !p.wildebeestTriggeredThisGen) {
-        p.wildebeestTriggeredThisGen = true;
-        const allyPrey = p.board.find(b => b.uid !== u.uid && getUnitKind(b) === 'Prey' && !b.stressed && !isInvasive(b));
-        if (allyPrey) allyPrey.tempForage += 1;
-      }
       return true;
     }
     return false;
@@ -1750,6 +1806,23 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
   if (action.type === 'activate_adaptation') {
     const ad = state.adaptations.find(a => a.owner === pid && a.defId === action.defId && !a.usedThisGen);
     if (!ad) return false;
+
+    if (action.defId === 'nomads_instinct') {
+      // v1.4 DL-022 Nomad's Instinct (1A): Mode 1 Migrate target friendly Prey; Mode 2 (if friendly Flora Stressed this Gen) Rummage 1
+      if (action.mode === 2) {
+        if (!p.friendlyFloraStressedThisGen || p.hand.length === 0) return false;
+        ad.usedThisGen = true;
+        performRummage(state, pid);
+        return true;
+      }
+      const targetPrey = p.board.find(
+        u => u.uid === action.targetUid && getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'home'
+      );
+      if (!targetPrey) return false;
+      if (!migratePreyToHealthySockets(state, pid, targetPrey)) return false;
+      ad.usedThisGen = true;
+      return true;
+    }
 
     if (action.defId === 'mycelial_network') {
       const sac = p.board.find(u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u));
@@ -1791,6 +1864,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       prey.tempDrift = true;
       prey.location = { kind: 'currents' };
       p.committedToCurrentsThisGen = true;
+      triggerReefSanctuaryCommit(state, pid);
       return true;
     }
 
@@ -1811,6 +1885,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       if (!flora || totalSharedDiscardCount(state) < 2) return false;
       ad.usedThisGen = true;
       flora.stressed = true;
+      p.friendlyFloraStressedThisGen = true;
       starveAttachedInvasives(state, flora);
       exileFromSharedDiscard(state, pid, 2);
       if (action.mode === 1) {
@@ -1840,6 +1915,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       u.location = { kind: 'currents' };
       u.abilityUsedThisGen = true;
       p.committedToCurrentsThisGen = true;
+      triggerReefSanctuaryCommit(state, pid);
       return true;
     }
     if (u.location.kind === 'currents') {
@@ -1859,6 +1935,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     if (!plan) return false;
     executeEnergyPayment(state, pid, plan);
     host.stressed = true;
+    p.friendlyFloraStressedThisGen = true;
     state.telemetry.pruneActions[pid]++;
     killUnit(state, inv, 'prune');
     syncConstructedNiches(state);
@@ -2029,6 +2106,114 @@ function resolveEvent(
       break;
     }
 
+    case 'ebb_and_flow': {
+      // v1.4 DL-022 Pack I Q (1Q): Scout 1, draw 1, optional Migrate 1 friendly Prey to open matching Healthy Flora
+      performScout(state, pid, 1);
+      drawCards(state, pid, 1);
+      const migPrey =
+        p.board.find(u => u.uid === action.targetUid && getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'home') ??
+        p.board.find(u => {
+          if (getUnitKind(u) !== 'Prey' || isInvasive(u) || u.location.kind !== 'home') return false;
+          return u.hostUids.some(hUid => {
+            const h = p.board.find(b => b.uid === hUid);
+            return !h || h.stressed || h.parched;
+          });
+        });
+      if (migPrey) {
+        migratePreyToHealthySockets(state, pid, migPrey);
+      }
+      break;
+    }
+
+    case 'upwelling': {
+      // v1.4 DL-022 Pack II Q (1Q+1): Scout 1; Mode 1 Niche/Currents Prey +2F (solo -> draw 1); Mode 2 Pred +1T & Pack Dusk
+      performScout(state, pid, 1);
+      if (action.mode === 2) {
+        const pred =
+          p.board.find(u => u.uid === action.targetUid && getUnitKind(u) === 'Predator') ??
+          p.board.find(u => getUnitKind(u) === 'Predator' && (u.location.kind === 'niche' || u.location.kind === 'currents')) ??
+          p.board.find(u => getUnitKind(u) === 'Predator' && !u.stressed && !u.acclimating);
+        if (pred) {
+          pred.tempThreat += 1;
+          pred.tempPack = true;
+        }
+      } else {
+        const prey =
+          p.board.find(
+            u =>
+              u.uid === action.targetUid &&
+              getUnitKind(u) === 'Prey' &&
+              !isInvasive(u) &&
+              (u.location.kind === 'niche' || u.location.kind === 'currents')
+          ) ??
+          p.board.find(
+            u => getUnitKind(u) === 'Prey' && !isInvasive(u) && (u.location.kind === 'niche' || u.location.kind === 'currents')
+          );
+        if (prey) {
+          prey.tempForage += 2;
+          let isSolo = false;
+          if (prey.location.kind === 'niche') {
+            const nid = prey.location.nicheId;
+            const friendlyPreyHere = p.board.filter(
+              u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'niche' && u.location.nicheId === nid
+            );
+            isSolo = friendlyPreyHere.length === 1;
+          } else if (prey.location.kind === 'currents') {
+            const friendlyPreyInCurrents = p.board.filter(
+              u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'currents'
+            );
+            isSolo = friendlyPreyInCurrents.length === 1;
+          }
+          if (isSolo) drawCards(state, pid, 1);
+        }
+      }
+      break;
+    }
+
+    case 'maelstrom': {
+      // v1.4 DL-022 Pack III Q (2Q+2): Return up to 2 Exposed/Stressed unanchored opp Creatures to hand; move up to 1 ready non-Ambush friendly Prey to Currents; Scout 2
+      const bouncedUids = new Set<string>();
+      const explicitTargets = [action.targetUid, action.targetUid2].filter(Boolean) as string[];
+      for (const tUid of explicitTargets) {
+        if (bouncedUids.size >= 2) break;
+        const t =
+          opp.board.find(u => u.uid === tUid && !isInvasive(u) && canBounceTarget(state, u, pid)) ??
+          p.board.find(u => u.uid === tUid && isInvasive(u) && u.owner === oppPid);
+        if (t && bounceUnitToHand(state, t)) {
+          bouncedUids.add(t.uid);
+        }
+      }
+      if (bouncedUids.size < 2) {
+        const autoTargets = [
+          ...opp.board.filter(u => !isInvasive(u) && canBounceTarget(state, u, pid)),
+          ...p.board.filter(u => isInvasive(u) && u.owner === oppPid),
+        ].sort(
+          (a, b) =>
+            (CARDS_V2[b.defId].cost * 4 + (b.location.kind === 'niche' ? 8 : 0) + (b.stressed ? 4 : 0)) -
+            (CARDS_V2[a.defId].cost * 4 + (a.location.kind === 'niche' ? 8 : 0) + (a.stressed ? 4 : 0))
+        );
+        for (const t of autoTargets) {
+          if (bouncedUids.size >= 2) break;
+          if (bounceUnitToHand(state, t)) bouncedUids.add(t.uid);
+        }
+      }
+      const driftPrey = p.board.find(
+        u =>
+          getUnitKind(u) === 'Prey' &&
+          !isInvasive(u) &&
+          canUnitCommit(state, u) &&
+          !CARDS_V2[u.defId].keywords.includes('Ambush')
+      );
+      if (driftPrey && state.activeNiches.some(n => !n.sealed)) {
+        driftPrey.tempDrift = true;
+        driftPrey.location = { kind: 'currents' };
+        p.committedToCurrentsThisGen = true;
+        triggerReefSanctuaryCommit(state, pid);
+      }
+      performScout(state, pid, 2);
+      break;
+    }
+
     case 'tidal_surge': {
       performScout(state, pid, 1);
       if (action.mode === 1) {
@@ -2047,6 +2232,7 @@ function resolveEvent(
           prey.tempDrift = true;
           prey.location = { kind: 'currents' };
           p.committedToCurrentsThisGen = true;
+          triggerReefSanctuaryCommit(state, pid);
         }
       } else if (action.mode === 3) {
         // v1.3 Mode 3: always Draw 1 + Flush Forecast!
@@ -2196,6 +2382,7 @@ function resolveEvent(
       if (f) {
         f.stressed = true;
         f.parched = false;
+        p.friendlyFloraStressedThisGen = true;
         starveAttachedInvasives(state, f);
         p.floatingEnergy.A += 2;
       }
@@ -2307,6 +2494,111 @@ function resolveEvent(
       break;
     }
 
+    case 'still_of_winter': {
+      // v1.4 DL-022 Pack I F (1F): Mode 1 Linger fading Weather + draw 1; Mode 2 Freeze unoccupied Named Slot (+draw 1 if Sheltered Creature)
+      if (action.mode === 1) {
+        if (lingerWeather(state)) {
+          drawCards(state, pid, 1);
+        }
+      } else {
+        const niche =
+          state.activeNiches.find(
+            n =>
+              n.id === action.nicheId &&
+              !n.sealed &&
+              ((!n.forageSlotClaimer && !n.forageSlotFrozen) || (!n.threatSlotClaimer && !n.threatSlotFrozen))
+          ) ??
+          state.activeNiches.find(
+            n => !n.sealed && ((!n.forageSlotClaimer && !n.forageSlotFrozen) || (!n.threatSlotClaimer && !n.threatSlotFrozen))
+          );
+        if (niche) {
+          if (action.mode2 === 2 && !niche.threatSlotClaimer && !niche.threatSlotFrozen) {
+            niche.threatSlotFrozen = true;
+          } else if (!niche.forageSlotClaimer && !niche.forageSlotFrozen) {
+            niche.forageSlotFrozen = true;
+          } else if (!niche.threatSlotClaimer && !niche.threatSlotFrozen) {
+            niche.threatSlotFrozen = true;
+          }
+        }
+        if (p.board.some(u => isCreature(u) && !isInvasive(u) && u.location.kind === 'home')) {
+          drawCards(state, pid, 1);
+        }
+      }
+      break;
+    }
+
+    case 'katabatic_gust': {
+      // v1.4 DL-022 Pack II F (1F+1): Mode 1 target Niche friendly Pred +2 Clash-T & Clash-Stress Dusk;
+      // Mode 2 up to 2 friendly Prey in same Niche gain Braced 1 (cap 3); if control Weathered Organism -> draw 1
+      if (action.mode === 1) {
+        const pred =
+          p.board.find(u => u.uid === action.targetUid && getUnitKind(u) === 'Predator' && u.location.kind === 'niche') ??
+          p.board.find(u => getUnitKind(u) === 'Predator' && u.location.kind === 'niche');
+        if (pred) {
+          pred.tempClashThreat += 2;
+          pred.tempClashStress = true;
+        }
+      } else {
+        const nid =
+          action.nicheId ??
+          state.activeNiches.find(
+            n => !n.sealed && p.board.some(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'niche' && u.location.nicheId === n.id)
+          )?.id;
+        if (nid) {
+          const preyHere = p.board
+            .filter(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'niche' && u.location.nicheId === nid)
+            .slice(0, 2);
+          for (const pr of preyHere) {
+            const curBraced = getBaseBraced(pr) + pr.tempBraced;
+            if (curBraced < 3) {
+              pr.tempBraced += 1;
+            }
+          }
+        }
+        if (p.board.some(u => !isInvasive(u) && isWeathered(u))) {
+          drawCards(state, pid, 1);
+        }
+      }
+      break;
+    }
+
+    case 'glacial_avalanche': {
+      // v1.4 DL-022 Pack III F (2F+3): Target 1 Niche: Stress up to 1 opposing Exposed Predator there,
+      // all non-Weathered opposing Prey there get -2F Dusk (min 1F floor). May Linger a fading Weather.
+      const nid =
+        action.nicheId ??
+        state.activeNiches.find(
+          n => !n.sealed && opp.board.some(u => isCreature(u) && !isInvasive(u) && u.location.kind === 'niche' && u.location.nicheId === n.id)
+        )?.id;
+      if (nid) {
+        const oppPreds = opp.board
+          .filter(u => getUnitKind(u) === 'Predator' && u.location.kind === 'niche' && u.location.nicheId === nid)
+          .sort((a, b) => ((b.stressed ? 20 : 0) + (CARDS_V2[b.defId].threat ?? 0)) - ((a.stressed ? 20 : 0) + (CARDS_V2[a.defId].threat ?? 0)));
+        if (oppPreds.length > 0) {
+          stressCreature(state, oppPreds[0], false);
+        }
+        for (const oppPrey of opp.board) {
+          if (
+            getUnitKind(oppPrey) === 'Prey' &&
+            !isInvasive(oppPrey) &&
+            oppPrey.location.kind === 'niche' &&
+            oppPrey.location.nicheId === nid &&
+            !isWeathered(oppPrey)
+          ) {
+            oppPrey.tempForageFloorOnePenalty = (oppPrey.tempForageFloorOnePenalty ?? 0) + 2;
+          }
+        }
+      }
+      if (
+        canLingerWeather(state) &&
+        (state.activeWeather!.owner === pid ||
+          ['whiteout_blizzard', 'polar_vortex', 'rime_squall'].includes(state.activeWeather!.defId))
+      ) {
+        lingerWeather(state);
+      }
+      break;
+    }
+
     case 'dry_season_brushfire': {
       let didBurst = false;
       if (action.thermalBurstFloraUid) {
@@ -2314,6 +2606,7 @@ function resolveEvent(
         if (f) {
           f.stressed = true;
           f.parched = false;
+          p.friendlyFloraStressedThisGen = true;
           starveAttachedInvasives(state, f);
           didBurst = true;
         }
@@ -2358,6 +2651,7 @@ function resolveEvent(
             prey.tempDrift = true;
             prey.location = { kind: 'currents' };
             p.committedToCurrentsThisGen = true;
+            triggerReefSanctuaryCommit(state, pid);
           }
         }
       } else {
@@ -2533,6 +2827,7 @@ function resolveEvent(
           prey.tempDrift = true;
           prey.location = { kind: 'currents' };
           p.committedToCurrentsThisGen = true;
+          triggerReefSanctuaryCommit(state, pid);
         }
       }
       if (runMode2) {
@@ -2644,6 +2939,7 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
           const nid = map[u.uid] ?? unlockedNiches[0].id;
           const valid = unlockedNiches.find(n => n.id === nid) ?? unlockedNiches[0];
           u.location = { kind: 'niche', nicheId: valid.id, namedSlot: null };
+          u.droppedFromCurrentsThisGen = true;
         }
       }
     }
@@ -2725,6 +3021,7 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
   // Track Cordyceps Tendril 1/Gen per parasite uid
   const cordycepsTriggered = new Set<string>();
   const soloWinThisGen: Record<PlayerId, boolean> = { p1: false, p2: false };
+  const driftWinThisGen: Record<PlayerId, boolean> = { p1: false, p2: false };
 
   // Resolve each unlocked Niche
   for (const niche of unlockedNiches) {
@@ -2792,6 +3089,7 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
           polarVortex ||
           hasPolarBear ||
           preds[attacker].some(u => {
+            if (u.tempClashStress) return true;
             const id = u.defId;
             if (id === 'snow_leopard' || id === 'leopard_seal' || id === 'permafrost_cave_lion') {
               return true;
@@ -2847,10 +3145,12 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
           f += 1;
         }
         if (def.id === 'marrow_millipede' || def.id === 'dune_deathstalker') {
-          const hasStressedHost = u.hostUids.some(hUid => {
-            const h = p.board.find(b => b.uid === hUid);
-            return h && (h.stressed || h.defId === 'rot_vein_shelf' || h.defId === 'nurse_log');
-          });
+          const hasStressedHost =
+            state.activeWeather?.defId === 'peat_fog' ||
+            u.hostUids.some(hUid => {
+              const h = p.board.find(b => b.uid === hUid);
+              return h && (h.stressed || h.defId === 'rot_vein_shelf' || h.defId === 'nurse_log');
+            });
           if (hasStressedHost) f += 1;
         }
         if (def.id === 'dusk_leech_moth' && state.activeWeather !== null) {
@@ -2870,6 +3170,9 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
         }
         if (u.tempDoubleForage) {
           f = f * 2;
+        }
+        if (u.tempForageFloorOnePenalty && u.tempForageFloorOnePenalty > 0 && f > 0) {
+          f = Math.max(1, f - u.tempForageFloorOnePenalty);
         }
         survivingForage[pid].set(u.uid, Math.max(0, f));
       }
@@ -2905,6 +3208,7 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
       }
 
       if (overwhelmedCount > 0) {
+        state.players[defender].creatureDiedOrOverwhelmedThisGen = true;
         // Flat +1 Hunt Bounty
         state.players[attacker].biomass += 1;
         state.telemetry.biomassSources[attacker].huntBounty += 1;
@@ -2988,7 +3292,8 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
       if (ef > 0) survCount2++;
     }
 
-    const split = computeNichePoolSplit(niche.biomassPool, sumF1, sumF2);
+    const effectivePool = niche.biomassPool + (state.activeWeather?.defId === 'spring_sunshower' ? 1 : 0);
+    const split = computeNichePoolSplit(effectivePool, sumF1, sumF2);
     const poolTake = { ...split.harvest };
     const interceptGain: Record<PlayerId, number> = { p1: 0, p2: 0 };
 
@@ -3045,6 +3350,12 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
       const wSurvCount = wPid === 'p1' ? survCount1 : survCount2;
       const lSurvCount = lPid === 'p1' ? survCount1 : survCount2;
       if (wSurvCount === 1) soloWinThisGen[wPid] = true;
+      if (
+        preys[wPid].some(u => u.droppedFromCurrentsThisGen) ||
+        preds[wPid].some(u => u.droppedFromCurrentsThisGen)
+      ) {
+        driftWinThisGen[wPid] = true;
+      }
       if (lSurvCount === 0) state.players[wPid].glacialDominanceWonThisGen = true;
 
       // v1.3.2 DL-020: Mycorrhizal Bloom Mode 2 -> +1B if you win that Niche with >=2 surviving Prey!
@@ -3143,6 +3454,20 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
       state.telemetry.biomassSources[pid].aboveCapEngine += 1;
     }
 
+    // v1.4 DL-022 Reef Sanctuary: End of Dusk if you won a Niche with a Creature that dropped from Currents AND control a Healthy Sheltered Prey -> draw 1!
+    if (
+      hasAdaptation(state, pid, 'reef_sanctuary') &&
+      driftWinThisGen[pid] &&
+      p.board.some(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'home' && !u.stressed && !isUnitUnfed(state, u))
+    ) {
+      drawCards(state, pid, 1);
+    }
+
+    // v1.4 DL-022 Peat Fog: End of Dusk (1/Gen) if a friendly Creature died or was Overwhelmed this Gen -> draw 1!
+    if (state.activeWeather?.defId === 'peat_fog' && p.creatureDiedOrOverwhelmedThisGen) {
+      drawCards(state, pid, 1);
+    }
+
     // Winter Reserve (Pass-First + >=1 Sheltered Creature)
     if (
       hasAdaptation(state, pid, 'winter_reserve') &&
@@ -3217,12 +3542,15 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
       u.hiddenAmbush = false;
       u.tempForage = 0;
       u.tempDoubleForage = false;
+      u.tempForageFloorOnePenalty = 0;
       u.tempThreat = 0;
       u.tempClashThreat = 0;
       u.tempBraced = 0;
       u.tempDrift = false;
       u.tempNomadic = false;
       u.tempClashStress = false;
+      u.tempPack = false;
+      u.droppedFromCurrentsThisGen = false;
       u.nursedByWrasse = false;
     }
   }
@@ -3285,7 +3613,7 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
       defId: state.forecastWeather.defId,
       owner: state.forecastWeather.owner,
       activeAtDawn: true,
-      lingering: false,
+      lingering: state.forecastWeather.defId === 'spring_sunshower',
       lingeredTonight: false,
     };
     state.forecastWeather = null;
@@ -3298,6 +3626,7 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
     const p = state.players[pid];
     p.passed = false;
     p.plantsPlayedThisGen = 0;
+    p.preyPlayedThisGen = 0;
     p.floraExertedCountThisGen = 0;
     p.nonWeatheredCommitsThisGen = 0;
     p.gorgeBiomassThisGen = 0;
@@ -3306,6 +3635,8 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
     p.nichesContestedThisGen = 0;
     p.glacialDominanceWonThisGen = false;
     p.whalesFallInterceptionPending = false;
+    p.friendlyFloraStressedThisGen = false;
+    p.creatureDiedOrOverwhelmedThisGen = false;
     p.scorchedChargeUids = [];
     p.mycorrhizalBloomNicheIds = [];
     p.swiftReplayCardId = null;

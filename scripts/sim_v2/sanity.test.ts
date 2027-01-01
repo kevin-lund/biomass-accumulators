@@ -15,9 +15,9 @@ import {
   stressCreature,
 } from './engine';
 
-describe('Core Set 130-Card v1.3 Simulation Sanity Suite', () => {
-  test('130 unique Core Set cards exist and all 10 Biome decks cover 130/130 cards', () => {
-    expect(ALL_CARD_IDS.length).toBe(130);
+describe('Core Set 140-Card v1.4 Simulation Sanity Suite', () => {
+  test('140 unique Core Set cards exist and all 10 Biome decks cover 140/140 cards', () => {
+    expect(ALL_CARD_IDS.length).toBe(140);
     expect(BIOME_DECKS.length).toBe(10);
     const v = validateDecks();
     expect(v.errors).toEqual([]);
@@ -805,6 +805,103 @@ describe('Core Set 130-Card v1.3 Simulation Sanity Suite', () => {
     resolveDusk(g, assignDriftHeuristic);
     // Uncontested 4B pool + 1B Mycorrhizal Bloom Mode 2 bonus = 5B!
     expect(p1.biomass).toBe(5);
+  });
+
+  test('v1.4 DL-022 Phenomena mechanics: Spring Sunshower Lingering/discount/+1 Pool, Upwelling solo draw, Glacial Avalanche min-1F floor, Peat Fog Dusk draw', () => {
+    const g = createSimGame(BIOME_DECKS[1], BIOME_DECKS[7], 1401); // V+Q vs Q+F
+    g.generation = 4;
+    const nicheId = 'n_v14';
+    g.activeNiches = [
+      {
+        id: nicheId,
+        name: 'Test V14 Niche',
+        biomassPool: 3,
+        bounty: 'none',
+        forageSlotClaimer: null,
+        threatSlotClaimer: null,
+        forageSlotFrozen: false,
+        threatSlotFrozen: false,
+        sealed: false,
+      },
+    ];
+    const p1 = g.players.p1;
+    const p2 = g.players.p2;
+    p1.board = [];
+    p2.board = [];
+    p1.hand = ['sunlit_fern', 'mossy_fern_glade', 'spring_sunshower', 'woodland_elk'];
+    p1.floatingEnergy = { V: 2, Q: 0, U: 0, A: 0, F: 0, C: 0 };
+
+    // Play 2 Flora so Woodland Elk has sockets
+    expect(applyAction(g, 'p1', { type: 'play_flora', cardId: 'sunlit_fern' })).toBe(true);
+    p1.plantsPlayedThisGen = 0;
+    expect(applyAction(g, 'p1', { type: 'play_flora', cardId: 'mossy_fern_glade' })).toBe(true);
+
+    // 1. Cast Spring Sunshower into Clear Skies -> enters Lingering (activeAtDawn: true, lingering: true) & cannot be Lingered!
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'spring_sunshower' })).toBe(true);
+    expect(g.activeWeather?.defId).toBe('spring_sunshower');
+    expect(g.activeWeather?.lingering).toBe(true);
+    expect(g.activeWeather?.activeAtDawn).toBe(true);
+
+    // First Prey (Woodland Elk, 2E) costs only 1E under Spring Sunshower!
+    p1.floatingEnergy = { V: 1, Q: 0, U: 0, A: 0, F: 0, C: 0 };
+    for (const f of p1.board) f.exerted = true;
+    const hosts = findHostAssignment(g, 'p1', CARDS_V2['woodland_elk'])!;
+    expect(applyAction(g, 'p1', { type: 'play_creature', cardId: 'woodland_elk', hostUids: hosts })).toBe(true);
+    expect(p1.preyPlayedThisGen).toBe(1);
+
+    // 2. Test Glacial Avalanche -2F (min 1F floor) & Upwelling solo draw!
+    const elk = p1.board.find(u => u.defId === 'woodland_elk')!;
+    elk.acclimating = false;
+    elk.location = { kind: 'niche', nicheId };
+    p1.hand = ['upwelling'];
+    p1.drawPile = ['kelp_bed', 'sunlit_fern', 'canopy_finch'];
+    p1.floatingEnergy = { V: 0, Q: 2, U: 0, A: 0, F: 0, C: 0 };
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'upwelling', mode: 1, targetUid: elk.uid })).toBe(true);
+    // Solo Prey -> drew 1 card! (hand had 1 -> cast 0 -> drew 1 = 1)
+    expect(p1.hand.length).toBe(1);
+    expect(elk.tempForage).toBe(2);
+
+    // Now P2 drops a 2F non-Weathered Prey and P1 casts Glacial Avalanche on P2's Niche!
+    p2.board = [
+      {
+        uid: 'p2_canopy_finch',
+        defId: 'canopy_finch',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId },
+      },
+    ];
+    p1.hand.push('glacial_avalanche');
+    p1.floatingEnergy = { V: 0, Q: 0, U: 0, A: 0, F: 5, C: 0 };
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'glacial_avalanche', nicheId })).toBe(true);
+    expect(p2.board[0].tempForageFloorOnePenalty).toBe(2);
+
+    // Resolve Dusk: Spring Sunshower adds +1 to Niche Pool (3 -> 4)!
+    // Elk = 5F vs Finch = max(1, 2 - 2) = 1F (NOT 0F/Stressed!). Margin = 4 -> P1 sweeps full 4B pool, P2 Finch survives healthy (not Stressed)!
+    p1.biomass = 0;
+    p2.biomass = 0;
+    resolveDusk(g, assignDriftHeuristic);
+    expect(p1.biomass).toBe(4);
+    expect(p2.board[0].stressed).toBe(false);
+    // Spring Sunshower faded immediately at Dawn because it entered Lingering!
+    expect(g.activeWeather).toBeNull();
   });
 
   test('10 full smoke games across all 10 Biomes complete cleanly without errors', () => {

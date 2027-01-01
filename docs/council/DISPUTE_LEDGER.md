@@ -742,6 +742,39 @@ Ratified the full 5–0 interactive package (`canBounceTarget` Exposed/Stressed 
 - **4 of 5 Aspects Locked in a `1.4pp` Band:** `F` **`48.5%`** · `U` **`47.7%`** · `V` **`47.4%`** · `Q` **`47.1%`** · `A` **`59.3%`**.
 - **Diagnostic Note for Live/Biologist Phase:** Arid's steady `~59%` floor in zero-Biologist play stems not from Burn totals (now trimmed), but from **`Parch` immediately Stressing already-Exerted opposing Flora** (snapping dependents to `UNFED` mid-Daylight for `0E`–`2E`). Preserve this data point when tuning Biologist abilities and live human playtests—human Exert discipline naturally punishes `Parch` far better than the heuristic bot.
 
+---
+
+## [DL-022] `v1.4` `+10` Phenomena Expansion (`140`-Card Core Set · `140/140` Illustrated Lock)
+- **Phase:** Phase 3.6 — Phenomena Pool Parity & Complete Core Set Asset Lock
+- **Status:** `RESOLVED (Binding Ratification — 140-Card Core Set v1.4 Simulated & 140/140 Illustrated)`
+- **Parties Involved:** All 5 Aspect Advocates (`V`, `Q`, `U`, `A`, `F`) & Executive Design Director
+
+### 1. Problem Statement & Pool Audit
+Following `v1.3.3` (`130` cards), a pool audit showed Phenomena sitting at **`44 / 130` (`33.8%`)**, with **Pack I Phenomena at only `10 / 43` (`23%`)**, Mono **Aquatic (`Q`)** under-stocked at `16` total cards (`5` Phenomena), and Mono **Frigid (`F`)** holding only `2` mono Events (`17` total cards). The creator approved expanding every Pure Aspect to an exact **`20` Mono Cards** (`100` Mono + `40` Dual = **`140` Core Set cards**), raising Phenomena to **`54 / 140` (`38.6%`)** and Pack I Phenomena from **`10 → 15` (`31%`)**.
+
+### 2. Binding Executive Ratification (`10` New Phenomena — Zero Guardrail Breaks)
+All 10 cards strictly honor the Adaptation Hard Ban (no direct Biomass/Threat/Forage/Stress), the Sky Compact (no instant Weather wipes without cost/tradeoff), zero cross-turn Energy banking creep, and zero Arid Burn/draw creep:
+
+| # | Card ID | Name | Aspect | Pack | Kind | Cost / Pips | Ratified Mechanics |
+| :-: | :--- | :--- | :-: | :-: | :--- | :--- | :--- |
+| 1 | `spring_sunshower` | **Spring Sunshower** | `V` | P1 | Weather | `1E (1V)` | **`Lingering`** (enters `lingering: true, activeAtDawn: true` so it fades after 1 Dusk & cannot Linger again). Clear Skies ETB: target friendly Prey `+1F` Dusk. While Active: each player's 1st Prey costs `-1E` (min `1`); active Niche Pools `+1`. |
+| 2 | `ebb_and_flow` | **Ebb and Flow** | `Q` | P1 | Event | `1E (1Q)` | **Scout 1**, draw `1`, may **Migrate** up to `1` friendly Prey to open matching Healthy Flora (even without `Nomadic`). |
+| 3 | `upwelling` | **Upwelling** | `Q` | P2 | Event | `2E (1Q+1)` | **Scout 1**, choose: **Mode 1:** Niche/Currents friendly Prey `+2F` Dusk (if solo friendly Prey there → draw `1`); **Mode 2:** friendly Predator `+1T` & `Pack` Dusk. |
+| 4 | `reef_sanctuary` | **Reef Sanctuary** | `Q` | P2 | Adaptation | `2E (1Q+1)` | `1/Gen` when committing to `Currents` (`Drift`) → **Scout 1**; End of Dusk if you won a Niche with a Creature that dropped from `Currents` AND control a Healthy Sheltered Prey → draw `1`. |
+| 5 | `maelstrom` | **Maelstrom** | `Q` | P3 | Event | `4E (2Q+2)` | Return up to `2` `Exposed`/`Stressed` unanchored opposing Creatures to hand; move up to `1` ready non-`Ambush` friendly Prey from Home to `Currents` (`Drift`); **Scout 2**. |
+| 6 | `peat_fog` | **Peat Fog** | `U` | P1 | Weather | `1E (1U)` | Standard 2-Gen Fresh / 1-Gen Forecast. While Active: all Flora count as `Stressed` for Saprophytes (stay Healthy). End of Dusk (`1/Gen`): each player whose Creature died or was Overwhelmed this Gen draws `1`. |
+| 7 | `nomads_instinct` | **Nomad's Instinct** | `A` | P1 | Adaptation | `1E (1A)` | `1/Gen` Daylight: **Mode 1** Migrate target friendly Prey to open matching Healthy sockets; **Mode 2** (if a friendly Flora became Stressed this Gen) Rummage `1`. |
+| 8 | `still_of_winter` | **Still of Winter** | `F` | P1 | Event | `1E (1F)` | **Mode 1:** **`Linger`** a fading Weather + draw `1`; **Mode 2:** **Freeze** an unoccupied Named Slot (if you control a Sheltered Creature → draw `1`). |
+| 9 | `katabatic_gust` | **Katabatic Gust** | `F` | P2 | Event | `2E (1F+1)` | **Mode 1:** Target Niche friendly Predator `+2T` in Step-1 Clashes ONLY + `Clash-Stress` Dusk; **Mode 2:** up to `2` friendly Prey in the same Niche gain `Braced 1` Dusk (cap `3`; if you control a `Weathered` Organism → draw `1`). |
+| 10 | `glacial_avalanche` | **Glacial Avalanche** | `F` | P3 | Event | `5E (2F+3)` | Target `1` Niche: **Stress** up to `1` opposing `Exposed` Predator there; all non-`Weathered` opposing Prey there get `-2F` Dusk (**min `1F` floor** prior to Breakthrough). May **`Linger`** a fading Weather. |
+
+### 3. Verified 900-Game `v1.4` Results (`CORE_SET_V14_SIMULATION_REPORT.md`)
+- **Macro Pacing (All Green):** **P1 WR `49.6%`** / **P2 `49.4%`** (`9` draws) · **Avg Finish `Gen 8.20`** (Med `8`, `92.1%` in `Gen 7–9`, `0.0%` Cap-16 stalls) · **Phenomena vs. Creatures:** **`7.13` Phenomena vs. `5.66` Creatures / player-game** (`12,838` Phenomena cast across 900 games!) · **Unit Tests:** **`43 / 43` passing (`140/140` deck coverage)**.
+- **Tightest 5-Aspect Balance on Record (`11.1pp` Band Across All 5 Aspects!):** `U` **`55.5%`** · `A` **`52.9%`** *(down `-6.4pp` from `59.3%` — Arid dominance completely dissolved!)* · `F` **`51.4%`** · `V` **`45.8%`** · `Q` **`44.4%`**.
+- **All 10 New Phenomena Active & Balanced (`63`–`486` Games Cast Each, Zero Low-Play New Cards):** `Spring Sunshower` (`+0.6%`), `Ebb and Flow` (`+0.3%`), `Upwelling` (`+4.1%`), `Reef Sanctuary` (`-2.5%`), `Maelstrom` (`+13.3%` Pack III closer), `Peat Fog` (`-1.1%`), `Nomad's Instinct` (`-1.2%`), `Still of Winter` (`-4.7%`), `Katabatic Gust` (`+8.4%`), `Glacial Avalanche` (`+1.6%`).
+- **Complete Art Coverage Lock:** All `10` new `v1.4` Phenomena + the final `2` `v1.3.3` Umbral cards (`Mycelial Network`, `Black-Spore Blight`) were painted under GDD Section 9, visually inspected, and converted to `640×480` WebP in `public/art/vault/` — achieving **`140 / 140 = 100%` Illustrated Core Set Coverage** (`28` approved existing + `112` newly verified paintings).
+
+
 
 
 

@@ -1,4 +1,4 @@
-# Biomass Accumulators — 130-Card Core Set (`v1.3.3`) Art Direction Master Plan
+# Biomass Accumulators — 140-Card Core Set (`v1.4`) Art Direction Master Plan
 
 > **Governance:** Co-directed by all 5 Living Aspect Advocates (`V`, `Q`, `U`, `A`, `F`) under **GDD Section 9 — Scene-First Painterly Art Direction Protocol**.
 > **Format:** Traditional hand-painted tabletop oil illustration (`640×480` 4:3 WebP, `quality=86`), stored in `public/art/vault/` (versioned in GitHub, excluded from Cloud Run via `.gcloudignore` until promoted to `public/art/cards/`).
@@ -7,14 +7,14 @@
 
 ---
 
-## 1. Coverage Summary (`130` Core Set Cards — **`128 / 130 = 98.5%` Complete!**)
+## 1. Coverage Summary (`140` Core Set Cards — **`140 / 140 = 100%` Complete!**)
 
 | Category | Count | Notes |
 | :--- | :---: | :--- |
 | **Approved Direct Existing Art Reuses** | **28** | Existing Scene-First WebP assets in `public/art/cards/` or `public/art/vault/` approved by the Council (`Boreal Moose` flagged for optional winter repaint later). |
-| **Net-New Bespoke Oil Paintings Promoted** | **100 / 102** | Visually verified `640×480` 4:3 WebP (`8.48 MiB` total) in `public/art/vault/`. **100%** of `V`, `Q`, `A`, `F`, **100%** of all 10 Dual-Aspect Biomes (`40/40`), and `17/19` Mono `U` complete! |
+| **Net-New Bespoke Oil Paintings Promoted** | **112 / 112 ✅** | Visually verified `640×480` 4:3 WebP in `public/art/vault/`: **`102/102`** `v1.3.3` cards + **`10/10`** `v1.4` (`DL-022`) Phenomena. **100%** of all 5 Pure Aspects (`20/20` each) & **100%** of all 10 Dual-Aspect Biomes (`40/40`) complete! |
 | **Wave 1 Flagship Priority Queue** | **30 / 30 ✅** | All 30 Council-selected flagship icons (`6` per Aspect) visually verified & promoted. |
-| **Remaining Queued (Quota Refresh)** | **2** | `U_adaptation_mycelial_network.webp` (**Mycelial Network**) & `U_event_black_spore_blight.webp` (**Black-Spore Blight**) — ready once image quota refreshes. |
+| **Remaining Core Set Cards** | **0 ✅** | Complete `140 / 140` Core Set (`v1.4`) illustrated & verified! |
 
 ### Hill-Climb Visual Inspection Catches (Rejected & Perfected)
 1. **`Blue Whale` (`Q_prey_blue_whale.webp`, v1 → v2):** Rejected v1 due to a small white fang artifact on the upper jaw of a baleen whale; re-rolled v2 with sleek streamlined *Balaenoptera musculus* flippers and smooth toothless dark baleen comb plates filtering vermilion krill.
@@ -215,3 +215,21 @@
 10. **Woolly Mammoth (P3 Prey):** Towering bull woolly mammoth planting massive legs across a frozen river ford, sweeping twin spiraled ivory tusks low in an unyielding defensive arc as wind whips its shaggy mantle over younger herd-mates behind. *Heroic low worm's-eye angle; rich mahogany-sienna shag, weathered ivory catching fiery low-sun amber rim light against bruised violet storm clouds and cracked river ice.*
 11. **Polar Vortex (P3 Weather):** Vast cyclonic funnel of stratospheric ice crystals and howling katabatic winds descending onto a jagged polar peak, splitting the night sky in a luminous ring of emerald aurora and freezing sleet. *Sweeping elevated vista; bold impasto arcs of midnight Prussian blue, glowing aurora jade-green, frosty turquoise, pale violet clouds.*
 12. **Permafrost Reign (P3 Adaptation):** Vast tundra valley locked beneath patterned permafrost polygons and frozen waterfalls suspended mid-plunge down dark cliffs, gleaming untouched beneath a brilliant prismatic winter sun-dog halo (parhelion). *Panoramic ridge vista; radiant gold-and-prismatic sun-dog rings over deep cobalt icefalls, obsidian cliffs, frost-burnished bronze tundra.*
+
+---
+
+## 5. `v1.4` (`DL-022`) `+10` Phenomena Expansion Art Briefs (`10 / 10` Verified & Promoted ✅)
+
+| # | Card ID | Card Name | Aspect | Kind | Vault Filename | Scene-First Art Direction Brief | Status |
+| :-: | :--- | :--- | :-: | :--- | :--- | :--- | :-: |
+| 1 | `spring_sunshower` | **Spring Sunshower** | `V` | P1 Weather | `V_weather_spring_sunshower.webp` | Diagonal ribbons of warm sunlit spring rain slanting across an open hillside birch grove as golden sunbreaks pierce pearl-grey clouds above and fresh fern fiddleheads uncurl over gleaming mossy stones below. | ✅ Verified |
+| 2 | `ebb_and_flow` | **Ebb and Flow** | `Q` | P1 Event | `Q_event_ebb_and_flow.webp` | Translucent turquoise-teal tidewater sweeping gently back and forth across pale tide-ribbed wet sand, swirling shimmering silver minnows and amber seaweed strands into twin interlocking spirals beneath soft morning mist. | ✅ Verified |
+| 3 | `upwelling` | **Upwelling** | `Q` | P2 Event | `Q_event_upwelling.webp` | Deep sapphire cold-water plumes billowing upward from a dark rocky continental shelf into sunlit golden-emerald surface water, erupting with swirling plankton clouds as a dark baleen whale and schooling tuna converge above. | ✅ Verified |
+| 4 | `reef_sanctuary` | **Reef Sanctuary** | `Q` | P2 Adaptation | `Q_adaptation_reef_sanctuary.webp` | Split coastal-reef composition: a sheltered crescent lagoon inside a weathered volcanic atoll holding small colorful reef fish beneath coral and basalt ledges while an outer sunlit azure current sweeps pelagic silhouettes toward open sea. | ✅ Verified |
+| 5 | `maelstrom` | **Maelstrom** | `Q` | P3 Event | `Q_event_maelstrom.webp` | Colossal roaring oceanic whirlpool funneling black-teal seawater downward beneath storm-torn indigo twilight clouds, hurling splintered driftwood and frantic silver fish around its foaming rim under pale moonlight. | ✅ Verified |
+| 6 | `peat_fog` | **Peat Fog** | `U` | P1 Weather | `U_weather_peat_fog.webp` | Low silver-ochre peat mist drifting across a twilight woodland bog dotted with damp rotting stumps, sedge tussocks, and tiny pale ink-cap mushrooms as dark iridescent forest-floor beetles stir beneath wet leaf-litter. | ✅ Verified |
+| 7 | `nomads_instinct` | **Nomad's Instinct** | `A` | P1 Adaptation | `A_adaptation_nomads_instinct.webp` | Small band of lean desert pronghorns and a vivid collared lizard picking a swift single-file trail across pale cracked chalky alkali clay along a dry wash, leaving a scorched grey thorn flat for fresh green sedge beneath a shaded limestone overhang (zero orange dunes). | ✅ Verified |
+| 8 | `still_of_winter` | **Still of Winter** | `F` | P1 Event | `F_event_still_of_winter.webp` | Quiet boreal creek frozen mid-ripple beneath snow-heavy hemlock boughs, a dark-grey arctic dipper perched motionless on crystalline ice-shelves catching warm rose-gold sunset reflections over glassy olive-teal water. | ✅ Verified |
+| 9 | `katabatic_gust` | **Katabatic Gust** | `F` | P2 Event | `F_event_katabatic_gust.webp` | Fierce downslope polar gale plunging off a dark-slate glacier face into a jagged rocky pass, whipping horizontal sunlit bronze-gold plumes of spindrift past braced bighorn sheep hunkered behind boulders against bruised indigo cliffs. | ✅ Verified |
+| 10 | `glacial_avalanche` | **Glacial Avalanche** | `F` | P3 Event | `F_event_glacial_avalanche.webp` | Colossal fractured wall of cerulean-turquoise glacial ice and roaring snow-powder thunder-rolling down a jagged granite cirque under scarlet-amber alpenglow, sending moraine boulders and billowing ice-mist into an alpine valley below. | ✅ Verified |
+

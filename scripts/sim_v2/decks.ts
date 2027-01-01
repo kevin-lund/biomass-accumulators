@@ -28,9 +28,9 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'pronghorn_runner',
       'canyon_jackal',
       // 3 Phenomena
-      'sunbreak_surge',
+      'spring_sunshower',
       'scorched_charge',
-      'solar_surge',
+      'nomads_instinct',
     ],
     pack2: [
       // 2 Flora
@@ -87,8 +87,8 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'krill_swarm',
       // 4 Phenomena
       'morning_dew',
-      'sunbreak_surge',
-      'riptide',
+      'spring_sunshower',
+      'ebb_and_flow',
       'high_tide',
     ],
     pack2: [
@@ -105,7 +105,7 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'pollen_bloom',
       'root_reclamation',
       'tidal_surge',
-      'floodplain_surge',
+      'upwelling',
       'floodplain_surge',
     ],
     pack3: [
@@ -122,7 +122,7 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'overgrowth_cataclysm',
       'jet_stream',
       'pelagic_mastery',
-      'pelagic_mastery',
+      'maelstrom',
     ],
   },
 
@@ -145,8 +145,8 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'dall_ram',
       'tundra_caribou',
       // 4 Phenomena
-      'morning_dew',
       'sunbreak_surge',
+      'still_of_winter',
       'hoarfrost_shell',
       'rime_squall',
     ],
@@ -163,8 +163,8 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'taiga_wolverine',
       // 4 Phenomena
       'pollen_bloom',
-      'understory_canopy',
       'glacier_seal',
+      'katabatic_gust',
       'winter_reserve',
     ],
     pack3: [
@@ -180,7 +180,7 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'overgrowth_cataclysm',
       'polar_vortex',
       'permafrost_reign',
-      'winter_timberline',
+      'glacial_avalanche',
       'winter_timberline',
     ],
   },
@@ -206,7 +206,7 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'death_cap_hopper',
       // 3 Phenomena
       'sunbreak_surge',
-      'festering_wound',
+      'peat_fog',
       'spore_snare',
     ],
     pack2: [
@@ -265,8 +265,8 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'salt_flat_flamingo',
       // 3 Phenomena
       'scorched_charge',
-      'solar_surge',
       'riptide',
+      'ebb_and_flow',
     ],
     pack2: [
       // 1 Flora
@@ -283,7 +283,7 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'sirocco_break',
       'sunburn_barrage',
       'tidal_surge',
-      'scorching_drought',
+      'reef_sanctuary',
     ],
     pack3: [
       // 5 Creatures
@@ -297,8 +297,8 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'pyroclastic_surge',
       'jet_stream',
       'pelagic_mastery',
+      'maelstrom',
       'red_dust_haboob',
-      'flash_flood',
       'flash_flood',
     ],
   },
@@ -324,8 +324,8 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'tundra_caribou',
       // 3 Phenomena
       'scorched_charge',
-      'hoarfrost_shell',
-      'rime_squall',
+      'nomads_instinct',
+      'still_of_winter',
     ],
     pack2: [
       // 1 Flora
@@ -354,7 +354,7 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'steppe_lammergeier',
       // 6 Phenomena
       'pyroclastic_surge',
-      'pyroclastic_surge',
+      'glacial_avalanche',
       'crucible_grit',
       'polar_vortex',
       'permafrost_reign',
@@ -383,8 +383,8 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       // 4 Phenomena
       'scorched_charge',
       'solar_surge',
-      'festering_wound',
-      'spore_snare',
+      'nomads_instinct',
+      'peat_fog',
     ],
     pack2: [
       // 1 Flora
@@ -441,7 +441,7 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'tundra_caribou',
       'harp_seal',
       // 3 Phenomena
-      'riptide',
+      'ebb_and_flow',
       'hoarfrost_shell',
       'rime_squall',
     ],
@@ -458,8 +458,8 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'leopard_seal',
       // 4 Phenomena
       'tidal_surge',
+      'reef_sanctuary',
       'glacier_seal',
-      'whiteout_blizzard',
       'winter_reserve',
     ],
     pack3: [
@@ -474,7 +474,7 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'pelagic_mastery',
       'polar_vortex',
       'permafrost_reign',
-      'permafrost_reign',
+      'glacial_avalanche',
       'calving_glacier',
       'calving_glacier',
     ],
@@ -501,8 +501,8 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'death_cap_hopper',
       // 3 Phenomena
       'riptide',
-      'high_tide',
-      'spore_snare',
+      'ebb_and_flow',
+      'peat_fog',
     ],
     pack2: [
       // 1 Flora
@@ -517,9 +517,9 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'abyssal_anglerfish',
       // 4 Phenomena
       'tidal_surge',
+      'upwelling',
       'new_moon',
       'mycelial_network',
-      'tidal_surge',
     ],
     pack3: [
       // 1 Flora + 4 Creatures
@@ -531,10 +531,10 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       // 7 Phenomena
       'jet_stream',
       'pelagic_mastery',
+      'maelstrom',
       'reapers_toll',
       'compost_necromancy',
       'black_spore_blight',
-      'whale_fall',
       'whale_fall',
     ],
   },
@@ -575,9 +575,9 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       'rime_back_badger',
       // 5 Phenomena
       'glacier_seal',
+      'katabatic_gust',
       'whiteout_blizzard',
       'mycelial_network',
-      'hollow_permafrost',
       'hollow_permafrost',
     ],
     pack3: [
@@ -591,9 +591,9 @@ export const BIOME_DECKS: BiomeDeckDef[] = [
       // 6 Phenomena
       'polar_vortex',
       'permafrost_reign',
+      'glacial_avalanche',
       'reapers_toll',
       'compost_necromancy',
-      'black_spore_blight',
       'black_spore_blight',
     ],
   },

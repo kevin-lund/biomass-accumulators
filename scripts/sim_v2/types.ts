@@ -101,6 +101,12 @@ export interface BoardUnit {
   abilityUsedThisGen: boolean;
   /** Predator recovery tracking: was at least 1 linked Prey Sheltered during the Gen that just ended? */
   nursedByWrasse?: boolean;
+  /** v1.4 DL-022 Upwelling Mode 2 temporary Pack until Dusk */
+  tempPack?: boolean;
+  /** v1.4 DL-022 Reef Sanctuary tracking: did this Creature drop from Currents at Dusk? */
+  droppedFromCurrentsThisGen?: boolean;
+  /** v1.4 DL-022 Glacial Avalanche: Forage penalty with a floor of 1F prior to Breakthrough */
+  tempForageFloorOnePenalty?: number;
   location: UnitZone;
 }
 
@@ -149,6 +155,7 @@ export interface PlayerState {
   exilePile: string[];
   board: BoardUnit[];
   plantsPlayedThisGen: number;
+  preyPlayedThisGen: number;
   floraExertedCountThisGen: number;
   nonWeatheredCommitsThisGen: number;
   floatingEnergy: Record<Aspect | 'C', number>;
@@ -163,6 +170,9 @@ export interface PlayerState {
   nichesContestedThisGen: number;
   glacialDominanceWonThisGen: boolean;
   whalesFallInterceptionPending: boolean;
+  /** v1.4 DL-022 Nomad's Instinct & Peat Fog per-Gen flags */
+  friendlyFloraStressedThisGen: boolean;
+  creatureDiedOrOverwhelmedThisGen: boolean;
   /** Crucible Grit / Scorched Charge exiled top-card playable this Gen */
   impulseCardId: string | null;
   /** Scorched Charge tagged Prey uids this Gen (wins Niche -> +1B) */

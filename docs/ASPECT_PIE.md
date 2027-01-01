@@ -60,7 +60,7 @@ Food-Socket availability intentionally caps how fast players flood the creature 
   - **Arid (`A`) — *Evaporator / Skybreaker*:** Directly clears active Weather early (including `Lingering` fronts) or forces an active front to fade tonight, plus hosts Drought/Sandstorm resource Stax.
   - **Frigid (`F`) — *Permafrost / `Linger`*:** Primary owner of **`Linger`** — stalls a fading Weather for 1 final Generation (holding back an incoming Forecast), plus hosts Blizzard/Freeze tempo Stax.
   - **Aquatic (`Q`) — *Jet Stream / Forecast Steerer*:** Manipulates the Forecast queue (swapping, replacing, or cycling Forecast timing) and hosts supportive Tide/Monsoon climates.
-  - **Verdant (`V`) — *Canopy Shelter & Clear Skies*:** Rewards **Clear Skies** (or shields own Flora/Prey beneath the Canopy from hostile Weather) and hosts blooming/growth climates (*Pollen Bloom*).
+  - **Verdant (`V`) — *Canopy Shelter & Clear Skies*:** Rewards **Clear Skies**, and **`Canopy Shelter`** shields structured Canopy strictly against **Weather Stress and Weather `-F` penalties** *(never `Parch`, Stressed Hosts, Energy taxes, or commit caps)*. Hosts blooming/growth climates (*Pollen Bloom*).
   - **Umbral (`U`) — *Storm-Parasite*:** Piggybacks on *any* active Weather (friend or foe — bonus triggers under dark/stormy skies) and hosts *New Moon* / ambush-friendly climates.
 
 ### Adaptations Hard Boundaries *(Zero "Disenchant Sideboard Tax")*

@@ -60,6 +60,7 @@
 | **Unfed (Dormant)** | State of a Creature whose lower Food Link snapped because a Host became Stressed **or a supporting Prey died** *(Orphaned Predators never cascade-die; they become `Unfed` and automatically re-tether once a matching Healthy, Acclimated Prey socket is open)*. Mid-Daylight Flora Stress (`Parch`/Thermal Burst) immediately renders committed non-`Weathered` dependents `Unfed` (`0F`/`0T`, no `Gorge`/`Scavenge`, retreats Home; an `Unfed` `Ambush` flips face-up and retreats Home). Being `Unfed` does **not** count as `Stressed`. |
 | **`Cleanse`** | Removes **`Stressed`**, removes **`Parched`** (on Flora), and starves any attached **`Invasive`** Parasite (to its owner's Discard Pile). **Never** clears `Acclimating` or `Exerted`. Cleansing a Stressed Flora during the same Daylight symmetrically regrows it and immediately wakes its `Unfed` dependents! |
 | **`Prune`** | Universal Daylight Action (`1E` + **Stress the Host**, legal even on an `Exerted` Healthy Flora): starves an attached **`Invasive`** Parasite on your board (sending it to its owner's Discard Pile). *(Note: Stressing a parasitized Flora via Thermal Burst or `Displace`ing a parasitized Creature also starves the Parasite for free; Unanchored Bounce may also target an `Invasive` Parasite on your board.)* |
+| **`Scout X`** | Look at the top `X` cards of your Draw Pile; put any number of them on the bottom of your Draw Pile and the rest back on top in any order. |
 | **Sheltered / Exposed** | **Sheltered** = safe at Home in your food chain (and able to nurse a Stressed Predator docked above it!). **Exposed** = committed to a central **Niche** OR hovering in central **Currents (`Drift`)** for the Generation. |
 
 ---
@@ -134,7 +135,7 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
      - **Gen 3:** `1` Transitional Niche *(3 Biomass Pool)*
      - **Gen 4–5:** `2` Epoch II Niches *(4 Biomass Pools)*
      - **Gen 6+:** `2` Epoch III Niches *(5–6 Biomass Pools)*
-     - *(Plus any active **Constructed Niche** maintained on the board — max 1 per player, `2B` Pack II / `3B` Pack III.)*
+     - *(Plus any active **Constructed Niche** maintained on the board — max 1 per player, `2B` Pack II / `3B` Pack III. If its Habitat Engineer becomes Stressed, `Unfed`, or leaves play during Daylight, the Constructed Niche collapses **immediately** and returns committed Creatures Home without scoring.)*
 2. **Daylight (Alternating 1-Action Turns):**
    - Starting with the **Initiative** player, players alternate taking **1 Action** (Play Flora / Pitch `Peat` or `Fodder`, Dock Creature, Cast Phenomenon, Commit Creature to Niche or `Drift`, Activate Ability, `Nomadic` Migrate, `Prune` Parasite, Evolution Rummage, or **Hard Pass**).
    - Once you **Hard Pass**, you take no more actions this Generation; the **first player to Hard Pass** earns Initiative for the next Generation. Daylight ends when both players have Hard Passed.

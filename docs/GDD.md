@@ -162,7 +162,7 @@ Each active Niche has a **Biomass Pool** (`2–6` Biomass), an optional **Utilit
    - Compare totals: **Winning Predator Breakthrough Threat = `max(0, Winner_T - Loser_T)`**.
    - **Loser stays Unscathed by default** (Stressing a defeated Predator in a Clash is a specific Frigid/card mechanic, not a base rule).
 2. **Step 2 — Per-Prey AoE Scare, Defensive Ward Absorption & Hunt Bounty:**
-   - First subtract any **Defensive Ward Absorption** on the defending side from the winning Predator's Breakthrough Threat: `Net_Breakthrough = max(0, Breakthrough_T - Ward_Absorb)`. *(Wards strictly reduce Step-2 Breakthrough, never Step-1 Clash Threat!)*
+   - First subtract any **Defensive Ward Absorption** on the defending side from the winning Predator's Breakthrough Threat: `Net_Breakthrough = max(0, Breakthrough_T - Ward_Absorb)`. *(Wards strictly reduce Step-2 Breakthrough, never Step-1 Clash Threat, and are **non-stacking**: only your highest Ward value in a Niche applies!)*
    - Apply `Net_Breakthrough` simultaneously as an **AoE reduction** against **each opposing Prey's Forage (`F`)** in that Niche, minus each Prey's **`Braced X`** armor:
      - `Effective_Forage = max(0, Base_Forage - max(0, Net_Breakthrough - Braced_X))`
    - Any opposing Prey reduced to **`0` Effective Forage** is **Overwhelmed → Stressed** *(Dusk-Stressed; or **killed** if somehow already Stressed!)*.

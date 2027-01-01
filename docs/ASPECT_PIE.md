@@ -80,7 +80,7 @@ Because Adaptations are permanent, instant, and require `0` Sockets, they repres
 - **2. Rule-Breaking License:**
   - Exclusive primary home of **`Abundant` Flora** (`2` Food Sockets) & **Reclaiming `Peat`/`Fodder`** into typed Flora (one-shot, `entersExerted`).
   - Primary home of **Constructed Niches** (max `1/player`, `2B` Pack II / `3B` Pack III, Healthy Engineer maintained).
-  - Shared primary **`Pack`** Predators + unique **Defensive Ward Predators** (`0–1T`, **Step-2 Breakthrough Absorption**: *"reduce opposing Breakthrough Threat here by X"* — never Step-1 Clash `-T`).
+  - Shared primary **`Pack`** Predators + unique **Defensive Ward Predators** (`0–1T`, **Step-2 Breakthrough Absorption**: *"reduce opposing Breakthrough Threat here by X"* — never Step-1 Clash `-T`; **non-stacking globally**: only your highest Ward value in a Niche applies).
   - Conditional **Climax Engine Biomass** (`+1B` Pack II / `+2B` Pack III gated on unbroken Canopy & contesting `≥2` Niches).
 - **3. Niche & Scoring Axis:** **Multi-Niche Coverage** (contesting 2–3 Niches at once so rival 1-Predator defenses can't cover all fronts), flock/neighbor Forage buffs, Shared Grazing, and Climax Engine payoffs.
 - **4. Interaction Pattern:** Structural & defensive — reshaping the Niche map, single-target non-repeatable **Cleanse** to negate rival Stress before Double-Stress kills, Canopy Shelter (Weather-only), and `Pack`/Ward Predator protection.

@@ -1,0 +1,429 @@
+import { describe, expect, test } from 'bun:test';
+import { assignDriftHeuristic, chooseHeuristicAction } from './ai';
+import { ALL_CARD_IDS, CARDS_V2 } from './cards';
+import { BIOME_DECKS, validateDecks } from './decks';
+import {
+  applyAction,
+  computeNichePoolSplit,
+  createSimGame,
+  findHostAssignment,
+  isUnitUnfed,
+  parchFlora,
+  resolveDusk,
+  runFullGame,
+  stressCreature,
+} from './engine';
+
+describe('Core Set 120-Card v1.2 Simulation Sanity Suite', () => {
+  test('120 unique Core Set cards exist and all 10 Biome decks cover 120/120 cards', () => {
+    expect(ALL_CARD_IDS.length).toBe(120);
+    expect(BIOME_DECKS.length).toBe(10);
+    const v = validateDecks();
+    expect(v.errors).toEqual([]);
+    expect(v.missingCards).toEqual([]);
+    expect(v.ok).toBe(true);
+  });
+
+  test('Opening hand has 7 cards and at least 2 Flora', () => {
+    const g = createSimGame(BIOME_DECKS[0], BIOME_DECKS[1], 42);
+    expect(g.players.p1.hand.length).toBe(7);
+    expect(g.players.p2.hand.length).toBe(7);
+    expect(g.players.p1.hand.filter(c => CARDS_V2[c].kind === 'Flora').length).toBeGreaterThanOrEqual(2);
+    expect(g.players.p2.hand.filter(c => CARDS_V2[c].kind === 'Flora').length).toBeGreaterThanOrEqual(2);
+    expect(g.activeNiches.length).toBe(0); // Gen 1 = 0 Niches
+  });
+
+  test('Post-Dock Displace + Perish timing (Burying Beetle flips to Fodder AFTER incoming docks)', () => {
+    const g = createSimGame(BIOME_DECKS[3], BIOME_DECKS[0], 101); // V+U vs V+A
+    const p1 = g.players.p1;
+    p1.hand = ['sunlit_fern', 'shadowcap_mycelium', 'burying_beetle', 'truffle_boar'];
+    p1.floatingEnergy = { V: 5, Q: 0, U: 5, A: 0, F: 0, C: 0 };
+
+    // Play 2 Flora (simulating Gen 1 + Gen 2)
+    expect(applyAction(g, 'p1', { type: 'play_flora', cardId: 'sunlit_fern' })).toBe(true);
+    p1.plantsPlayedThisGen = 0;
+    expect(applyAction(g, 'p1', { type: 'play_flora', cardId: 'shadowcap_mycelium' })).toBe(true);
+
+    // Dock Burying Beetle onto both Flora
+    const bHosts = findHostAssignment(g, 'p1', CARDS_V2['burying_beetle'])!;
+    expect(bHosts).not.toBeNull();
+    expect(applyAction(g, 'p1', { type: 'play_creature', cardId: 'burying_beetle', hostUids: bHosts })).toBe(true);
+    const beetle = p1.board.find(u => u.defId === 'burying_beetle')!;
+    expect(beetle).toBeDefined();
+
+    // Displace Burying Beetle with Truffle Boar
+    const tHosts = findHostAssignment(g, 'p1', CARDS_V2['truffle_boar'], beetle.uid)!;
+    expect(tHosts).not.toBeNull();
+    expect(
+      applyAction(g, 'p1', {
+        type: 'play_creature',
+        cardId: 'truffle_boar',
+        hostUids: tHosts,
+        displaceUid: beetle.uid,
+      })
+    ).toBe(true);
+
+    // Burying Beetle is gone, did NOT enter Discard, flipped onto Flora row as Fodder, Truffle Boar is Healthy & Fed!
+    expect(p1.board.some(u => u.defId === 'burying_beetle' && !u.isFodder)).toBe(false);
+    expect(p1.discardPile.includes('burying_beetle')).toBe(false);
+    expect(p1.board.some(u => u.defId === 'burying_beetle' && u.isFodder)).toBe(true);
+    const boar = p1.board.find(u => u.defId === 'truffle_boar')!;
+    expect(boar).toBeDefined();
+    expect(isUnitUnfed(g, boar)).toBe(false);
+    expect(g.telemetry.perishTriggers.p1).toBe(1);
+    expect(g.telemetry.displaceTriggers.p1).toBe(1);
+  });
+
+  test('Global Non-Stacking Step-2 Ward: Taiga Wolverine (1) + Silverback Guardian (3) caps at Ward 3', () => {
+    const g = createSimGame(BIOME_DECKS[2], BIOME_DECKS[1], 77); // V+F vs V+Q
+    g.generation = 6;
+    g.activeNiches = [
+      {
+        id: 'n_test',
+        name: 'Test Niche',
+        biomassPool: 5,
+        bounty: 'none',
+        forageSlotClaimer: null,
+        threatSlotClaimer: null,
+        forageSlotFrozen: false,
+        threatSlotFrozen: false,
+        sealed: false,
+      },
+    ];
+
+    // P1: Woodland Elk (3F) + Taiga Wolverine (2T, Ward 1) + Silverback Guardian (1T, Ward 3) => 3T total, maxWard = 3
+    // P2: Polar Bear (4T) + Red-Dust Haboob (+1T) + Martial Eagle (4T + 1T = 5T)... let's give P2 8T total (5 Breakthrough!)
+    // With Ward 3 (non-stacking!), Net Breakthrough = 5 - 3 = 2 -> Elk drops 3F -> 1F (survives!)
+    // Wait: let's test 7T vs 3T = 4 Breakthrough -> Ward 3 leaves 1 Net Breakthrough -> Elk drops 3F -> 2F (NOT 3F as Ward 4 would!)
+    const p1 = g.players.p1;
+    const p2 = g.players.p2;
+    p1.board = [
+      {
+        uid: 'p1_elk',
+        defId: 'woodland_elk',
+        owner: 'p1',
+        boardOwner: 'p1',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_test' },
+      },
+      {
+        uid: 'p1_wolv',
+        defId: 'taiga_wolverine',
+        owner: 'p1',
+        boardOwner: 'p1',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_test' },
+      },
+      {
+        uid: 'p1_silv',
+        defId: 'silverback_guardian',
+        owner: 'p1',
+        boardOwner: 'p1',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_test' },
+      },
+    ];
+    // P2: Orca Matriarch (4T, Pack) + Orca Outrider (1T + 1T Pack = 2T) + Timber Wolf (2T) = 8T vs P1's 3T => 5 Breakthrough!
+    // Ward 3 -> Net Breakthrough = 2 -> Elk goes 3F -> 1F (harvests 1B). If Ward had stacked to 4, Net BT = 1 -> Elk would be 2F (harvest 2B)!
+    p2.board = [
+      {
+        uid: 'p2_om',
+        defId: 'orca_matriarch',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_test' },
+      },
+      {
+        uid: 'p2_oo',
+        defId: 'orca_outrider',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_test' },
+      },
+      {
+        uid: 'p2_tw',
+        defId: 'timber_wolf',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_test' },
+      },
+    ];
+
+    resolveDusk(g, assignDriftHeuristic);
+    // Non-stacking Ward 3 -> 5 - 3 = 2 Net BT -> Elk 3F - 2 = 1F -> P1 harvests exactly 1 Biomass!
+    expect(g.players.p1.biomass).toBe(1);
+  });
+
+  test('Polar Vortex grants Weathered Predators +1T in Step-1 Clashes ONLY (not Step-2 Breakthrough)', () => {
+    const g = createSimGame(BIOME_DECKS[5], BIOME_DECKS[0], 88);
+    g.generation = 6;
+    g.activeWeather = {
+      defId: 'polar_vortex',
+      owner: 'p1',
+      activeAtDawn: false,
+      lingering: false,
+      lingeredTonight: false,
+    };
+    g.activeNiches = [
+      {
+        id: 'n_pv',
+        name: 'Vortex Niche',
+        biomassPool: 5,
+        bounty: 'none',
+        forageSlotClaimer: null,
+        threatSlotClaimer: null,
+        forageSlotFrozen: false,
+        threatSlotFrozen: false,
+        sealed: false,
+      },
+    ];
+    // P1: Steppe Lammergeier (4T, Weathered -> 5T in Step-1 Clash, 4T Breakthrough!)
+    // P2: Nocturne Shrike (4T, non-Weathered) + Woodland Elk (3F)
+    // Clash: 5 vs 4 -> P1 wins Clash and Clash-Stresses Shrike via Polar Vortex!
+    // Breakthrough: 4 - 4 = 0 (NOT 1!) -> Elk stays 3F!
+    g.players.p1.board = [
+      {
+        uid: 'p1_lam',
+        defId: 'steppe_lammergeier',
+        owner: 'p1',
+        boardOwner: 'p1',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_pv' },
+      },
+    ];
+    g.players.p2.board = [
+      {
+        uid: 'p2_shrike',
+        defId: 'nocturne_shrike',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_pv' },
+      },
+      {
+        uid: 'p2_elk',
+        defId: 'woodland_elk',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_pv' },
+      },
+    ];
+
+    resolveDusk(g, assignDriftHeuristic);
+    // Shrike was Clash-Stressed by Polar Vortex!
+    expect(g.players.p2.board.find(u => u.uid === 'p2_shrike')?.stressed).toBe(true);
+    // Elk took 0 Breakthrough and harvested full 3F!
+    expect(g.players.p2.biomass).toBe(3);
+  });
+
+  test('Dam-Building Beaver Constructed Niche collapses immediately when Stressed', () => {
+    const g = createSimGame(BIOME_DECKS[0], BIOME_DECKS[1], 55);
+    g.generation = 3;
+    const p1 = g.players.p1;
+    p1.hand = ['sunlit_fern', 'banyan_sapling', 'dam_building_beaver'];
+    p1.floatingEnergy = { V: 4, Q: 0, U: 0, A: 0, F: 0, C: 0 };
+
+    applyAction(g, 'p1', { type: 'play_flora', cardId: 'banyan_sapling' });
+    const hosts = findHostAssignment(g, 'p1', CARDS_V2['dam_building_beaver'])!;
+    expect(applyAction(g, 'p1', { type: 'play_creature', cardId: 'dam_building_beaver', hostUids: hosts })).toBe(true);
+    expect(g.activeNiches.some(n => n.constructedOwner === 'p1')).toBe(true);
+
+    // Stress Beaver -> Timber Pond collapses immediately!
+    const beaver = p1.board.find(u => u.defId === 'dam_building_beaver')!;
+    stressCreature(g, beaver, false);
+    expect(g.activeNiches.some(n => n.constructedOwner === 'p1')).toBe(false);
+  });
+
+  test('Invasive Prune sends Cordyceps Tendril to owner Discard and Stresses Host Flora', () => {
+    const g = createSimGame(BIOME_DECKS[3], BIOME_DECKS[0], 66);
+    g.players.p2.hand = ['sunlit_fern'];
+    applyAction(g, 'p2', { type: 'play_flora', cardId: 'sunlit_fern' });
+    g.players.p1.hand = ['cordyceps_tendril'];
+    g.players.p1.floatingEnergy.U = 3;
+
+    const hosts = findHostAssignment(g, 'p1', CARDS_V2['cordyceps_tendril'])!;
+    expect(hosts.length).toBe(1);
+    expect(applyAction(g, 'p1', { type: 'play_creature', cardId: 'cordyceps_tendril', hostUids: hosts })).toBe(true);
+    const tendril = g.players.p2.board.find(u => u.defId === 'cordyceps_tendril')!;
+    expect(tendril).toBeDefined();
+    expect(tendril.owner).toBe('p1');
+
+    // P2 Prunes it (1E + Stress Host)
+    g.players.p2.floatingEnergy.C = 1;
+    expect(applyAction(g, 'p2', { type: 'prune_invasive', parasiteUid: tendril.uid })).toBe(true);
+    expect(g.players.p2.board.some(u => u.defId === 'cordyceps_tendril')).toBe(false);
+    expect(g.players.p1.discardPile.includes('cordyceps_tendril')).toBe(true);
+    expect(g.players.p2.board[0].stressed).toBe(true);
+    expect(g.telemetry.pruneActions.p2).toBe(1);
+  });
+
+  test('computeNichePoolSplit matches Margin Sweep + Shared Grazing', () => {
+    // 5B pool, 4F vs 2F -> margin 2 -> W takes 2, rem 3 -> W+1(3), L+1(1), W+1(4) => W:4, L:1
+    const s = computeNichePoolSplit(5, 4, 2);
+    expect(s.winner).toBe('p1');
+    expect(s.harvest).toEqual({ p1: 4, p2: 1 });
+    // Exact tie: 5B pool, 3F vs 3F -> 2 each, no winner
+    const t = computeNichePoolSplit(5, 3, 3);
+    expect(t.winner).toBeNull();
+    expect(t.harvest).toEqual({ p1: 2, p2: 2 });
+  });
+
+  test('10 full smoke games across all 10 Biomes complete cleanly without errors', () => {
+    for (let i = 0; i < 10; i++) {
+      const a = BIOME_DECKS[i];
+      const b = BIOME_DECKS[(i + 3) % 10];
+      const finalState = runFullGame(a, b, 1000 + i * 17, chooseHeuristicAction, assignDriftHeuristic);
+      expect(finalState.winner).not.toBeNull();
+      expect(finalState.generation).toBeGreaterThanOrEqual(4);
+      expect(finalState.generation).toBeLessThanOrEqual(16);
+    }
+  });
+});

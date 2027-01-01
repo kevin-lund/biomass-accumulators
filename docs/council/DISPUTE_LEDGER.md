@@ -26,7 +26,8 @@ Every logged dispute uses four sections: **(1) Issue & Stakes**, **(2) Initial P
 | **[DL-010](#dl-010-verdant-contested-revisions-timber-wolf-cleanse-trim-silverback-guardian--canopy-shelter-scope)** | Codify `Canopy Shelter` Scope (Weather Stress & Forage Penalties Only) & Immediate Constructed Niche Collapse | `GDD.md §5`, `ASPECT_PIE.md §2, §3.1` | **APPROVE** *(5–0 Converged)* | Awaiting Kevin |
 | **[DL-013](#dl-013-aquatic--frigid-revisions--vocabulary-escalations-pelagic-mastery-cleaner-wrasse-boreal-spruce-polar-vortex--scout-x)** | Formalize **`Scout X`** Utility Action Verb (Keep `<3`-Card Verbs Plain Text; `0` `Mill` Cards Left) | `GDD.md §2` | **APPROVE** *(13 Cards Across Core Set)* | Awaiting Kevin |
 | **[DL-016](#dl-016-global-non-stacking-step-2-ward-cap--phase-2-co-design-synthesis)** | Codify **Global Non-Stacking Step-2 Ward** (*"only your highest Ward in a Niche applies"*) | `GDD.md §6`, `ASPECT_PIE.md §3.1` | **APPROVE** *(Symmetrical w/ Glacial Dominance)* | Awaiting Kevin |
-| **[DL-017](#dl-017-v13-macro-architecture--slowing-the-clock-cutting-pack-i-abundant-unleashing-pack-iii-haymakers--centering-phenomena)** | **`v1.3` Macro-Architecture Overhaul:** Cut Pack I `Abundant` (`Banyan Grove` Pack II `1V · 0E·2V`), `28B` Victory Target & Epoch II Pool Trim (`Gen 2: 3B`), `4–5E` Pack III Haymakers, `2→3` Dawn Draw (`36`-Card Deck Catch!) & `~40%` Phenomena Rebalance | `GDD.md §1, §4–7`, `ASPECT_PIE.md §2–3` | **APPROVE** *(Supermajority + 4 Executive Tie-Breaks)* | Awaiting Kevin |
+| **[DL-017](#dl-017-v13-macro-architecture--slowing-the-clock-cutting-pack-i-abundant-unleashing-pack-iii-haymakers--centering-phenomena)** | **`v1.3` Macro-Architecture Overhaul:** Cut Pack I `Abundant` (`Banyan Grove` Pack II `1V · 0E·2V`), `4–5E` Pack III Haymakers, `2→3` Dawn Draw (`36`-Card Deck) & `~40%` Phenomena Rebalance *(Pool Curve superseded by `DL-018`)* | `GDD.md §1, §4–7`, `ASPECT_PIE.md §2–3` | **APPROVE** *(As Amended by `DL-018`)* | Awaiting Kevin |
+| **[DL-018](#dl-018-rush-viability-26-biomass-flatter-pool-curve--minority-archetype-protection)** | **Minority-Archetype Protection (`v1.3` Clock & Rush):** **`26` Biomass** Flatter Pool Curve (`3 / 4 / 7 / 8 / 9B`), Arid 3-Pillar Rush/Reach (`Scorched Charge`, `3F` `Scavenge`, `Sunburn Barrage`, capped `Pyroclastic Surge`), & 5-Aspect Resource-Committed Anti-Rush Phenomena | `GDD.md §1, §5`, `ASPECT_PIE.md §3` | **APPROVE** *(Executive Minority-Protection Mandate)* | Awaiting Kevin |
 
 ---
 
@@ -610,6 +611,61 @@ Telemetry from the 900-game 10-Biome simulation (`V` `63.7%` Non-Mirror, `V+F` `
   - `P3-03`: Pack III `4–5E` Haymaker tier allows `+3B` earned Niche/Climax swings (`7F / Gorge 3` `Blue Whale`, `+3B` `Permafrost Reign`/`Primeval Climax`, `5T/6T` `Polar Bear`, `4E` `Steal 1` `Reaper's Toll`, `Compost Necromancy`, `Black-Spore Blight`, `Overgrowth Cataclysm`, `Pyroclastic Surge`) while strictly maintaining hard vetoes on 2-Dawn stun locks, off-Pie removal, free Apex bounce, solitaire Home Burn, and uncapped per-Creature Burn.
   - `P3-04`: Dawn Draw `2` (Epoch I) → `3` (Epochs II–III), Max Hand `10`, **`36`-Card Evolving Deck (`12/12/12`)**, shared Energy (no Spell-Only pool, no Creature tax), and `~40%–45%` Phenomena ratio in decks & lean `1–2E` board-moving Pack I–II Phenomena.
 - **Human Designer Escalation:** **YES — Full `v1.3` Macro-Architecture Package submitted for Creator ratification before touching `GDD.md`, `ASPECT_PIE.md`, or card pools.**
+
+---
+
+## [DL-018] Rush Viability, `26` Biomass Flatter Pool Curve & Minority-Archetype Protection
+- **Phase:** Post-Sim `v1.3` Macro-Architecture Amendment *(Executive Minority-Archetype Override)*
+- **Status:** `ESCALATED (Awaiting Creator Sign-Off Before GDD / Card Pool Edits)`
+- **Parties Involved:** Creator Two-Part Rush Mandate · All 5 Aspect Advocates (`A`, `V`, `F`, `Q`, `U`) & Executive Director *(exercising updated `EXECUTIVE.md §I` Minority-Archetype Protection Authority)*
+
+### 1. Issue & Stakes
+Auditing `DL-017`'s `28` Biomass / steep Epoch III curve (`18B` cumulative Gen 2–5 vs. `10–12B/Gen` in Gen 6–8) exposed a fatal structural flaw driven by a 4-to-1 slower-color bias:
+1. **Rush Was Mathematically Starved:** With only `18B` available across Gen 2–5 (`64%` of `28B`) and `12B/Gen` Epoch III cliffs (200% of Epoch II's `6B/Gen`), an undefended Arid Rush could neither kill on Gen 5–6 nor keep its early Biomass lead from being erased in a single Gen 6–7 turn.
+2. **Vanilla-Prey Free Defense:** Standard `3F` vanilla Prey (`Woodland Elk`, `Tundra Caribou`, `Burying Beetle`) passively stonewalled `2F` Arid speedsters (`Dune Jerboa`, `Pronghorn Runner`, `Canyon Jackal`) for zero extra resource commitment.
+
+The Creator issued two binding design mandates and updated `EXECUTIVE.md §I` with an affirmative **Minority-Archetype Protection** duty: **(1)** fix the curve so Rush has a real Gen 5–6 lethal path against greedy decks while defended matches still play out cleanly in Gen 8–9.5, and **(2)** enforce the **Hard Counterplay Rule**: *stopping Rush MUST require committing real resources (early interactive Phenomena, Predators/Wards, or abandoning greedy ramp/Pass-First) — NEVER merely jamming a regular vanilla `3F` Prey!*
+
+### 2. Initial Positions (5 Hermetic Advocate Submissions)
+- **Victory Target & Pool Curve (`3–2` Split):**
+  - **`26` Biomass (`A`, `V`, `F`):** Arid proposed `Gen 2: 3B · Gen 3: 4B · Gen 4: 4+3 (7B) · Gen 5: 4+4 (8B)` [`22B` Gens 2–5] · `Gen 6+: 4+5 (9B/Gen)`; Verdant & Frigid proposed `3 / 4 / 8 / 8` [`23B`] → `5+5` (`10B/Gen`).
+  - **`28` Biomass (`Q`, `U`):** Proposed `22–23B` in Gens 2–5 → `4+5` / `5+5` in Epoch III.
+- **Arid Rush Engine & Reach (`A` vs. `V, F, Q, U`):** Arid pitched `1E` `Scorched Charge` (`+2F`, Niche win → `+1B` + Impulse 1), stronger `Scavenge` (`Canyon Jackal` buff + Pack II `Swift` `Scavenge`), `2E` `Sunburn Barrage` (`Parch` → `+2B` if Stressed), `Martial Eagle` (`+1B`/Prey), and `Pyroclastic Surge` (`+1B`/Stressed enemy max `+4B`). The 4 slower Aspects backed Blitz pump Events, `Scavenge`, Named-Slot bonuses, and flat Predation Burn (`Caracal +1B`, `Martial Eagle +2B`), while rejecting uncapped per-Prey Burn and solitaire Home Burn.
+- **Anti-Rush Counterplay Packages:** All 5 Aspects proposed crisp Pack I–II interactive Phenomena forcing real Gen 2–4 Energy/card/Pass-First commitment (`V`: `1V` `Sunbreak Surge` + `Canopy Owl`; `F`: upgraded `Hoarfrost Shell` `+1F/B1` + Pack I Frost Weather + `Glacier Seal` + `2× Arctic Wolf`; `Q`: `Riptide` Bounce + `1E` `Orca Outrider` + `2E` `Hammerhead Shark`; `U`: `1U` `Spore Snare` + `Festering Wound` + `3F` `Death-Cap Hopper`).
+
+### 3. How the Debate Iterated (Exact Math Stress-Test)
+Running both boundary scenarios side-by-side proved why **`26` Biomass + Arid's Flatter Pool Curve (`3 / 4 / 7 / 8 / 9B/Gen`)** is the exact mathematical bullseye:
+- **Undefended / Greedy Opponent (Rush Goldfish):** Gen 2 `3–4B` (`Jerboa` + `Scorched Charge`) → Gen 3 `3–4B` (smashing over vanilla `3F` Prey) → Gen 4 `7–8B` (`Sidewinder` + `Sunburn Barrage`) → Gen 5 `8–9B` (`Caracal` + `Scavenge`) → **LETHAL ON GEN 5–6 (`24–26B+`)**!
+- **Defended Interactive Match (Anti-Rush Phenomena Committed):** Cumulative Pools = `22B` (Gen 2–5) → `31B` (Gen 6) → `40B` (Gen 7) → `49B` (Gen 8) → `58B` (Gen 9). A 55/45 contested match hits `26B` cleanly on **Gen 8–9** (control mirrors **Gen 9–10**), giving Pack III `Acclimating` titans (`Blue Whale`, `Woolly Mammoth`, `Polar Bear`) **2–3 full active Generations** (`Gen 7, 8, 9`) while **Epoch III (`9B`) is only `1.125×` Gen 5 (`8B`)**—so early Rush leads NEVER evaporate in 1 turn!
+
+### 4. Executive Arbitration, Rationale & Standing Precedent
+- **Decision (Amending `DL-017` `P3-02` & Establishing `P3-05` — Recommended for Creator Sign-Off):**
+  1. **LOCK `26` Biomass Target & Flatter Niche Pool Curve (Siding with `A, V, F` + Arid's Flat `9B` Epoch III):**
+     - **Gen 1:** `0` *(Setup + Pack I Phenomena)*
+     - **Gen 2:** `1` Skirmish Niche (**`3B`**)
+     - **Gen 3:** `1` Transitional Niche (**`4B`**)
+     - **Gen 4:** `2` Epoch II Niches (**`4B + 3B = 7B`**)
+     - **Gen 5:** `2` Epoch II Niches (**`4B + 4B = 8B`**) — *Cumulative Gen 2–5 = **`22B`** (`84.6%` of `26B`)*
+     - **Gen 6+:** `2` Epoch III Niches (**`4B + 5B = 9B/Gen`** flat!) — *Zero `12B` cliff erasing Gen 2–4 leads!*
+     - *(Keep **`36`-Card Evolving Deck [`12/12/12`]** and **`2 → 3` Dawn Draw** from `DL-017`: defended Gen 8–10 matches still draw `29–35` cards!)*
+  2. **LOCK Arid's 3-Pillar Rush & Interactive Reach Architecture (Minority-Archetype Protection):**
+     - **Pillar 1 — Pack I Blitz Spell (`Scorched Charge`, `1A` Event):** *"Target friendly Prey gains **`+2F`** until Dusk. If it wins its Niche this Dusk, gain **`+1` Biomass** and exile the top card of your Draw Pile (playable this Generation)."* — `2F` Speedster hits **`4F`**, cleanly smashing OVER vanilla `3F` Prey!
+     - **Pillar 2 — Resilient `Scavenge` Floor (`Canyon Jackal` → `2E [1A+1C] · 3F · Scavenge · Perish: Daylight +1A` + Pack II `Swift` `Scavenge`):** At `3F`, a vanilla `3F` Prey literally *ties* and feeds `Scavenge` `+1B`, and even `2T` Predators leave `1F` alive—forcing defenders to deploy `3T` Predators, Bounce, Stress, or `Parch`!
+     - **Pillar 3 — Interactive Heat Reach & Flat Predation Burn (Minority Override on Reach, Capped for Fun-Against):**
+       - **`Sunburn Barrage`** (`Pack II · 2E [1A+1C]` Event): *"`Parch` target opposing Flora. If that Flora becomes `Stressed` OR the opponent controls `≥1` `Stressed` Creature, gain **`+2` Biomass**."* (Zero solitaire Home Burn — 100% counterable by Exert discipline & Cleanse/Recall!)
+       - **Flat Predation Burn:** `Caracal Striker` (`+1B` flat on Overwhelm) & `Martial Eagle` (`+2B` flat on Overwhelm = `+3B` w/ Bounty; still **veto** uncapped `+1B` *per* Overwhelmed Prey).
+       - **`Pyroclastic Surge`** (`Pack III · 5E [2A+3C]` Haymaker): *"`Parch` up to `2` opposing Flora. Gain **`+1` Biomass** for each `Stressed` opposing Organism *(max **`+3` Biomass**)*."* (Exact `P3-03` `+3B` Pack III Haymaker ceiling!)
+  3. **LOCK the 5-Aspect Resource-Committed Anti-Rush Phenomenon Matrix (Powering Early Phenomenon Play!):**
+     - **Verdant (`V`):** `1V` **`Sunbreak Surge`** (*Cleanse 1 OR Prey `+2F` Dusk; Clear Skies → Draw 1*) + `2×` `1V` **`Canopy Owl`**.
+     - **Frigid (`F`):** Upgraded `1F` **`Hoarfrost Shell`** (*Prey **`+1F` and `Braced 1`** Dusk OR Cleanse Sheltered*) + Pack I **`Rime Squall`** Weather (*blanks non-`Weathered` Named Slots & reduces `Swift` Prey `-1F` Dusk*) + `2×` `1F` **`Arctic Wolf`** & **`Glacier Seal`**. *(Forces Frigid to spend early Energy instead of greedy Pass-First!)*
+     - **Aquatic (`Q`):** Upgraded **`Riptide`** (*Bounce unanchored Creature; if opposing, **Scout 1**; if yours, Draw 1*) + `2×` `1Q` **`Orca Outrider`** + **`Hammerhead Shark`** (**`3E → 2E`**, `2T`, `Drift`/`Nomadic`).
+     - **Umbral (`U`):** Pack I `1U` **`Spore Snare`** (*`Stress` target `Exposed` Prey with `≤2F`, OR exile `2` Discard to `Stress` any `Exposed` Prey*) + **`Festering Wound`** (`2E`, draw `1` on kill) + **`Death-Cap Hopper`** (`3E`, **`2F → 3F`**).
+     - **Arid (`A` Mirror):** `Sirocco Break` (`Parch` / `+1T` + `Evaporate`), `Solar Surge`, `2×` `Sidewinder Stalker`.
+- **Standing Precedents (`P3-02` Amended & `P3-05` Added — Provisional Pending Creator Sign-Off):**
+  - **`P3-02` (Amended):** `26` Biomass target with flatter Niche Pool curve (**Gen 2: `3B` · Gen 3: `4B` · Gen 4: `4+3` · Gen 5: `4+4` · Gen 6+: `4+5` flat**), enabling Gen 5–6 Rush kills vs. greedy decks AND Gen 8–9.5 defended games with zero Epoch III cliff erasure.
+  - **`P3-05` (Rush & Anti-Rush Counterplay Compact):** Vanilla `3F` Prey must NEVER stop Rush for free. Arid owns `1A` `Scorched Charge` (`+2F` over `3F` + win `+1B`), `3F` `Scavenge` (`Canyon Jackal`), flat Predation Burn (`Caracal +1B`, `Martial Eagle +2B`), and interactive Stress-gated Heat Reach (`Sunburn Barrage +2B`, `Pyroclastic Surge` max `+3B`). Every Aspect stops Rush by committing real Gen 2–4 resources into lean `1–2E` Pack I–II Phenomena (`Sunbreak Surge`, `Hoarfrost Shell`/`Rime Squall`, `Riptide`/`2E Hammerhead`, `Spore Snare`) and `2×` Pack II `1-Socket` Predators.
+- **Human Designer Escalation:** **YES — Complete `DL-017` + `DL-018` `v1.3` Architecture ready for Creator ratification.**
+
 
 
 

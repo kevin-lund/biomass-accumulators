@@ -636,12 +636,12 @@ describe('Core Set 130-Card v1.3 Simulation Sanity Suite', () => {
     const whaleHosts = findHostAssignment(g, 'p1', CARDS_V2['blue_whale'], 'p1_krill')!;
     expect(whaleHosts).not.toBeNull();
     expect(applyAction(g, 'p1', { type: 'play_creature', cardId: 'blue_whale', hostUids: whaleHosts, displaceUid: 'p1_krill' })).toBe(true);
-    // Both opposing Prey in n_hay were bounced to p2.hand!
-    expect(p2.board.length).toBe(0);
+    // v1.3.1 DL-019: Blue Whale bounces exactly 1 unanchored opposing Prey (highest Forage: woodland_elk)!
+    expect(p2.board.length).toBe(1);
     expect(p2.hand.includes('woodland_elk')).toBe(true);
-    expect(p2.hand.includes('canopy_finch')).toBe(true);
+    expect(p2.board.some(u => u.defId === 'canopy_finch')).toBe(true);
 
-    // 3. Compost Necromancy reanimates a Creature from OPPONENT's Discard into open friendly sockets!
+    // 3. Compost Necromancy reanimates a Creature from OPPONENT's Discard into open friendly sockets with Swift (acclimating === false)!
     p2.discardPile.push('forest_gaur');
     p2.hand = ['sunlit_fern', 'sunlit_fern', 'compost_necromancy'];
     p2.floatingEnergy = { V: 0, Q: 0, U: 4, A: 0, F: 0, C: 0 };
@@ -650,7 +650,78 @@ describe('Core Set 130-Card v1.3 Simulation Sanity Suite', () => {
     p2.plantsPlayedThisGen = 0;
     applyAction(g, 'p2', { type: 'play_flora', cardId: 'sunlit_fern' });
     expect(applyAction(g, 'p2', { type: 'play_phenomenon', cardId: 'compost_necromancy' })).toBe(true);
-    expect(p2.board.some(u => u.defId === 'forest_gaur' && u.acclimating)).toBe(true);
+    expect(p2.board.some(u => u.defId === 'forest_gaur' && !u.acclimating)).toBe(true);
+  });
+
+  test('v1.3.1 DL-019 interactive levers: Sunburn Barrage ignores Flora Stress, Reaper Toll requires 2 Discard exiles', () => {
+    const g = createSimGame(BIOME_DECKS[0], BIOME_DECKS[3], 789);
+    const p1 = g.players.p1;
+    const p2 = g.players.p2;
+    p1.discardPile = [];
+    p2.discardPile = [];
+
+    // P2 has an Exerted Sunlit Fern (no Stressed Creatures). Sunburn Barrage Parches -> Stresses Fern, grants 0 Burn!
+    p2.board = [
+      {
+        uid: 'p2_fern',
+        defId: 'sunlit_fern',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: true,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'home' },
+      },
+    ];
+    p1.hand = ['sunburn_barrage', 'reapers_toll'];
+    p1.floatingEnergy = { V: 0, Q: 0, U: 4, A: 4, F: 0, C: 0 };
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'sunburn_barrage', targetUid: 'p2_fern' })).toBe(true);
+    expect(p2.board[0].stressed).toBe(true);
+    expect(p1.biomass).toBe(0); // Zero Burn from self-Stressed Flora!
+
+    // Reaper's Toll with only 1 Discard card (sunburn_barrage just went to p1.discardPile): cannot execute/steal!
+    p2.biomass = 5;
+    p2.board.push({
+      uid: 'p2_elk',
+      defId: 'woodland_elk',
+      owner: 'p2',
+      boardOwner: 'p2',
+      hostUids: [],
+      stressed: true,
+      duskStressedSkipNextDawn: false,
+      exerted: false,
+      parched: false,
+      frozenThisGen: false,
+      acclimating: false,
+      hiddenAmbush: false,
+      tempForage: 0,
+      tempThreat: 0,
+      tempClashThreat: 0,
+      tempBraced: 0,
+      tempDrift: false,
+      tempNomadic: false,
+      tempClashStress: false,
+      migratedThisGen: false,
+      abilityUsedThisGen: false,
+      location: { kind: 'home' },
+    });
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'reapers_toll', targetUid: 'p2_elk' })).toBe(true);
+    expect(p2.board.some(u => u.uid === 'p2_elk')).toBe(true); // Survived because shared discard had <2 cards!
+    expect(p1.biomass).toBe(0);
   });
 
   test('10 full smoke games across all 10 Biomes complete cleanly without errors', () => {

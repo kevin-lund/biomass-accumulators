@@ -1454,7 +1454,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       const target = findBestCleanseTarget(state, pid);
       if (target) cleanseUnit(state, target);
     } else if (def.id === 'orca_matriarch') {
-      // Optional bounce unanchored opposing Prey (including Invasive)
+      // Optional bounce unanchored opposing Prey (including Invasive) — DL-019: Prey/Parasites only!
       const oppTargets = [
         ...opp.board.filter(u => getUnitKind(u) === 'Prey' && !isAnchored(state, u)),
         ...p.board.filter(u => isInvasive(u) && u.owner === oppPid),
@@ -1469,47 +1469,28 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       const stressedFlora = p.board.find(u => isFlora(u) && (u.stressed || u.parched));
       if (stressedFlora) cleanseUnit(state, stressedFlora);
       performRummage(state, pid);
+    } else if (def.id === 'forest_gaur') {
+      // v1.3.1 DL-019: Forest Gaur grants other friendly Prey +1F until Dusk unconditionally on entry!
+      for (const ally of p.board) {
+        if (ally.uid !== newUnit.uid && getUnitKind(ally) === 'Prey' && !isInvasive(ally)) {
+          ally.tempForage += 1;
+        }
+      }
     }
 
     if (displacedUnit) {
-      if (def.id === 'forest_gaur') {
-        for (const ally of p.board) {
-          if (ally.uid !== newUnit.uid && getUnitKind(ally) === 'Prey' && !isInvasive(ally)) {
-            ally.tempForage += 1;
-          }
-        }
-      } else if (def.id === 'blue_whale') {
-        // v1.3 Blue Whale Tidal Wave: bounce up to 2 unanchored opposing Prey in 1 Niche (or Home/Currents fallback) + Scout 2 + Flush!
+      if (def.id === 'blue_whale') {
+        // v1.3.1 DL-019: Blue Whale Displace bounces 1 unanchored opposing Prey + Scout 2 + Flush!
         const unanchoredOppPrey = opp.board.filter(
           u => getUnitKind(u) === 'Prey' && !isInvasive(u) && !isAnchored(state, u)
         );
-        const byNiche = new Map<string, BoardUnit[]>();
-        for (const u of unanchoredOppPrey) {
-          if (u.location.kind === 'niche') {
-            const arr = byNiche.get(u.location.nicheId) ?? [];
-            arr.push(u);
-            byNiche.set(u.location.nicheId, arr);
-          }
-        }
-        let waveTargets: BoardUnit[] = [];
-        if (byNiche.size > 0) {
-          let bestScore = -1;
-          for (const [, arr] of byNiche) {
-            const sorted = [...arr].sort((a, b) => (CARDS_V2[b.defId].forage ?? 0) - (CARDS_V2[a.defId].forage ?? 0));
-            const top2 = sorted.slice(0, 2);
-            const score = top2.reduce((s, u) => s + (CARDS_V2[u.defId].forage ?? 0) + (u.tempForage ?? 0) + 1, 0);
-            if (score > bestScore) {
-              bestScore = score;
-              waveTargets = top2;
-            }
-          }
-        } else {
-          waveTargets = [...unanchoredOppPrey]
-            .sort((a, b) => (CARDS_V2[b.defId].forage ?? 0) - (CARDS_V2[a.defId].forage ?? 0))
-            .slice(0, 2);
-        }
-        for (const wt of waveTargets) {
-          bounceUnitToHand(state, wt);
+        if (unanchoredOppPrey.length > 0) {
+          unanchoredOppPrey.sort(
+            (a, b) =>
+              ((CARDS_V2[b.defId].forage ?? 0) + (b.tempForage ?? 0) + (b.location.kind === 'niche' ? 4 : 0)) -
+              ((CARDS_V2[a.defId].forage ?? 0) + (a.tempForage ?? 0) + (a.location.kind === 'niche' ? 4 : 0))
+          );
+          bounceUnitToHand(state, unanchoredOppPrey[0]);
         }
         flushForecast(state);
         performScout(state, pid, 2);
@@ -2093,10 +2074,11 @@ function resolveEvent(
     }
 
     case 'reapers_toll': {
+      // v1.3.1 DL-019: 4E + Exile 2 cards from shared Discard -> kill Stressed Creature & Steal 1B!
       const target =
         opp.board.find(u => u.uid === action.targetUid && isCreature(u) && u.stressed) ??
         p.board.find(u => u.uid === action.targetUid && isCreature(u) && u.stressed);
-      if (target && target.stressed) {
+      if (target && target.stressed && exileFromSharedDiscard(state, pid, 2)) {
         const wasOpp = target.owner === oppPid;
         killUnit(state, target, 'double_stress');
         if (wasOpp) {
@@ -2110,7 +2092,7 @@ function resolveEvent(
     }
 
     case 'compost_necromancy': {
-      // v1.3 Pack III U (4E, UU): Reanimate the best Creature from EITHER Discard pile into open friendly sockets (Acclimating)!
+      // v1.3.1 DL-019 (4E, UU): Reanimate the best Creature from EITHER Discard pile into open friendly sockets with Swift!
       type Candidate = { sourcePid: PlayerId; idx: number; cardId: string; hosts: string[]; score: number };
       const candidates: Candidate[] = [];
       for (const srcPid of [pid, oppPid] as PlayerId[]) {
@@ -2146,7 +2128,7 @@ function resolveEvent(
           exerted: false,
           parched: false,
           frozenThisGen: false,
-          acclimating: true,
+          acclimating: false, // v1.3.1 Swift!
           hiddenAmbush: false,
           tempForage: 0,
           tempThreat: 0,
@@ -2159,6 +2141,9 @@ function resolveEvent(
           abilityUsedThisGen: false,
           location: { kind: 'home' },
         });
+        if (cdef.kind === 'Predator' && state.telemetry.firstPredatorActiveGen[pid] === null) {
+          state.telemetry.firstPredatorActiveGen[pid] = state.generation;
+        }
       }
       break;
     }
@@ -2234,27 +2219,25 @@ function resolveEvent(
     }
 
     case 'sunburn_barrage': {
-      // v1.3 Pack II A (2E, A): Parch opposing Flora; if that Flora becomes/is Stressed OR opp has a Stressed Creature -> +2B!
+      // v1.3.1 DL-019 (2E, A): Parch opposing Flora; if opp controls a Stressed CREATURE -> +1B (no self-counting Flora)!
       const f =
         opp.board.find(u => u.uid === action.targetUid && isFlora(u) && !u.stressed && !isWeathered(u)) ??
         opp.board
           .filter(u => isFlora(u) && !u.stressed && !isWeathered(u))
           .sort((a, b) => (b.exerted ? 20 : 0) + getUsedSocketCount(state, b) * 5 - ((a.exerted ? 20 : 0) + getUsedSocketCount(state, a) * 5))[0];
-      let floraBecameStressed = false;
       if (f) {
         parchFlora(state, f);
-        if (f.stressed) floraBecameStressed = true;
       }
       const oppHasStressedCreature = opp.board.some(u => isCreature(u) && !isInvasive(u) && u.stressed);
-      if (floraBecameStressed || oppHasStressedCreature) {
-        p.biomass += 2;
-        state.telemetry.biomassSources[pid].aboveCapEngine += 2;
+      if (oppHasStressedCreature) {
+        p.biomass += 1;
+        state.telemetry.biomassSources[pid].aboveCapEngine += 1;
       }
       break;
     }
 
     case 'pyroclastic_surge': {
-      // v1.3 Pack III A (5E, AA): Parch up to 2 opposing non-Weathered Flora + +1B per Stressed opposing Organism (max +3B)!
+      // v1.3.1 DL-019 (5E, AA): Parch up to 2 opposing non-Weathered Flora + +1B per Stressed opposing CREATURE (max +3B)!
       const oppFlora = opp.board
         .filter(u => isFlora(u) && !u.stressed && !isWeathered(u))
         .sort((a, b) => (b.exerted ? 20 : 0) + getUsedSocketCount(state, b) * 5 - ((a.exerted ? 20 : 0) + getUsedSocketCount(state, a) * 5))
@@ -2262,8 +2245,8 @@ function resolveEvent(
       for (const fl of oppFlora) {
         parchFlora(state, fl);
       }
-      const stressedOppCount = opp.board.filter(u => !isInvasive(u) && u.stressed).length;
-      const burn = Math.min(3, stressedOppCount);
+      const stressedOppCreatures = opp.board.filter(u => isCreature(u) && !isInvasive(u) && u.stressed).length;
+      const burn = Math.min(3, stressedOppCreatures);
       if (burn > 0) {
         p.biomass += burn;
         state.telemetry.biomassSources[pid].aboveCapEngine += burn;
@@ -2410,25 +2393,30 @@ function resolveEvent(
     }
 
     case 'mycorrhizal_bloom': {
+      // v1.3.1 DL-019: Mode 1 sacrifices any Prey directly into an entersExerted V/U Flora; Mode 2 exiles 1 -> Niche Prey +1F + Draw 1!
       if (action.mode === 1) {
         const sac = p.board.find(u => u.uid === action.targetUid && getUnitKind(u) === 'Prey' && !isInvasive(u));
         if (sac) {
+          const aspectChoice: Aspect = p.board.filter(u => isFlora(u) && getFloraAspects(u).includes('U')).length < 2 ? 'U' : 'V';
           killUnit(state, sac, 'sacrifice');
           const soil = p.board.find(u => u.isFodder || u.isPeat);
           if (soil) {
             soil.isFodder = false;
             soil.isPeat = false;
-            soil.reclaimedAspect = p.board.filter(u => isFlora(u) && getFloraAspects(u).includes('U')).length < 2 ? 'U' : 'V';
+            soil.reclaimedAspect = aspectChoice;
             soil.exerted = true;
+          } else {
+            p.board.push(makeTokenFlora(pid, sac.defId, { reclaimedAspect: aspectChoice, exerted: true }));
           }
         }
       } else {
-        if (action.nicheId && exileFromSharedDiscard(state, pid, 2)) {
+        if (action.nicheId && exileFromSharedDiscard(state, pid, 1)) {
           for (const u of p.board) {
             if (getUnitKind(u) === 'Prey' && u.location.kind === 'niche' && u.location.nicheId === action.nicheId) {
               u.tempForage += 1;
             }
           }
+          drawCards(state, pid, 1);
         }
       }
       break;
@@ -3005,8 +2993,8 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
           interceptGain[pid]++;
         }
       }
-      // Cordyceps Tendril (1/Gen): sitting on oppPid's board, if oppPid harvests >= 2 from a Niche
-      if (split.harvest[oppPid] >= 2 && poolTake[oppPid] >= 1) {
+      // Cordyceps Tendril (1/Gen, v1.3.1 DL-019): sitting on oppPid's board, if oppPid harvests >= 1 from a Niche
+      if (split.harvest[oppPid] >= 1 && poolTake[oppPid] >= 1) {
         const tendril = state.players[oppPid].board.find(
           u => u.defId === 'cordyceps_tendril' && u.owner === pid && !cordycepsTriggered.has(u.uid)
         );
@@ -3105,28 +3093,30 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
       }
     }
 
-    // Primeval Climax & Understory Canopy
+    // Understory Canopy (allHealthyAndFed) & Primeval Climax (v1.3.1 DL-019: >=4 Healthy Flora + contest >=2 Niches!)
     const allHealthyAndFed = !p.board.some(u => !isInvasive(u) && (u.stressed || isUnitUnfed(state, u)));
-    if (p.nichesContestedThisGen >= 2 && allHealthyAndFed) {
-      if (hasAdaptation(state, pid, 'understory_canopy')) {
-        drawCards(state, pid, 1);
-      }
-      if (hasAdaptation(state, pid, 'primeval_climax') && p.nicheWinsThisGen >= 1) {
-        // v1.3 4E: +1B per Niche WON while unbroken (up to +3B)!
-        const bonus = Math.min(3, p.nicheWinsThisGen);
-        p.biomass += bonus;
-        state.telemetry.biomassSources[pid].aboveCapEngine += bonus;
-      }
+    if (p.nichesContestedThisGen >= 2 && allHealthyAndFed && hasAdaptation(state, pid, 'understory_canopy')) {
+      drawCards(state, pid, 1);
+    }
+    if (
+      p.nichesContestedThisGen >= 2 &&
+      p.nicheWinsThisGen >= 1 &&
+      countHealthyFlora(state, pid) >= 4 &&
+      hasAdaptation(state, pid, 'primeval_climax')
+    ) {
+      const bonus = Math.min(3, p.nicheWinsThisGen);
+      p.biomass += bonus;
+      state.telemetry.biomassSources[pid].aboveCapEngine += bonus;
     }
 
-    // Pelagic Mastery (v1.3 unshackled: Healthy Sheltered Prey + solo win -> +2B!)
+    // Pelagic Mastery (v1.3.1 DL-019: Healthy Sheltered Prey + solo win -> +1B!)
     if (
       hasAdaptation(state, pid, 'pelagic_mastery') &&
       soloWinThisGen[pid] &&
       p.board.some(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'home' && !u.stressed && !isUnitUnfed(state, u))
     ) {
-      p.biomass += 2;
-      state.telemetry.biomassSources[pid].aboveCapEngine += 2;
+      p.biomass += 1;
+      state.telemetry.biomassSources[pid].aboveCapEngine += 1;
     }
 
     // Winter Reserve (Pass-First + >=1 Sheltered Creature)

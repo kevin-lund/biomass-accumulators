@@ -254,8 +254,8 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
           if (d.id === 'titan_corpse_flower') s += state.activeWeather ? 36 : 24;
           if (d.energyAmount && d.energyAmount >= 2) s += 30; // Megaflora!
           if (d.id === 'banyan_grove') {
-            // 1V cost, 0E · 2V nursery: great once we have >=3 Energy Flora or are socket-blocked, bad when energy-starved!
-            s += energyFloraCount >= 3 || hasSocketBlockedPrey ? 28 : -10;
+            // v1.3.1 DL-019: 1V, entersExerted, +1V Exert · 2V sockets! Strong Pack II Flora once not energy-starved!
+            s += energyFloraCount >= 2 || hasSocketBlockedPrey ? 28 : 10;
           } else if (d.keywords.includes('Abundant')) {
             s += state.generation === 1 ? 36 : 26;
           }
@@ -424,9 +424,9 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
   // -------------------------------------------------------------------------
   // 5. HIGH-IMPACT REACTIVE & HAYMAKER EVENTS (Executions, Cleanse, Bounce, Parch, Sky)
   // -------------------------------------------------------------------------
-  // 5A. Reaper's Toll (kill Stressed opposing Creature & Steal 1B!)
+  // 5A. Reaper's Toll (v1.3.1 DL-019: 4E + Exile 2 Discard -> kill Stressed opposing Creature & Steal 1B!)
   const toll = playable.find(x => x.cardId === 'reapers_toll');
-  if (toll && canPayCard(state, pid, CARDS_V2['reapers_toll'])) {
+  if (toll && canPayCard(state, pid, CARDS_V2['reapers_toll']) && totalSharedDiscardCount(state) >= 2) {
     const oppStressed = opp.board
       .filter(u => isCreature(u) && !isInvasive(u) && u.stressed)
       .sort((a, b) => (CARDS_V2[b.defId].threat ?? CARDS_V2[b.defId].forage ?? 0) - (CARDS_V2[a.defId].threat ?? CARDS_V2[a.defId].forage ?? 0))[0];
@@ -593,13 +593,13 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
-  // 5F3. Pyroclastic Surge (5E, AA): Parch up to 2 opposing Flora + +1B per Stressed enemy Organism (max +3B)!
+  // 5F3. Pyroclastic Surge (v1.3.1 DL-019: Parch up to 2 opposing Flora + +1B per Stressed opposing CREATURE, max +3B)!
   const pyro = playable.find(x => x.cardId === 'pyroclastic_surge');
   if (pyro && canPayCard(state, pid, CARDS_V2['pyroclastic_surge'])) {
     const oppNonWeathFlora = opp.board.filter(u => isFlora(u) && !u.stressed && !isWeathered(u));
-    const exertedCnt = oppNonWeathFlora.filter(u => u.exerted).length;
-    const stressedCnt = opp.board.filter(u => !isInvasive(u) && u.stressed).length;
-    if (exertedCnt + stressedCnt >= 2 || (oppNonWeathFlora.length >= 2 && p.biomass >= state.biomassGoal - 4)) {
+    const exertedLoadedCnt = oppNonWeathFlora.filter(u => u.exerted && getUsedSocketCount(state, u) >= 1).length;
+    const stressedCrCnt = opp.board.filter(u => isCreature(u) && !isInvasive(u) && u.stressed).length;
+    if (stressedCrCnt >= 1 || exertedLoadedCnt >= 2) {
       return { type: 'play_phenomenon', cardId: 'pyroclastic_surge', fromImpulse: pyro.fromImpulse };
     }
   }
@@ -1219,17 +1219,28 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       }
     }
 
+    // v1.3.1 DL-019 Mycorrhizal Bloom: Mode 2 exiles 1 -> Niche Prey +1F + Draw 1; Mode 1 sacrifices Perish/Stressed Prey into V/U Flora!
     const mb = playable.find(x => x.cardId === 'mycorrhizal_bloom');
     if (mb && canPayCard(state, pid, CARDS_V2['mycorrhizal_bloom'])) {
-      const targetNiche = unlockedNiches.find(n =>
-        p.board.filter(u => getUnitKind(u) === 'Prey' && u.location.kind === 'niche' && u.location.nicheId === n.id).length >= 2
-      );
-      if (targetNiche && totalSharedDiscardCount(state) >= 2) {
+      const targetNiche =
+        unlockedNiches.find(
+          n => p.board.filter(u => getUnitKind(u) === 'Prey' && u.location.kind === 'niche' && u.location.nicheId === n.id).length >= 2
+        ) ??
+        unlockedNiches.find(
+          n => p.board.some(u => getUnitKind(u) === 'Prey' && u.location.kind === 'niche' && u.location.nicheId === n.id)
+        );
+      if (targetNiche && totalSharedDiscardCount(state) >= 1) {
         return { type: 'play_phenomenon', cardId: 'mycorrhizal_bloom', fromImpulse: mb.fromImpulse, mode: 2, nicheId: targetNiche.id };
       }
-      const perishPrey = p.board.find(u => getUnitKind(u) === 'Prey' && u.location.kind === 'home' && (u.defId === 'burying_beetle' || u.defId === 'truffle_boar'));
-      if (perishPrey) {
-        return { type: 'play_phenomenon', cardId: 'mycorrhizal_bloom', fromImpulse: mb.fromImpulse, mode: 1, targetUid: perishPrey.uid };
+      const sacPrey = p.board.find(
+        u =>
+          getUnitKind(u) === 'Prey' &&
+          !isInvasive(u) &&
+          u.location.kind === 'home' &&
+          (CARDS_V2[u.defId].keywords.includes('Perish') || u.stressed)
+      );
+      if (sacPrey) {
+        return { type: 'play_phenomenon', cardId: 'mycorrhizal_bloom', fromImpulse: mb.fromImpulse, mode: 1, targetUid: sacPrey.uid };
       }
     }
 

@@ -666,6 +666,37 @@ Running both boundary scenarios side-by-side proved why **`26` Biomass + Arid's 
   - **`P3-05` (Rush & Anti-Rush Counterplay Compact):** Vanilla `3F` Prey must NEVER stop Rush for free. Arid owns `1A` `Scorched Charge` (`+2F` over `3F` + win `+1B`), `3F` `Scavenge` (`Canyon Jackal`), flat Predation Burn (`Caracal +1B`, `Martial Eagle +2B`), and interactive Stress-gated Heat Reach (`Sunburn Barrage +2B`, `Pyroclastic Surge` max `+3B`). Every Aspect stops Rush by committing real Gen 2–4 resources into lean `1–2E` Pack I–II Phenomena (`Sunbreak Surge`, `Hoarfrost Shell`/`Rime Squall`, `Riptide`/`2E Hammerhead`, `Spore Snare`) and `2×` Pack II `1-Socket` Predators.
 - **Human Designer Escalation:** **YES — Complete `DL-017` + `DL-018` `v1.3` Architecture ready for Creator ratification.**
 
+---
+
+## [DL-019] `v1.3.1` Post-Simulation Calibration Pass (Both-Sides Interactive Counterplay & Dual-Biome Castability)
+- **Phase:** Phase 3.5 — Post-`v1.3` 900-Game Simulation Calibration
+- **Status:** `RESOLVED (Binding — Implemented & Simulated)`
+- **Parties Involved:** All 5 Aspect Advocates (`V`, `Q`, `U`, `A`, `F`) & Executive Design Director
+
+### 1. Issue & Stakes
+The initial 900-game `v1.3` simulation (`CORE_SET_V13_SIMULATION_REPORT.md`) validated `DL-017`/`DL-018`'s core macro goals (**`51.3%` P1 WR**, **`Gen 8.11` avg finish**, **`0.0%` Cap-16 stalls**, and **`6.58` Phenomena vs. `5.64` Creatures per player-game**), while exposing a sharp power inversion:
+- **Arid (`67.4%` Non-Mirror WR, `4.74B` Above-Cap)** and **Aquatic (`63.3%`, `4.10B` Above-Cap)** surged past `60%`.
+- **Verdant (`36.6%`, `2.33B` Above-Cap)** and **Umbral (`37.1%`, `0.32B` Siphon)** slumped, leaving `V+U` at `18.3%`, `F+U` at `31.1%`, and `V+F` at `37.5%`.
+
+### 2. Hermetic Round 1 Positions & Self-Calibrations
+- **5–0 Unanimous Macro Hold:** Every Advocate independently voted to hold **`26B`**, **`2 → 3` Dawn Draw**, **`36`-card (`12/12/12`) decks**, flatter Niche Pools, and zero Pack I `Abundant` steady.
+- **Arid (`A` — Self-Calibration):** Diagnosed its own solitaire face-burn bug (`Sunburn Barrage` and `Pyroclastic Surge` were `Parch`-Stressing already-Exerted Flora and immediately cashing `+2B–+3B` Burn off those Flora with zero opponent counterplay). Proposed restricting both spells to **Stressed opposing *Creatures* only** and trimming `Sunburn Barrage` Burn `+2B → +1B`, while keeping board-Rush (`Scorched Charge`, `Caracal`, `Martial Eagle`) intact.
+- **Aquatic (`Q` — Self-Calibration):** Voluntarily proposed trimming `Blue Whale` (`Gorge 3 → Gorge 2`, `2 → 1` unanchored Prey bounce), `Pelagic Mastery` (`+2B → +1B`), and `Orca Matriarch` (Prey/Parasites bounce only).
+- **Verdant (`V`), Umbral (`U`), Frigid (`F`):** Proposed making `Banyan Grove` (`1V`, `entersExerted`, `+1V` Exert · `2V` sockets) spell-friendly in Pack II; fixing `Primeval Climax`'s fragile cliff (`≥4` Healthy Flora + contest `≥2` Niches); unconditional ETB `+1F` on `Forest Gaur`; lowering `Cordyceps Tendril` trigger (`≥2B → ≥1B`); granting **`Swift`** to `Compost Necromancy`; adding **`exile 2 Discard`** to `Reaper's Toll`; fixing `Mycorrhizal Bloom` (`2` casts); and relaxing dual-socket Pack II–III bottlenecks (`Snow Leopard`, `Taiga Wolverine`, `Boreal Moose`, `Permafrost Cave-Lion`, `Rime-Back Badger`, `Leopard Seal`).
+
+### 3. Binding Executive Decision & Rationale
+1. **Hold all `v1.3` macro rules steady** (5–0 unanimous).
+2. **Arid:** `Pyroclastic Surge` counts **Stressed opposing *Creatures* only** (max `+3B`); `Sunburn Barrage` Burn **`+2B → +1B`**, Creature-Stress only.
+3. **Aquatic:** `Blue Whale` → **`6F · Gorge 2` · Displace bounces `1` unanchored Prey + `Scout 2`**; `Pelagic Mastery` → **`+1B`**; `Orca Matriarch` → Prey/Parasite bounce only; keep `Riptide` unchanged for Gen 2–4 Anti-Rush.
+4. **Verdant & Umbral:** `Banyan Grove` (`1V`, `entersExerted`, `+1V` Exert · `2V` sockets); `Primeval Climax` (`≥4` Healthy Flora + contest `≥2` Niches); `Forest Gaur` (unconditional ETB `+1F` to other friendly Prey); `Cordyceps Tendril` (`≥1B` harvest); `Compost Necromancy` (**`Swift`**); `Reaper's Toll` (**`exile 2 Discard`** gate); `Mycorrhizal Bloom` (Mode 1 sacrifices *any* Prey directly into `entersExerted` `V`/`U` Flora; Mode 2 exiles `1` Discard → Niche Prey `+1F` + `Draw 1`).
+5. **Frigid & Dual-Biome Castability:** `Snow Leopard` (`2E`, `1F+1`); `Taiga Wolverine` (`2E`, `1(V/F)+1◇`); `Boreal Moose` (`1(V/F)+1◇`); `Permafrost Cave-Lion` (`3E`, `1(F/U)+1◇`); `Rime-Back Badger` (`1(F/U)+1◇`); `Leopard Seal` (`1(Q/F)+1◇`).
+- **Principles Enforced:** *Minority-Archetype Protection* (preserving Arid's honest board-Rush and `Riptide` Anti-Rush) + *Both-Sides Interactive Counterplay* (removing solitaire Exerted-Flora Burn and adding Compost counterplay to `Reaper's Toll`).
+
+### 4. Verified 900-Game `v1.3.1` Results (`CORE_SET_V131_SIMULATION_REPORT.md`)
+- **P1 WR:** **`51.3%`** · **Avg Gen:** **`8.29`** (`0.0%` Cap-16 stalls) · **Phenomena vs. Creatures:** **`6.93` Phenomena vs. `5.96` Creatures / player-game** (`0.84` vs. `0.72` / Gen) · **Low-Play Watchlist:** dropped `13 → 8 →` **`3 / 130 cards`** (`97.7%` active pool!).
+- **Biome Spread Tightened `-13.1pp` (`50.6pp → 37.5pp`):** `V+U` jumped `+13.4%` (`18.3% → 31.7%`), `F+U` jumped `+5.0%` (`31.1% → 36.1%`), `A+F` cooled `-5.0%` (`63.3% → 58.3%`), `A+U` settled at `49.4%`, `V+A` at `53.6%`, `V+Q` at `49.2%`.
+- **Remaining Follow-Up Signal for `v1.3.2`:** `Q` (`63.0%`) and `A` (`61.5%`) still sit above `55%` (driven by `A+Q` `69.2%`, high `Q` Pool+`Gorge` efficiency, and `A`'s `22.41B` Pool + `Scorched Charge`/`Riptide` Gen 2–3 tempo), while `V` (`39.0%`) and `U` (`40.7%`) are climbing cleanly and need one more targeted bump (`V` Above-Cap is still lowest at `1.78B`, `U` Pool is lowest at `20.44B`).
+
 
 
 

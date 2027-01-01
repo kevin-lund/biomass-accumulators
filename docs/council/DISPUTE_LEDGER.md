@@ -460,5 +460,51 @@ Round 2 audits flagged Aquatic's triple-stacking solo `+1F` auras (`Cleaner Wras
 - **Standing Precedent (`P1-05`):** *Global non-stacking caps apply to Above-Cap Adaptation/Weather combos (`Glacial Dominance` highest-only `≤+2B/Gen`; `Pelagic Mastery` `≤+2` total `Gorge`/Gen); `Drift` shifting operates strictly Home↔Currents (zero retroactive Niche take-backs); `Scout X` is a canonical utility verb while `<3`-card verbs stay plain text.*
 - **Human Designer Escalation:** **YES — Recommend Kevin formalize `Scout X` in `GDD.md §2`.**
 
+---
+
+## [DL-014] Phase 1.5 Council Survey Tuning Pass (All 5 Pools & 4 Cross-Review Micro-Amendments)
+- **Phase:** Phase 1.5 — Post-Lock Survey Tuning Pass
+- **Status:** `RESOLVED (Binding)`
+- **Parties Involved:** All 5 Aspect Advocates (`A`, `V`, `Q`, `U`, `F`) & Executive Design Director
+
+### 1. Issue & Stakes
+A candid 6-respondent `1–5` Post-Lock Council Survey (`PHASE1_COUNCIL_SURVEY.md`) surfaced five sharp, actionable balance/feel signals before Phase 2 (10 Dual-Aspect Biomes):
+1. **Arid (`A`):** Unanimous `5/5` non-Arid flag at `Strength 3.83 / Broken Worry 3.83 / Fun Against 3.00` driven by the back-to-back Gen 5–6 `Swift` Burn clock (`Sidewinder → Caracal Striker [+2B] → Martial Eagle [+3B]` = `+5B` Above-Cap in 2 turns).
+2. **Umbral (`U`):** Highest `Complexity 4.17` + `Broken Worry 3.33` + `Fun Against 3.17` driven by a 2-card `"Mill 2"` micro-subsystem (`Rot-Vein Shelf`, `Cordyceps Tendril`), `0E` Sacrifice + same-turn hand recursion on `Mycelial Network`, and dense Pack III clause stacking (`Spore-Crown Stag`, `Reaper's Toll`).
+3. **Frigid (`F`):** Unanimous lowest `Fun With 4.00` + `Fun Against 3.00` driven by a naked-stat-stick `Woolly Mammoth`, a second dry restriction Weather (`Polar Vortex`), and a dusk-mismatched `Linger` on `Permafrost Reign`.
+4. **Aquatic (`Q`):** `Cleaner Wrasse` doing 3 jobs for `1Q` (ETB Cleanse + passive universal Predator nurse + `1/Gen Scout 1`) and `3.50` Complexity bloat on `Tidal Surge` / `Pelagic Mastery`.
+5. **Verdant (`V`):** `4.00` rival Strength / `3.50` rival Broken Worry driven by free `Bank +1C` ramp on *The Timber Pond* (`Dam-Building Beaver`) and `0`-win consolation Biomass on `Primeval Climax`.
+
+### 2. Initial Positions (Round A Fix Proposals)
+- **Arid (`fixes_arid.md`):** Trimmed **`-2B`** straight off Gen 5–6 `Swift` Burn with zero sneaky buffs: `Caracal Striker` Overwhelm `+1B → Rummage`; `Martial Eagle` Overwhelm `+2B → +1B` (`+2B` total with Hunt Bounty).
+- **Verdant (`fixes_verdant.md`):** Stripped `Bank +1C` Bounty off `Dam-Building Beaver` (*The Timber Pond*) and removed `0`-win consolation Biomass from `Primeval Climax` (`+1B` for `1` Niche win / `+2B` for `≥2` wins). Kept `Silverback Guardian` at `3E`.
+- **Aquatic (`fixes_aquatic.md`):** Reworked `Cleaner Wrasse` (dropped `1/Gen Scout 1`, converted Predator nursing to Daylight `Exert` targeting `1` Dusk-Stressed Predator), factored `Scout 1` up front on `Tidal Surge`, and simplified `Pelagic Mastery` to `"if you gained 0 Gorge Biomass this Generation"`.
+- **Umbral (`fixes_umbral.md`):** Locked `Mycelial Network` at `1U` activation + recur to **top of Draw Pile** (+ `"(does not enter Discard)"` clarity on `Burying Beetle`/`Spore-Crown Stag`); deleted the entire `"Mill 2"` micro-subsystem (`Rot-Vein Shelf` passive Saprophyte host; `Cordyceps Tendril` pure `Invasive` Pool Interception); trimmed Saprophyte off `Spore-Crown Stag`; simplified `Reaper's Toll` to `2U` (*"Stress already-Stressed Creature; if opposing dies this way, Steal 1"*).
+- **Frigid (`fixes_frigid.md`):** Upgraded `Woolly Mammoth` (`Displace` → ally `Braced 2` + optional `Linger`; *Stand Your Ground* draw `1` on surviving Breakthrough Threat), reworked `Polar Vortex` into a **symmetrical Step-1 Clash-Stress Arena** (`Weathered` Preds `+1T` in Step-1 Clashes only, zero commit caps!), and fixed `Permafrost Reign` `Linger` to **Daylight Hard Pass first**.
+
+### 3. How the Debate Iterated (Round B Cross-Review Ballots — 4 Micro-Amendments Surfaced)
+- **Arid (`A`):** **4–0 UNANIMOUS `APPROVE`** (`V`, `Q`, `U`, `F`). Zero objections!
+- **Verdant (`V`):** **3–1 `APPROVE`** (`U`, `Q`, `F` approved as-is; `A` floated `Silverback Guardian 3E → 4E` as an optional parity note). Verdant noted `Silverback` already lost ETB Cleanse, has zero proactive Scare/Hunt Bounties/Biomass, loses every Step-1 Clash (now Clash-Stressed by *any* Predator under Frigid's new `Polar Vortex`!), and Verdant already volunteered two real velocity cuts.
+- **Aquatic (`Q`):** **3–1 `APPROVE`** (`V`, `U`, `A` approved; **`F` caught a real sequential-Niche engine bug** on `Pelagic Mastery`: checking `"gained 0 Gorge Biomass"` mid-Dusk still lets Niche 1 fire `Pelagic Mastery` `+1B` *before* `Blue Whale` resolves Niche 2 `+2B` = `+3B` total! Proposed moving the check cleanly to **End of Dusk**).
+- **Umbral (`U`):** **3–1 `AMEND`** on **`Reaper's Toll` cost**: `A` approved `2U`, while **`F`, `Q`, and `V` all requested keeping `Reaper's Toll` at `3E (2U + 1)`** (keeping Umbral's clean zero-bookkeeping wording, while preventing a `2E` Apex execution + permanent `Steal 1` from strictly outclassing `2E` `Festering Wound` and pairing with `4E` `Nocturne Shrike` on Gen 6!).
+- **Frigid (`F`):** **4–0 UNANIMOUS `AMEND`** on `Woolly Mammoth`: all 4 rivals praised `Polar Vortex` and `Permafrost Reign` as `10/10` strokes of genius and **4–0 unanimously demanded dropping the redundant 4th `Linger` rider off `Woolly Mammoth`**. On the remaining `Displace` trigger (`target friendly Prey gains Braced 2 until Dusk`), **`A`, `U`, and `Q` (3–1)** favored keeping BOTH ally `Braced 2` AND `Stand Your Ground` draw, while `V` preferred `Stand Your Ground` alone.
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding — All 5 Survey Packages Locked With 3 Micro-Amendments Adopted & 1 Held):**
+  1. **Arid (`A` — 4–0 APPROVE):** Apply both edits verbatim (`#10 Caracal Striker` Overwhelm → **Rummage**; `#14 Martial Eagle` Overwhelm `+2B → +1B`, total `+2B` with Hunt Bounty).
+  2. **Verdant (`V` — APPROVE Both Valves; UPHOLD `Silverback Guardian` at `3E`):** Apply `#6 Dam-Building Beaver` (strip Bank `+1C`) and `#16 Primeval Climax` (`1` win → `+1B`, `≥2` wins → `+2B`; zero `0`-win consolation). **Hold `Silverback Guardian` at `3E (2V+1C)`** (`DL-010` upheld—pure defensive `1T` wall is now even more vulnerable to symmetrical Clash-Stress under `Polar Vortex`).
+  3. **Aquatic (`Q` — APPROVE + ADOPT Frigid's End-of-Dusk Fix):** Apply `#8 Cleaner Wrasse` (`Exert` Sheltered to nurse 1 Predator; drop `Scout 1`) and `#12 Tidal Surge` (`Scout 1` factored up front). On `#16 Pelagic Mastery`, **adopt Frigid's airtight End-of-Dusk check**: *"At **End of Dusk**, if you have a Healthy **Sheltered** Prey at Home, won a Niche this Generation with a solo surviving (`>0F`) Prey, and gained `0` **`Gorge`** Biomass this Generation, gain **`+1` Biomass**."* *(Closes the sequential Niche 1 + Niche 2 `Blue Whale` `+3B` bug cleanly!)*
+  4. **Umbral (`U` — APPROVE `U-F1`/`U-F2`/`Stag` + ADOPT 3–1 Cost Lock on `Reaper's Toll` at `3E`):** Apply `#2 Rot-Vein Shelf` (9-word passive Saprophyte host), `#3 Burying Beetle` (`3F` upheld + `does not enter Discard`), `#7 Cordyceps Tendril` (pure `Invasive` Pool Interception — `"Mill 2"` deleted from the entire 80-card set!), `#12 Mycelial Network` (`1U` activation + recur to **top of Draw Pile**), and `#14 Spore-Crown Stag` (drop Saprophyte + `does not enter Discard`). On `#16 Reaper's Toll`, **adopt Umbral's clean zero-bookkeeping wording at `3E (2U + 1)`** (siding 3–1 with `F`/`Q`/`V`: honest Pack III price for Apex execution + permanent `Steal 1`).
+  5. **Frigid (`F` — APPROVE `Polar Vortex` & `Permafrost Reign` + ADOPT 4–0 `Linger` Trim on `Woolly Mammoth`):** Apply `#15 Polar Vortex` (symmetrical Step-1 Clash-Stress Arena + `Weathered` `+1T` Clash-only + Named-Slot blanking) and `#16 Permafrost Reign` (Daylight Hard Pass first `Linger` + `+2B` Dominance). On `#13 Woolly Mammoth`, **drop the redundant 4th `Linger` rider (4–0 unanimous)** while **keeping BOTH** `Displace → target friendly Prey gains Braced 2 until Dusk` AND `Stand Your Ground` (`draw 1` on surviving Breakthrough Threat) — siding 3–1 with `A`/`U`/`Q` because Gen 6 `Acclimating` means the `Displace` trigger and Gen 7–8 `Stand Your Ground` never overlap on the same Generation!
+- **Projected Post-Phase-1.5 Council Survey Convergence:**
+  - **Arid (`A`):** Strength `3.83 → ~3.0` · Broken Worry `3.83 → ~2.0` · Fun Against `3.00 → ~4.0`
+  - **Umbral (`U`):** Complexity `4.17 → ~3.2` · Broken Worry `3.33 → ~2.0` · Fun Against `3.17 → ~4.0`
+  - **Frigid (`F`):** Fun With `4.00 → ~5.0` · Fun Against `3.00 → ~4.0` · Complexity `3.00 → ~2.8`
+  - **Aquatic (`Q`):** Complexity `3.50 → ~3.0` · Broken Worry `2.83 → ~2.0` · Fun Against `3.83 → ~4.0`
+  - **Verdant (`V`):** Strength `3.67 → ~3.0` · Broken Worry `3.00 → ~2.0`
+- **Standing Precedent (`P1-06`):** *`Swift` Predators cap at `+2B` total Above-Cap inclusive of Hunt Bounty (`Martial Eagle`); repeatable Adaptation recursion returns to top-of-Draw-Pile (`Mycelial Network`); `"Mill"` is eliminated from the Mono Core Set; sequential-Niche non-stacking Adaptations resolve at **End of Dusk** (`Pelagic Mastery`); `Linger` triggers belong in Daylight (`Permafrost Reign`); Pack III permanent `Steal 1` execution Events price at `3E` (`Reaper's Toll`).*
+- **Human Designer Escalation:** None — binding card-level tuning inside `P0-01`–`P1-05` guardrails (updated cleanly in `PHASE1_EXECUTIVE_BRIEF.md` for Kevin's Checkpoint #2 review).
+
+
 
 

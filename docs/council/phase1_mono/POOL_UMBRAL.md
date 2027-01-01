@@ -1,8 +1,8 @@
 # Phase 1 Mono-Aspect Core Card Pool: Umbral (`U`) — *The Unseen Cycle*
 
 > **Author:** Umbral (`U`) Aspect Advocate & Lead Designer, Aspect Council  
-> **Phase:** Phase 1 — Round 3 Revised Mono-Aspect Core Backbone *(Post-Audit Revision)*  
-> **Canonical Anchors:** [docs/GDD.md](../../GDD.md) (v1.1) · [docs/ASPECT_PIE.md](../../ASPECT_PIE.md) (v1.1) · [docs/council/EXECUTIVE.md](../EXECUTIVE.md) (`P0-01`–`P0-08`)  
+> **Phase:** Phase 1.5 — Final Locked Mono-Aspect Core Backbone *(Post-Survey `DL-014` Sync)*  
+> **Canonical Anchors:** [docs/GDD.md](../../GDD.md) (v1.1) · [docs/ASPECT_PIE.md](../../ASPECT_PIE.md) (v1.1) · [docs/council/EXECUTIVE.md](../EXECUTIVE.md) (`P0-01`–`P0-08`, `DL-014`)  
 > **Pool Size:** **16 Mono-Umbral (`U`) Cards** (`6` Pack I · `6` Pack II · `4` Pack III)  
 > **Biomes Served:** `V+U` (*Mycelial Understory*) · `A+U` (*Nocturnal Desert*) · `Q+U` (*Abyssal Trench*) · `F+U` (*Permafrost Cavern*)
 
@@ -13,21 +13,21 @@
 | # | Card Name | Pack | Kind | Cost | Sockets Req → Prov | Stats | Keywords | Primary Role |
 |---:|---|:---:|---|---|---|---:|---|---|
 | 1 | **Shadowcap Mycelium** | I | Flora | `0` | — → `1U` | `+1U` | — | Reliable Gen 1–2 `U` workhorse Flora |
-| 2 | **Rot-Vein Shelf** | I | Flora | `0` | — → `1U` | `+1U` | — | Flexible `U` Flora; optional Stressed entry seeds Compost & Saprophytes |
-| 3 | **Burying Beetle** | I | Prey | `1U + 1` (`2E`) | `1U + 1◇` → `1` Pred | `3F` | **`Perish`** | Clean Pack I workhorse; Umbral-exclusive `Perish` → `Fodder` (`0E·1◇`) |
+| 2 | **Rot-Vein Shelf** | I | Flora | `0` | — → `1U` | `+1U` | — | Clean `U` Flora; Saprophytes docked here treat it as `Stressed` |
+| 3 | **Burying Beetle** | I | Prey | `1U + 1` (`2E`) | `1U + 1◇` → `1` Pred | `3F` | **`Perish`** | Clean Pack I workhorse; exclusive `Perish` → `Fodder` (`0E·1◇`, no Discard) |
 | 4 | **Marrow Millipede** | I | Prey | `1U` (`1E`) | `1U + 1◇` → `1` Pred | `2F` | *(Saprophyte)* | Lean Pack I Saprophyte (`3F` while Host is Stressed) |
 | 5 | **Death-Cap Hopper** | I | Prey | `1U + 2` (`3E`) | `1U + 1◇` → `1` Pred | `2F` | **`Ambush`**, **`Perish`** | `3E` Flora-tethered `Ambush` Band A; Dusk/`Exposed` Retaliatory Stress |
 | 6 | **Festering Wound** | I | Event | `1U + 1` (`2E`) | — | — | — | Crisp 7-word Exposed-Stress opener / Wounded Finisher |
-| 7 | **Cordyceps Tendril** | II | Prey | `1U + 1` (`2E`) | `1` Rival Flora → `0` | `0F` | **`Invasive`**, **`Perish`** | Flora Parasite (`Prune`-able); Dusk Pool Interception (`1B`); `Perish` → Mill 2 |
+| 7 | **Cordyceps Tendril** | II | Prey | `1U + 1` (`2E`) | `1` Rival Flora → `0` | `0F` | **`Invasive`** | Flora Parasite (`Prune`-able); Dusk Pool Interception (`1B`) |
 | 8 | **Dusk-Leech Moth** | II | Prey | `1U + 2` (`3E`) | `1U + 1◇` → `1` Pred | `2F` | **`Ambush`** | `3E` Flora-tethered `Ambush` Band B; Storm-Parasite (`+1F`); Pool Interception |
 | 9 | **Marrow Jackal** | II | Predator | `1U` (`1E`) | `1U` Prey *(Saprophyte)* | `1T` | **`Perish`** | `P0-01` `1-Socket` `1T` Saprophyte Predator; `Perish` Shared Compost draw |
 | 10 | **Trapdoor Huntsman** | II | Predator | `1U + 2` (`3E`) | `1U + 1◇` Prey | `3T` | **`Ambush`** | Gen 5 `3E` `Ambush` Predator; Overwhelm → Shared Compost draw |
 | 11 | **New Moon** | II | Weather | `1U + 1` (`2E`) | — | — | — | Signature Umbral Weather: `Ambush -1E`, Niche Prey `-1F` (`min 1F`) |
-| 12 | **Mycelial Network** | II | Adaptation | `1U + 1` (`2E`) | — | — | — | Core `1/Gen` Sacrifice outlet & `1U` non-`Invasive` Compost recursion |
+| 12 | **Mycelial Network** | II | Adaptation | `1U + 1` (`2E`) | — | — | — | `1/Gen` (`1U`) Sacrifice → draw `1` OR exile `2` to top-of-Draw-Pile |
 | 13 | **Titan Corpse-Flower** | III | Flora | `1U + 1` (`2E`) | — → `1U` | `+2E` | `entersExerted` | Storm-Parasite Megaflora (Energy-neutral Ready in Weather); `Fodder` → `U` |
-| 14 | **Spore-Crown Stag** | III | Prey | `1U + 2` (`3E`) | `1U + 1◇` → `1` Pred | `3F` | **`Perish`** *(Saprophyte)* | Shared Compost surge (`+2F` → `5F`); exclusive `Perish` → Typed `U` Flora |
+| 14 | **Spore-Crown Stag** | III | Prey | `1U + 2` (`3E`) | `1U + 1◇` → `1` Pred | `3F` | **`Perish`** | Shared Compost surge (`+2F` → `5F`); exclusive `Perish` → Typed `U` Flora |
 | 15 | **Nocturne Shrike** | III | Predator | `2U + 2` (`4E`) | `1U + 1◇` Prey | `4T` | **`Ambush`** | Apex `Ambush` Hunter; Compost `+1T` (`5T`) & Overwhelm **Steal `1` Biomass** |
-| 16 | **Reaper's Toll** | III | Event | `2U + 1` (`3E`) | — | — | — | `-1E` Sac-discounted Wounded Finisher; opposing-Death **Steal `1` Biomass** |
+| 16 | **Reaper's Toll** | III | Event | `2U + 1` (`3E`) | — | — | — | Clean Wounded Execution; opposing-Death **Steal `1` Biomass** |
 
 ---
 
@@ -49,15 +49,15 @@
 - **Pack:** I · **Kind:** Flora · **Cost:** `0`
 - **Sockets Req → Prov:** — → `1U`
 - **Stats:** Exert: `+1U` Energy · **Keywords:** —
-- **Rules Text:** *"May enter `Stressed` to put the top 2 cards of your Draw Pile into your Discard Pile."*
-- **Design Intent & 4-Biome Fit:** "One line, three ripples." Plays as a standard Ready `1U` Flora whenever you need immediate Energy, OR enters `Stressed` (free on Gen 1, or midgame) to seed **Shared Compost** fuel AND create a self-sufficient **`Stressed` Flora Host** for Umbral Saprophytes in zero-`Parch` Biomes (`V+U`, `Q+U`). Zero active combat abilities; zero Energy ramp.
+- **Rules Text:** *"Your Saprophytes docked here treat this Flora as `Stressed`."*
+- **Design Intent & 4-Biome Fit:** Nine words of pure Opening-7 clarity. Plays cleanly as a Ready `1U` Flora with zero optional self-Stress or self-mill bookkeeping, while enabling Pack I `Marrow Millipede` (`3F`) across all 4 Biomes (`V+U`, `Q+U`, `A+U`, `F+U`). Zero active combat abilities; zero Energy ramp.
 
 #### 3. Burying Beetle
 - **Pack:** I · **Kind:** Prey · **Cost:** `1U + 1` (`2E`)
 - **Sockets Req → Prov:** `1U + 1◇` → `1` Predator Socket
 - **Stats:** `3F` · **Keywords:** **`Perish`**
-- **Rules Text:** *"`Perish`: Flip this card face-down onto your Flora row as `Fodder` (`0E · 1◇`)."*
-- **Design Intent & 4-Biome Fit:** Umbral's flagship Pack I workhorse and `Perish` cornerstone (`3/4` rivals' #1 Keeper!). As Umbral's **sole unconditional `3F` Prey across Pack I and Pack II**, it honestly survives Gen 4 `2T` `1-Socket` Predators without ever breaching Umbral's weak `3F` raw Forage ceiling; when killed, Sacrificed, or partner-`Displace`d (`V`, `Q`, `A`, `F`), it sprouts `Fodder` (`0E · 1◇`)—keeping itself out of Discard (zero Compost fuel) while powering `V+U` Reclamation, `Q+U` `3-Socket` Apexes, `A+U` Scarcity Grit, and `Titan Corpse-Flower`.
+- **Rules Text:** *"**`Perish`:** Flip this card face-down onto your Flora row as `Fodder` (`0E · 1◇`, does not enter Discard)."*
+- **Design Intent & 4-Biome Fit:** Umbral's flagship Pack I workhorse and `Perish` cornerstone (`3/4` rivals' #1 Keeper!). As Umbral's **sole unconditional `3F` Prey across Pack I and Pack II**, it honestly survives Gen 4 `2T` `1-Socket` Predators without ever breaching Umbral's weak `3F` raw Forage ceiling; when killed, Sacrificed, or partner-`Displace`d (`V`, `Q`, `A`, `F`), it sprouts `Fodder` (`0E · 1◇`, explicitly staying out of Discard so it can never be recurred by `Mycelial Network`)—powering `V+U` Reclamation, `Q+U` `3-Socket` Apexes, `A+U` Scarcity Grit, and `Titan Corpse-Flower`.
 
 #### 4. Marrow Millipede
 - **Pack:** I · **Kind:** Prey · **Cost:** `1U` (`1E`)
@@ -88,13 +88,13 @@
 #### 7. Cordyceps Tendril
 - **Pack:** II · **Kind:** Prey *(Parasite)* · **Cost:** `1U + 1` (`2E`)
 - **Sockets Req → Prov:** `1` Rival Open Flora Socket → `0` Predator Sockets
-- **Stats:** `0F` · **Keywords:** **`Invasive`**, **`Perish`**
-- **Rules Text:** *"Cannot Contest. Once per Generation at Dusk, if its Host's controller harvests `≥2` Biomass from a Niche, redirect `1` of that Biomass to you. `Perish`: Put the top 2 cards of your Draw Pile into your Discard Pile."*
-- **Design Intent & 4-Biome Fit:** Iconic Pack II Flora Parasite obeying `P0-02`, `P0-06`, and `P0-08` to the letter. Clogs 1 open rival Flora socket and **redirects `1` Biomass** from their Dusk harvest (Dusk Pool Interception = `0` Above-Cap clock compression!). Every rival has fair, rewarding counterplay: zero-Cleanse decks (`A`, `U`) can **`Prune` (`1E` + Stress Host)** or Thermal Burst it without handing Umbral Energy ramp (`Perish` strictly mills 2 to feed Umbral's Compost!), Verdant/Frigid **Cleanse** removes it with `0` Host Stress, Aquatic **Unanchored Bounce** skips `Perish` completely, and `Mycelial Network` explicitly cannot recur `Invasive` Creatures!
+- **Stats:** `0F` · **Keywords:** **`Invasive`**
+- **Rules Text:** *"**`Invasive`**. Cannot Contest. Once per Generation at Dusk, if its Host's controller harvests `≥2` Biomass from a Niche, redirect `1` of that Biomass to you."*
+- **Design Intent & 4-Biome Fit:** Iconic Pack II Flora Parasite obeying `P0-02` and `P0-06` to the letter. Clogs 1 open rival Flora socket and **redirects `1` Biomass** from their Dusk harvest (Dusk Pool Interception = `0` Above-Cap clock compression!). Every rival has crisp, clean counterplay: zero-Cleanse decks (`A`, `U`) can **`Prune` (`1E` + Stress Host)** or Thermal Burst it cleanly (it dies naturally to Umbral's Discard Pile as +1 Compost fuel without any extra `Perish` trigger), Verdant/Frigid **Cleanse** removes it with `0` Host Stress, Aquatic can **Unanchored Bounce** it, and `Mycelial Network` explicitly cannot recur `Invasive` Creatures!
 - **3-Part Outlier Justification:**
-  - *Fun:* Creates a tense economic dilemma ("endure the leech, `Prune`, Cleanse, or Bounce?") with zero permanent lockouts and zero Energy punishment for answering it.
+  - *Fun:* Creates a tense economic dilemma ("endure the leech, `Prune`, Cleanse, or Bounce?") with zero permanent lockouts and zero feel-bad punishment for answering it.
   - *Effort:* Requires `2E` and an open rival Flora socket; yields `0` Biomass unless the rival actively harvests `≥2B` at Dusk; cannot be looped from Discard.
-  - *In-Identity:* Unmistakably Umbral—parasitizing rival roots, Dusk Pool Interception, and shedding spores into Discard on `Perish`.
+  - *In-Identity:* Unmistakably Umbral—parasitizing rival roots and executing Dusk Pool Interception.
 
 #### 8. Dusk-Leech Moth
 - **Pack:** II · **Kind:** Prey · **Cost:** `1U + 2` (`3E`)
@@ -128,12 +128,12 @@
 - **Pack:** II · **Kind:** Adaptation · **Cost:** `1U + 1` (`2E`)
 - **Sockets Req → Prov:** —
 - **Stats:** — · **Keywords:** —
-- **Rules Text:** *"Daylight (`1/Gen`): Sacrifice a friendly Creature to draw 1 card — OR also pay `1U` and exile 2 cards from any Discard Pile(s) to return another non-`Invasive` Creature card from your Discard Pile to your hand instead."*
-- **Design Intent & 4-Biome Fit:** The beating heart of Umbral's **Zero-`Displace` Aristocrats** engine (`P0-08`). Guarantees every Umbral Biome—especially `F+U` (*Permafrost Cavern*)—has a proactive `1/Gen` Sacrifice outlet from Gen 3 onward to trigger `Burying Beetle`, `Marrow Jackal`, `Spore-Crown Stag`, or partner `Perish` units (`Krill Swarm`, `Canyon Jackal`). Strictly obeys all **4 Adaptation Hard Bans**: zero removal, zero opponent tax/lock, zero passive Biomass, zero stat walls—and explicitly **excluding `Invasive`**, requiring `"another"` distinct Creature, charging `1U`, and burning 2 finite Discard cards eliminates both Parasite loops and repeatable `Death-Cap Hopper` sniping!
+- **Rules Text:** *"Daylight (`1/Gen`, `1U`): Sacrifice a friendly Creature to either draw `1` card, OR exile `2` cards from any Discard Pile(s) to put a non-`Invasive` Creature card from your Discard Pile **on top of your Draw Pile**."*
+- **Design Intent & 4-Biome Fit:** The beating heart of Umbral's **Zero-`Displace` Aristocrats** engine (`P0-08`). Guarantees every Umbral Biome—especially `F+U` (*Permafrost Cavern*)—has a proactive `1/Gen` Sacrifice outlet from Gen 3 onward to trigger `Burying Beetle`, `Marrow Jackal`, `Spore-Crown Stag`, or partner `Perish` units (`Krill Swarm`, `Canyon Jackal`). Strictly obeys all **4 Adaptation Hard Bans**: charging `1U` on activation eliminates free `0E` sacrifices, while returning a non-`Invasive` Creature **to the top of your Draw Pile** (next Dawn, zero memory tokens!) eliminates every same-turn recursion loop and telegraphs the comeback cleanly!
 - **3-Part Outlier Justification:**
-  - *Fun:* Turns both players' Discard Piles into a living, contested compost bin and turns every Umbral `Perish` Creature into an active Daylight puzzle.
-  - *Effort:* Costs `2E`, consumes a living board Creature every activation, and demands `1U` + `2` finite exiled Discard cards to recur a distinct non-`Invasive` Creature.
-  - *In-Identity:* Pure subterranean fungal recycling—converting dead bodies and shared discards back into living hands.
+  - *Fun:* Turns both players' Discard Piles into a living, contested compost bin and turns every Umbral `Perish` Creature into a readable Daylight puzzle.
+  - *Effort:* Costs `2E` upfront, then `1U` + sacrificing a living board Creature every activation (plus `2` finite exiled Discard cards and waiting until next Dawn to recur a non-`Invasive` Creature).
+  - *In-Identity:* Pure subterranean fungal recycling—converting dead bodies and shared discards back into future draws.
 
 ---
 
@@ -150,13 +150,13 @@
 #### 14. Spore-Crown Stag
 - **Pack:** III · **Kind:** Prey · **Cost:** `1U + 2` (`3E`)
 - **Sockets Req → Prov:** `1U + 1◇` → `1` Predator Socket
-- **Stats:** `3F` · **Keywords:** **`Perish`** *(Saprophyte)*
-- **Rules Text:** *"May dock onto and stay fed on a `Stressed` Flora. Daylight (`1/Gen`): Exile 2 cards from any Discard Pile(s) to give this `+2F` until Dusk. `Perish`: Flip this card face-down onto your Flora row as a Typed `U` Flora (`+1U · 1U`, `entersExerted`)."*
-- **Design Intent & 4-Biome Fit:** Umbral's marquee Epoch III Harvester & **Umbral-exclusive `Perish` → Typed `U` Flora** showcase (`P0-08`). Respects Umbral's weak raw Forage ceiling (`3F` base), then surges to **`5F`** by actively digesting 2 finite Discard cards to carry Epoch III `5–6B` Pools cleanly. When Sacrificed, Double-Stressed, or partner-`Displace`d (`V`, `Q`, `A`, `F`), it blooms into an `entersExerted` Typed `U` Flora (`+1U · 1U`), embodying the apex of Umbral's Death-to-Regrowth cycle.
+- **Stats:** `3F` · **Keywords:** **`Perish`**
+- **Rules Text:** *"Daylight (`1/Gen`): Exile `2` cards from any Discard Pile(s) to give this `+2F` until Dusk. **`Perish`:** Flip this card face-down onto your Flora row as a Typed `U` Flora (`+1U · 1U`, `entersExerted`, does not enter Discard)."*
+- **Design Intent & 4-Biome Fit:** Umbral's marquee Epoch III Harvester & **Umbral-exclusive `Perish` → Typed `U` Flora** showcase (`P0-08`). Respects Umbral's weak raw Forage ceiling (`3F` base), then surges to **`5F`** by actively digesting 2 finite Discard cards to carry Epoch III `5–6B` Pools cleanly. When Sacrificed, Double-Stressed, or partner-`Displace`d (`V`, `Q`, `A`, `F`), it blooms into an `entersExerted` Typed `U` Flora (`+1U · 1U`, explicitly staying out of Discard), embodying the apex of Umbral's Death-to-Regrowth cycle in two crisp lines.
 - **3-Part Outlier Justification:**
   - *Fun:* Gives Umbral a genuine Gen 6–8 Niche sweeper visibly powered by the carnage of the entire match.
   - *Effort:* Requires `3E`, `2` Flora sockets, and `2` exiled Discard cards every single Dusk it wants `5F` (zero `Braced`, zero Cleanse, vulnerable to `3–5T` Apexes or Daylight `Parch`/Stress).
-  - *In-Identity:* Unites Saprophyte hosting, Shared Compost digestion, and Umbral-exclusive Typed `U` Flora creation on `Perish`.
+  - *In-Identity:* Unites Shared Compost digestion and Umbral-exclusive Typed `U` Flora creation on `Perish`.
 
 #### 15. Nocturne Shrike
 - **Pack:** III · **Kind:** Predator · **Cost:** `2U + 2` (`4E`)
@@ -173,12 +173,12 @@
 - **Pack:** III · **Kind:** Event · **Cost:** `2U + 1` (`3E`)
 - **Sockets Req → Prov:** —
 - **Stats:** — · **Keywords:** —
-- **Rules Text:** *"You may Sacrifice a friendly Creature as you cast this to reduce its cost by `1` *(min `2U`)*. `Stress` target already-`Stressed` Creature *(killing it)*. If an **opposing** Creature died this Generation, **Steal `1` Biomass** from an opponent."*
-- **Design Intent & 4-Biome Fit:** Umbral's earned Epoch III Wounded Finisher and secondary Sacrifice outlet! Strictly targets **already-`Stressed`** Creatures (zero 1-turn kills from full health off `Death-Cap Hopper`!), caps its Sacrifice discount at `-1E` (`2U` floor), and requires an **opposing** Creature death this Generation to **Steal `1` Biomass** (never self-triggered by sacrificing your own unit!). Cashing in a Dusk-Stressed Prey or Clash-Stressed Predator (`F+U`) while optionally sacrificing `Burying Beetle` / `Spore-Crown Stag` delivers an unforgettable, 100% earned Gen 6–8 swing!
+- **Rules Text:** *"`Stress` target already-`Stressed` Creature *(killing it)*. If an opposing Creature dies this way, **Steal `1` Biomass** from its controller."*
+- **Design Intent & 4-Biome Fit:** Umbral's razor-clean Epoch III Wounded Execution closer (`DL-014`: `3E` [`2U+1`], zero Sacrifice-discount math, zero turn-history tracking!). Strictly targets **already-`Stressed`** Creatures (zero 1-turn kills from full health off `Death-Cap Hopper`!) and **Steals `1` Biomass** ONLY when an opposing Creature dies directly to `Reaper's Toll`—delivering transparent, unforgettable counterplay (*Cleanse, Recall, or protect your Stressed unit!*) across `F+U`, `A+U`, `Q+U`, and `V+U`.
 - **3-Part Outlier Justification:**
   - *Fun:* Rewards genuine two-beat ecological setups (Dusk Scare, Frigid Clash-Stress, Arid Heat, or Daylight `Festering Wound`) with a dramatic `2`-point Biomass closer that never blindsides a Healthy Apex.
-  - *Effort:* Costs `3E` (`2U+1`) or `2U` + sacrificing a board Creature, requires a pre-existing `Stressed` target, and steals `1` Biomass ONLY when an **opposing** Creature actually dies this Generation.
-  - *In-Identity:* Culminates Umbral's Wounded Finisher, Sacrifice/Cull, and Pack III Siphon/Steal identities cleanly.
+  - *Effort:* Costs `3E` (`2U+1`), requires a pre-existing `Stressed` opposing target, and never steals off self-sacrifices.
+  - *In-Identity:* Culminates Umbral's Wounded Finisher and Pack III Siphon/Steal identities in two crisp sentences.
 
 ---
 
@@ -189,20 +189,20 @@
 - **Pack Tier Spread:** **Pack I: 6 · Pack II: 6 · Pack III: 4** *(target `5–6 / 5–6 / 4–5`)*
 - **Card Kind Coverage (All 6 Kinds):** **Flora: 3** (`2` P1, `1` P3) · **Prey: 6** (`3` P1, `2` P2, `1` P3) · **Predators: 3** (`2` P2, `1` P3) · **Events: 2** (`1` P1, `1` P3) · **Weather: 1** (`1` P2) · **Adaptation: 1** (`1` P2)
 - **Keyword & Theme Density:**
-  - **`Perish` (Primary `U`, target `4–6`):** **5 cards** (`Burying Beetle` [`Fodder`], `Death-Cap Hopper` [Dusk/`Exposed` Retaliatory Stress], `Cordyceps Tendril` [Mill 2], `Marrow Jackal` [Exile 2 → Draw 1], `Spore-Crown Stag` [`entersExerted` Typed `U` Flora])
+  - **`Perish` (Primary `U`, target `4–6`):** **4 cards** (`Burying Beetle` [`Fodder`], `Death-Cap Hopper` [Dusk/`Exposed` Retaliatory Stress], `Marrow Jackal` [Exile 2 → Draw 1], `Spore-Crown Stag` [`entersExerted` Typed `U` Flora])
   - **`Ambush`:** **4 cards** (`Death-Cap Hopper` `3E` Prey, `Dusk-Leech Moth` `3E` Prey, `Trapdoor Huntsman` `3E` Pred, `Nocturne Shrike` `4E` Apex Pred) — **honest visible tethers + true `3E` shared poker band!**
-  - **Saprophytes:** **3 cards** (`Marrow Millipede`, `Marrow Jackal`, `Spore-Crown Stag`)
+  - **Saprophytes:** **2 cards** (`Marrow Millipede`, `Marrow Jackal`) + `Rot-Vein Shelf` passive enabler
   - **`Invasive`:** **1 card** (`Cordyceps Tendril`, Pack II `2E` Flora Parasite)
-  - **Shared Compost (exiling finite Discard cards):** **5 cards** (`Marrow Jackal`, `Trapdoor Huntsman`, `Mycelial Network`, `Spore-Crown Stag`, `Nocturne Shrike`) + `Rot-Vein Shelf` & `Cordyceps Tendril` self-mill seeds
+  - **Shared Compost (exiling finite Discard cards):** **5 cards** (`Marrow Jackal`, `Trapdoor Huntsman`, `Mycelial Network`, `Spore-Crown Stag`, `Nocturne Shrike`) — zero bespoke self-mill subsystem!
   - **Storm-Parasite (`While any Weather is Active`):** **2 cards** (`Dusk-Leech Moth`, `Titan Corpse-Flower`) + `New Moon` Weather enabler
-  - **Proactive Sacrifice/Cull Outlets:** **2 cards** (`Mycelial Network` [Pack II], `Reaper's Toll` [Pack III])
+  - **Proactive Sacrifice/Cull Outlet:** **1 card** (`Mycelial Network` [Pack II, `1U`])
 
-### Precedent & Blind-Spot Checklist (`P0-01`–`P0-08`)
+### Precedent & Blind-Spot Checklist (`P0-01`–`P0-08` & `DL-014`)
 - [x] **`P0-01`:** Exactly **1** Pack II `1-Socket` `1T` Saprophyte Predator (`Marrow Jackal`: strictly `1T`, `1U`, zero `Swift`/`Ambush`/Clash-Stress); all `2T+` / `Ambush` Predators are `2-Socket`.
-- [x] **`P0-02`:** Flora-targeting `Invasive` (`Cordyceps Tendril`) is Pack II, `2E`, obeys universal `Prune`, dies to Umbral's Discard Pile with zero Energy ramp (`Mill 2`), cannot be recurred by `Mycelial Network`, and is legally Bounceable (skipping `Perish`).
+- [x] **`P0-02`:** Flora-targeting `Invasive` (`Cordyceps Tendril`) is Pack II, `2E`, obeys universal `Prune`, dies cleanly to Umbral's Discard Pile with zero `Perish` trigger, cannot be recurred by `Mycelial Network`, and is legally Bounceable.
 - [x] **`P0-03`:** Pack I Prey `2–3F` (`3F` raw ceiling across Pack I–III!); Pack II Prey `0–2F` (`3F` conditional); Pack III Prey `3F` (`5F` finite Compost); Pack I `0` Predators; Pack II Predators `1T`/`3T`; Pack III Apex `4T` (`5T` finite Compost).
 - [x] **`P0-04`:** Storm-Parasite checks `"While any Weather is Active"`; `New Moon` respects `Evaporate`, `Linger`, `Jet Stream`, `Canopy Shelter`, and `Weathered`.
-- [x] **`P0-06`:** Zero `2E` high-Forage Pack I `Ambush` (`Death-Cap Hopper` is `3E`, `2F`); Pack II Siphon is 100% **Dusk Pool Interception** (`0` Above-Cap clock compression); Pack III `Steal 1` restricted to 2 strictly earned headliners (`Nocturne Shrike` Overwhelm, `Reaper's Toll` opposing-Creature Death); all Shared Compost exiles finite cards; `Mycelial Network` obeys all 4 Adaptation Hard Bans.
+- [x] **`P0-06`:** Zero `2E` high-Forage Pack I `Ambush` (`Death-Cap Hopper` is `3E`, `2F`); Pack II Siphon is 100% **Dusk Pool Interception** (`0` Above-Cap clock compression); Pack III `Steal 1` restricted to 2 strictly earned headliners (`Nocturne Shrike` Overwhelm, `Reaper's Toll` `3E` direct opposing execution); all Shared Compost exiles finite cards; `Mycelial Network` (`1U`, top-of-Draw-Pile, non-`Invasive`) obeys all 4 Adaptation Hard Bans.
 - [x] **`P0-07`:** Honest visible `Ambush` tethers; zero `Drift` + `Ambush`; all Saprophytes expand hosting & survive Dawn Flora regrowth.
-- [x] **`P0-08`:** **ZERO innate `Displace`**; **5 Primary `Perish` cards** including Umbral-exclusive `Fodder` (`0E·1◇`), `entersExerted` Typed `U` Flora (`+1U·1U`), and Dusk/`Exposed`-gated Retaliatory Exposed Stress.
+- [x] **`P0-08`:** **ZERO innate `Displace`**; **4 Primary `Perish` cards** including Umbral-exclusive `Fodder` (`0E·1◇`, no Discard), `entersExerted` Typed `U` Flora (`+1U·1U`, no Discard), and Dusk/`Exposed`-gated Retaliatory Exposed Stress.
 - [x] **Sacred Blind Spots Honored:** Zero `Braced X`, zero Cleanse, zero `Abundant`, zero `Pack`, zero `Swift` Rush, zero Flora combat abilities, zero Healthy-Sheltered Home sniping, weak `3F` raw Forage ceiling, and 100% `1U + 1◇` Pack I Prey modularity across all 4 Biomes (`V+U`, `A+U`, `Q+U`, `F+U`).

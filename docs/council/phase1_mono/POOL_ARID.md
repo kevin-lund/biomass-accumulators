@@ -1,7 +1,7 @@
 # Mono-Aspect Core Card Pool — Arid (`A`): *The Crucible of Scarcity*
 
 > **Author:** Arid (`A`) Aspect Advocate & Lead Designer  
-> **Phase:** Phase 1, Round 3 — Revised Mono-Aspect Core Pool (16 Cards, Post-Audit)  
+> **Phase:** Phase 1.5 — Final Locked Mono-Aspect Core Pool (16 Cards, `DL-014` Locked)  
 > **Canonical Spine:** [GDD.md (v1.1)](../../GDD.md) · [ASPECT_PIE.md (v1.1)](../../ASPECT_PIE.md) · [EXECUTIVE.md (`P0-01`–`P0-08`)](../EXECUTIVE.md)  
 > **Biomes Served:** Savanna (`V+A`) · Tidal Oasis (`A+Q`) · Alpine Steppe (`A+F`) · Nocturnal Desert (`A+U`)
 
@@ -20,11 +20,11 @@
 | 7 | **Alkali Saltpan** | II | Flora | `1A` | `—` → `1A` | `+2A` | `entersExerted`, `Weathered` | Pack II Megaflora fueling Epoch II–III threats |
 | 8 | **Collared Peccary** | II | Prey | `1A + 1C` | `1A + 1◇` → `1` Pred | `3F` | `Weathered`, `Displace` | Thermal/`Drought` brawler + `Perish` activator |
 | 9 | **Sidewinder Stalker** | II | Predator | `1A + 1C` | `1A` Prey → `—` | `2T` | `Perish` | Exclusive `1-Socket` Gen 4 hunter + `Perish: Parch` |
-| 10 | **Caracal Striker** | II | Predator | `2A + 1C` | `1A + 1◇` Prey → `—` | `3T` | `Swift` | Gen 5 immediate striker + `+1B` Predation Burn |
+| 10 | **Caracal Striker** | II | Predator | `2A + 1C` | `1A + 1◇` Prey → `—` | `3T` | `Swift` | Gen 5 immediate striker + Overwhelm Rummage |
 | 11 | **Sirocco Break** | II | Event | `1A + 1C` | `—` | — | — | Modal `Parch` OR `+1T` + `Evaporate` Skybreaker |
 | 12 | **Scorching Drought** | II | Weather | `1A + 1C` | `—` | — | — | Resource Stax (`4th+` non-`Weathered` Exert `Parch`es) |
 | 13 | **Gemsbok Charger** | III | Prey | `1A + 2C` | `1A + 1◇` → `1` Pred | `4F` | `Nomadic`, `Gorge 1`, `Perish` | Scorched-earth closer + Predator `+1T` Frenzy |
-| 14 | **Martial Eagle** | III | Predator | `2A + 2C` | `1A + 1◇` Prey → `—` | `4T` | `Swift`, `Apex Displace` | Gen 6 `Apex Displace` finisher + `+2B` Overwhelm Burn |
+| 14 | **Martial Eagle** | III | Predator | `2A + 2C` | `1A + 1◇` Prey → `—` | `4T` | `Swift`, `Apex Displace` | Gen 6 `Apex Displace` finisher + `+1B` Overwhelm Burn |
 | 15 | **Red-Dust Haboob** | III | Weather | `2A + 1C` | `—` | — | — | Symmetrical Predators `+1T` + Sheltered Stressed killer |
 | 16 | **Crucible Grit** | III | Adaptation | `1A + 1C` | `—` | — | — | `Peat`/`Fodder` → `1A` sockets + lean-hand Impulse 1 |
 
@@ -155,15 +155,15 @@
 
 ---
 
-#### 10. Caracal Striker
+#### 10. Caracal Striker *(Locked per Executive `DL-014`)*
 - **Pack:** II · **Kind:** Predator · **Cost:** `3E` (`2A + 1C`)
 - **Sockets:** Req `1A + 1◇` Prey Sockets → Prov `—`
 - **Stats:** `3T`
 - **Keywords:** `Swift`
 - **Rules Text:**
   > **`Swift`**  
-  > Once per Generation, when this Predator Overwhelms `1` or more opposing Prey at Dusk, gain **`+1` Biomass**.
-- **Design Intent & 4-Biome Fit:** Arid's signature Gen 5 `Swift` ambush-free predator (`P0-03` `3T` Pack II ceiling; `P0-06` `+1B` Pack II Above-Cap ceiling). Docks onto your two Prey on **Gen 5** and strikes **immediately** while slower `2-Socket` Predators are still Acclimating! Its `+1B` Predation Burn stacks with the `+1` Flat Hunt Bounty ONLY when it actually Overwhelms an opposing Prey—so `Braced 2`, `2-Socket` Wards, `4F` Lone Giants, or `Drift` dodging deny *both* cleanly.
+  > Once per Generation, when this Predator Overwhelms `1` or more opposing Prey at Dusk, you may **Rummage** *(discard `1` card, then draw `1` card)*.
+- **Design Intent & 4-Biome Fit:** Arid's signature Gen 5 `Swift` predator (`P0-03` `3T` Pack II ceiling). Docks onto your two Prey on **Gen 5** and strikes **immediately** while slower `2-Socket` Predators are still Acclimating—earning its standard `+1` Hunt Bounty plus Arid's canonical frantic **Rummage** (zero net card draw, zero Pack II Burn stacking!) when it actually Overwhelms an opposing Prey. `Braced 2`, `2-Socket` Wards, `4F` Lone Giants, or `Drift` dodging deny both cleanly.
 
 ---
 
@@ -212,15 +212,15 @@
 
 ---
 
-#### 14. Martial Eagle *(Pushed Headliner — 3-Part Outlier Check Below)*
+#### 14. Martial Eagle *(Pushed Headliner — Locked per Executive `DL-014`)*
 - **Pack:** III · **Kind:** Predator · **Cost:** `4E` (`2A + 2C`)
 - **Sockets:** Req `1A + 1◇` Prey Sockets → Prov `—`
 - **Stats:** `4T`
 - **Keywords:** `Swift`, `Apex Displace`
 - **Rules Text:**
   > **`Swift`**, **`Apex Displace`** *(Mandatory: must kill a friendly Predator at Home to enter play; Post-Dock timing.)*  
-  > Once per Generation, when this Predator Overwhelms `1` or more opposing Prey at Dusk, gain **`+2` Biomass**.
-- **Design Intent & 4-Biome Fit:** Arid's iconic Pack III Apex Finisher—obeying the **`P0-03` HARD BAN** (`4T + Swift + Apex Displace`, never `5T`) and **`P0-06` `+2B` Pack III Above-Cap parity** (matching `Blue Whale` `Gorge 2`, `Primeval Climax` `+2B`, and `Permafrost Reign` `+2B`). On Gen 6, it devours your Gen 4 `Sidewinder Stalker` (firing Post-Dock `Perish: Parch` to snap a rival's Exerted Flora!) or a Clash-Stressed Gen 5 `Caracal Striker` (escaping the Predator Recovery Catch-22!), then immediately swoops into a Niche with `4T`! With zero Clash-consolation Burn, **every rival Aspect's defenses cleanly blank its Burn** (`Silverback Guardian` `1T/Ward 3`, `Musk Ox` `3F/B2`, `Woolly Mammoth` `4F/B3`, `Blue Whale` `6F`, `Nocturne Shrike` `4T`)—so Arid must genuinely outmaneuver or out-boost the lane to earn `+2B`!
+  > Once per Generation, when this Predator Overwhelms `1` or more opposing Prey at Dusk, gain **`+1` Biomass** *(total `+2` Above-Cap with Hunt Bounty)*.
+- **Design Intent & 4-Biome Fit:** Arid's iconic Pack III Apex Finisher—obeying the **`P0-03` HARD BAN** (`4T + Swift + Apex Displace`, never `5T`) and **`DL-014` `+2B` total Above-Cap cap** (with Hunt Bounty, preserving a fair Gen 6–7 clock so rival `Acclimating` Pack III Apexes get to play!). On Gen 6, it devours your Gen 4 `Sidewinder Stalker` (firing Post-Dock `Perish: Parch` to snap a rival's Exerted Flora!) or a Clash-Stressed Gen 5 `Caracal Striker` (escaping the Predator Recovery Catch-22!), then immediately swoops into a Niche with `4T` as Arid's sole Predation Burn closer. With zero Clash-consolation Burn, **every rival Aspect's defenses cleanly blank its Burn** (`Silverback Guardian` `1T/Ward 3`, `Musk Ox` `3F/B2`, `Woolly Mammoth` `4F/B3`, `Blue Whale` `6F`, `Nocturne Shrike` `4T`).
 - **3-Part Outlier Justification (`GDD.md §8`):**
   1. **Fun:** Delivers an unforgettable Gen 6–7 aerial strike and turns `Sidewinder → Eagle` into a signature ecological succession story, while staying 100% blankable by `Ward 3`, `Braced 2–3`, `5–6F` Aquatic Apexes, `Drift`, and rival `4–5T` Apexes.
   2. **Effort:** Mandatory **`Apex Displace`** requires an existing Predator at Home (cannot drop onto an empty board!), `2A + 2C` (`4E`) stretches lean Arid economies, and it scores `0B` if blocked from Overwhelming.
@@ -271,7 +271,7 @@
 - [x] **`P0-03` (Stat Bands & Anti-Stacking):** Pack I Prey `2F` (`Dune Jerboa` `1-Socket`, **`0` Pred Sockets**); Pack II Prey `3F`; Pack III Prey `4F`; Pack II Preds `2T` (`1-S`) / `3T` (`2-S`); Pack III Apex `4T + Swift + Apex Displace` (**strictly obeys `5T+Swift+Apex Displace` HARD BAN**).
 - [x] **`P0-04` (5-Way Sky Compact):** `Sirocco Break` carries modal **`Evaporate`** (never bricks under Clear Skies; leaves queued Forecast intact).
 - [x] **`P0-05` (`1-Socket` Speedsters):** Exclusive Pack I `1-Socket` speedster (`Dune Jerboa`), `0` Predator Sockets.
-- [x] **`P0-06` (Above-Cap Parity & Economy):** Zero unconditional face-burn Events; zero `0E`/repeatable `Parch`; Pack II Above-Cap capped at `+1B` (`Caracal Striker` Overwhelm / `Canyon Jackal` `Scavenge`); Pack III Above-Cap capped at `+2B` (`Martial Eagle` Overwhelm; `Gemsbok Charger` `Gorge 1`).
+- [x] **`P0-06` & `DL-014` (Above-Cap Parity & Economy):** Zero unconditional face-burn Events; zero `0E`/repeatable `Parch`; Pack II `Caracal Striker` grants Overwhelm Rummage (zero net draw, standard `+1` Hunt Bounty only); Pack III `Martial Eagle` capped at `+1B` Overwhelm Burn (`+2B` total Above-Cap with Hunt Bounty); `Canyon Jackal` (`Scavenge`) & `Gemsbok Charger` (`Gorge 1`).
 - [x] **`P0-07` (Edge Cases):** `Scavenge` explicitly notes Losses & Ties; `Parch` stresses Exerted Flora immediately; `Evaporate` preserves Forecast.
 - [x] **`P0-08` (`Perish` & `Displace` Pivot):** Exactly **3** Secondary `Perish` cards (`Canyon Jackal`: Daylight `+1A` Floating; `Sidewinder Stalker`: `Parch`; `Gemsbok Charger`: Predators `+1T`) — **strictly ZERO Creature-Stress, ZERO Burn-on-death, ZERO net Card Draw, ZERO `Fodder`/Flora!** Paired with **2** proactive `Displace`/`Apex Displace` activators (`Collared Peccary` Pack II, `Martial Eagle` Pack III) for Mono-`A` & `A+U` Nocturnal Desert.
 - [x] **All Arid Blind Spots & 4 Adaptation Hard Bans Honored:** ZERO net card draw, ZERO Cleanse, ZERO `Braced X`, ZERO `Abundant` Flora, ZERO `Pack`, ZERO active abilities on Flora, ZERO Adaptation Hard Ban violations, honest `1E` `entersExerted` Megaflora parity (`Alkali Saltpan`), and clean vanilla Pack I Ready Flora (`Sun-Cracked Scrub`)!

@@ -1,8 +1,8 @@
 # Mono-Aspect Core Card Pool: Verdant (`V`) — *The Living Canopy*
 
 > **Author:** Verdant (`V`) Aspect Advocate & Lead Designer  
-> **Phase:** Phase 1 — Round 3 Revised Mono-Aspect Core Pool (**16 Cards**)  
-> **Canonical Spine:** [GDD.md v1.1](../../GDD.md) · [ASPECT_PIE.md v1.1](../../ASPECT_PIE.md) · [EXECUTIVE.md](../EXECUTIVE.md) (`P0-01`–`P0-08`)
+> **Phase:** Phase 1.5 — Final Locked Mono-Aspect Core Pool (**16 Cards · `DL-014` Synced**)  
+> **Canonical Spine:** [GDD.md v1.1](../../GDD.md) · [ASPECT_PIE.md v1.1](../../ASPECT_PIE.md) · [EXECUTIVE.md](../EXECUTIVE.md) (`P0-01`–`P0-08`, `DL-014`)
 
 ---
 
@@ -15,7 +15,7 @@
 | 3 | **Woodland Elk** | I | Prey | `2` (`1V+1C`) | `1V+1◇` → `1V` | `3F` | — | Clean vanilla Pack I workhorse; solo-claims Gen 3 `3B` Niche |
 | 4 | **Canopy Finch** | I | Prey | `1` (`1V`) | `1V+1◇` → `1V` | `2F` | — | Cheap flock signpost (`+1F` beside another friendly Prey) |
 | 5 | **Morning Dew** | I | Event | `1` (`1V`) | `0` | — | — | Crisp single-target Cleanse + Clear Skies `+1F` Dusk nudge |
-| 6 | **Dam-Building Beaver** | II | Prey | `2` (`1V+1C`) | `1V+1◇` → `1V` | `2F` | `Displace` | Habitat Engineer; maintains *The Timber Pond* (`2B`→`3B`) |
+| 6 | **Dam-Building Beaver** | II | Prey | `2` (`1V+1C`) | `1V+1◇` → `1V` | `2F` | `Displace` | Habitat Engineer; maintains *The Timber Pond* (`2B`→`3B`, no Bounty) |
 | 7 | **Bracken Tapir** | II | Prey | `2` (`1V+1C`) | `1V+1◇` → `1V` | `3F` | — | Midgame Canopy harvester (`4F` at `≥4` Healthy Flora) |
 | 8 | **Canopy Owl** | II | Predator | `1` (`1V`) | `1V` → `0` | `0T` | — | `1-Socket` Ward 1 (`-1` Step-2 Breakthrough) + Clear Skies `+1F` |
 | 9 | **Timber Wolf** | II | Predator | `2` (`1V+1C`) | `1V+1◇` → `0` | `2T` | `Pack` | Clean, honest modular `Pack` hunter (`4T` pair, zero Threat bloat) |
@@ -25,7 +25,7 @@
 | 13 | **Cathedral Redwood** | III | Flora | `1` (`1V`) | — → `2V` | `+2E` (`1V+1C`) | `Abundant`, `entersExerted` | Epoch III `Abundant` Megaflora (`1V` + `entersExerted` parity) |
 | 14 | **Forest Gaur** | III | Prey | `3` (`2V+1C`) | `1V+1◇` → `1V` | `4F` | `Displace` | Wide-flock lord (`+1F` aura in Niche) + Gen 6 `Displace` surge |
 | 15 | **Silverback Guardian** | III | Predator | `3` (`2V+1C`) | `1V+1◇` → `0` | `1T` | `Displace` | Epoch III Apex Ward (`-3` Step-2 Breakthrough; pure defense) |
-| 16 | **Primeval Climax** | III | Adaptation | `3` (`2V+1C`) | `0` | — | — | Interactive Climax Engine closer (`+1B` / `+2B` Dusk cap) |
+| 16 | **Primeval Climax** | III | Adaptation | `3` (`2V+1C`) | `0` | — | — | Interactive Climax closer (`+1B` on `1` win / `+2B` on `≥2` wins) |
 
 ---
 
@@ -75,8 +75,8 @@
 - **Pack:** II | **Kind:** Prey | **Cost & Pips:** `2` (`1V + 1C`) | **Sockets Req → Prov:** `1V + 1◇` → `1V` Predator Socket
 - **Stats:** `2F` | **Keywords:** `Displace`
 - **Exact Rules Text:** `Displace` *(Optional: when played, Decompose a friendly Prey at Home to free its sockets; counts as Death—triggers `Perish` post-dock.)*  
-  While Healthy, maintain **Constructed Niche: *The Timber Pond*** (`2B` Epoch II / `3B` Epoch III; Winner Bounty: Bank `+1C` for next Dawn; max `1/player`). If this becomes Stressed, `Unfed`, or leaves play, *The Timber Pond* collapses **immediately** *(committed Creatures return Home without scoring)*.
-- **Design Intent & 4-Biome Fit:** Verdant's iconic map-engineering centerpiece! Expands the table from `2 → 3` Niches (directly answering Frigid's `Glacier Seal` and stretching rival `1-Predator-per-Niche` defenses). Its constructive `Displace` gives **`V+U` (*Mycelial Understory*)**, **`V+Q` (*Wetland*)**, and **`V+A` (*Savanna*)** an immediate Pack II `Perish` activator (`P0-08`)—literally turning a predecessor into habitat! Immediate collapse ensures Daylight `Parch` or `Festering Wound` cleanly denies *this* Generation's Pond, while Bank `+1C` Bounty stays exciting without sneaking repeatable Cleanse (`P0-06`).
+  While Healthy, maintain **Constructed Niche: *The Timber Pond*** (`2B` Epoch II / `3B` Epoch III; max `1/player`). If this becomes Stressed, `Unfed`, or leaves play, *The Timber Pond* collapses **immediately** *(committed Creatures return Home without scoring)*.
+- **Design Intent & 4-Biome Fit:** Verdant's iconic map-engineering centerpiece! Expands the table from `2 → 3` Niches (directly answering Frigid's `Glacier Seal` and stretching rival `1-Predator-per-Niche` defenses). Its constructive `Displace` gives **`V+U` (*Mycelial Understory*)**, **`V+Q` (*Wetland*)**, and **`V+A` (*Savanna*)** an immediate Pack II `Perish` activator (`P0-08`)—literally turning a predecessor into habitat! Immediate collapse ensures Daylight `Parch` or `Festering Wound` cleanly denies *this* Generation's Pond, while keeping *The Timber Pond* pure Biomass (`2B`→`3B`, zero ancillary Energy Bounty per `DL-014`) prevents `V+A` / `V+Q` ramp snowballs.
 - **3-Part Outlier Justification:**
   - *Fun:* Literally reshapes the battlefield with a contestable 3rd Niche—creating thrilling three-front positional puzzles for both players.
   - *Effort:* Frail `2F` body forces a tense choice (Shelter Beaver at Home to keep the Pond safe vs. commit it to harvest), and any opponent can either invade *The Timber Pond* (`Drift`, `Ambush`, `Swift`) OR `Parch`/Stress Beaver to collapse it.
@@ -165,11 +165,11 @@
 #### 16. **Primeval Climax** *(Headliner)*
 - **Pack:** III | **Kind:** Adaptation | **Cost & Pips:** `3` (`2V + 1C`) | **Sockets Req → Prov:** `0`
 - **Stats:** — | **Keywords:** —
-- **Exact Rules Text:** At Dusk, if you contested `≥2` Niches this Generation and have **no Stressed or `Unfed` Organisms**, gain `+1` Biomass—or **`+2` Biomass** if you also won at least `1` Niche this Generation.
-- **Design Intent & 4-Biome Fit:** Verdant's signature Epoch III Climax Engine closer (`P0-06` exact ceiling: `+2B` Pack III cap, and Verdant's *sole* Biomass-granting Adaptation—zero stacking!). Ties every Verdant pillar together on Gen 6–8: `Abundant` width & *The Timber Pond* let you contest `≥2` Niches, `Silverback Guardian` & `Morning Dew` keep every single Organism Healthy and unbroken, and your climax ecosystem crosses **24 Biomass** in Gen 7–8!
+- **Exact Rules Text:** At Dusk, if you contested `≥2` Niches this Generation and have **no Stressed or `Unfed` Organisms**, gain **`+1` Biomass** if you won `1` Niche, or **`+2` Biomass** if you won `≥2` Niches.
+- **Design Intent & 4-Biome Fit:** Verdant's signature Epoch III Climax Engine closer (`P0-06` exact ceiling: `+2B` Pack III cap, and Verdant's *sole* Biomass-granting Adaptation—zero stacking!). Per `DL-014`, winning `0` Niches yields `0B` (matching every rival Pack III closer), winning `1` Niche while wide & Healthy yields `+1B`, and sweeping `≥2` Niches with an unbroken Canopy earns the full `+2B`—forcing genuine multi-Niche dominance across `V+A`, `V+Q`, `V+F`, and `V+U` to cross **24 Biomass** in Gen 7–8!
 - **3-Part Outlier Justification:**
-  - *Fun:* Turns every Gen 6–8 turn into a high-stakes "protect the cathedral" drama—Verdant strives for ecological perfection while the opponent looks for *any* crack in the canopy.
-  - *Effort:* Costs `3E` (`2V+1C`) in Pack III and requires **simultaneously** contesting `≥2` Niches, winning a Niche, and keeping **every** Organism on your board Healthy and fed. Every single Aspect has native counterplay (Stress 1 Prey in combat, `Parch` 1 Flora, `Glacier Seal` Niche 2, Unanchored Bounce, or Wounded Finisher → drops to `0` Biomass!).
+  - *Fun:* Turns every Gen 6–8 turn into a high-stakes "protect the cathedral" drama—Verdant strives for multi-Niche ecological perfection while the opponent looks for *any* crack in the canopy.
+  - *Effort:* Costs `3E` (`2V+1C`) in Pack III and requires **simultaneously** contesting `≥2` Niches, winning `1–2` Niches, and keeping **every** Organism on your board Healthy and fed. Every single Aspect has native counterplay (Stress 1 Prey in combat, `Parch` 1 Flora, `Glacier Seal` Niche 2, Unanchored Bounce, or Wounded Finisher → drops to `0` Biomass!).
   - *In-Identity:* Exclusive Verdant Climax Engine Biomass (`ASPECT_PIE.md §3.1`, `P0-06`, Adaptation Hard Ban #3 compliant).
 
 ---
@@ -187,7 +187,7 @@
 - **`P0-03` (Stat-Band Ceilings):** ✅ Pack I Prey `2–3F` (`Finch` `2F`, `Elk` `3F`); Pack II Prey `2–4F` (`Beaver` `2F`, `Tapir` `3F→4F`); Pack III Prey `4F` (`Forest Gaur`); Predators `0T`, `1T`, `2T` flat (`4T` double-Wolf `Pack` pair)—honoring Weak Solo Predator Threat 100%.
 - **`P0-04` (5-Way Sky Compact):** ✅ `Understory Canopy` shields structured Canopy (`≥4` Healthy Flora) strictly against Weather **Stress and Forage reduction** (never `Parch`, Stressed hosts, Energy taxes, or commit caps). Clear Skies bonuses on `Morning Dew`, `Canopy Owl`, and `Pollen Bloom` stay live without self-bricking.
 - **`P0-05` (`Abundant` Exclusivity):** ✅ `Abundant` appears strictly on Verdant Flora (`Banyan Sapling`, `Cathedral Redwood`)—zero `Abundant` Prey.
-- **`P0-06` (Above-Cap, Constructed Niche, Economy & Cleanse):** ✅ Pack I `Abundant` (`Banyan Sapling`) and Pack III `Abundant` Megaflora (`Cathedral Redwood`, `1V`) both carry `entersExerted`. Constructed Niche (`Dam-Building Beaver`) = max `1/player`, `2B` Epoch II / `3B` Epoch III, Healthy Engineer maintained (immediate collapse on disruption), non-Cleanse Bounty. `Fodder` Reclaim (`Root Reclamation`) = one-shot `2E` `entersExerted` (`Peat` refunds `1C`). Climax Engine (`Primeval Climax`) = sole Biomass Adaptation, capped at `+2B` Pack III. Cleanse = strictly **2** dedicated, single-target, non-repeatable Events (`Morning Dew`, `Root Reclamation` Mode 2)—zero stapled ETB Cleanse bloat.
+- **`P0-06` (Above-Cap, Constructed Niche, Economy & Cleanse):** ✅ Pack I `Abundant` (`Banyan Sapling`) and Pack III `Abundant` Megaflora (`Cathedral Redwood`, `1V`) both carry `entersExerted`. Constructed Niche (`Dam-Building Beaver`) = max `1/player`, `2B` Epoch II / `3B` Epoch III, Healthy Engineer maintained (immediate collapse on disruption), zero ancillary Energy Bounty (`DL-014`). `Fodder` Reclaim (`Root Reclamation`) = one-shot `2E` `entersExerted` (`Peat` refunds `1C`). Climax Engine (`Primeval Climax`) = sole Biomass Adaptation (`0` wins = `0B` / `1` win = `+1B` / `≥2` wins = `+2B` per `DL-014`). Cleanse = strictly **2** dedicated, single-target, non-repeatable Events (`Morning Dew`, `Root Reclamation` Mode 2)—zero stapled ETB Cleanse bloat.
 - **`P0-07` (Engine Edge Cases):** ✅ Wards explicitly Step-2 Breakthrough Absorption only; Cleanse removes `Stressed`/`Parched`/`Invasive` only and wakes `Unfed` dependents mid-Daylight.
 - **`P0-08` (`Perish` & `Displace` Pivot):** ✅ **ZERO `Perish`** in Verdant (`V`). **3 constructive `Displace` cards** (`Dam-Building Beaver`, `Forest Gaur`, `Silverback Guardian`) actively unlock partner `Perish` engines across `V+U`, `V+Q`, and `V+A`.
 - **All Verdant Blind Spots Honored:** ✅ Zero `Perish`, zero `Abundant` Prey, zero direct Stress/`Parch`/removal, zero `Swift`/`Drift`/`Nomadic`, zero `Braced`/`Weathered`, weak solo Predator Threat, zero Adaptation Hard Ban violations!

@@ -1,7 +1,7 @@
 # Aquatic (`Q`) — Phase 1 Mono-Aspect Core Card Pool (*The Living Tide*)
 
 > **Author:** Aquatic (`Q`) Aspect Advocate & Lead Designer  
-> **Phase:** Phase 1 — Round 3 Revised Core Pool (`16` single-aspect `Q` cards — post cross-Aspect audit!)  
+> **Phase:** Phase 1.5 — Final Locked Mono-Aspect Core Pool (`16` single-aspect `Q` cards — `DL-009` & `DL-014` synced)  
 > **Canonical Spine:** [GDD.md (v1.1)](../../GDD.md) · [ASPECT_PIE.md (v1.1)](../../ASPECT_PIE.md) · [EXECUTIVE.md (`P0-01`–`P0-08`)](../EXECUTIVE.md)  
 > **Biomes Served:** Wetland / Delta (`V+Q`) · Tidal Oasis (`A+Q`) · Polar Sea (`Q+F`) · Abyssal Trench (`Q+U`)
 
@@ -18,15 +18,15 @@
 | 5 | **Riptide** | I | Event | `2E (1Q+1◇)` | `—` | `—` | *(Unanchored)* | Unanchored Bounce / Friendly Recall |
 | 6 | **High Tide** | I | Weather | `2E (1Q+1◇)` | `—` | `—` | *(Tide)* | Sole Solo-Prey `+1F` Tide & `Scout 2` |
 | 7 | **Giant Kelp** | II | Flora | `1E (1Q)` | `—` → `1★` | `+2Q` | `entersExerted` | Epoch II–III Megaflora Engine |
-| 8 | **Cleaner Wrasse** | II | Prey | `1E (1Q)` | `1Q` *(1S)* → `0` | `0F` | *(Shelter-Only)* | `1S` Reef Nurse, Rehydrate ETB & `Scout 1` |
+| 8 | **Cleaner Wrasse** | II | Prey | `1E (1Q)` | `1Q` *(1S)* → `0` | `0F` | *(Shelter-Only)* | `1S` ETB Rehydrate & `Exert` Predator Nurse |
 | 9 | **Leatherback Voyager** | II | Prey | `2E (1Q+1◇)` | `1Q + 1◇` → `1Q` | `3F` *(4F solo)* | `Drift`, *(Solo `Gorge 1`)* | Flagship Midgame `Drift` Lone Giant |
 | 10 | **Orca Outrider** | II | Predator | `1E (1Q)` | `1Q` *(1S)* → `—` | `1T` *(2T pod)* | `Pack` | `P0-01` `1-Socket` `Pack` Scout |
 | 11 | **Hammerhead Shark** | II | Predator | `3E (2Q+1◇)` | `1Q + 1◇` → `—` | `2T` | `Drift`, `Nomadic` | Fluid `2T` Currents/Migration Hunter |
-| 12 | **Tidal Surge** | II | Event | `2E (1Q+1◇)` | `—` | `—` | *(Modal)* | Rehydrate / Home→`Drift` / Forecast Flush |
+| 12 | **Tidal Surge** | II | Event | `2E (1Q+1◇)` | `—` | `—` | *(Modal)* | `Scout 1` + Cleanse / Home→`Drift` / Flush |
 | 13 | **Blue Whale** | III | Prey | `4E (2Q+2◇)` | `2Q + 1◇` *(3S)* → `0` | `6F` | `Drift`, `Gorge 2`, `Displace` | Iconic `3-Socket` Leviathan Finisher |
 | 14 | **Orca Matriarch** | III | Predator | `4E (2Q+2◇)` | `1Q + 1◇` → `—` | `4T` | `Pack` | Apex `Pack` Leader & Prey/Parasite Bounce |
 | 15 | **Jet Stream** | III | Weather | `3E (2Q+1◇)` | `—` | `—` | *(Forecast)* | Forecast-Reward & Home↔Currents Shift |
-| 16 | **Pelagic Mastery** | III | Adaptation | `3E (2Q+1◇)` | `—` | `—` | *(Permanent)* | `1/Gen` Non-`Ambush` `Drift` & `Gorge 1` Cap |
+| 16 | **Pelagic Mastery** | III | Adaptation | `3E (2Q+1◇)` | `—` | `—` | *(Permanent)* | `1/Gen` Non-`Ambush` `Drift` & `0-Gorge` `+1B` |
 
 *(Utility Verb — **`Scout X`**: "Look at the top `X` cards of your Draw Pile; put any number on the bottom and the rest back on top in any order." Proposed for Council formalization in `GDD.md §2`.)*
 
@@ -125,15 +125,15 @@
 
 ---
 
-#### 8. **Cleaner Wrasse** *(Revised in Round 3)*
+#### 8. **Cleaner Wrasse** *(Locked per `DL-014`)*
 - **Pack:** Pack II | **Kind:** Prey | **Cost:** `1E (1Q)`
 - **Sockets Req → Prov:** **`1Q`** *(1-Socket!)* → **`0` Predator Sockets**
 - **Stats:** **`0F`**
 - **Keywords:** *(Shelter-Only Reef Symbiont — `P0-05`)*
 - **Rules Text:**
   > Cannot Contest Niches. When this enters play, **Cleanse** target friendly Organism.  
-  > While this is Healthy and **Sheltered** at Home, it counts as a linked Sheltered Prey for recovering your Dusk-Stressed Predators at Dawn, and once per Generation during Daylight you may **Scout 1**.
-- **Design Intent & 4-Biome Fit:** Aquatic's single authorized Pack II `1-Socket` Shelter-Only Reef Symbiont (`P0-05` exact compliance: `0F`, `0` Predator Sockets, Cannot Contest, zero ramp, zero Biomass, **zero `+1F` stat inflation!**). Fits onto Aquatic's odd-Gen 3 or Gen 5 leftover Flora socket without delaying *Blue Whale*, delivers a clean one-shot ETB single-target `Cleanse` (`P0-06`/`P0-07`), and then fulfills its real-world marine biology role: **grooming Stressed Predators** (solving the Predator Recovery Catch-22 for `Orca Matriarch`, `Polar Bear`, `Caracal Striker`, or `Nocturne Shrike` without forcing you to bench a real Harvester!) plus gentle `1/Gen` `Scout 1` filtering. Counterable via `Parch` on its host Flora (`Unfed` turns off its aura).
+  > **`Exert`** *(while Healthy and **Sheltered**)*: Target friendly Dusk-Stressed Predator recovers at next Dawn as if a linked Prey stayed Sheltered.
+- **Design Intent & 4-Biome Fit:** Aquatic's single authorized Pack II `1-Socket` Shelter-Only Reef Symbiont (`P0-05` exact compliance: `0F`, `0` Predator Sockets, Cannot Contest, zero ramp, zero Biomass, zero `+1F` stat inflation). Fits onto Aquatic's odd-Gen 3 or Gen 5 leftover Flora socket without delaying *Blue Whale*, delivers a clean one-shot ETB single-target `Cleanse` (`P0-06`/`P0-07`), and requires an active Daylight **`Exert`** action while Healthy & Sheltered to nurse **1** Dusk-Stressed Predator per Generation (preserving Pass-First Initiative trade-offs, multi-Clash counterplay, and `Parch` vulnerability).
 
 ---
 
@@ -170,17 +170,17 @@
 
 ---
 
-#### 12. **Tidal Surge** *(Revised in Round 3)*
+#### 12. **Tidal Surge** *(Locked per `DL-014`)*
 - **Pack:** Pack II | **Kind:** Event | **Cost:** `2E (1Q + 1◇)`
 - **Sockets Req → Prov:** None
 - **Stats:** —
 - **Keywords:** *(Modal — Rehydrate / Home→`Drift` / `Jet Stream`)*
 - **Rules Text:**
-  > Choose one:
-  > - **Cleanse** target friendly Organism and **Scout 1**; or
-  > - Move one of your ready Prey (without `Ambush`) **from Home** into central **Currents** *(it gains **`Drift`** this Generation)* and **Scout 1**; or
-  > - **Flush** *(discard)* the queued Forecast *(if a Forecast was Flushed, draw 1 card; otherwise **Scout 2**)*.
-- **Design Intent & 4-Biome Fit:** Honestly priced at **`2E`** (`1E` above Verdant's Primary `Morning Dew`) with **zero retroactive Niche take-backs** (Mode 2 operates strictly from Home!). Mode 1 provides clean single-target non-repeatable Secondary Cleanse (`P0-06`/`P0-07`). Mode 2 launches any partner Aspect's ready Prey at Home (excluding `Ambush` per `P0-07`) into `Drift` Currents. Mode 3 rewards reading and Flushing an opponent's incoming Blizzard/Sandstorm Forecast with `draw 1` while never bricking under an empty Forecast (`Scout 2`)—100% inside `P0-04`.
+  > **Scout 1**, then choose one:
+  > - **Cleanse** target friendly Organism; or
+  > - Move one of your ready Prey (without `Ambush`) from Home into **Currents** *(it gains **`Drift`** this Generation)*; or
+  > - **Flush** *(discard)* the queued Forecast; if you did, draw `1` card.
+- **Design Intent & 4-Biome Fit:** Honestly priced at **`2E`** (`1E` above Verdant's Primary `Morning Dew`) with **zero retroactive Niche take-backs** (Mode 2 operates strictly from Home!) and streamlined `Scout 1` front-loading. Mode 1 provides clean single-target non-repeatable Secondary Cleanse (`P0-06`/`P0-07`). Mode 2 launches any partner Aspect's ready Prey at Home (excluding `Ambush` per `P0-07`) into `Drift` Currents. Mode 3 rewards reading and Flushing an opponent's incoming Blizzard/Sandstorm Forecast with `draw 1` while never bricking (`Scout 1`)—100% inside `P0-04`.
 
 ---
 
@@ -233,19 +233,19 @@
 
 ---
 
-#### 16. **Pelagic Mastery** *(Pushed Headliner — Revised in Round 3)*
+#### 16. **Pelagic Mastery** *(Pushed Headliner — Locked per `DL-014`)*
 - **Pack:** Pack III | **Kind:** Adaptation | **Cost:** `3E (2Q + 1◇)`
 - **Sockets Req → Prov:** None
 - **Stats:** —
 - **Keywords:** *(Permanent Biology — Obeys All 4 Hard Bans)*
 - **Rules Text:**
-  > Once per Generation during Daylight, you may commit a ready Prey at Home (without `Ambush`) to central **Currents** *(it gains **`Drift`** this Generation)*.  
-  > Once per Generation at Dusk, while you have a Healthy **Sheltered** Prey at Home, choose up to `1` solo Prey you control in a Niche that does not have `Gorge` — it gains **`Gorge 1`** until end of Dusk *(you cannot gain more than `+2` total `Gorge` Biomass per Generation)*.
-- **Design Intent & 4-Biome Fit:** Aquatic's modular Epoch III evolved biology—now **zero `+1F` stat inflation** (protecting `Blue Whale`'s `6F` cap and `Woolly Mammoth`'s `4F/B3` cap in `Q+F`!), **`1/Gen` `Drift`** instead of whole-board drifting, and explicitly **capped at `1` chosen solo Prey + max `+2` total `Gorge` Biomass/Gen** (`P0-06` airtight even in 3-Niche `V+Q` Wetland!). Still lets *any* Biome partner's non-`Ambush` Prey glide into Currents once per Generation and finish a solo lane cleanly, obeying all 4 Adaptation Hard Bans and `P0-07`.
+  > Once per Generation during Daylight, you may commit a ready Prey at Home (without `Ambush`) to **Currents** *(it gains **`Drift`** this Generation)*.  
+  > At **End of Dusk**, if you have a Healthy **Sheltered** Prey at Home, won a Niche this Generation with a solo surviving (`>0F`) Prey, and gained `0` **`Gorge`** Biomass this Generation, gain **`+1` Biomass**.
+- **Design Intent & 4-Biome Fit:** Aquatic's modular Epoch III evolved biology—zero `+1F` stat inflation (protecting `Blue Whale`'s `6F` cap and `Woolly Mammoth`'s `4F/B3` cap in `Q+F`), **`1/Gen` `Drift`**, and crisp **End of Dusk** resolution checking `"gained 0 Gorge Biomass this Generation"` (automatically guaranteeing `P0-06` non-stacking with *Blue Whale* and *Leatherback Voyager* with zero mid-Niche timing ambiguity!). Obeys all 4 Adaptation Hard Bans and `P0-07`.
 - **3-Part Outlier Justification (`GDD §8` / `EXECUTIVE §II.2`):**
   1. **Fun:** Unlocks thrilling cross-Biome Epoch III lines (*drifting a `4F/B3` Mammoth* or *drifting a `4F` Forest Gaur*) with zero stat-wall abuse and full face-up Currents counterplay.
-  2. **Effort:** Costs `3E` for `0` immediate board stats, limits `Drift` to `1/Gen`, requires keeping a Healthy Prey Sheltered at Home, and requires winning a solo Niche without exceeding `+2` total `Gorge` Biomass/Gen.
-  3. **In-Identity:** Unifies Sheltered Reef Support + `Drift` fluidity + bounded Lone Giant `Gorge` into clean modular biology across all 4 Aquatic Biomes.
+  2. **Effort:** Costs `3E` for `0` immediate board stats, limits `Drift` to `1/Gen`, requires keeping a Healthy Prey Sheltered at Home, and requires winning a Niche solo while having gained `0` `Gorge` Biomass this Generation.
+  3. **In-Identity:** Unifies Sheltered Reef Support + `Drift` fluidity + bounded Lone Giant payoff into clean modular biology across all 4 Aquatic Biomes.
 
 ---
 
@@ -259,12 +259,12 @@
 ### Precedent & Blind-Spot Compliance Checklist
 | Precedent / Blind Spot | Status | Proof in Revised Pool |
 | :--- | :---: | :--- |
-| **`P0-01` (`1-Socket` Predator Bridge)** | PASS | *Orca Outrider* (Pack II, `2E`, `1Q` Socket, `1T`, `Pack`, `+1T` partnered; harmonized with *Arctic Wolf*; zero `Swift`/`Ambush`/Clash-Stress). |
+| **`P0-01` (`1-Socket` Predator Bridge)** | PASS | *Orca Outrider* (Pack II, `1E`, `1Q` Socket, `1T`, `Pack`, `+1T` partnered; harmonized with *Arctic Wolf* per `DL-009`; zero `Swift`/`Ambush`/Clash-Stress). |
 | **`P0-02` (`Invasive` & Bounce Clarity)** | PASS | *Riptide* & *Orca Matriarch* are strictly Unanchored-Only Bounce (legally lifting `Invasive` Parasites); zero repeatable bounce; *Orca Matriarch* cannot bounce Apex Predators. |
 | **`P0-03` (Stat-Band & Apex Ceilings)** | PASS | **All solo `+1F` aura stacking eliminated!** Only temporary symmetrical Weather *High Tide* grants `+1F`. Pack I Prey `2F` (*Krill*) & `2F→3F` solo (*Manta*); Pack II Lone Giant `4F` (*Voyager*); Pack III `3S` Apex `6F + Gorge 2` (*Blue Whale*); Pack II Preds `1T→2T` (`1S` *Outrider*) & `3E` `2T` (`2S` *Hammerhead*); Pack III Apex `4T` (*Matriarch*). |
 | **`P0-04` (5-Way Sky Compact)** | PASS | *High Tide*, *Tidal Surge* (Flush Forecast), *Blue Whale* (Flush Forecast), and *Jet Stream* (Forecast draw + Home↔Currents) strictly manipulate Forecast / Clear Skies; zero Active Weather erasure or `Lingering` bypass. |
-| **`P0-05` (`1★` Omni-Water & Reef Symbiont)** | PASS | *Kelp Bed* (`0E`, Ready, `+1Q`, `1★`) and *Tidal Estuary* (`0E`, `entersExerted`, `+1★`, `1★`) strictly `1` socket (zero `Abundant`). Zero Pack I `1-Socket` Prey. Exactly **1** Pack II `1-Socket` Shelter-Only Symbiont (*Cleaner Wrasse*: `0F`, `0` Pred Sockets, Cannot Contest, Predator nurse + `Scout 1`, zero stat/ramp/Biomass). |
-| **`P0-06` (Above-Cap & Economy Pacts)** | PASS | `Gorge` strictly capped at `1` (Pack II *Voyager*, Pack III *Pelagic Mastery*) → `2` (Pack III *Blue Whale*), with explicit **`+2` total `Gorge` Biomass/Gen ceiling** on *Pelagic Mastery*. Cleanse strictly single-target & non-repeatable (*Cleaner Wrasse* ETB, `2E` *Tidal Surge*). Zero `0–1E` Recall loops. |
+| **`P0-05` (`1★` Omni-Water & Reef Symbiont)** | PASS | *Kelp Bed* (`0E`, Ready, `+1Q`, `1★`) and *Tidal Estuary* (`0E`, `entersExerted`, `+1★`, `1★`) strictly `1` socket (zero `Abundant`). Zero Pack I `1-Socket` Prey. Exactly **1** Pack II `1-Socket` Shelter-Only Symbiont (*Cleaner Wrasse*: `0F`, `0` Pred Sockets, Cannot Contest, ETB Cleanse + active `Exert` Predator nurse per `DL-014`, zero stat/ramp/Biomass). |
+| **`P0-06` (Above-Cap & Economy Pacts)** | PASS | `Gorge` strictly capped at `1` (Pack II *Voyager*) → `2` (Pack III *Blue Whale*); *Pelagic Mastery* End-of-Dusk `+1B` strictly gated on `0` `Gorge` Biomass gained this Gen (`DL-014`). Cleanse strictly single-target & non-repeatable (*Cleaner Wrasse* ETB, `2E` *Tidal Surge*). Zero `0–1E` Recall loops. |
 | **`P0-07` (`Drift`/`Ambush` & Engine Rules)** | PASS | Zero `Drift + Ambush` cards; *Tidal Surge*, *Jet Stream*, and *Pelagic Mastery* explicitly exclude `Ambush` Prey and ban retroactive committed-Niche take-backs. |
 | **`P0-08` (`Perish` & `Displace` Pivot)** | PASS | **1** crisp Pack I Secondary `Perish` card (*Krill Swarm*: `Perish: Draw 1` — zero `Fodder`/Stress/Burn!), fueling upward `Displace` (*Blue Whale*) & cross-Biome succession (`V+Q`, `A+Q`, `Q+U`). |
 | **Sacred Aquatic Blind Spots** | PASS | **ZERO** `Abundant` Flora · **ZERO** Energy Banking · **ZERO** `Braced X` · **ZERO** Turn 1–2 `Swift`/Rush · **ZERO** Direct Stress/`Parch`/Burn · **ZERO** active combat abilities on Flora · **ZERO** Adaptation Hard-Ban violations. |

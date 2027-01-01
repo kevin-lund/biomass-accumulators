@@ -1,7 +1,7 @@
 # Frigid (`F`) — Ground-Up Mono-Aspect Core Card Pool (*The Glacier*)
 
 > **Author:** Frigid (`F`) Aspect Advocate & Lead Designer  
-> **Phase:** Phase 1 — Round 3 Revised Mono-Aspect Core Backbone *(Post-Audit)*  
+> **Phase:** Phase 1.5 — Final Locked Mono-Aspect Core Backbone *(`DL-014` Synced)*  
 > **Pool Size:** **16 Single-Aspect (`F`) Cards** (`5` Pack I · `7` Pack II · `4` Pack III)  
 > **Canonical Spine:** [docs/GDD.md](../../GDD.md) (v1.1) · [docs/ASPECT_PIE.md](../../ASPECT_PIE.md) (v1.1) · [docs/council/EXECUTIVE.md](../EXECUTIVE.md) (`P0-01`–`P0-08`)  
 > **Biomes Served:** `V+F` (*Boreal Taiga*) · `A+F` (*Alpine Steppe*) · `Q+F` (*Polar Sea*) · `F+U` (*Permafrost Cavern*)
@@ -24,10 +24,10 @@
 | 10 | **Glacier Seal** | II | Event | `2E (1F+1◇)` | `—` | — | — | Initiative Empty-Niche Seal OR Freeze Flora/Slot + `Linger` |
 | 11 | **Whiteout Blizzard** | II | Weather | `2E (1F+1◇)` | `—` | — | — | `2nd+` commit `+1E` tax + Pack II *Glacial Dominance* (`+1B`) |
 | 12 | **Winter Reserve** | II | Adaptation | `2E (1F+1◇)` | `—` | — | — | Pass-First + Sheltered Creature card-draw engine |
-| 13 | **Woolly Mammoth** | III | Prey | `3E (2F+1◇)` | `1F + 1◇ → 1 Pred` | `4F` | `Braced 3`, `Displace` | Immovable `Braced 3` titan + Prey `Displace` closer |
+| 13 | **Woolly Mammoth** | III | Prey | `3E (2F+1◇)` | `1F + 1◇ → 1 Pred` | `4F` | `Braced 3`, `Displace` | Heroic `Braced 3` titan: `Displace` `Braced 2` + Stand Your Ground draw |
 | 14 | **Polar Bear** | III | Predator | `4E (2F+2◇)` | `1F + 1◇ Prey → —` | `4T` | `Weathered`, `Displace` | Polar Apex: Initiative `5T` Clash-Stress + Predator `Displace` |
-| 15 | **Polar Vortex** | III | Weather | `3E (2F+1◇)` | `—` | — | — | Climactic Freeze: max `2` non-`Weathered` per Niche + Named-Slot lock |
-| 16 | **Permafrost Reign** | III | Adaptation | `3E (2F+1◇)` | `—` | — | — | Epoch III *Glacial Dominance* (`+2B`, non-stacking) + `Linger` closer |
+| 15 | **Polar Vortex** | III | Weather | `3E (2F+1◇)` | `—` | — | — | Symmetrical Clash-Stress arena + `Weathered` Clash `+1T` & Named-Slot lock |
+| 16 | **Permafrost Reign** | III | Adaptation | `3E (2F+1◇)` | `—` | — | — | Daylight Pass-First `Linger` + Epoch III *Glacial Dominance* (`+2B`, non-stacking) |
 
 ---
 
@@ -201,13 +201,14 @@
 - **Stats:** `4F`
 - **Keywords:** `Braced 3`, `Displace`
 - **Rules Text:**
-  > **`Braced 3`** *(Reduce incoming Predator Breakthrough Threat applied to this Prey by `3`.)*  
-  > **`Displace`** *(Optional: kill a friendly Prey at Home to free its sockets; transfers docked Predators if valid; counts as Death.)*
-- **Design Intent & 4-Biome Fit:** The ultimate immovable armored megafauna (`P0-03` exact ceiling: `4F/B3`, zero `Weathered`, NO `5F/B3`!). Against any baseline `3T` Predator it keeps all `4F`; even against an unbuffed `5T` Arid Apex it survives at `2F` (zero Overwhelm, zero Hunt Bounty!) while remaining honestly vulnerable to `Parch`, Heat Weather, `U` Exposed-Stress, `Q` `6F` Whales, and Unanchored Bounce if un-topped. Its optional heavy Territorial **`Displace`** (`P0-08`) seamlessly upgrades an older `2F` Pack I Prey on Gen 6 AND triggers partner **`Perish`** Prey in `F+U` Permafrost Cavern, `Q+F` Polar Sea, and `A+F` Alpine Steppe!
+  > **`Braced 3`**, **`Displace`** *(Optional: kill a friendly Prey at Home to free its sockets; transfers docked Predators if valid; counts as Death.)*  
+  > When this enters play via **`Displace`**, target friendly Prey gains **`Braced 2`** until Dusk.  
+  > **Stand Your Ground:** At Dusk, if opposing Breakthrough Threat was applied to this and it survived (`>0F`), **draw `1` card**.
+- **Design Intent & 4-Biome Fit:** The ultimate immovable armored megafauna (`P0-03` exact ceiling: `4F/B3`, zero `Weathered`, NO `5F/B3`!). Upgraded in Phase 1.5 (`DL-014`) into a heroic Gen 6–8 tank showcase: `Displace`-ing an older Pack I Prey (or cracking partner `Perish` Prey in `F+U`, `Q+F`, or `A+F`) immediately throws a single-target 1-Gen **`Braced 2`** shield onto an ally on Gen 6 (`V+F` safe — zero blanket `Braced`!), and on Gen 7–8 surviving any opposing Predator's Breakthrough Threat draws `1` card! Still 100% counterable by out-Foraging with `0` Predators (`0` draw!), `Parch`, Heat Weather, `U` Exposed-Stress, `Q` `6F` Whales, and Unanchored Bounce if un-topped.
 - **3-Part Outlier Justification *(Fun × Effort × Identity)*:**
-  - *Fun:* Unforgettable Epoch III tank fantasy with clean, non-Threat counterplay for every rival Aspect.
-  - *Effort:* Pack III `3E (2F + 1◇)`, enters `Acclimating` (no `Swift`), zero `Weathered` protection, and loses raw Forage races to `6F` Lone Giants or wide canopies if unsupported.
-  - *In-Identity:* Exclusive Frigid `Braced 3` apex + heavy Territorial `Displace`.
+  - *Fun:* Unforgettable Epoch III tank fantasy that rewards daring opponents to swing their Apex Predator into the tusks—with crisp non-Threat counterplay for every rival Aspect.
+  - *Effort:* Pack III `3E (2F + 1◇)`, enters `Acclimating` (no `Swift`), zero `Weathered` protection, requires `Displace` for its Gen 6 shield, and draws `0` cards if opponents out-Forage without Threat.
+  - *In-Identity:* Exclusive Frigid `Braced 3` apex + single-target `Braced 2` herd shield + heavy Territorial `Displace`.
 
 ---
 
@@ -234,9 +235,9 @@
 - **Stats:** `—`
 - **Keywords:** *(None)*
 - **Rules Text:**
-  > Each player may have at most **`2`** non-**`Weathered`** Creatures in **each Niche** *(and at most `2` in Currents)*.  
-  > Non-**`Weathered`** Creatures gain no **Named Slot** bonuses.
-- **Design Intent & 4-Biome Fit:** Climactic Pack III Glacial Stax Weather *(revised Round 3 from global `2`-Creature cap to `2` **per Niche** — zero 3-Gen multi-Niche prison lock!)*. Still crushes single-lane Verdant flocks (`4` Prey stacked behind a Ward) and Aquatic `Pack` pods + Lone Giant in one lane while glaciating Named Slots across the table—yet keeps 2–3 Niche play 100% alive for `V`, `Q`, and `U`, while preserving crisp counterplay via `Weathered`, `Evaporate`, Forecast rotation, and `Storm-Parasite`.
+  > Whenever any Predator **wins a Step-1 Predator Clash**, **Stress** a defeated opposing Predator in that Niche.  
+  > **`Weathered`** Predators get **`+1T`** in Step-1 Clashes *(does not add Step-2 Breakthrough Threat)*, and non-**`Weathered`** Creatures gain no **Named Slot** bonuses.
+- **Design Intent & 4-Biome Fit:** Climactic Pack III Polar Clash Arena *(upgraded in Phase 1.5 `DL-014` from dry restriction cap to electrifying symmetrical combat storm!)*. Turns every partner Predator (`V` `Timber Wolf`, `Q` `Orca Matriarch`, `A` `Caracal`/`Eagle`, `U` `Nocturne Shrike`) into a Clash-Stressing polar hunter while giving `Weathered` Predators a Step-1 Clash edge (`+1T` strictly in Clashes — zero AoE Breakthrough creep!) and freezing Named Slots for non-`Weathered` units. Zero commit caps, lower bookkeeping, and 100% symmetrical Clash retaliation for awesome both-sides play!
 
 ---
 
@@ -246,8 +247,9 @@
 - **Stats:** `—`
 - **Keywords:** *(None)*
 - **Rules Text:**
-  > **Glacial Dominance:** At Dusk, if you won a Niche with **`0` opposing surviving Prey**, gain **`+2` Biomass** *(a player may gain only their highest Glacial Dominance Biomass bonus once per Generation)* and you may **`Linger`** a fading Weather.
-- **Design Intent & 4-Biome Fit:** Frigid's definitive **24-Biomass Epoch III Closer** (`P0-06` exact `+2B` Pack III cap, explicitly non-stacking with *Whiteout Blizzard*; obeys all 4 Adaptation Hard Bans!). Solves the *"24–15 Polite Stall Loss"* across all 4 Biomes: when Frigid's *Polar Bear*, *Woolly Mammoth*, *Glacier Seal*, or Aquatic `Lone Giant` (`Q+F`) locks down a 6-Biomass Epoch III Niche cleanly (`6` Pool + `1` Hunt Bounty + `2` *Permafrost Reign* = `9` Biomass in one lane!), Frigid turns the corner and wins on Gen 7–8—while staying 100% interactive (a single surviving `1F` opposing Prey turns off both the `+2` Biomass and the `Linger`, and `Lingering` Weather can never `Linger` twice!).
+  > Whenever you **Hard Pass first** during Daylight, you may **`Linger`** a fading Weather *(holding back any queued Forecast for `1` Gen; `Lingering` Weather still cannot Linger again)*.  
+  > **Glacial Dominance:** At Dusk, if you won a Niche with **`0` opposing surviving Prey**, gain **`+2` Biomass** *(a player may gain only their highest Glacial Dominance Biomass bonus once per Generation)*.
+- **Design Intent & 4-Biome Fit:** Frigid's definitive **24-Biomass Epoch III Closer** (`P0-06` exact `+2B` Pack III cap, explicitly non-stacking with *Whiteout Blizzard*; obeys all 4 Adaptation Hard Bans!). Upgraded in Phase 1.5 (`DL-014`) to place `Linger` cleanly in **Daylight** (`GDD.md §3` timing alignment!) on **Hard Passing first**—creating thrilling Daylight Initiative races to hold *Polar Vortex* or *Whiteout Blizzard* over an incoming Forecast while closing out 24 Biomass cleanly in Gen 7–8!
 
 ---
 
@@ -272,7 +274,7 @@
   - `Braced + Weathered`: **0** in Pack I, **0** in Pack II, **0** in Pack III (even cleaner than the `0/1/1` allowance!). ✅
   - Zero permanent blanket `Braced` buffs (`V+F` Boreal Taiga safe!). ✅
   - Predators: `0` in Pack I; `1T` `Pack` + `3T` `2-Socket` in Pack II; `4T` (`5T` earned via Initiative) in Pack III. ✅
-- **`P0-04` (5-Way Sky Compact):** Zero `Evaporate` or Forecast deletion. **`Linger`** lives on **3** non-dead-draw cards: *Musk Ox* (`1F`, Sheltered Exert), *Glacier Seal* (Modal Event), and *Permafrost Reign* (Dominance trigger). ✅
+- **`P0-04` (5-Way Sky Compact):** Zero `Evaporate` or Forecast deletion. **`Linger`** lives on **3** non-dead-draw Daylight sources: *Musk Ox* (`1F`, Sheltered Exert), *Glacier Seal* (Modal Event), and *Permafrost Reign* (Daylight Pass-First trigger). ✅
 - **`P0-05` (`1★` & Symbionts):** Zero `1★` Flora, zero `1-Socket` Prey. ✅
 - **`P0-06` (Above-Cap, Lockout, Cleanse & Pass-First):**
   - *Glacial Dominance*: `+1B` Pack II (*Whiteout Blizzard*, symmetrical) → `+2B` Pack III (*Permafrost Reign*), **explicitly non-stacking** (player gains only their highest bonus once per Gen), strictly gated on `0` opposing surviving Prey. ✅

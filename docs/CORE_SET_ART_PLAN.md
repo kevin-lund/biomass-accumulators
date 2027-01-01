@@ -233,3 +233,31 @@
 | 9 | `katabatic_gust` | **Katabatic Gust** | `F` | P2 Event | `F_event_katabatic_gust.webp` | Fierce downslope polar gale plunging off a dark-slate glacier face into a jagged rocky pass, whipping horizontal sunlit bronze-gold plumes of spindrift past braced bighorn sheep hunkered behind boulders against bruised indigo cliffs. | ✅ Verified |
 | 10 | `glacial_avalanche` | **Glacial Avalanche** | `F` | P3 Event | `F_event_glacial_avalanche.webp` | Colossal fractured wall of cerulean-turquoise glacial ice and roaring snow-powder thunder-rolling down a jagged granite cirque under scarlet-amber alpenglow, sending moraine boulders and billowing ice-mist into an alpine valley below. | ✅ Verified |
 
+---
+
+## 6. `v1.5` (`DL-023`) Core Set Tiered Utility Niche Deck (`16 / 16`) & Wandering Predator Tokens (`2 / 2`) ✅
+
+> **Niche Format:** `960×540` `16:9` WebP (`quality=86`), stored in `public/art/niches/`.  
+> **Token Format:** `640×480` `4:3` WebP (`quality=86`), stored in `public/art/cards/` alongside `fodder_patch.webp` & `peat_patch.webp`.
+
+| # | Niche / Token ID | Name | Tier / Type | Asset Path | Status |
+| :-: | :--- | :--- | :--- | :--- | :-: |
+| 1 | `sunlit_clearing` | **Sunlit Clearing** | `early_g2` (`3B`) | `public/art/niches/sunlit_clearing.webp` | ✅ Existing |
+| 2 | `alkali_mirage_pan` | **Alkali Mirage Pan** | `early_g2` (`3B`) | `public/art/niches/alkali_mirage_pan.webp` | ✅ Net-New Verified |
+| 3 | `tidal_pool` | **Tidal Pool** | `early_g3` (`4B`) | `public/art/niches/tidal_pool.webp` | ✅ Existing |
+| 4 | `blooming_oasis` | **Blooming Oasis** | `early_g3` (`4B`) | `public/art/niches/blooming_oasis.webp` | ✅ Existing |
+| 5 | `baobab_watering_hole` | **Baobab Watering Hole** | `early_g4` (`5B`) | `public/art/niches/baobab_watering_hole.webp` | ✅ Net-New Verified |
+| 6 | `mangrove_labyrinth` | **Mangrove Labyrinth** | `early_g4` (`5B`) | `public/art/niches/mangrove_labyrinth.webp` | ✅ Net-New Verified |
+| 7 | `bioluminescent_understory` | **Bioluminescent Understory** | `early_g4` (`5B`) | `public/art/niches/bioluminescent_understory.webp` | ✅ Net-New Verified |
+| 8 | `great_stampede` | **Great Stampede** | `mid_primary` (`5B`) | `public/art/niches/great_stampede.webp` | ✅ Existing |
+| 9 | `carrion_ridge` | **Carrion Ridge** | `mid_utility` (`2B`) | `public/art/niches/carrion_ridge.webp` | ✅ Net-New Verified |
+| 10 | `wind_scoured_ridge` | **Wind-Scoured Ridge** | `mid_utility` (`2B`) | `public/art/niches/wind_scoured_ridge.webp` | ✅ Net-New Verified |
+| 11 | `flooded_loam_bank` | **Flooded Loam Bank** | `mid_utility` (`2B`) | `public/art/niches/flooded_loam_bank.webp` | ✅ Net-New Verified |
+| 12 | `sunken_reef` | **Sunken Reef** | `climax_primary` (`6B`) | `public/art/niches/sunken_reef.webp` | ✅ Existing |
+| 13 | `frozen_pass` | **Frozen Pass** | `climax_utility` (`2B`) | `public/art/niches/frozen_pass.webp` | ✅ Existing |
+| 14 | `moonlit_bone_bed` | **Moonlit Bone-Bed** | `climax_utility` (`2B`) | `public/art/niches/moonlit_bone_bed.webp` | ✅ Net-New Verified |
+| 15 | `abyssal_upwelling` | **Abyssal Upwelling** | `climax_utility` (`2B`) | `public/art/niches/abyssal_upwelling.webp` | ✅ Net-New Verified |
+| 16 | `gale_cut_gorge` | **Gale-Cut Gorge** | `climax_utility` (`2B`) | `public/art/niches/gale_cut_gorge.webp` | ✅ Net-New Verified |
+| — | `timber_pond` | **Timber Pond** | Constructed Niche (`V`) | `public/art/niches/timber_pond.webp` | ✅ Existing |
+| T1 | `wandering_predator_2t` | **Wandering Predator (`2T`)** | Token (`Carrion Ridge`) | `public/art/cards/wandering_predator_2t.webp` | ✅ Net-New Verified |
+| T2 | `wandering_predator_3t` | **Apex Wandering Predator (`3T`)** | Token (`Frozen Pass`) | `public/art/cards/wandering_predator_3t.webp` | ✅ Net-New Verified |

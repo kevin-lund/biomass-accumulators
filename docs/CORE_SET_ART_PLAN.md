@@ -7,17 +7,22 @@
 
 ---
 
-## 1. Coverage Summary (`130` Core Set Cards)
+## 1. Coverage Summary (`130` Core Set Cards — **`128 / 130 = 98.5%` Complete!**)
 
 | Category | Count | Notes |
 | :--- | :---: | :--- |
-| **Approved Direct Existing Art Reuses** | **27** | Existing Scene-First WebP assets in `public/art/cards/` or `public/art/vault/` approved by the Council (`Boreal Moose` flagged for optional winter repaint later). |
-| **Net-New Bespoke Oil Paintings** | **103** | Full ecological Scene-First briefs below across all 5 Pure Aspects + 10 Dual-Aspect Biomes. |
-| **Wave 1 Flagship Priority Queue** | **30** | Top 6 Council-selected flagship icons per Aspect (`V`, `Q`, `U`, `A`, `F`) — hill-climbed first! |
+| **Approved Direct Existing Art Reuses** | **28** | Existing Scene-First WebP assets in `public/art/cards/` or `public/art/vault/` approved by the Council (`Boreal Moose` flagged for optional winter repaint later). |
+| **Net-New Bespoke Oil Paintings Promoted** | **100 / 102** | Visually verified `640×480` 4:3 WebP (`8.48 MiB` total) in `public/art/vault/`. **100%** of `V`, `Q`, `A`, `F`, **100%** of all 10 Dual-Aspect Biomes (`40/40`), and `17/19` Mono `U` complete! |
+| **Wave 1 Flagship Priority Queue** | **30 / 30 ✅** | All 30 Council-selected flagship icons (`6` per Aspect) visually verified & promoted. |
+| **Remaining Queued (Quota Refresh)** | **2** | `U_adaptation_mycelial_network.webp` (**Mycelial Network**) & `U_event_black_spore_blight.webp` (**Black-Spore Blight**) — ready once image quota refreshes. |
+
+### Hill-Climb Visual Inspection Catches (Rejected & Perfected)
+1. **`Blue Whale` (`Q_prey_blue_whale.webp`, v1 → v2):** Rejected v1 due to a small white fang artifact on the upper jaw of a baleen whale; re-rolled v2 with sleek streamlined *Balaenoptera musculus* flippers and smooth toothless dark baleen comb plates filtering vermilion krill.
+2. **`Winter Reserve` (`F_adaptation_winter_reserve.webp`, v1 → v2):** Rejected v1 due to a piece of twine tied neatly around cached twigs (anthropomorphic prop); re-rolled v2 as a strictly wild unmanicured subnivean Arctic fox den with loose scattered rosehips, pine cones, and tundra sedge.
 
 ---
 
-## 2. Approved Direct Existing Art Reuses (`27` Cards)
+## 2. Approved Direct Existing Art Reuses (`28` Cards)
 
 | Card ID | Card Name | Aspect | Pack | Existing Asset Path | Council Reuse Status |
 | :--- | :--- | :---: | :---: | :--- | :--- |
@@ -50,44 +55,42 @@
 | `whiteout_blizzard` | Whiteout Blizzard | `F` | P2 | `public/art/vault/F_force_polar_blizzard.webp` | ✅ Approved |
 | `polar_bear` | Polar Bear | `F` | P3 | `public/art/vault/QF_predator_polar_bear_ice_hole.webp` | ✅ Approved |
 
-*(Count note: 28 approved reuses above → **102 net-new paintings** needed for 130/130 complete bespoke coverage!)*
-
 ---
 
-## 3. Wave 1 — Council Top 30 Flagship Priority Queue (`6` per Aspect)
+## 3. Wave 1 — Council Top 30 Flagship Priority Queue (`30 / 30` Complete!)
 
 | # | Card ID | Card Name | Aspect | Kind | Target Vault Filename | Status |
 | :-: | :--- | :--- | :---: | :--- | :--- | :---: |
-| 1 | `silverback_guardian` | Silverback Guardian | `V` | P3 Predator | `V_predator_silverback_guardian.webp` | ⏳ Queued |
-| 2 | `cathedral_redwood` | Cathedral Redwood | `V` | P3 Flora | `V_flora_cathedral_redwood.webp` | ⏳ Queued |
-| 3 | `overgrowth_cataclysm` | Overgrowth Cataclysm | `V` | P3 Event | `V_event_overgrowth_cataclysm.webp` | ⏳ Queued |
-| 4 | `banyan_grove` | Banyan Grove | `V` | P2 Flora | `V_flora_banyan_grove.webp` | ⏳ Queued |
-| 5 | `giant_capybara` | Giant Capybara | `V+Q` | P2 Prey | `VQ_prey_giant_capybara.webp` | ⏳ Queued |
-| 6 | `clouded_leopard` | Clouded Leopard | `V+U` | P3 Predator | `VU_predator_clouded_leopard.webp` | ⏳ Queued |
-| 7 | `blue_whale` | Blue Whale | `Q` | P3 Prey | `Q_prey_blue_whale.webp` | ⏳ Queued |
-| 8 | `whale_fall` | Whale Fall | `Q+U` | P3 Event | `QU_event_whale_fall.webp` | ⏳ Queued |
-| 9 | `calving_glacier` | Calving Glacier | `Q+F` | P3 Event | `QF_event_calving_glacier.webp` | ⏳ Queued |
-| 10 | `flash_flood` | Flash Flood | `A+Q` | P3 Event | `AQ_event_flash_flood.webp` | ⏳ Queued |
-| 11 | `cleaner_wrasse` | Cleaner Wrasse | `Q` | P2 Prey | `Q_prey_cleaner_wrasse.webp` | ⏳ Queued |
-| 12 | `leatherback_voyager` | Leatherback Voyager | `Q` | P2 Prey | `Q_prey_leatherback_voyager.webp` | ⏳ Queued |
-| 13 | `burying_beetle` | Burying Beetle | `U` | P1 Prey | `U_prey_burying_beetle.webp` | ⏳ Queued |
-| 14 | `titan_corpse_flower` | Titan Corpse-Flower | `U` | P3 Flora | `U_flora_titan_corpse_flower.webp` | ⏳ Queued |
-| 15 | `spore_crown_stag` | Spore-Crown Stag | `U` | P3 Prey | `U_prey_spore_crown_stag.webp` | ⏳ Queued |
-| 16 | `nocturne_shrike` | Nocturne Shrike | `U` | P3 Predator | `U_predator_nocturne_shrike.webp` | ⏳ Queued |
-| 17 | `horned_sand_viper` | Horned Sand-Viper | `A+U` | P2 Predator | `AU_predator_horned_sand_viper.webp` | ⏳ Queued |
-| 18 | `permafrost_cave_lion` | Permafrost Cave-Lion | `F+U` | P3 Predator | `FU_predator_permafrost_cave_lion.webp` | ⏳ Queued |
-| 19 | `martial_eagle` | Martial Eagle | `A` | P3 Predator | `A_predator_martial_eagle.webp` | ⏳ Queued |
-| 20 | `caracal_striker` | Caracal Striker | `A` | P2 Predator | `A_predator_caracal_striker.webp` | ⏳ Queued |
-| 21 | `steppe_lammergeier` | Steppe Lammergeier | `A+F` | P3 Predator | `AF_predator_steppe_lammergeier.webp` | ⏳ Queued |
-| 22 | `pyroclastic_surge` | Pyroclastic Surge | `A` | P3 Event | `A_event_pyroclastic_surge.webp` | ⏳ Queued |
-| 23 | `crucible_grit` | Crucible Grit | `A` | P3 Adaptation | `A_adaptation_crucible_grit.webp` | ⏳ Queued |
-| 24 | `alkali_saltpan` | Alkali Saltpan | `A` | P2 Flora | `A_flora_alkali_saltpan.webp` | ⏳ Queued |
-| 25 | `woolly_mammoth` | Woolly Mammoth | `F` | P3 Prey | `F_prey_woolly_mammoth.webp` | ⏳ Queued |
-| 26 | `glacier_seal` | Glacier Seal | `F` | P2 Event | `F_event_glacier_seal.webp` | ⏳ Queued |
-| 27 | `polar_vortex` | Polar Vortex | `F` | P3 Weather | `F_weather_polar_vortex.webp` | ⏳ Queued |
-| 28 | `arctic_wolf` | Arctic Wolf | `F` | P2 Predator | `F_predator_arctic_wolf.webp` | ⏳ Queued |
-| 29 | `tundra_caribou` | Tundra Caribou | `F` | P1 Prey | `F_prey_tundra_caribou.webp` | ⏳ Queued |
-| 30 | `winter_reserve` | Winter Reserve | `F` | P2 Adaptation | `F_adaptation_winter_reserve.webp` | ⏳ Queued |
+| 1 | `silverback_guardian` | Silverback Guardian | `V` | P3 Predator | `V_predator_silverback_guardian.webp` | ✅ Verified |
+| 2 | `cathedral_redwood` | Cathedral Redwood | `V` | P3 Flora | `V_flora_cathedral_redwood.webp` | ✅ Verified |
+| 3 | `overgrowth_cataclysm` | Overgrowth Cataclysm | `V` | P3 Event | `V_event_overgrowth_cataclysm.webp` | ✅ Verified |
+| 4 | `banyan_grove` | Banyan Grove | `V` | P2 Flora | `V_flora_banyan_grove.webp` | ✅ Verified |
+| 5 | `giant_capybara` | Giant Capybara | `V+Q` | P2 Prey | `VQ_prey_giant_capybara.webp` | ✅ Verified |
+| 6 | `clouded_leopard` | Clouded Leopard | `V+U` | P3 Predator | `VU_predator_clouded_leopard.webp` | ✅ Verified |
+| 7 | `blue_whale` | Blue Whale | `Q` | P3 Prey | `Q_prey_blue_whale.webp` | ✅ Verified *(v2 baleen fix)* |
+| 8 | `whale_fall` | Whale Fall | `Q+U` | P3 Event | `QU_event_whale_fall.webp` | ✅ Verified |
+| 9 | `calving_glacier` | Calving Glacier | `Q+F` | P3 Event | `QF_event_calving_glacier.webp` | ✅ Verified |
+| 10 | `flash_flood` | Flash Flood | `A+Q` | P3 Event | `AQ_event_flash_flood.webp` | ✅ Verified |
+| 11 | `cleaner_wrasse` | Cleaner Wrasse | `Q` | P2 Prey | `Q_prey_cleaner_wrasse.webp` | ✅ Verified |
+| 12 | `leatherback_voyager` | Leatherback Voyager | `Q` | P2 Prey | `Q_prey_leatherback_voyager.webp` | ✅ Verified |
+| 13 | `burying_beetle` | Burying Beetle | `U` | P1 Prey | `U_prey_burying_beetle.webp` | ✅ Verified |
+| 14 | `titan_corpse_flower` | Titan Corpse-Flower | `U` | P3 Flora | `U_flora_titan_corpse_flower.webp` | ✅ Verified |
+| 15 | `spore_crown_stag` | Spore-Crown Stag | `U` | P3 Prey | `U_prey_spore_crown_stag.webp` | ✅ Verified |
+| 16 | `nocturne_shrike` | Nocturne Shrike | `U` | P3 Predator | `U_predator_nocturne_shrike.webp` | ✅ Verified |
+| 17 | `horned_sand_viper` | Horned Sand-Viper | `A+U` | P2 Predator | `AU_predator_horned_sand_viper.webp` | ✅ Verified |
+| 18 | `permafrost_cave_lion` | Permafrost Cave-Lion | `F+U` | P3 Predator | `FU_predator_permafrost_cave_lion.webp` | ✅ Verified |
+| 19 | `martial_eagle` | Martial Eagle | `A` | P3 Predator | `A_predator_martial_eagle.webp` | ✅ Verified |
+| 20 | `caracal_striker` | Caracal Striker | `A` | P2 Predator | `A_predator_caracal_striker.webp` | ✅ Verified |
+| 21 | `steppe_lammergeier` | Steppe Lammergeier | `A+F` | P3 Predator | `AF_predator_steppe_lammergeier.webp` | ✅ Verified |
+| 22 | `pyroclastic_surge` | Pyroclastic Surge | `A` | P3 Event | `A_event_pyroclastic_surge.webp` | ✅ Verified |
+| 23 | `crucible_grit` | Crucible Grit | `A` | P3 Adaptation | `A_adaptation_crucible_grit.webp` | ✅ Verified |
+| 24 | `alkali_saltpan` | Alkali Saltpan | `A` | P2 Flora | `A_flora_alkali_saltpan.webp` | ✅ Verified |
+| 25 | `woolly_mammoth` | Woolly Mammoth | `F` | P3 Prey | `F_prey_woolly_mammoth.webp` | ✅ Verified |
+| 26 | `glacier_seal` | Glacier Seal | `F` | P2 Event | `F_event_glacier_seal.webp` | ✅ Verified |
+| 27 | `polar_vortex` | Polar Vortex | `F` | P3 Weather | `F_weather_polar_vortex.webp` | ✅ Verified |
+| 28 | `arctic_wolf` | Arctic Wolf | `F` | P2 Predator | `F_predator_arctic_wolf.webp` | ✅ Verified |
+| 29 | `tundra_caribou` | Tundra Caribou | `F` | P1 Prey | `F_prey_tundra_caribou.webp` | ✅ Verified |
+| 30 | `winter_reserve` | Winter Reserve | `F` | P2 Adaptation | `F_adaptation_winter_reserve.webp` | ✅ Verified *(v2 wild den fix)* |
 
 ---
 

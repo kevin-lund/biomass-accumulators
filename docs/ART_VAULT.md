@@ -100,12 +100,40 @@ All filenames follow the convention:
 
 ---
 
-## Next Wave Queue (Ready for Future Generation Pass)
+## Core Set `v1.3.3` Illustrated Vault (`100` Newly Verified `640×480` WebP Assets — `8.48 MiB`)
 
-Once image generation quota refreshes, these 6 planned concepts are queued to round out the remaining Biologists and Epoch Niche Landscapes:
+Co-directed by all 5 Living Aspect Advocates (`V`, `Q`, `U`, `A`, `F`) under **GDD Section 9 (Scene-First Painterly Art Direction Protocol)** and visually inspected via our hill-climbing loop (**`128 / 130` Core Set cards = `98.5%` illustrated** when paired with the `28` Council-approved existing assets). Full per-card ecological briefs & status live in [`docs/CORE_SET_ART_PLAN.md`](./CORE_SET_ART_PLAN.md).
+
+- **Mono Verdant (`V`, `17/17` net-new — `100%` complete):** `V_flora_mossy_fern_glade.webp`, `V_prey_woodland_elk.webp`, `V_prey_canopy_finch.webp`, `V_event_morning_dew.webp`, `V_event_sunbreak_surge.webp`, `V_flora_banyan_grove.webp`, `V_prey_bracken_tapir.webp`, `V_predator_canopy_owl.webp`, `V_predator_timber_wolf.webp`, `V_event_root_reclamation.webp`, `V_weather_pollen_bloom.webp`, `V_adaptation_understory_canopy.webp`, `V_flora_cathedral_redwood.webp`, `V_prey_forest_gaur.webp`, `V_predator_silverback_guardian.webp`, `V_adaptation_primeval_climax.webp`, `V_event_overgrowth_cataclysm.webp`.
+- **Mono Aquatic (`Q`, `12/12` net-new — `100%` complete):** `Q_flora_tidal_estuary.webp`, `Q_prey_reef_manta.webp`, `Q_weather_high_tide.webp`, `Q_flora_giant_kelp.webp`, `Q_prey_cleaner_wrasse.webp`, `Q_prey_leatherback_voyager.webp`, `Q_predator_orca_outrider.webp`, `Q_predator_hammerhead_shark.webp`, `Q_event_tidal_surge.webp`, `Q_prey_blue_whale.webp` *(v2 baleen hill-climb)*, `Q_weather_jet_stream.webp`, `Q_adaptation_pelagic_mastery.webp`.
+- **Mono Arid (`A`, `12/12` net-new — `100%` complete):** `A_prey_pronghorn_runner.webp`, `A_prey_canyon_jackal.webp`, `A_event_scorched_charge.webp`, `A_flora_alkali_saltpan.webp`, `A_prey_collared_peccary.webp`, `A_predator_caracal_striker.webp`, `A_event_sirocco_break.webp`, `A_event_sunburn_barrage.webp`, `A_prey_gemsbok_charger.webp`, `A_predator_martial_eagle.webp`, `A_adaptation_crucible_grit.webp`, `A_event_pyroclastic_surge.webp`.
+- **Mono Frigid (`F`, `12/12` net-new — `100%` complete):** `F_flora_boreal_spruce.webp`, `F_prey_dall_ram.webp`, `F_prey_tundra_caribou.webp`, `F_event_hoarfrost_shell.webp`, `F_weather_rime_squall.webp`, `F_flora_ancient_permafrost_pine.webp`, `F_predator_arctic_wolf.webp`, `F_event_glacier_seal.webp`, `F_adaptation_winter_reserve.webp` *(v2 wild den hill-climb)*, `F_prey_woolly_mammoth.webp`, `F_weather_polar_vortex.webp`, `F_adaptation_permafrost_reign.webp`.
+- **Mono Umbral (`U`, `15/17` net-new — `2` queued):** `U_flora_shadowcap_mycelium.webp`, `U_flora_rot_vein_shelf.webp`, `U_prey_burying_beetle.webp`, `U_prey_marrow_millipede.webp`, `U_prey_death_cap_hopper.webp`, `U_event_festering_wound.webp`, `U_event_spore_snare.webp`, `U_prey_dusk_leech_moth.webp`, `U_predator_marrow_jackal.webp`, `U_weather_new_moon.webp`, `U_flora_titan_corpse_flower.webp`, `U_prey_spore_crown_stag.webp`, `U_predator_nocturne_shrike.webp`, `U_event_reapers_toll.webp`, `U_event_compost_necromancy.webp`.
+- **All 10 Dual-Aspect Biomes (`32/32` net-new — `40/40 = 100%` complete!):**
+  - `V+A`: `VA_flora_umbrella_acacia.webp`, `VA_prey_wildebeest_stampede.webp`, `VA_event_dry_season_brushfire.webp`, `VA_prey_savanna_bull_elephant.webp`
+  - `V+Q`: `VQ_flora_mangrove_roots.webp`, `VQ_prey_giant_capybara.webp`, `VQ_event_floodplain_surge.webp`, `VQ_predator_giant_river_otter.webp`
+  - `V+F`: `VF_flora_taiga_larch.webp`, `VF_event_winter_timberline.webp`
+  - `V+U`: `VU_prey_truffle_boar.webp`, `VU_predator_clouded_leopard.webp`
+  - `A+Q`: `AQ_flora_oasis_date_palm.webp`, `AQ_predator_wadi_monitor.webp`, `AQ_event_flash_flood.webp`
+  - `A+F`: `AF_flora_steppe_feathergrass.webp`, `AF_prey_altai_ibex.webp`, `AF_event_chinook_melt.webp`, `AF_predator_steppe_lammergeier.webp`
+  - `A+U`: `AU_flora_night_blooming_cereus.webp`, `AU_prey_dune_deathstalker.webp`, `AU_predator_horned_sand_viper.webp`, `AU_adaptation_scorched_mycelium.webp`
+  - `Q+F`: `QF_flora_glacial_kelp.webp`, `QF_prey_harp_seal.webp`, `QF_predator_leopard_seal.webp`, `QF_event_calving_glacier.webp`
+  - `Q+U`: `QU_event_whale_fall.webp`
+  - `F+U`: `FU_flora_glacier_cave_moss.webp`, `FU_prey_rime_back_badger.webp`, `FU_adaptation_hollow_permafrost.webp`, `FU_predator_permafrost_cave_lion.webp`
+
+---
+
+## Next Wave Queue (Once Image Quota Refreshes)
+
+**Final 2 Core Set Cards (to hit `130/130 = 100%`):**
+1. `U_adaptation_mycelial_network.webp` (`4:3`) — Deep nocturnal sepia-and-ivory subterranean fungal hyphae cutaway linking decaying stump roots to living conifers.
+2. `U_event_black_spore_blight.webp` (`4:3`) — Wind-driven plume of billowing soot-black fungal smut spores sweeping across a twilight marsh as white egrets scatter aloft.
+
+**Biologist & Niche Expansion Queue (`6` Planned Concepts):**
 1. `F_biologist_dr_linnea_frost.webp` (`3:4`) — Scandinavian polar glaciologist with frosted scarf, steaming enamel mug, brass ice-core tube, and an inquisitive Adélie penguin peeking at her clipboard.
 2. `VU_biologist_dr_vesper_nyx.webp` (`3:4`) — Nocturnal mycologist with askew brass headlamp, overflowing glowing-mushroom satchel, and acoustic bat-listening dish in a twilight fern hollow.
 3. `VA_biologist_dr_kwame_okafor.webp` (`3:4`) — Jovial savanna bio-acoustics ecologist listening to warm earth through a brass stethoscope while a curious meerkat stands lookout on his backpack.
 4. `VQ_niche_mangrove_labyrinth.webp` (`16:9`) — Cathedral of arching mangrove stilt roots over glassy estuarine water teeming with juvenile reef fish and mudskippers.
 5. `VU_niche_bioluminescent_understory.webp` (`16:9`) — Misty midnight rainforest floor glowing with foxfire mushrooms and drifting fireflies along a giant fallen nurse-log.
 6. `VA_niche_baobab_watering_hole.webp` (`16:9`) — Monumental sunset baobab tree mirroring across a savanna pan gathered with elephants, zebras, and crowned cranes.
+

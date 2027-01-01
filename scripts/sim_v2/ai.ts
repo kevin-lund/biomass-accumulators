@@ -63,7 +63,7 @@ function isBeneficialWeatherFor(state: GameState, pid: PlayerId, weatherId: stri
   if (weatherId === 'high_tide' || weatherId === 'jet_stream') return p.aspects.includes('Q');
   if (weatherId === 'new_moon') return p.aspects.includes('U');
   if (weatherId === 'scorching_drought' || weatherId === 'red_dust_haboob') return p.aspects.includes('A');
-  if (weatherId === 'whiteout_blizzard' || weatherId === 'polar_vortex') return p.aspects.includes('F');
+  if (weatherId === 'rime_squall' || weatherId === 'whiteout_blizzard' || weatherId === 'polar_vortex') return p.aspects.includes('F');
   return false;
 }
 
@@ -138,8 +138,9 @@ function estimateSideForageInNiche(state: GameState, pid: PlayerId, niche: Niche
     const def = CARDS_V2[u.defId];
     let f = (def.forage ?? 0) + u.tempForage;
     if (niche.forageSlotClaimer === u.uid && !niche.forageSlotFrozen) f += 1;
-    if ((def.id === 'reef_manta' || def.id === 'leatherback_voyager') && preys.length === 1) f += 1;
+    if ((def.id === 'reef_manta' || def.id === 'leatherback_voyager' || def.id === 'harp_seal') && preys.length === 1) f += 1;
     if ((def.id === 'canopy_finch' || def.id === 'giant_capybara') && preys.length >= 2) f += 1;
+    if (u.tempDoubleForage) f *= 2;
     sum += f;
   }
   return sum;
@@ -232,6 +233,12 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       });
       const needReadyFloraNow = hasJerboaGen1 || (state.generation === 2 && availBeforeFlora < 2 && has2EPreyInHand);
 
+      const energyFloraCount = p.board.filter(u => isFlora(u) && !u.isFodder && (u.isPeat || u.isUmbralSoil || u.reclaimedAspect || (CARDS_V2[u.defId].energyAmount ?? 0) > 0)).length;
+      const hasSocketBlockedPrey = p.hand.some(cid => {
+        const d = CARDS_V2[cid];
+        return d.kind === 'Prey' && !d.keywords.includes('Invasive') && findHostAssignment(state, pid, d) === null;
+      });
+
       floraCards.sort((a, b) => {
         const da = CARDS_V2[a.cardId];
         const db = CARDS_V2[b.cardId];
@@ -240,20 +247,25 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
           if (hasJerboaGen1) {
             if (!d.keywords.includes('entersExerted') && d.aspects.includes('A')) s += 60;
           }
-          if (needReadyFloraNow && !d.keywords.includes('entersExerted')) {
+          if (needReadyFloraNow && !d.keywords.includes('entersExerted') && (d.energyAmount ?? 0) > 0) {
             s += 45;
           }
           if (d.id === 'cathedral_redwood') s += 38;
           if (d.id === 'titan_corpse_flower') s += state.activeWeather ? 36 : 24;
           if (d.energyAmount && d.energyAmount >= 2) s += 30; // Megaflora!
-          if (d.keywords.includes('Abundant')) s += state.generation === 1 ? 36 : 26;
+          if (d.id === 'banyan_grove') {
+            // 1V cost, 0E · 2V nursery: great once we have >=3 Energy Flora or are socket-blocked, bad when energy-starved!
+            s += energyFloraCount >= 3 || hasSocketBlockedPrey ? 28 : -10;
+          } else if (d.keywords.includes('Abundant')) {
+            s += state.generation === 1 ? 36 : 26;
+          }
           if (d.id === 'kelp_bed') s += 18;
           if (d.id === 'rot_vein_shelf' && p.hand.includes('marrow_millipede')) s += 20;
           if (d.keywords.includes('Weathered')) s += 14;
           if (d.id === 'boreal_spruce') s += 13;
           if (d.keywords.includes('entersExerted')) {
             s += state.generation === 1 ? 26 : 8;
-          } else {
+          } else if ((d.energyAmount ?? 0) > 0) {
             s += 14;
           }
           return s;
@@ -410,7 +422,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
   }
 
   // -------------------------------------------------------------------------
-  // 5. HIGH-IMPACT REACTIVE EVENTS (Executions, Cleanse, Bounce, Parch, Sky)
+  // 5. HIGH-IMPACT REACTIVE & HAYMAKER EVENTS (Executions, Cleanse, Bounce, Parch, Sky)
   // -------------------------------------------------------------------------
   // 5A. Reaper's Toll (kill Stressed opposing Creature & Steal 1B!)
   const toll = playable.find(x => x.cardId === 'reapers_toll');
@@ -423,7 +435,48 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
-  // 5B. Festering Wound (kill Stressed opposing Creature, OR Stress strong Exposed unit)
+  // 5A2. Compost Necromancy (4E, UU): Reanimate strong Pack II-III Creature from EITHER Discard pile!
+  const necro = playable.find(x => x.cardId === 'compost_necromancy');
+  if (necro && canPayCard(state, pid, CARDS_V2['compost_necromancy'])) {
+    const hasReanimTarget = [pid, oppPid].some(srcPid =>
+      state.players[srcPid].discardPile.some(cid => {
+        const d = CARDS_V2[cid];
+        return (
+          (d.kind === 'Prey' || d.kind === 'Predator') &&
+          !d.keywords.includes('Invasive') &&
+          !d.keywords.includes('Apex Displace') &&
+          (d.pack >= 2 || d.cost >= 2) &&
+          findHostAssignment(state, pid, d) !== null
+        );
+      })
+    );
+    if (hasReanimTarget) {
+      return { type: 'play_phenomenon', cardId: 'compost_necromancy', fromImpulse: necro.fromImpulse };
+    }
+  }
+
+  // 5A3. Black-Spore Blight (5E, UU): Exile 4 Discard -> Stress up to 2 opposing Prey in 1 Niche!
+  const blight = playable.find(x => x.cardId === 'black_spore_blight');
+  if (blight && canPayCard(state, pid, CARDS_V2['black_spore_blight']) && totalSharedDiscardCount(state) >= 4) {
+    let bestNid: string | null = null;
+    let bestVal = 0;
+    for (const n of unlockedNiches) {
+      const oppPreyHere = opp.board.filter(
+        u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'niche' && u.location.nicheId === n.id
+      );
+      if (oppPreyHere.length === 0) continue;
+      const val = oppPreyHere.reduce((s, u) => s + (CARDS_V2[u.defId].forage ?? 0) + (u.stressed ? 5 : 2), 0);
+      if (val > bestVal) {
+        bestVal = val;
+        bestNid = n.id;
+      }
+    }
+    if (bestNid && bestVal >= 5) {
+      return { type: 'play_phenomenon', cardId: 'black_spore_blight', fromImpulse: blight.fromImpulse, nicheId: bestNid };
+    }
+  }
+
+  // 5B. Festering Wound (kill Stressed opposing Creature -> Draw 1, OR Stress strong Exposed unit)
   const wound = playable.find(x => x.cardId === 'festering_wound');
   if (wound && canPayCard(state, pid, CARDS_V2['festering_wound'])) {
     const targets = opp.board
@@ -433,8 +486,29 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
         const sb = (b.stressed ? 30 : 0) + (b.defId === 'dam_building_beaver' ? 15 : 0) + (CARDS_V2[b.defId].threat ?? CARDS_V2[b.defId].forage ?? 0) * 3;
         return sb - sa;
       });
-    if (targets.length > 0 && (targets[0].stressed || (CARDS_V2[targets[0].defId].threat ?? CARDS_V2[targets[0].defId].forage ?? 0) >= 3 || targets[0].defId === 'dam_building_beaver')) {
+    if (targets.length > 0 && (targets[0].stressed || (CARDS_V2[targets[0].defId].threat ?? CARDS_V2[targets[0].defId].forage ?? 0) >= 2 || targets[0].defId === 'dam_building_beaver')) {
       return { type: 'play_phenomenon', cardId: 'festering_wound', fromImpulse: wound.fromImpulse, targetUid: targets[0].uid };
+    }
+  }
+
+  // 5B2. Spore Snare (1U): Anti-Rush Snare — Stress Exposed opposing Prey <=2F (or exile 2 to Stress any Exposed Prey!)
+  const snare = playable.find(x => x.cardId === 'spore_snare');
+  if (snare && canPayCard(state, pid, CARDS_V2['spore_snare'])) {
+    const canExile2 = totalSharedDiscardCount(state) >= 2;
+    const snareTargets = opp.board
+      .filter(u => {
+        if (getUnitKind(u) !== 'Prey' || isInvasive(u)) return false;
+        if (u.location.kind !== 'niche' && u.location.kind !== 'currents') return false;
+        const effF = (CARDS_V2[u.defId].forage ?? 0) + u.tempForage;
+        return effF <= 2 || canExile2;
+      })
+      .sort((a, b) => {
+        const sa = (a.stressed ? 30 : 0) + ((CARDS_V2[a.defId].forage ?? 0) + a.tempForage) * 4 + (CARDS_V2[a.defId].keywords.includes('Swift') ? 6 : 0);
+        const sb = (b.stressed ? 30 : 0) + ((CARDS_V2[b.defId].forage ?? 0) + b.tempForage) * 4 + (CARDS_V2[b.defId].keywords.includes('Swift') ? 6 : 0);
+        return sb - sa;
+      });
+    if (snareTargets.length > 0) {
+      return { type: 'play_phenomenon', cardId: 'spore_snare', fromImpulse: snare.fromImpulse, targetUid: snareTargets[0].uid };
     }
   }
 
@@ -443,7 +517,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     u => !isInvasive(u) && (u.stressed || u.parched || (isFlora(u) && p.board.some(b => isInvasive(b) && b.hostUids.includes(u.uid))))
   );
   if (badFriendly) {
-    for (const cid of ['morning_dew', 'hoarfrost_shell', 'root_reclamation', 'tidal_surge', 'floodplain_surge']) {
+    for (const cid of ['morning_dew', 'sunbreak_surge', 'hoarfrost_shell', 'root_reclamation', 'tidal_surge', 'floodplain_surge']) {
       const card = playable.find(x => x.cardId === cid);
       if (!card || !canPayCard(state, pid, CARDS_V2[cid])) continue;
       if (cid === 'hoarfrost_shell' && badFriendly.location.kind !== 'home') continue;
@@ -451,7 +525,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
         type: 'play_phenomenon',
         cardId: cid,
         fromImpulse: card.fromImpulse,
-        mode: cid === 'morning_dew' ? 1 : cid === 'tidal_surge' ? 1 : 2,
+        mode: cid === 'morning_dew' || cid === 'sunbreak_surge' || cid === 'tidal_surge' ? 1 : 2,
         targetUid: badFriendly.uid,
       };
     }
@@ -466,13 +540,23 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
-  // 5E. Riptide (bounce strong unanchored opposing Creature, Invasive, or rescue Stressed friendly Prey)
+  // 5E. Riptide (bounce strong or committed/buffed unanchored opposing Creature + Scout 1, Invasive, or rescue Stressed friendly Prey)
   const riptide = playable.find(x => x.cardId === 'riptide');
   if (riptide && canPayCard(state, pid, CARDS_V2['riptide'])) {
     const oppTargets = [
-      ...opp.board.filter(u => isCreature(u) && !isInvasive(u) && !isAnchored(state, u) && CARDS_V2[u.defId].cost >= 2),
+      ...opp.board.filter(
+        u =>
+          isCreature(u) &&
+          !isInvasive(u) &&
+          !isAnchored(state, u) &&
+          (CARDS_V2[u.defId].cost >= 2 || u.location.kind === 'niche' || u.tempForage > 0)
+      ),
       ...p.board.filter(u => isInvasive(u) && u.owner === oppPid),
-    ].sort((a, b) => (CARDS_V2[b.defId].cost * 4 + (isInvasive(b) ? 10 : 0)) - (CARDS_V2[a.defId].cost * 4 + (isInvasive(a) ? 10 : 0)));
+    ].sort(
+      (a, b) =>
+        (CARDS_V2[b.defId].cost * 4 + (b.location.kind === 'niche' ? 8 : 0) + b.tempForage * 4 + (isInvasive(b) ? 10 : 0)) -
+        (CARDS_V2[a.defId].cost * 4 + (a.location.kind === 'niche' ? 8 : 0) + a.tempForage * 4 + (isInvasive(a) ? 10 : 0))
+    );
     if (oppTargets.length > 0) {
       return { type: 'play_phenomenon', cardId: 'riptide', fromImpulse: riptide.fromImpulse, targetUid: oppTargets[0].uid };
     }
@@ -497,10 +581,33 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
-  // 5G. Chinook Melt (Evaporate + bank +1C + draw w/ Initiative, or Linger + Braced 1)
+  // 5F2. Sunburn Barrage (2E, A): Parch Exerted Flora (immediate Stress + +2B!) or burn +2B when opp has Stressed Creature!
+  const sunburn = playable.find(x => x.cardId === 'sunburn_barrage');
+  if (sunburn && canPayCard(state, pid, CARDS_V2['sunburn_barrage'])) {
+    const oppHasStressedCr = opp.board.some(u => isCreature(u) && !isInvasive(u) && u.stressed);
+    const oppFloraTarget = opp.board
+      .filter(u => isFlora(u) && !u.stressed && !isWeathered(u))
+      .sort((a, b) => ((b.exerted ? 25 : 0) + getUsedSocketCount(state, b) * 8) - ((a.exerted ? 25 : 0) + getUsedSocketCount(state, a) * 8))[0];
+    if (oppHasStressedCr || (oppFloraTarget && (oppFloraTarget.exerted || getUsedSocketCount(state, oppFloraTarget) >= 2))) {
+      return { type: 'play_phenomenon', cardId: 'sunburn_barrage', fromImpulse: sunburn.fromImpulse, targetUid: oppFloraTarget?.uid };
+    }
+  }
+
+  // 5F3. Pyroclastic Surge (5E, AA): Parch up to 2 opposing Flora + +1B per Stressed enemy Organism (max +3B)!
+  const pyro = playable.find(x => x.cardId === 'pyroclastic_surge');
+  if (pyro && canPayCard(state, pid, CARDS_V2['pyroclastic_surge'])) {
+    const oppNonWeathFlora = opp.board.filter(u => isFlora(u) && !u.stressed && !isWeathered(u));
+    const exertedCnt = oppNonWeathFlora.filter(u => u.exerted).length;
+    const stressedCnt = opp.board.filter(u => !isInvasive(u) && u.stressed).length;
+    if (exertedCnt + stressedCnt >= 2 || (oppNonWeathFlora.length >= 2 && p.biomass >= state.biomassGoal - 4)) {
+      return { type: 'play_phenomenon', cardId: 'pyroclastic_surge', fromImpulse: pyro.fromImpulse };
+    }
+  }
+
+  // 5G. Chinook Melt (Evaporate + bank +1C + always Draw 1, or Linger + Braced 1)
   const chinook = playable.find(x => x.cardId === 'chinook_melt');
   if (chinook && canPayCard(state, pid, CARDS_V2['chinook_melt'])) {
-    if ((state.activeWeather && !isBeneficialWeatherFor(state, pid, state.activeWeather.defId)) || state.initiative === pid) {
+    if (state.activeWeather && !isBeneficialWeatherFor(state, pid, state.activeWeather.defId)) {
       return { type: 'play_phenomenon', cardId: 'chinook_melt', fromImpulse: chinook.fromImpulse, mode: 1 };
     }
     if (canLingerWeather(state) && isBeneficialWeatherFor(state, pid, state.activeWeather!.defId)) {
@@ -509,21 +616,35 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
-  // 5H. Whale Fall (Sacrifice Perish or high-cost/Stressed Creature -> Scout 3 + Draw 2 + Interception!)
+  // 5H. Whale Fall (2E, QU): Sacrifice Perish/Stressed/spare Creature -> Scout 2 + Draw 2 + ally Prey +2F + unconditional Interception!
   const wf = playable.find(x => x.cardId === 'whale_fall');
-  if (wf && canPayCard(state, pid, CARDS_V2['whale_fall']) && p.hand.length <= 7) {
+  if (wf && canPayCard(state, pid, CARDS_V2['whale_fall']) && p.hand.length <= 8) {
     const sacCandidates = p.board
       .filter(u => isCreature(u) && !isInvasive(u))
       .sort((a, b) => {
         const sc = (u: BoardUnit) =>
-          (CARDS_V2[u.defId].keywords.includes('Perish') ? 25 : 0) +
-          (u.stressed ? 18 : 0) +
-          (CARDS_V2[u.defId].cost >= 3 ? 12 : 0) -
+          (CARDS_V2[u.defId].keywords.includes('Perish') ? 28 : 0) +
+          (u.stressed ? 20 : 0) +
+          (CARDS_V2[u.defId].forage !== undefined && CARDS_V2[u.defId].forage! <= 2 ? 10 : 0) -
           (u.location.kind === 'niche' ? 15 : 0);
         return sc(b) - sc(a);
       });
-    if (sacCandidates.length > 0 && (CARDS_V2[sacCandidates[0].defId].keywords.includes('Perish') || sacCandidates[0].stressed || p.board.filter(isCreature).length >= 3)) {
-      return { type: 'play_phenomenon', cardId: 'whale_fall', fromImpulse: wf.fromImpulse, targetUid: sacCandidates[0].uid };
+    if (
+      sacCandidates.length > 0 &&
+      (CARDS_V2[sacCandidates[0].defId].keywords.includes('Perish') ||
+        sacCandidates[0].stressed ||
+        p.board.filter(isCreature).length >= 2)
+    ) {
+      const buffAlly = p.board.find(
+        u => u.uid !== sacCandidates[0].uid && getUnitKind(u) === 'Prey' && !isInvasive(u) && !u.stressed
+      );
+      return {
+        type: 'play_phenomenon',
+        cardId: 'whale_fall',
+        fromImpulse: wf.fromImpulse,
+        targetUid: sacCandidates[0].uid,
+        targetUid2: buffAlly?.uid,
+      };
     }
   }
 
@@ -619,7 +740,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       if (!hosts) continue;
       creaturePlays.push({
         action: { type: 'play_creature', cardId: def.id, fromImpulse: item.fromImpulse, hostUids: hosts, displaceUid: disp.uid },
-        score: 72,
+        score: 76,
       });
       continue;
     }
@@ -651,8 +772,10 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     if (def.id === 'cleaner_wrasse') {
       sc += badFriendly || stressedPred ? 24 : contestingPreyOnBoard === 0 ? -15 : 8;
     }
-    if (def.id === 'blue_whale') sc += 34;
-    if (def.id === 'polar_bear' || def.id === 'orca_matriarch' || def.id === 'silverback_guardian' || def.id === 'steppe_lammergeier' || def.id === 'giant_river_otter' || def.id === 'savanna_bull_elephant') sc += 28;
+    if (def.id === 'blue_whale') sc += 44; // v1.3 7F/Gorge 3 Tidal Wave bomb!
+    if (def.id === 'polar_bear') sc += 38; // v1.3 5T/6T multi-Clash-Stress apex!
+    if (def.id === 'woolly_mammoth') sc += 34; // v1.3 4E 5F/B3!
+    if (def.id === 'orca_matriarch' || def.id === 'silverback_guardian' || def.id === 'steppe_lammergeier' || def.id === 'giant_river_otter' || def.id === 'savanna_bull_elephant') sc += 28;
     if (chosenDisplace) sc += 10;
 
     creaturePlays.push({
@@ -680,7 +803,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     if (def.kind === 'Adaptation') {
       if (hasAdaptation(state, pid, def.id)) continue; // avoid duplicate non-stacking Adaptation
       let sc = def.pack * 12 + 16;
-      if (def.id === 'primeval_climax' || def.id === 'permafrost_reign' || def.id === 'pelagic_mastery') sc += 14;
+      if (def.id === 'primeval_climax' || def.id === 'permafrost_reign' || def.id === 'pelagic_mastery') sc += 18;
       if (def.id === 'mycelial_network' || def.id === 'winter_reserve' || def.id === 'hollow_permafrost') sc += 10;
       if (contestingPreyNow === 0) sc -= 35;
       else if (contestingPreyNow === 1 && state.generation <= 3) sc -= 14;
@@ -693,12 +816,18 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       const skiesClear = state.activeWeather === null;
       const hostileActive = state.activeWeather !== null && !isBeneficialWeatherFor(state, pid, state.activeWeather.defId);
       const alreadyMine = state.activeWeather?.defId === def.id;
-      if (!alreadyMine && (skiesClear || hostileActive || (def.id === 'jet_stream' && state.forecastWeather === null))) {
+      const jetCanDisplace = def.id === 'jet_stream' && (skiesClear || !state.activeWeather!.lingering);
+      if (!alreadyMine && (skiesClear || hostileActive || jetCanDisplace)) {
         let sc = def.pack * 11 + (skiesClear ? 14 : 9);
+        if (def.id === 'rime_squall') {
+          const oppHasSwift = opp.board.some(u => getUnitKind(u) === 'Prey' && CARDS_V2[u.defId].keywords.includes('Swift'));
+          sc += oppHasSwift ? 22 : 10;
+          if (state.generation >= 2 && contestingPreyNow >= 1) sc += 8;
+        }
         if (contestingPreyNow === 0) sc -= 35;
-        else if (contestingPreyNow === 1 && state.generation <= 2) sc -= 18;
+        else if (contestingPreyNow === 1 && state.generation <= 2 && def.id !== 'rime_squall') sc -= 18;
         if (state.generation === 1) sc -= 30;
-        if (def.id === 'jet_stream' && !skiesClear) sc += 12;
+        if (def.id === 'jet_stream') sc += 18; // Immediate sky authority + Scout 3 + Draw 1!
         if (def.id === 'red_dust_haboob' || def.id === 'polar_vortex') sc += 14;
         macroPlays.push({
           action: { type: 'play_phenomenon', cardId: def.id, fromImpulse: item.fromImpulse },
@@ -708,8 +837,18 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
+  // Reserve 5E for Overgrowth Cataclysm when we have >=2 active/ready Prey and unlocked Niches so we commit & fire our Pack III closer!
+  const readyOrCommittedPreyCount = p.board.filter(
+    u => getUnitKind(u) === 'Prey' && !isInvasive(u) && (canUnitCommit(state, u) || u.location.kind === 'niche')
+  ).length;
+  const holdForOvergrowth =
+    unlockedNiches.length > 0 &&
+    readyOrCommittedPreyCount >= 2 &&
+    playable.some(x => x.cardId === 'overgrowth_cataclysm') &&
+    canPayCard(state, pid, CARDS_V2['overgrowth_cataclysm']);
+
   // Play top Creature/Adaptation/Weather before committing (lowered threshold so 2F Pack I Prey never get skipped!)
-  if (macroPlays.length > 0) {
+  if (macroPlays.length > 0 && !holdForOvergrowth) {
     macroPlays.sort((a, b) => b.score - a.score);
     if (macroPlays[0].score >= 16 || unlockedNiches.length === 0) {
       return macroPlays[0].action;
@@ -738,6 +877,29 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     const alreadyShelteredPrey = p.board.filter(
       u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'home' && !canUnitCommit(state, u) && !u.stressed
     ).length;
+
+    // Smart Overgrowth Cataclysm timing: if we already committed Prey to a Niche AND still have 1 ready Prey at Home,
+    // cast Overgrowth Cataclysm now so our committed Niche doubles AND our ready Prey walks straight into the new 4B Sunlit Glade!
+    const ogPre = playable.find(x => x.cardId === 'overgrowth_cataclysm');
+    if (ogPre && totalReadyPrey >= 1 && canPayCard(state, pid, CARDS_V2['overgrowth_cataclysm'])) {
+      let bestOgNiche: NicheInstance | null = null;
+      let bestOgF = 0;
+      for (const n of unlockedNiches) {
+        const myF = estimateSideForageInNiche(state, pid, n);
+        if (myF > bestOgF) {
+          bestOgF = myF;
+          bestOgNiche = n;
+        }
+      }
+      if (bestOgNiche && bestOgF >= 3) {
+        return {
+          type: 'play_phenomenon',
+          cardId: 'overgrowth_cataclysm',
+          fromImpulse: ogPre.fromImpulse,
+          nicheId: bestOgNiche.id,
+        };
+      }
+    }
 
     for (const u of readyUnits) {
       const def = CARDS_V2[u.defId];
@@ -827,6 +989,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
           const isSoloLover =
             u.defId === 'reef_manta' ||
             u.defId === 'leatherback_voyager' ||
+            u.defId === 'harp_seal' ||
             u.defId === 'blue_whale' ||
             state.activeWeather?.defId === 'high_tide' ||
             hasAdaptation(state, pid, 'pelagic_mastery');
@@ -921,6 +1084,67 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
   // -------------------------------------------------------------------------
   // 8. POST-COMMIT COMBAT EVENTS, ADAPTATIONS & REMAINING PLAYS
   // -------------------------------------------------------------------------
+  // High-value Rush/Tempo Buffs that fire even ahead of Pass-First:
+  // 8A. Scorched Charge (1A): +2F Dusk on committed Prey; wins Niche -> +1B + Impulse 1!
+  const scCard = playable.find(x => x.cardId === 'scorched_charge');
+  if (scCard && canPayCard(state, pid, CARDS_V2['scorched_charge']) && unlockedNiches.length > 0) {
+    const committedPrey = p.board
+      .filter(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && (u.location.kind === 'niche' || u.location.kind === 'currents') && !p.scorchedChargeUids.includes(u.uid))
+      .sort((a, b) => {
+        const scU = (u: BoardUnit) => {
+          const nid = u.location.kind === 'niche' ? u.location.nicheId : null;
+          const n = nid ? unlockedNiches.find(x => x.id === nid) : null;
+          const myF = n ? estimateSideForageInNiche(state, pid, n) : 0;
+          const oppF = n ? estimateSideForageInNiche(state, oppPid, n) : 0;
+          // Huge bonus if +2F flips a losing/tied Niche or secures a contested Niche!
+          const flips = n && myF <= oppF && myF + 2 > oppF ? 30 : 0;
+          const contested = n && oppF > 0 ? 12 : 6;
+          return flips + contested + (n?.biomassPool ?? 3) * 2;
+        };
+        return scU(b) - scU(a);
+      });
+    if (committedPrey.length > 0) {
+      return { type: 'play_phenomenon', cardId: 'scorched_charge', fromImpulse: scCard.fromImpulse, targetUid: committedPrey[0].uid };
+    }
+  }
+
+  // 8B. Sunbreak Surge Mode 2 (1V): +2F Dusk (+ Draw 1 in Clear Skies!) on committed Prey!
+  const sbCard = playable.find(x => x.cardId === 'sunbreak_surge');
+  if (sbCard && canPayCard(state, pid, CARDS_V2['sunbreak_surge']) && unlockedNiches.length > 0) {
+    const committedPrey = p.board
+      .filter(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && (u.location.kind === 'niche' || u.location.kind === 'currents'))
+      .sort((a, b) => {
+        const scU = (u: BoardUnit) => {
+          const nid = u.location.kind === 'niche' ? u.location.nicheId : null;
+          const n = nid ? unlockedNiches.find(x => x.id === nid) : null;
+          const myF = n ? estimateSideForageInNiche(state, pid, n) : 0;
+          const oppF = n ? estimateSideForageInNiche(state, oppPid, n) : 0;
+          return (n && myF <= oppF && myF + 2 > oppF ? 30 : 0) + (n?.biomassPool ?? 3) * 2;
+        };
+        return scU(b) - scU(a);
+      });
+    if (committedPrey.length > 0 && (state.activeWeather === null || opp.board.some(u => u.location.kind === 'niche'))) {
+      return { type: 'play_phenomenon', cardId: 'sunbreak_surge', fromImpulse: sbCard.fromImpulse, mode: 2, targetUid: committedPrey[0].uid };
+    }
+  }
+
+  // 8C. Overgrowth Cataclysm fallback (if all Prey already committed, still double highest-Forage Niche!)
+  const ogPost = playable.find(x => x.cardId === 'overgrowth_cataclysm');
+  if (ogPost && canPayCard(state, pid, CARDS_V2['overgrowth_cataclysm']) && unlockedNiches.length > 0) {
+    let bestOgNiche: NicheInstance | null = null;
+    let bestOgF = 0;
+    for (const n of unlockedNiches) {
+      const myF = estimateSideForageInNiche(state, pid, n);
+      if (myF > bestOgF) {
+        bestOgF = myF;
+        bestOgNiche = n;
+      }
+    }
+    if (bestOgNiche && bestOgF >= 3) {
+      return { type: 'play_phenomenon', cardId: 'overgrowth_cataclysm', fromImpulse: ogPost.fromImpulse, nicheId: bestOgNiche.id };
+    }
+  }
+
   // Frigid Pass-First check: if we already committed our units & played our Flora/main threat and have Pass-First payoff, Pass First!
   const wantsPassFirst =
     state.firstPassedThisGen === null &&
@@ -960,16 +1184,38 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       }
     }
 
+    // Hoarfrost Shell Mode 1 (v1.3: +1F AND Braced 1 Dusk!) — cast on any threatened OR contested committed Prey!
     const hs = playable.find(x => x.cardId === 'hoarfrost_shell');
-    if (hs && canPayCard(state, pid, CARDS_V2['hoarfrost_shell'])) {
-      const threatenedPrey = p.board.find(
-        u =>
-          getUnitKind(u) === 'Prey' &&
-          u.location.kind === 'niche' &&
-          estimateSideThreatInNiche(state, oppPid, unlockedNiches.find(n => n.id === u.location.nicheId) ?? unlockedNiches[0]) > 0
-      );
-      if (threatenedPrey) {
-        return { type: 'play_phenomenon', cardId: 'hoarfrost_shell', fromImpulse: hs.fromImpulse, mode: 1, targetUid: threatenedPrey.uid };
+    if (hs && canPayCard(state, pid, CARDS_V2['hoarfrost_shell']) && unlockedNiches.length > 0) {
+      const targetPrey = p.board.find(u => {
+        if (getUnitKind(u) !== 'Prey' || isInvasive(u) || u.location.kind !== 'niche') return false;
+        const n = unlockedNiches.find(x => x.id === (u.location as { kind: 'niche'; nicheId: string }).nicheId);
+        if (!n) return false;
+        return estimateSideThreatInNiche(state, oppPid, n) > 0 || estimateSideForageInNiche(state, oppPid, n) > 0;
+      });
+      if (targetPrey) {
+        return { type: 'play_phenomenon', cardId: 'hoarfrost_shell', fromImpulse: hs.fromImpulse, mode: 1, targetUid: targetPrey.uid };
+      }
+    }
+
+    // Morning Dew (Clear Skies +1F combat trick when contesting a Niche)
+    const md = playable.find(x => x.cardId === 'morning_dew');
+    if (md && state.activeWeather === null && canPayCard(state, pid, CARDS_V2['morning_dew']) && unlockedNiches.length > 0) {
+      const contestedPrey = p.board.find(u => {
+        if (getUnitKind(u) !== 'Prey' || isInvasive(u) || u.location.kind !== 'niche') return false;
+        const n = unlockedNiches.find(x => x.id === (u.location as { kind: 'niche'; nicheId: string }).nicheId);
+        return Boolean(n && estimateSideForageInNiche(state, oppPid, n) > 0);
+      });
+      if (contestedPrey) {
+        return { type: 'play_phenomenon', cardId: 'morning_dew', fromImpulse: md.fromImpulse, targetUid: contestedPrey.uid };
+      }
+    }
+
+    // Root Reclamation Mode 2 (v1.3: +1F + Draw 1 at 4+ Healthy Flora!)
+    if (reclaim && canPayCard(state, pid, CARDS_V2['root_reclamation']) && countHealthyFlora(state, pid) >= 4) {
+      const activePrey = p.board.find(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'niche');
+      if (activePrey) {
+        return { type: 'play_phenomenon', cardId: 'root_reclamation', fromImpulse: reclaim.fromImpulse, mode: 2, targetUid: activePrey.uid };
       }
     }
 
@@ -987,11 +1233,18 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       }
     }
 
-    // Tidal Surge Mode 3 (Flush opponent Forecast) or Mode 2 (launch Drift)
+    // Tidal Surge Mode 3 (v1.3: Scout 1 + always Draw 1 + Flush Forecast!)
     const ts = playable.find(x => x.cardId === 'tidal_surge');
-    if (ts && canPayCard(state, pid, CARDS_V2['tidal_surge'])) {
-      if (state.forecastWeather && state.forecastWeather.owner !== pid) {
-        return { type: 'play_phenomenon', cardId: 'tidal_surge', fromImpulse: ts.fromImpulse, mode: 3 };
+    if (ts && canPayCard(state, pid, CARDS_V2['tidal_surge']) && p.hand.length <= 8) {
+      return { type: 'play_phenomenon', cardId: 'tidal_surge', fromImpulse: ts.fromImpulse, mode: 3 };
+    }
+
+    // Floodplain Surge (v1.3: Scout 1 + Cleanse/Nomadic or launch Drift)
+    const fps = playable.find(x => x.cardId === 'floodplain_surge');
+    if (fps && canPayCard(state, pid, CARDS_V2['floodplain_surge'])) {
+      const prey = p.board.find(u => getUnitKind(u) === 'Prey' && !isInvasive(u));
+      if (prey) {
+        return { type: 'play_phenomenon', cardId: 'floodplain_surge', fromImpulse: fps.fromImpulse, mode: 2, targetUid: prey.uid };
       }
     }
 
@@ -1124,13 +1377,13 @@ export function assignDriftHeuristic(state: GameState, pid: PlayerId): Record<st
         const myPreyHere = assignedPreyCount[n.id];
         if (u.defId === 'giant_capybara') {
           sc += myPreyHere > 0 ? 12 : -4; // loves flocking!
-        } else if (u.defId === 'leatherback_voyager' || u.defId === 'blue_whale' || state.activeWeather?.defId === 'high_tide') {
+        } else if (u.defId === 'leatherback_voyager' || u.defId === 'harp_seal' || u.defId === 'blue_whale' || state.activeWeather?.defId === 'high_tide') {
           sc += myPreyHere === 0 ? 14 : -14; // loves going solo!
         }
         const netThreat = Math.max(0, oppT - myT - getBaseBraced(u) - u.tempBraced);
         const effF = Math.max(0, (def.forage ?? 0) + u.tempForage - netThreat);
         if (effF === 0) sc -= 25;
-        if (myF + effF > oppF) sc += 16 + (u.defId === 'blue_whale' ? 10 : u.defId === 'leatherback_voyager' ? 6 : 0);
+        if (myF + effF > oppF) sc += 16 + (u.defId === 'blue_whale' ? 14 : u.defId === 'leatherback_voyager' ? 6 : 0);
       }
 
       if (sc > bestScore) {

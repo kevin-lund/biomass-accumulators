@@ -1,6 +1,6 @@
-# Biomass Accumulators — Living Game Design Document (v1.1)
+# Biomass Accumulators — Living Game Design Document (v1.3)
 
-> **Status:** Canonical Rules Spine (v1.1 — Phase 0 Council & Human Designer Ratified)  
+> **Status:** Canonical Rules Spine (v1.3 — `DL-017` & `DL-018` Council & Human Designer Ratified)  
 > **Companion Document:** [docs/ASPECT_PIE.md](ASPECT_PIE.md) *(Canonical 5-Aspect Identity Sheets, Phenomena Guardrails, Keyword Allocation Matrix, and 10 Dual-Aspect Biomes).*  
 > **Scope:** Authoritative core rules, game loop, combat/scoring math, resource economy, and keyword definitions. Intentionally contains **zero legacy card lists or legacy Biologist kits** so set design starts cleanly from first principles.
 
@@ -8,18 +8,18 @@
 
 ## 1. High Concept & Design Pillars
 
-**Biomass Accumulators** is a **digital, tactile, competitive card game** (1v1 primary, designed with clean table legibility for 4-Player Free-For-All) where players construct a physically linked 3-tier ecosystem (**Flora → Prey → Predators**), channel spare Energy into **Phenomena** (**Events**, **Weather**, and **Adaptations**), and commit Prey & Predators into shared central **Niches** to harvest, hunt, and accumulate **24 Biomass** to win.
+**Biomass Accumulators** is a **digital, tactile, competitive card game** (1v1 primary, designed with clean table legibility for 4-Player Free-For-All) where players construct a physically linked 3-tier ecosystem (**Flora → Prey → Predators**) as lasting structural milestones, spend the bulk of their turn-to-turn actions slinging **Phenomena** (**Events**, **Weather**, and **Adaptations**), and commit Prey & Predators into shared central **Niches** to harvest, hunt, and accumulate **26 Biomass** to win.
 
 ### Core Design Tenets
-1. **Pyramid Food Chains (2-Socket Baseline):** Organisms physically **dock and tether** onto the organisms feeding them (`Flora → Prey → Predator`). By default, Creatures require **2 Food Sockets** (e.g., `1<Aspect> + 1◇` or `2<Aspect>`), naturally creating a pyramid-shaped ecosystem where every Prey and Apex Predator feels earned—not spammed.
-2. **Interactive Victory ("Niches = Combat, Direct Biomass = Burn"):** Creatures generate **`0` passive Victory Points** just for sitting on your board. To reach **24 Biomass**, your ecosystem must venture into shared **Niches** to harvest Biomass Pools, overwhelm rival Prey for Hunt Bounties, or assemble fragile, conditional Aspect engines.
+1. **Pyramid Food Chains (2-Socket Baseline):** Organisms physically **dock and tether** onto the organisms feeding them (`Flora → Prey → Predator`). By default, Creatures require **2 Food Sockets** (e.g., `1<Aspect> + 1◇` or `2<Aspect>`), naturally creating a pyramid-shaped ecosystem where every Prey and Apex Predator feels earned—not spammed. **Zero `Abundant` Flora in Pack I** so the Epoch I food web stays strictly paced.
+2. **Interactive Victory ("Niches = Combat, Direct Biomass = Burn"):** Creatures generate **`0` passive Victory Points** just for sitting on your board. To reach **26 Biomass**, your ecosystem must venture into shared **Niches** to harvest Biomass Pools, overwhelm rival Prey for Hunt Bounties, execute Rush Blitz / `Scavenge` / interactive Heat reach, or assemble Pack III Apex Haymakers.
 3. **3-Tier Ecological Stress, Natural Mortality & `Perish`:**
    - **Flora (Economy):** Disrupted via **`Parched`** traps; Stressed Flora snaps upward links (rendering dependents `Unfed` without Stressing them) and regrows automatically at Dawn. **Flora never dies from Stress.**
    - **Prey (Tempo / Scoring):** Dusk-Stressed Prey miss 1 full Generation of contesting.
    - **Predators (Defense / Disruption):** Dusk-Stressed Predators skip the immediate Dawn and recover at the following Dawn **only if ≥1 linked Prey stayed Sheltered at Home** during that skipped Generation.
    - **Natural Mortality & `Perish`:** A Creature **dies** via **Double-Stress** *(taking Stress while already Stressed)*, **Sacrifice / Cull**, **Starved / Cleansed `Invasive` Parasite**, **Lethal Decay**, or **`Displace` / `Apex Displace`** *(NOT Bounce or Recall)*. Dead Creatures go to their **owner's Discard Pile (Decompose)** by default—triggering any **`Perish`** ability on that Creature *(e.g., Umbral-exclusive `Perish` cards that flip onto the Flora row as `Fodder` or Typed `U` Flora!)*.
-4. **3-Epoch Deck Evolution:** Matches evolve across **3 Epochs** (Gen 1–2 Epoch I → Gen 3–5 Epoch II → Gen 6+ Epoch III). Players open with **7 cards**, draw **1/Gen in Epoch I → 2/Gen in Epochs II–III**, and inject new Evolution Packs straight into their **Draw Pile** alongside **1 guaranteed new-Pack card** and **1 free Evolution Rummage**.
-5. **The Spare-Energy Phenomena Loop:** Because Food-Socket geometry naturally paces how quickly Creatures hit the board, players routinely have spare **Energy** to invest in **Events** *(Now)*, **Weather** *(Medium-Term Dawn-Fade + Forecast + `Lingering`)*, and **Adaptations** *(Permanent personal biology)*.
+4. **3-Epoch Deck Evolution (`36`-Card Decks):** Matches evolve across **3 Epochs** (Gen 1–2 Epoch I → Gen 3–5 Epoch II → Gen 6+ Epoch III). Players run **36-card evolving decks** (`12` Pack I / `12` Pack II / `12` Pack III), open with **7 cards**, draw **2/Gen in Epoch I → 3/Gen in Epochs II–III** (Max Hand **10**), and inject new Evolution Packs straight into their **Draw Pile** alongside **1 guaranteed new-Pack card** and **1 free Evolution Rummage**.
+5. **Phenomena as the Turn-to-Turn Heartbeat:** Because Food-Socket geometry naturally paces how quickly Creatures hit the board (leaving spare Energy on socket-capped turns), **`~40%–45%`** of each constructed deck is **Phenomena** — **Events** *(Now)*, **Weather** *(Medium-Term Dawn-Fade + Forecast + `Lingering`)*, and **Adaptations** *(Permanent personal biology)* — driving the bulk of turn-to-turn play around durable Creature milestones.
 6. **Strictly Dual-Aspect Biologists (10 Real-World Biomes):** Every Biologist combines **2 of the 5 Aspects** (`V`, `Q`, `U`, `A`, `F`) and swaps to **1 single active Epoch ability** at a time across Epochs I, II, and III.
 
 ---
@@ -31,7 +31,7 @@
 | :--- | :--- |
 | **Turn** | One player's single action beat during Daylight (take 1 Action or Hard Pass). |
 | **Generation** | One full cycle: `Dawn → Daylight (alternating Turns until all pass) → Dusk Showdown → Census`. |
-| **Epoch (`I`, `II`, `III`)** | The 3 escalating chapters of a match (**Gen 1–2 Epoch I**, **Gen 3–5 Epoch II**, **Gen 6+ Epoch III**), governing Pack unlocks, Dawn Draw (`1 → 2`), Niche Biomass stakes, and each Biologist's active ability. |
+| **Epoch (`I`, `II`, `III`)** | The 3 escalating chapters of a match (**Gen 1–2 Epoch I**, **Gen 3–5 Epoch II**, **Gen 6+ Epoch III**), governing Pack unlocks, Dawn Draw (`2 → 3`), Niche Biomass stakes, and each Biologist's active ability. |
 | **Initiative** | Turn order in Daylight. Whichever player **Hard Passes first** in a Generation claims Initiative for the next Generation. |
 
 ### Card Types, Socket Symbols & Universal Pitch Flora
@@ -51,7 +51,7 @@
 ### Organism States, Actions & Zones
 | Term | Definition |
 | :--- | :--- |
-| **Biomass** | Permanent accumulated Victory Points. **First player to `24` Biomass at Census wins** (tiebreaker: higher Biomass; then tie). Creatures provide **`0` passive Biomass** on their own. |
+| **Biomass** | Permanent accumulated Victory Points. **First player to `26` Biomass at Census wins** (tiebreaker: higher Biomass; then Niche wins this Gen; then tie). Creatures provide **`0` passive Biomass** on their own. |
 | **Healthy** | Normal active state: produces Energy (Flora), maintains Food Sockets, satisfies prerequisites, and can Contest once acclimated. |
 | **Acclimating** | Summoning sickness on freshly played Creatures: until your next Dawn, an Acclimating Creature **cannot Contest Niches, `Drift`, activate Exert abilities, OR serve as an open Food Socket to host upper-tier Creatures**. Bypassed by **`Swift`** and **`Ambush`**. |
 | **Exerted** | Tapped for Energy (Flora) or an activated ability this Generation. **Still maintains its Food Links** and refreshes automatically at Dawn if Healthy. |
@@ -76,7 +76,7 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
 | **`Drift`** | Commit face-up to central **Currents** during Daylight (counts as **Exposed** — does not nurse Stressed Predators), then assign simultaneously to any unlocked Niche at Dusk (must drop if an unlocked Niche exists). Daylight-committed Creatures always claim Named Slot bonuses before Dusk `Drift` drops. |
 | **`Braced X`** | Reduces incoming Predator Breakthrough Threat applied to this Prey at Dusk by **`X`** *(e.g. `Braced 1`, `Braced 2`, `Braced 3`)*. |
 | **`Weathered`** | Immune to Weather hazards and `Parch`. Stays fed even while a linked Arid/Frigid Flora is Stressed. |
-| **`Abundant`** | Provides **`2` Food Sockets** instead of `1` (can feed two separate Creatures OR satisfy both sockets of a 2-Socket Creature alone). Flora-only norm (ultra-rare on Prey globally; never on Verdant Prey; Pack I `Abundant` Flora `entersExerted`). |
+| **`Abundant`** | Provides **`2` Food Sockets** instead of `1` (can feed two separate Creatures OR satisfy both sockets of a 2-Socket Creature alone). **Pack II+ Flora-only** (`0` Pack I `Abundant` Flora; Pack II `Abundant` costs `1V` and produces **`0` Energy**, trading Energy output for double sockets; never on Verdant Prey). |
 | **`Pack`** | Bypasses the 1-Predator-per-Niche territorial cap — may join alongside another friendly Predator in the same Niche. |
 | **`Nomadic`** | May **Migrate** once per Generation during Daylight to open matching Healthy Food Sockets. (Sockets are otherwise locked.) |
 | **`Invasive`** | Deploys onto a **rival's** open Food Socket as an on-board Parasite (Flora-targeting Parasites are Pack II+, `≥2E`). Occupies the slot and cannot Contest; starves to its **owner's Discard Pile** if its Host is Stressed, Cleansed, or `Prune`d (`1E` + Stress Host). |
@@ -92,29 +92,29 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
 ## 4. Deck Architecture, Economy & Curve
 
 ### Deck & Opening Hand
-- **30-Card Evolving Deck:** Split into **Pack I** (starting library), **Pack II** (unlocks Gen 3 Dawn → Epoch II), and **Pack III** (unlocks Gen 6 Dawn → Epoch III).
+- **36-Card Evolving Deck (`12` / `12` / `12`):** Split into **Pack I** (`12` cards, starting library), **Pack II** (`12` cards, unlocks Gen 3 Dawn → Epoch II), and **Pack III** (`12` cards, unlocks Gen 6 Dawn → Epoch III). Constructed decks target **`~40%–45%` Phenomena** (`~9–10` Flora · `~11–12` Creatures · `~14–15` Phenomena) and **`2×` Pack II `1-Socket` Predators** so Epoch II combat arrives on **Gen 4.5** and spells drive turn-to-turn play.
 - **Opening Hand:** Each player begins Gen 1 with **7 cards** (guaranteeing **`≥2` Flora** in the opening 7 to prevent Turn 1–2 Flora screw).
-- **Maximum Hand Size:** **9 cards**.
+- **Maximum Hand Size:** **10 cards**.
 
 ### Dawn Draw & Evolution Injection
-- **Dawn Draw:** Draw **1 card** at Dawn in **Epoch I** (Gen 2); draw **2 cards** at Dawn in **Epochs II & III** (Gen 3+), plus any Bonus Dawn Draws earned from Niches or effects.
+- **Dawn Draw:** Draw **2 cards** at Dawn in **Epoch I** (Gen 2); draw **3 cards** at Dawn in **Epochs II & III** (Gen 3+), plus any Bonus Dawn Draws earned from Niches or effects.
 - **Draw-Pile-Only Evolution (Gen 3 → Epoch II, Gen 6 → Epoch III):**
   1. Your Biologist swaps to its next Epoch ability.
-  2. **1 guaranteed card** from the new Pack goes straight to your hand.
-  3. The remaining cards of the new Pack shuffle **into your Draw Pile only** (your Discard Pile stays separate so new Pack cards appear cleanly).
+  2. **1 guaranteed card** from the new Pack goes straight to your hand (counting as 1 of your 3 Dawn draws).
+  3. The remaining cards of the new Pack shuffle **into your Draw Pile only** (your Discard Pile stays separate so new Pack cards appear cleanly and Shared Compost stays intact).
   4. **Free Evolution Rummage:** Once at the start of Gen 3 and Gen 6, you may optionally discard 1 card from hand to draw 1 card (smoothing your hand into the new Epoch without bloating hand size).
 
 ### Energy Payment & Expected Pyramid Curve
 - **1 Flora Play / Generation:** Each Generation you may play **1 real Flora** OR pitch any card face-down as **`Peat` (`+1E · 0S`)** or **`Fodder` (`0E · 1◇`)**.
 - **Strategic Energy Payment:** Playing cards costs **Energy** (Colorless + Aspect Pips, or `anyOf` dual pips). Players explicitly see and may customize which Flora they Exert—critical because Exerting a `Parched` Flora Stresses it and snaps the chain above it.
 - **Floating Energy:** Megaflora (`+2E`) and Energy rituals leave unspent change in your **Floating Energy** pool until Dusk (resets at Dawn; banked Dusk Energy arrives cleanly at next Dawn).
-- **Baseline Pyramid Tempo:** Because Flora is `1/Gen`, baseline Creatures require `2` Sockets, and `Acclimating` blocks both contesting and hosting:
-  - **Gen 1:** Play Flora #1 *(0 Niches — pure setup)*.
-  - **Gen 2:** Play Flora #2 → dock first `2`-Socket Prey *(Acclimating; 1 small Rush Niche open for curve-breakers like `Swift` or Arid `1`-Socket speedsters)*.
-  - **Gen 3 (Epoch II):** First Prey contests Niche 1; play Flora #3; Pack II **`1-Socket` Specialist / `Pack` / Ward Predators** may dock onto your Acclimated Prey *(waking Gen 4)*.
-  - **Gen 4:** Play Flora #4 → dock second Prey *(2 Niches now active)*.
-  - **Gen 5:** First `2`-Socket Predator docks onto your two Acclimated Prey *(Acclimating)*.
-  - **Gen 6+ (Epoch III):** Apex Predators, 3-Socket Megafauna, Weather wars, and Adaptations close out the race to **24 Biomass**.
+- **Baseline Pyramid Tempo:** Because Flora is `1/Gen` (zero Pack I `Abundant`), baseline Creatures require `2` Sockets, and `Acclimating` blocks both contesting and hosting:
+  - **Gen 1:** Play Flora #1 *(0 Niches — pure setup, or Arid `1-Socket` `Dune Jerboa` / Pack I Weather)*.
+  - **Gen 2:** Play Flora #2 → dock first `2`-Socket Prey *(Acclimating; 1 `3B` Rush Niche open — stopping Arid Blitz demands real `1–2E` Phenomena!)*.
+  - **Gen 3 (Epoch II):** First Prey contests `4B` Niche 1; play Flora #3; Pack II **`1-Socket` Specialist / `Pack` / Ward Predators** dock onto your Acclimated Prey *(waking Gen 4)* while spare Energy funds Phenomena!
+  - **Gen 4:** Play Flora #4 → dock second Prey *(2 Niches now active: `4B + 3B`)*; Gen 4 Predators enter combat!
+  - **Gen 5:** First `2`-Socket Predator docks *(Acclimating)*; greedy decks face a real **Gen 5–6 Rush kill** unless defended!
+  - **Gen 6+ (Epoch III):** **`4–5E` Pack III Haymakers**, Apex Predators, 3-Socket Megafauna, and Weather showdowns close out interactive matches cleanly in **Gen 8–9.5** toward **26 Biomass**.
 
 ---
 
@@ -128,13 +128,14 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
      - *Predators:* A Dusk-Stressed Predator (Stressed Gen N) skips Gen N+1 Dawn (staying Stressed all Gen N+1), then recovers at Gen N+2 Dawn **iff ≥1 linked Prey stayed Sheltered at Home during Gen N+1**.
    - **Weather Rollover:** Active Weather fades if it was active at Dawn or if a Forecast is waiting—**unless** it was made to `Linger` tonight (which delays the Forecast 1 Gen, then hard-fades next Dusk). If active Weather fades (or skies were cleared early via `Evaporate`), any queued Forecast rolls in as active at Dawn (1 full Gen).
    - **Epoch Evolution (Gen 3 & Gen 6):** Swap Biologist ability, deliver 1 guaranteed Pack card, shuffle Pack into Draw Pile, unlock Free Evolution Rummage.
-   - **Dawn Draw:** Draw `1` (Epoch I) or `2` (Epochs II–III) + Bonus Dawn Draws.
-   - **Deal Active Niches** following the Early Niche Ramp:
+   - **Dawn Draw:** Draw `2` (Epoch I) or `3` (Epochs II–III) + Bonus Dawn Draws.
+   - **Deal Active Niches** following the **v1.3 Flatter Niche Schedule (`P3-02`)**:
      - **Gen 1:** `0` Niches *(Setup)*
-     - **Gen 2:** `1` small Skirmish Niche *(Rush lever — 2 Biomass Pool, no economy snowball)*
-     - **Gen 3:** `1` Transitional Niche *(3 Biomass Pool)*
-     - **Gen 4–5:** `2` Epoch II Niches *(4 Biomass Pools)*
-     - **Gen 6+:** `2` Epoch III Niches *(5–6 Biomass Pools)*
+     - **Gen 2:** `1` Skirmish Niche (**`3` Biomass Pool** — real Rush stakes; Carrying Capacity caps a single `2F` rusher at `2B`, rewarding a 2-unit blitz or Pack I Phenomenon!)
+     - **Gen 3:** `1` Transitional Niche (**`4` Biomass Pool**)
+     - **Gen 4:** `2` Epoch II Niches (**`4B + 3B = 7B`**)
+     - **Gen 5:** `2` Epoch II Niches (**`4B + 4B = 8B`**)
+     - **Gen 6+:** `2` Epoch III Niches (**`4B + 5B = 9B`/Gen flat** — stops late Pool inflation from erasing Rush leads while giving Epoch III Haymakers 2–3 full turns!)
      - *(Plus any active **Constructed Niche** maintained on the board — max 1 per player, `2B` Pack II / `3B` Pack III. If its Habitat Engineer becomes Stressed, `Unfed`, or leaves play during Daylight, the Constructed Niche collapses **immediately** and returns committed Creatures Home without scoring.)*
 2. **Daylight (Alternating 1-Action Turns):**
    - Starting with the **Initiative** player, players alternate taking **1 Action** (Play Flora / Pitch `Peat` or `Fodder`, Dock Creature, Cast Phenomenon, Commit Creature to Niche or `Drift`, Activate Ability, `Nomadic` Migrate, `Prune` Parasite, Evolution Rummage, or **Hard Pass**).
@@ -144,7 +145,7 @@ All keywords are owned and distributed according to [docs/ASPECT_PIE.md](ASPECT_
    - Resolve each active Niche sequentially (see Section 6).
    - Resolve End-of-Dusk Weather hazards and Climax/Engine triggers.
 4. **Census:**
-   - Tally permanent **Biomass**. If either player reaches **`≥24` Biomass**, the match ends immediately (higher Biomass wins). Otherwise, return unused Exposed Creatures to Home and advance to next **Dawn**.
+   - Tally permanent **Biomass**. If either player reaches **`≥26` Biomass**, the match ends immediately (higher Biomass wins). Otherwise, return unused Exposed Creatures to Home and advance to next **Dawn**.
 
 ---
 

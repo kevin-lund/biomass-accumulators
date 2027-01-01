@@ -17,6 +17,7 @@ export type Keyword =
   | 'Invasive'
   | 'Gorge 1'
   | 'Gorge 2'
+  | 'Gorge 3'
   | 'Scavenge'
   | 'Displace'
   | 'Apex Displace'
@@ -88,6 +89,7 @@ export interface BoardUnit {
   hiddenAmbush: boolean;
   /** Temporary Gen buffs */
   tempForage: number;
+  tempDoubleForage?: boolean; // Overgrowth Cataclysm
   tempThreat: number;
   tempClashThreat: number; // Step-1 Clash only
   tempBraced: number;
@@ -130,6 +132,7 @@ export interface NicheInstance {
   sealed: boolean;
   constructedOwner?: PlayerId;
   constructedSourceUid?: string;
+  temporaryGlade?: boolean;
 }
 
 export interface PlayerState {
@@ -160,8 +163,10 @@ export interface PlayerState {
   nichesContestedThisGen: number;
   glacialDominanceWonThisGen: boolean;
   whalesFallInterceptionPending: boolean;
-  /** Crucible Grit exiled top-card playable this Gen */
+  /** Crucible Grit / Scorched Charge exiled top-card playable this Gen */
   impulseCardId: string | null;
+  /** Scorched Charge tagged Prey uids this Gen (wins Niche -> +1B + Impulse 1) */
+  scorchedChargeUids: string[];
   /** Flash Flood Swift-replayable Prey card id in hand */
   swiftReplayCardId: string | null;
   /** Gemsbok Charger Perish: all friendly Predators +1T this Gen */
@@ -180,6 +185,9 @@ export interface PlayerState {
 
 export interface SimTelemetry {
   cardsPlayedByPlayer: Record<PlayerId, Record<string, number>>;
+  creaturesPlayed: Record<PlayerId, number>;
+  phenomenaCast: Record<PlayerId, number>;
+  floraPlayed: Record<PlayerId, number>;
   perishTriggers: Record<PlayerId, number>;
   displaceTriggers: Record<PlayerId, number>;
   pruneActions: Record<PlayerId, number>;
@@ -195,7 +203,7 @@ export interface SimTelemetry {
       huntBounty: number;
       gorge: number;
       scavenge: number;
-      aboveCapEngine: number; // Climax, Dominance, Burn, Pelagic Mastery
+      aboveCapEngine: number; // Climax, Dominance, Burn, Pelagic Mastery, Scorched Charge
       steal: number;
       interception: number;
     }
@@ -224,6 +232,6 @@ export interface BiomeDeckDef {
   name: string;
   aspects: [Aspect, Aspect];
   pack1: string[]; // 12 cards
-  pack2: string[]; // 10 cards
-  pack3: string[]; // 8 cards
+  pack2: string[]; // 12 cards
+  pack3: string[]; // 12 cards
 }

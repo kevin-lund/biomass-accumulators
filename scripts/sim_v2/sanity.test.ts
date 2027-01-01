@@ -14,9 +14,9 @@ import {
   stressCreature,
 } from './engine';
 
-describe('Core Set 120-Card v1.2 Simulation Sanity Suite', () => {
-  test('120 unique Core Set cards exist and all 10 Biome decks cover 120/120 cards', () => {
-    expect(ALL_CARD_IDS.length).toBe(120);
+describe('Core Set 130-Card v1.3 Simulation Sanity Suite', () => {
+  test('130 unique Core Set cards exist and all 10 Biome decks cover 130/130 cards', () => {
+    expect(ALL_CARD_IDS.length).toBe(130);
     expect(BIOME_DECKS.length).toBe(10);
     const v = validateDecks();
     expect(v.errors).toEqual([]);
@@ -368,10 +368,10 @@ describe('Core Set 120-Card v1.2 Simulation Sanity Suite', () => {
     const g = createSimGame(BIOME_DECKS[0], BIOME_DECKS[1], 55);
     g.generation = 3;
     const p1 = g.players.p1;
-    p1.hand = ['sunlit_fern', 'banyan_sapling', 'dam_building_beaver'];
+    p1.hand = ['sunlit_fern', 'banyan_grove', 'dam_building_beaver'];
     p1.floatingEnergy = { V: 4, Q: 0, U: 0, A: 0, F: 0, C: 0 };
 
-    applyAction(g, 'p1', { type: 'play_flora', cardId: 'banyan_sapling' });
+    expect(applyAction(g, 'p1', { type: 'play_flora', cardId: 'banyan_grove' })).toBe(true);
     const hosts = findHostAssignment(g, 'p1', CARDS_V2['dam_building_beaver'])!;
     expect(applyAction(g, 'p1', { type: 'play_creature', cardId: 'dam_building_beaver', hostUids: hosts })).toBe(true);
     expect(g.activeNiches.some(n => n.constructedOwner === 'p1')).toBe(true);
@@ -414,6 +414,243 @@ describe('Core Set 120-Card v1.2 Simulation Sanity Suite', () => {
     const t = computeNichePoolSplit(5, 3, 3);
     expect(t.winner).toBeNull();
     expect(t.harvest).toEqual({ p1: 2, p2: 2 });
+  });
+
+  test('v1.3 rules: 26B goal, 2->3 Dawn Draw, Scorched Charge beats vanilla 3F Prey & triggers +1B + Impulse 1', () => {
+    const g = createSimGame(BIOME_DECKS[0], BIOME_DECKS[2], 123);
+    expect(g.biomassGoal).toBe(26);
+
+    // Gen 1 -> Gen 2 Dawn draws 2 cards
+    const p1 = g.players.p1;
+    p1.hand = ['sunlit_fern', 'desert_scrub'];
+    resolveDusk(g, assignDriftHeuristic);
+    expect(g.generation).toBe(2);
+    expect(p1.hand.length).toBe(4); // 2 + 2 Dawn draw in Epoch I!
+    expect(g.activeNiches.length).toBe(1);
+    expect(g.activeNiches[0].biomassPool).toBe(3); // Gen 2 = 1 Niche @ 3B
+
+    // Gen 2: Dune Jerboa (2F) + Scorched Charge (+2F = 4F) vs Woodland Elk (3F) -> Jerboa wins Niche (+2B pool + 1B Scorched Charge + Impulse 1!)
+    const nicheId = g.activeNiches[0].id;
+    p1.hand = ['scorched_charge'];
+    p1.floatingEnergy = { V: 0, Q: 0, U: 0, A: 2, F: 0, C: 0 };
+    p1.board = [
+      {
+        uid: 'p1_jerboa',
+        defId: 'dune_jerboa',
+        owner: 'p1',
+        boardOwner: 'p1',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId },
+      },
+    ];
+    g.players.p2.board = [
+      {
+        uid: 'p2_elk',
+        defId: 'woodland_elk',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId },
+      },
+    ];
+
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'scorched_charge', targetUid: 'p1_jerboa' })).toBe(true);
+    resolveDusk(g, assignDriftHeuristic);
+    // 3B pool, 4F vs 3F -> margin 1 (p1:1), rem 2 -> p1+1 (2), p2+1 (1). Plus +1B Scorched Charge = 3B total for p1!
+    expect(p1.biomass).toBe(3);
+    expect(g.players.p2.biomass).toBe(1);
+    // Gen 3 Evolution Dawn Draw: base 3 (1 guaranteed + 2 draws) + 1 Scorched Charge Impulse bonus = 4 cards in hand!
+    expect(g.generation).toBe(3);
+    expect(p1.epoch).toBe(2);
+    expect(p1.hand.length).toBe(4);
+  });
+
+  test('v1.3 Pack III Haymakers: Blue Whale Tidal Wave, Compost Necromancy, and Overgrowth Cataclysm', () => {
+    const g = createSimGame(BIOME_DECKS[1], BIOME_DECKS[3], 456);
+    g.generation = 6;
+    g.activeNiches = [
+      {
+        id: 'n_hay',
+        name: 'Central Niche',
+        biomassPool: 5,
+        bounty: 'none',
+        forageSlotClaimer: null,
+        threatSlotClaimer: null,
+        forageSlotFrozen: false,
+        threatSlotFrozen: false,
+        sealed: false,
+      },
+    ];
+    const p1 = g.players.p1;
+    const p2 = g.players.p2;
+
+    // 1. Overgrowth Cataclysm doubles Forage + creates 4B Sunlit Glade!
+    p1.hand = ['overgrowth_cataclysm'];
+    p1.floatingEnergy = { V: 5, Q: 0, U: 0, A: 0, F: 0, C: 0 };
+    p1.board = [
+      {
+        uid: 'p1_elk',
+        defId: 'woodland_elk',
+        owner: 'p1',
+        boardOwner: 'p1',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_hay' },
+      },
+    ];
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'overgrowth_cataclysm', nicheId: 'n_hay' })).toBe(true);
+    expect(p1.board[0].tempDoubleForage).toBe(true);
+    expect(g.activeNiches.some(n => n.temporaryGlade && n.biomassPool === 4)).toBe(true);
+
+    // 2. Blue Whale Tidal Wave bounces up to 2 unanchored opposing Prey in 1 Niche!
+    p2.hand = [];
+    p2.board = [
+      {
+        uid: 'p2_elk1',
+        defId: 'woodland_elk',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_hay' },
+      },
+      {
+        uid: 'p2_elk2',
+        defId: 'canopy_finch',
+        owner: 'p2',
+        boardOwner: 'p2',
+        hostUids: [],
+        stressed: false,
+        duskStressedSkipNextDawn: false,
+        exerted: false,
+        parched: false,
+        frozenThisGen: false,
+        acclimating: false,
+        hiddenAmbush: false,
+        tempForage: 0,
+        tempThreat: 0,
+        tempClashThreat: 0,
+        tempBraced: 0,
+        tempDrift: false,
+        tempNomadic: false,
+        tempClashStress: false,
+        migratedThisGen: false,
+        abilityUsedThisGen: false,
+        location: { kind: 'niche', nicheId: 'n_hay' },
+      },
+    ];
+    p1.hand = ['kelp_bed', 'kelp_bed', 'kelp_bed', 'blue_whale'];
+    p1.floatingEnergy = { V: 0, Q: 6, U: 0, A: 0, F: 0, C: 0 };
+    applyAction(g, 'p1', { type: 'play_flora', cardId: 'kelp_bed' });
+    p1.plantsPlayedThisGen = 0;
+    applyAction(g, 'p1', { type: 'play_flora', cardId: 'kelp_bed' });
+    p1.plantsPlayedThisGen = 0;
+    applyAction(g, 'p1', { type: 'play_flora', cardId: 'kelp_bed' });
+    // Put a Home prey to displace
+    p1.board.push({
+      uid: 'p1_krill',
+      defId: 'krill_swarm',
+      owner: 'p1',
+      boardOwner: 'p1',
+      hostUids: [],
+      stressed: false,
+      duskStressedSkipNextDawn: false,
+      exerted: false,
+      parched: false,
+      frozenThisGen: false,
+      acclimating: false,
+      hiddenAmbush: false,
+      tempForage: 0,
+      tempThreat: 0,
+      tempClashThreat: 0,
+      tempBraced: 0,
+      tempDrift: false,
+      tempNomadic: false,
+      tempClashStress: false,
+      migratedThisGen: false,
+      abilityUsedThisGen: false,
+      location: { kind: 'home' },
+    });
+    const whaleHosts = findHostAssignment(g, 'p1', CARDS_V2['blue_whale'], 'p1_krill')!;
+    expect(whaleHosts).not.toBeNull();
+    expect(applyAction(g, 'p1', { type: 'play_creature', cardId: 'blue_whale', hostUids: whaleHosts, displaceUid: 'p1_krill' })).toBe(true);
+    // Both opposing Prey in n_hay were bounced to p2.hand!
+    expect(p2.board.length).toBe(0);
+    expect(p2.hand.includes('woodland_elk')).toBe(true);
+    expect(p2.hand.includes('canopy_finch')).toBe(true);
+
+    // 3. Compost Necromancy reanimates a Creature from OPPONENT's Discard into open friendly sockets!
+    p2.discardPile.push('forest_gaur');
+    p2.hand = ['sunlit_fern', 'sunlit_fern', 'compost_necromancy'];
+    p2.floatingEnergy = { V: 0, Q: 0, U: 4, A: 0, F: 0, C: 0 };
+    p2.plantsPlayedThisGen = 0;
+    applyAction(g, 'p2', { type: 'play_flora', cardId: 'sunlit_fern' });
+    p2.plantsPlayedThisGen = 0;
+    applyAction(g, 'p2', { type: 'play_flora', cardId: 'sunlit_fern' });
+    expect(applyAction(g, 'p2', { type: 'play_phenomenon', cardId: 'compost_necromancy' })).toBe(true);
+    expect(p2.board.some(u => u.defId === 'forest_gaur' && u.acclimating)).toBe(true);
   });
 
   test('10 full smoke games across all 10 Biomes complete cleanly without errors', () => {

@@ -321,26 +321,26 @@ const botBiomeWrPct = ((sortedBiomes[9].wins + sortedBiomes[9].draws * 0.5) / so
 const biomeSpreadPct = topBiomeWrPct - botBiomeWrPct;
 
 const lines: string[] = [];
-lines.push('# Biomass Accumulators — Core Set v1.3.1 (DL-019 Calibration) Simulation Report');
+lines.push('# Biomass Accumulators — Core Set v1.3.2 (DL-020 Precision Pass) Simulation Report');
 lines.push('');
-lines.push(`> **Generated:** ${new Date().toISOString().slice(0, 10)} · **Ruleset:** \`GDD.md v1.3\` + \`DL-019\` (\`v1.3.1\` Calibration: Creature-Stress-only Arid Burn · \`6F/Gorge 2/1-bounce\` Blue Whale · \`+1B\` Pelagic Mastery · \`1V/1V\` Banyan Grove · \`≥4\` Healthy Flora Primeval Climax · \`Swift\` Compost Necromancy · \`Exile 2\` Reaper's Toll · Relaxed Dual-Biome Sockets)`);
+lines.push(`> **Generated:** ${new Date().toISOString().slice(0, 10)} · **Ruleset:** \`GDD.md v1.3\` + \`DL-019\` + \`DL-020\` (\`v1.3.2\` Precision Pass: Opposing Bounce requires \`Exposed\` or \`Stressed\` · \`Scorched Charge\` no Impulse draw · \`Leatherback\` \`2F\` · \`Pyroclastic Surge\` Parch 1 · \`Primeval Climax\` \`+2B/+3B\` · \`Spore-Crown Stag\` \`4F/Exile 1\` · \`Winter Timberline\` \`2E/OR\` · \`Nurse Log\` Saprophyte synergy · \`Mycorrhizal Bloom\` Mode 2 \`+1B\` · \`Rime-Back Badger\` \`Braced 2\`)`);
 lines.push(`> **Harness:** \`scripts/sim_v2/\` (10 Constructed 36-Card Dual-Aspect Biome Decks \`12/12/12\` · **130/130 Core Set Cards Covered** · ~40% Phenomena · Zero Biologist Abilities)`);
 lines.push(`> **Sample Size:** **${totalGames} Games** (45 unique Biome matchups × ${GAMES_PER_SIDE * 2} games alternating P1/P2 · completed in ${(elapsedMs / 1000).toFixed(2)}s)`);
 lines.push('');
 lines.push('---');
 lines.push('');
-lines.push('## 1. Executive Health Dashboard (`v1.2` → `v1.3` → `v1.3.1`)');
+lines.push('## 1. Executive Health Dashboard (`v1.2` → `v1.3` → `v1.3.1` → `v1.3.2`)');
 lines.push('');
-lines.push('| Metric | `v1.2` Baseline | `v1.3` Overhaul | **`v1.3.1` Result** | Target Band | Status |');
-lines.push('| :--- | :---: | :---: | :---: | :---: | :---: |');
-lines.push(`| **P1 vs. P2 Win Rate** | 51.8% / 48.0% | 51.3% / 48.2% | **${fmtPct(p1WrPct)}** / **${fmtPct((p2TotalWins / totalGames) * 100)}** (${totalDraws}d) | \`48%–52%\` | ${Math.abs(p1WrPct - 50) <= 3 ? '✅ Healthy' : '⚠️ Skewed'} |`);
-lines.push(`| **Average Finish Generation** | Gen 7.67 | Gen 8.11 | **Gen ${fmtNum(avgGen)}** *(Med ${medianGen})* | \`Gen 7.8–8.8\` | ${avgGen >= 7.5 && avgGen <= 9.0 ? '✅ On Target' : '⚠️ Watch'} |`);
-lines.push(`| **Rush Window (\`Gen 5–6\` Finishes)** | 2.4% | 2.1% | **${fmtPct(pctGen5to6)}** *(${fmtPct(pctLe5)} ≤5)* | \`2%–15%\` | ✅ Clean |`);
-lines.push(`| **Core Mid/Late (\`Gen 7–9\` Finishes)** | 96.8% | 91.6% | **${fmtPct(pct7to9)}** | \`70%–92%\` | ✅ Strong |`);
-lines.push(`| **Long (\`≥ Gen 10\`) / Cap (\`16\`)** | 0.7% *(0.0% cap)* | 6.3% *(0.0% cap)* | **${fmtPct(pctGe10)}** *(Cap: ${fmtPct(pctCap16)})* | \`< 15% / < 1%\` | ${pctCap16 < 1 ? '✅ No Stalls' : '⚠️ Stall Risk'} |`);
-lines.push(`| **Avg First Active Predator Gen** | Gen 5.73 | Gen 5.82 | **Gen ${fmtNum(avgFirstPredGen)}** *(${fmtPct((allPredCount / (totalGames * 2)) * 100)})* | \`Gen 4.5–5.6\` | ${avgFirstPredGen <= 5.6 ? '✅ Improved' : '⚠️ Watch'} |`);
-lines.push(`| **Biome WR Spread (Max − Min)** | 38.1pp *(72.5–34.4)* | 50.6pp *(68.9–18.3)* | **${biomeSpreadPct.toFixed(1)}pp** *(${fmtPct(topBiomeWrPct)}–${fmtPct(botBiomeWrPct)})* | \`≤ 20pp\` | ${biomeSpreadPct <= 22 ? '✅ Tight' : '⚠️ Watch'} |`);
-lines.push(`| **Phenomena vs. Creatures / Player** | *(untracked)* | 6.58 / 5.64 | **${fmtNum(avgPhenomenaPerPlayerGame)}** Phenom · **${fmtNum(avgCreaturesPerPlayerGame)}** Cr | \`≥ 6.0 & > Cr\` | ${avgPhenomenaPerPlayerGame >= 6.0 && avgPhenomenaPerPlayerGame > avgCreaturesPerPlayerGame ? '✅ Spell-Rich' : '⚠️ Watch'} |`);
+lines.push('| Metric | `v1.2` Baseline | `v1.3` Overhaul | `v1.3.1` (`DL-019`) | **`v1.3.2` Result** | Target Band | Status |');
+lines.push('| :--- | :---: | :---: | :---: | :---: | :---: | :---: |');
+lines.push(`| **P1 vs. P2 Win Rate** | 51.8% / 48.0% | 51.3% / 48.2% | 51.3% / 48.4% | **${fmtPct(p1WrPct)}** / **${fmtPct((p2TotalWins / totalGames) * 100)}** (${totalDraws}d) | \`48%–52%\` | ${Math.abs(p1WrPct - 50) <= 3 ? '✅ Healthy' : '⚠️ Skewed'} |`);
+lines.push(`| **Average Finish Generation** | Gen 7.67 | Gen 8.11 | Gen 8.29 | **Gen ${fmtNum(avgGen)}** *(Med ${medianGen})* | \`Gen 7.8–8.8\` | ${avgGen >= 7.5 && avgGen <= 9.0 ? '✅ On Target' : '⚠️ Watch'} |`);
+lines.push(`| **Rush Window (\`Gen 5–6\` Finishes)** | 2.4% | 2.1% | 1.3% | **${fmtPct(pctGen5to6)}** *(${fmtPct(pctLe5)} ≤5)* | \`2%–15%\` | ✅ Clean |`);
+lines.push(`| **Core Mid/Late (\`Gen 7–9\` Finishes)** | 96.8% | 91.6% | 88.2% | **${fmtPct(pct7to9)}** | \`70%–92%\` | ✅ Strong |`);
+lines.push(`| **Long (\`≥ Gen 10\`) / Cap (\`16\`)** | 0.7% *(0.0% cap)* | 6.3% *(0.0% cap)* | 10.4% *(0.0% cap)* | **${fmtPct(pctGe10)}** *(Cap: ${fmtPct(pctCap16)})* | \`< 15% / < 1%\` | ${pctCap16 < 1 ? '✅ No Stalls' : '⚠️ Stall Risk'} |`);
+lines.push(`| **Avg First Active Predator Gen** | Gen 5.73 | Gen 5.82 | Gen 5.76 | **Gen ${fmtNum(avgFirstPredGen)}** *(${fmtPct((allPredCount / (totalGames * 2)) * 100)})* | \`Gen 4.5–5.6\` | ${avgFirstPredGen <= 5.6 ? '✅ Improved' : '⚠️ Watch'} |`);
+lines.push(`| **Biome WR Spread (Max − Min)** | 38.1pp *(72.5–34.4)* | 50.6pp *(68.9–18.3)* | 37.5pp *(69.2–31.7)* | **${biomeSpreadPct.toFixed(1)}pp** *(${fmtPct(topBiomeWrPct)}–${fmtPct(botBiomeWrPct)})* | \`≤ 20pp\` | ${biomeSpreadPct <= 22 ? '✅ Tight' : '⚠️ Watch'} |`);
+lines.push(`| **Phenomena vs. Creatures / Player** | *(untracked)* | 6.58 / 5.64 | 6.93 / 5.96 | **${fmtNum(avgPhenomenaPerPlayerGame)}** Phenom · **${fmtNum(avgCreaturesPerPlayerGame)}** Cr | \`≥ 6.0 & > Cr\` | ${avgPhenomenaPerPlayerGame >= 6.0 && avgPhenomenaPerPlayerGame > avgCreaturesPerPlayerGame ? '✅ Spell-Rich' : '⚠️ Watch'} |`);
 lines.push('');
 
 // Generation Histogram
@@ -361,23 +361,23 @@ lines.push('---');
 lines.push('');
 lines.push('## 2. 10-Biome Leaderboard (180 Games Each)');
 lines.push('');
-const v13BiomeWr: Record<string, number> = {
-  AQ_TIDAL_OASIS: 68.9,
-  AF_ALPINE_STEPPE: 63.3,
-  QU_ABYSSAL_TRENCH: 58.3,
-  AU_NOCTURNAL_DESERT: 57.8,
-  VA_SAVANNA: 56.4,
-  QF_POLAR_SEA: 56.4,
-  VQ_WETLAND: 51.9,
-  VF_BOREAL_TAIGA: 37.5,
-  FU_PERMAFROST_CAVERN: 31.1,
-  VU_UNDERSTORY: 18.3,
+const v131BiomeWr: Record<string, number> = {
+  AQ_TIDAL_OASIS: 69.2,
+  AF_ALPINE_STEPPE: 58.3,
+  QF_POLAR_SEA: 58.3,
+  QU_ABYSSAL_TRENCH: 58.1,
+  VA_SAVANNA: 53.6,
+  AU_NOCTURNAL_DESERT: 49.4,
+  VQ_WETLAND: 49.2,
+  VF_BOREAL_TAIGA: 36.1,
+  FU_PERMAFROST_CAVERN: 36.1,
+  VU_UNDERSTORY: 31.7,
 };
-lines.push('| Rank | Biome | Aspects | Record (W-L-D) | **v1.3.1 WR** | `v1.3` WR | Delta | Avg Gen | 1st Pred | Phenom / Cr |');
+lines.push('| Rank | Biome | Aspects | Record (W-L-D) | **v1.3.2 WR** | `v1.3.1` WR | Delta | Avg Gen | 1st Pred | Phenom / Cr |');
 lines.push('| :-: | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |');
 sortedBiomes.forEach((b, idx) => {
   const wr = ((b.wins + b.draws * 0.5) / b.games) * 100;
-  const prev = v13BiomeWr[b.id] ?? 50;
+  const prev = v131BiomeWr[b.id] ?? 50;
   const dWr = wr - prev;
   const predG = b.predActiveCount > 0 ? fmtNum(b.predActiveGenSum / b.predActiveCount) : '—';
   const flag = wr >= 60 ? ' 🔥' : wr <= 40 ? ' ❄️' : '';
@@ -390,14 +390,15 @@ lines.push('');
 // 3. 5-Aspect Rollup
 lines.push('---');
 lines.push('');
-lines.push('## 3. 5-Aspect Meta Rollup (`v1.2` → `v1.3` → `v1.3.1`)');
+lines.push('## 3. 5-Aspect Meta Rollup (`v1.2` → `v1.3` → `v1.3.1` → `v1.3.2`)');
 lines.push('');
 lines.push('> **Non-Mirror Aspect WR** excludes games where *both* players share that Aspect (pure head-to-head strength vs. the other 4 Aspects).');
 lines.push('');
 const v12AspectNmWr: Record<Aspect, number> = { V: 63.7, F: 50.0, A: 46.5, Q: 45.3, U: 44.5 };
 const v13AspectNmWr: Record<Aspect, number> = { A: 67.4, Q: 63.3, F: 45.6, U: 37.1, V: 36.6 };
-lines.push('| Aspect | `v1.2` NM | `v1.3` NM | **v1.3.1 Non-Mirror WR** | `v1.3→1.3.1` | Avg 1st Pred | Avg Pool B | Avg Above-Cap B | Avg Siphon B |');
-lines.push('| :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |');
+const v131AspectNmWr: Record<Aspect, number> = { Q: 63.0, A: 61.5, F: 45.8, U: 40.7, V: 39.0 };
+lines.push('| Aspect | `v1.2` NM | `v1.3` NM | `v1.3.1` NM | **v1.3.2 Non-Mirror WR** | `v1.3.1→1.3.2` | Avg 1st Pred | Avg Pool B | Avg Above-Cap B | Avg Siphon B |');
+lines.push('| :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |');
 const aspectNames: Record<Aspect, string> = {
   V: 'Verdant (`V`)',
   Q: 'Aquatic (`Q`)',
@@ -413,13 +414,14 @@ for (const asp of sortedAspects) {
   const nmWr = (s.nonMirrorWins / s.nonMirrorGames) * 100;
   const prev12 = v12AspectNmWr[asp];
   const prev13 = v13AspectNmWr[asp];
-  const dNm = nmWr - prev13;
+  const prev131 = v131AspectNmWr[asp];
+  const dNm = nmWr - prev131;
   const predG = s.predGenCount > 0 ? fmtNum(s.predGenSum / s.predGenCount) : '—';
   const poolAvg = s.sources.pool / s.rawGames;
   const aboveAvg = (s.sources.huntBounty + s.sources.gorge + s.sources.scavenge + s.sources.aboveCapEngine) / s.rawGames;
   const siphonAvg = (s.sources.steal + s.sources.interception) / s.rawGames;
   lines.push(
-    `| **${aspectNames[asp]}** | ${fmtPct(prev12)} | ${fmtPct(prev13)} | **${fmtPct(nmWr)}** | ${(dNm >= 0 ? '+' : '')}${dNm.toFixed(1)}% | Gen ${predG} | ${fmtNum(poolAvg)} | ${fmtNum(aboveAvg)} | ${fmtNum(siphonAvg)} |`
+    `| **${aspectNames[asp]}** | ${fmtPct(prev12)} | ${fmtPct(prev13)} | ${fmtPct(prev131)} | **${fmtPct(nmWr)}** | ${(dNm >= 0 ? '+' : '')}${dNm.toFixed(1)}% | Gen ${predG} | ${fmtNum(poolAvg)} | ${fmtNum(aboveAvg)} | ${fmtNum(siphonAvg)} |`
   );
 }
 lines.push('');
@@ -562,7 +564,7 @@ if (lowPlay.length === 0) {
 }
 lines.push('');
 
-const outPath = 'docs/council/CORE_SET_V131_SIMULATION_REPORT.md';
+const outPath = 'docs/council/CORE_SET_V132_SIMULATION_REPORT.md';
 writeFileSync(outPath, lines.join('\n'), 'utf-8');
 console.log(`Simulation complete: ${totalGames} games in ${(elapsedMs / 1000).toFixed(2)}s -> ${outPath}`);
 console.log(`P1 WR: ${fmtPct(p1WrPct)} | Avg Gen: ${fmtNum(avgGen)} (<=5: ${fmtPct(pctLe5)}, 5-6: ${fmtPct(pctGen5to6)}, 6-9: ${fmtPct(pct6to9)}, >=10: ${fmtPct(pctGe10)}) | 1st Pred Gen: ${fmtNum(avgFirstPredGen)}`);

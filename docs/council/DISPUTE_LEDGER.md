@@ -697,6 +697,32 @@ The initial 900-game `v1.3` simulation (`CORE_SET_V13_SIMULATION_REPORT.md`) val
 - **Biome Spread Tightened `-13.1pp` (`50.6pp → 37.5pp`):** `V+U` jumped `+13.4%` (`18.3% → 31.7%`), `F+U` jumped `+5.0%` (`31.1% → 36.1%`), `A+F` cooled `-5.0%` (`63.3% → 58.3%`), `A+U` settled at `49.4%`, `V+A` at `53.6%`, `V+Q` at `49.2%`.
 - **Remaining Follow-Up Signal for `v1.3.2`:** `Q` (`63.0%`) and `A` (`61.5%`) still sit above `55%` (driven by `A+Q` `69.2%`, high `Q` Pool+`Gorge` efficiency, and `A`'s `22.41B` Pool + `Scorched Charge`/`Riptide` Gen 2–3 tempo), while `V` (`39.0%`) and `U` (`40.7%`) are climbing cleanly and need one more targeted bump (`V` Above-Cap is still lowest at `1.78B`, `U` Pool is lowest at `20.44B`).
 
+---
+
+## [DL-020] `v1.3.2` Precision Pass (Exposed/Stressed Bounce Gate & Zero-Spillover Lifts)
+- **Phase:** Phase 3.5 — Post-`v1.3.1` 900-Game Precision Calibration
+- **Status:** `RESOLVED (Binding — Implemented & Simulated)`
+- **Parties Involved:** All 5 Aspect Advocates (`V`, `Q`, `U`, `A`, `F`) & Executive Design Director
+
+### 1. Issue & Stakes
+While `DL-019` (`v1.3.1`) tightened the 10-Biome spread by `-13.1pp` (`50.6pp → 37.5pp`) and cut low-play cards to `3/130`, two systemic bottlenecks remained:
+- **Aquatic (`63.0%`)** and **Arid (`61.5%`)** stayed above `60%` Non-Mirror WR (`A+Q Tidal Oasis` at `69.2%`), powered by uninteractive Home-bouncing (`Riptide`/`Flash Flood`/`Orca Matriarch`/`Blue Whale` bouncing Sheltered Healthy opposing Creatures at Home before they could ever act) and `Scorched Charge`'s free Impulse card advantage.
+- **Verdant (`39.0%`)**, **Umbral (`40.7%`)**, and the three non-`A/Q` pairings (`V+U 31.7%`, `V+F 36.1%`, `F+U 36.1%`) still lacked clean closing punch without inflating `A` or `Q`.
+
+### 2. Hermetic Round 1 Unanimity & Self-Calibrations
+- **5–0 Unanimous Universal Interactivity Trim:** All five Advocates independently converged on restricting **opposing unanchored Bounce** (`Riptide`, `Flash Flood`, `Orca Matriarch`, `Blue Whale`, `Calving Glacier`) so it can target opposing Creatures **only if `Exposed` (in a Niche or Currents) or `Stressed`** (plus `Invasive` Parasites; Friendly Home Recall stays legal). All five also backed removing `Scorched Charge`'s free Impulse draw.
+- **Aquatic (`Q`) & Arid (`A`) Self-Calibrations:** Aquatic trimmed `Leatherback Voyager` (`3F → 2F`, `3F + Gorge 1` solo); Arid trimmed `Pyroclastic Surge` (`Parch 2 → 1` Flora, keeping `+1B`/Stressed opposing Creature max `+3B`).
+- **Zero-Spillover Lifts (`V`, `U`, `V+F`, `V+U`, `F+U`):** Upgraded `Primeval Climax` (`4E`, `+2B` on 1 win / `+3B` on `≥2` wins while `≥4` Healthy Flora + contest `≥2` Niches), `Spore-Crown Stag` (`3F → 4F`, Compost pump `Exile 1` Discard → `+2F`), `Winter Timberline` (`3E → 2E`, Entwine `≥4` Healthy Flora **OR** Initiative), `Nurse Log` (Saprophytes docked here treat it as Stressed), `Mycorrhizal Bloom` (Mode 2 adds `+1B` if you win that Niche with `≥2` surviving Prey), and `Rime-Back Badger` (`Braced 1 → Braced 2`).
+
+### 3. Binding Executive Decision & Rationale
+Ratified the full 5–0 interactive package (`canBounceTarget` Exposed/Stressed rule + `Scorched Charge` trim + `Q`/`A` self-calibrations + zero-spillover `V`/`U`/`F` dual-biome lifts). Locking opposing Bounce behind `Exposed` or `Stressed` transforms Bounce from an uninteractive tempo lock on Sheltered Home setups into a genuine positioning mind-game (forcing players to decide when to commit vs. Shelter, and rewarding `Stress` setup).
+
+### 4. Verified 900-Game `v1.3.2` Results (`CORE_SET_V132_SIMULATION_REPORT.md`)
+- **Macro Health (All Green):** **P1 WR `48.3%`** (`48%–52%` band) · **Avg Gen `8.18`** (Med `8`, `94.2%` in `Gen 7–9`, `0.0%` Cap-16 stalls) · **1st Active Predator Gen `5.64`** · **Phenomena vs. Creatures:** **`6.89` Phenomena vs. `5.69` Creatures / player-game** · **Low-Play Watchlist:** down to **`2 / 130 cards`** (`98.5%` active Core Set!).
+- **Biome WR Spread Cut in Half (`37.5pp → 18.3pp` — Inside `≤20pp` Target!):** Every single Biome landed between **`41.9%`** and **`60.3%`** (`A+Q` cooled `69.2% → 52.8%`; `V+F` surged `36.1% → 48.1%`; `V+U` climbed `31.7% → 41.9%`; `F+U` climbed `36.1% → 45.8%`; `Q+F` settled at `48.6%`; `V+Q` at `48.1%`).
+- **4 of 5 Aspects Locked Inside `46.7%–49.6%` (`2.9pp` Band!):** `F` **`49.6%`** · `V` **`47.4%`** (`+8.4%`) · `Q` **`47.2%`** (`-15.8%`) · `U` **`46.7%`** (`+6.0%`) · `A` **`59.2%`** (`-2.3%`, down `-8.2pp` from `v1.3`'s `67.4%`, now the only Aspect slightly above `55%`, with `A+U Nocturnal Desert` at `60.3%` as the lone minor watch item).
+
+
 
 
 

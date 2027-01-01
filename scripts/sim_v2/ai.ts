@@ -1,5 +1,6 @@
 import { CARDS_V2 } from './cards';
 import {
+  canBounceTarget,
   canLingerWeather,
   canUnitCommit,
   countHealthyFlora,
@@ -193,7 +194,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
           const driftCandidate = p.board.find(
             u => getUnitKind(u) === 'Prey' && !isInvasive(u) && canUnitCommit(state, u) && !CARDS_V2[u.defId].keywords.includes('Ambush')
           );
-          const oppBounce = opp.board.find(u => getUnitKind(u) === 'Prey' && !isAnchored(state, u));
+          const oppBounce = opp.board.find(u => getUnitKind(u) === 'Prey' && canBounceTarget(state, u, pid));
           return {
             type: 'play_phenomenon',
             cardId: 'calving_glacier',
@@ -355,8 +356,8 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
-  // 3C. Spore-Crown Stag Pump (+2F for 2 Discard cards when contesting)
-  if (unlockedNiches.length > 0 && totalSharedDiscardCount(state) >= 2) {
+  // 3C. Spore-Crown Stag Pump (+2F for 1 Discard card when contesting — DL-020!)
+  if (unlockedNiches.length > 0 && totalSharedDiscardCount(state) >= 1) {
     const stag = p.board.find(
       u => u.defId === 'spore_crown_stag' && !u.abilityUsedThisGen && !u.stressed && !isUnitUnfed(state, u) && (!u.acclimating || u.location.kind === 'niche')
     );
@@ -540,16 +541,15 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
-  // 5E. Riptide (bounce strong or committed/buffed unanchored opposing Creature + Scout 1, Invasive, or rescue Stressed friendly Prey)
+  // 5E. Riptide (v1.3.2 DL-020: bounce Exposed/Stressed unanchored opposing Creature + Scout 1, Invasive, or rescue Stressed friendly Prey)
   const riptide = playable.find(x => x.cardId === 'riptide');
   if (riptide && canPayCard(state, pid, CARDS_V2['riptide'])) {
     const oppTargets = [
       ...opp.board.filter(
         u =>
-          isCreature(u) &&
           !isInvasive(u) &&
-          !isAnchored(state, u) &&
-          (CARDS_V2[u.defId].cost >= 2 || u.location.kind === 'niche' || u.tempForage > 0)
+          canBounceTarget(state, u, pid) &&
+          (CARDS_V2[u.defId].cost >= 2 || u.location.kind === 'niche' || u.tempForage > 0 || u.stressed)
       ),
       ...p.board.filter(u => isInvasive(u) && u.owner === oppPid),
     ].sort(
@@ -651,7 +651,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
   // 5I. Flash Flood (Pack III modal)
   const ff = playable.find(x => x.cardId === 'flash_flood');
   if (ff && canPayCard(state, pid, CARDS_V2['flash_flood'])) {
-    const oppBounce = opp.board.find(u => isCreature(u) && !isInvasive(u) && !isAnchored(state, u) && CARDS_V2[u.defId].cost >= 2);
+    const oppBounce = opp.board.find(u => !isInvasive(u) && canBounceTarget(state, u, pid) && CARDS_V2[u.defId].cost >= 2);
     const badWeather = (state.activeWeather && !isBeneficialWeatherFor(state, pid, state.activeWeather.defId)) || (state.forecastWeather && state.forecastWeather.owner !== pid);
     if (oppBounce || badWeather) {
       return {
@@ -1145,6 +1145,21 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
+  // 8D. Winter Timberline (v1.3.2 DL-020: 2E V+F closer; evaluate before wantsPassFirst so Boreal Taiga casts it!)
+  const wt = playable.find(x => x.cardId === 'winter_timberline');
+  if (wt && canPayCard(state, pid, CARDS_V2['winter_timberline']) && unlockedNiches.length > 0) {
+    const targetNiche =
+      unlockedNiches.find(
+        n => p.board.filter(u => getUnitKind(u) === 'Prey' && u.location.kind === 'niche' && u.location.nicheId === n.id).length >= 2
+      ) ??
+      unlockedNiches.find(n =>
+        p.board.some(u => getUnitKind(u) === 'Prey' && u.location.kind === 'niche' && u.location.nicheId === n.id)
+      );
+    if (targetNiche) {
+      return { type: 'play_phenomenon', cardId: 'winter_timberline', fromImpulse: wt.fromImpulse, mode: 1, nicheId: targetNiche.id };
+    }
+  }
+
   // Frigid Pass-First check: if we already committed our units & played our Flora/main threat and have Pass-First payoff, Pass First!
   const wantsPassFirst =
     state.firstPassedThisGen === null &&
@@ -1154,16 +1169,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       hasAdaptation(state, pid, 'hollow_permafrost'));
 
   if (!wantsPassFirst) {
-    // Combat pump Events (Winter Timberline, Dry-Season Brushfire, Hoarfrost Shell Mode 1, Mycorrhizal Bloom, Morning Dew Clear Skies)
-    const wt = playable.find(x => x.cardId === 'winter_timberline');
-    if (wt && canPayCard(state, pid, CARDS_V2['winter_timberline']) && unlockedNiches.length > 0) {
-      const targetNiche = unlockedNiches.find(n =>
-        p.board.some(u => getUnitKind(u) === 'Prey' && u.location.kind === 'niche' && u.location.nicheId === n.id)
-      );
-      if (targetNiche) {
-        return { type: 'play_phenomenon', cardId: 'winter_timberline', fromImpulse: wt.fromImpulse, mode: 1, nicheId: targetNiche.id };
-      }
-    }
+    // Combat pump Events (Dry-Season Brushfire, Hoarfrost Shell Mode 1, Mycorrhizal Bloom, Morning Dew Clear Skies)
 
     const dsb = playable.find(x => x.cardId === 'dry_season_brushfire');
     if (dsb && canPayCard(state, pid, CARDS_V2['dry_season_brushfire']) && unlockedNiches.length > 0) {

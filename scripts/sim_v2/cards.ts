@@ -151,7 +151,7 @@ const ALL_CARDS_LIST: CardDef[] = [
   phenom('high_tide', 'High Tide', 'Weather', ['Q'], 1, 2, ['Q']),
   flora('giant_kelp', 'Giant Kelp', ['Q'], 2, 1, ['Q'], 2, ['Q'], 1, 'STAR', ['entersExerted']),
   prey('cleaner_wrasse', 'Cleaner Wrasse', ['Q'], 2, 1, ['Q'], [['Q']], 0, ['Q'], 0, ['ShelterOnly']),
-  prey('leatherback_voyager', 'Leatherback Voyager', ['Q'], 2, 2, ['Q'], [['Q'], 'ANY'], 1, ['Q'], 3, ['Drift']),
+  prey('leatherback_voyager', 'Leatherback Voyager', ['Q'], 2, 2, ['Q'], [['Q'], 'ANY'], 1, ['Q'], 2, ['Drift']), // v1.3.2 DL-020: 3F -> 2F base (3F + Gorge 1 solo)!
   predator('orca_outrider', 'Orca Outrider', ['Q'], 2, 1, ['Q'], [['Q']], 1, ['Pack']),
   predator('hammerhead_shark', 'Hammerhead Shark', ['Q'], 2, 2, ['Q'], [['Q'], 'ANY'], 2, ['Drift', 'Nomadic']), // v1.3 3E -> 2E!
   phenom('tidal_surge', 'Tidal Surge', 'Event', ['Q'], 2, 2, ['Q']), // v1.3 Mode 3 always Draw 1 + Flush!
@@ -177,7 +177,7 @@ const ALL_CARDS_LIST: CardDef[] = [
   phenom('new_moon', 'New Moon', 'Weather', ['U'], 2, 2, ['U']),
   phenom('mycelial_network', 'Mycelial Network', 'Adaptation', ['U'], 2, 2, ['U']),
   flora('titan_corpse_flower', 'Titan Corpse-Flower', ['U'], 3, 2, ['U'], 2, 'MIX_UC', 1, ['U'], ['entersExerted']),
-  prey('spore_crown_stag', 'Spore-Crown Stag', ['U'], 3, 3, ['U'], [['U'], 'ANY'], 1, ['U'], 3, ['Perish']),
+  prey('spore_crown_stag', 'Spore-Crown Stag', ['U'], 3, 3, ['U'], [['U'], 'ANY'], 1, ['U'], 4, ['Perish']), // v1.3.2 DL-020: 3F -> 4F, Exile 1 for +2F!
   predator('nocturne_shrike', 'Nocturne Shrike', ['U'], 3, 4, ['U', 'U'], [['U'], 'ANY'], 4, ['Ambush']),
   phenom('reapers_toll', "Reaper's Toll", 'Event', ['U'], 3, 4, ['U', 'U']), // v1.3 3E -> 4E, keeps Steal 1B!
   phenom('compost_necromancy', 'Compost Necromancy', 'Event', ['U'], 3, 4, ['U', 'U']), // v1.3 4E: reanimate Creature from EITHER Discard into open sockets (Acclimating)!
@@ -246,12 +246,12 @@ const ALL_CARDS_LIST: CardDef[] = [
   flora('taiga_larch', 'Taiga Larch', ['V', 'F'], 1, 0, [], 1, ['V', 'F'], 1, ['V', 'F'], ['entersExerted']),
   prey('boreal_moose', 'Boreal Moose', ['V', 'F'], 2, 2, ['V', 'F'], [['V', 'F'], 'ANY'], 1, ['V', 'F'], 3, ['Braced 1']), // v1.3.1 DL-019: relaxed 1(V/F)+1◇!
   predator('taiga_wolverine', 'Taiga Wolverine', ['V', 'F'], 2, 2, ['V', 'F'], [['V', 'F'], 'ANY'], 2, ['Pack'], 1), // v1.3.1 DL-019: 3E->2E & 1(V/F)+1◇!
-  phenom('winter_timberline', 'Winter Timberline', 'Event', ['V', 'F'], 3, 3, ['V', 'F']),
+  phenom('winter_timberline', 'Winter Timberline', 'Event', ['V', 'F'], 3, 2, ['V', 'F']), // v1.3.2 DL-020: 3E->2E & Entwine >=4 Flora OR Init!
 
   // V+U Mycelial Understory
-  flora('nurse_log', 'Nurse Log', ['V', 'U'], 1, 0, [], 1, ['V', 'U'], 1, ['V', 'U'], ['entersExerted']),
+  flora('nurse_log', 'Nurse Log', ['V', 'U'], 1, 0, [], 1, ['V', 'U'], 1, ['V', 'U'], ['entersExerted']), // v1.3.2 DL-020: Saprophytes treat as Stressed!
   prey('truffle_boar', 'Truffle Boar', ['V', 'U'], 2, 2, ['V', 'U'], [['V'], ['U']], 1, ['V', 'U'], 3, ['Displace', 'Perish']),
-  phenom('mycorrhizal_bloom', 'Mycorrhizal Bloom', 'Event', ['V', 'U'], 2, 2, ['V', 'U']), // v1.3.1 DL-019: Mode 1 direct Flora flip; Mode 2 exile 1 -> +1F + Draw 1!
+  phenom('mycorrhizal_bloom', 'Mycorrhizal Bloom', 'Event', ['V', 'U'], 2, 2, ['V', 'U']), // v1.3.2 DL-020: Mode 2 adds +1B on Niche win w/ >=2 surviving Prey!
   predator('clouded_leopard', 'Clouded Leopard', ['V', 'U'], 3, 3, ['V', 'U'], [['V'], ['U']], 2, ['Ambush', 'Pack']),
 
   // A+Q Tidal Oasis
@@ -286,7 +286,7 @@ const ALL_CARDS_LIST: CardDef[] = [
 
   // F+U Permafrost Cavern
   flora('glacier_cave_moss', 'Glacier-Cave Moss', ['F', 'U'], 1, 0, [], 1, ['F', 'U'], 1, ['F', 'U'], ['entersExerted']),
-  prey('rime_back_badger', 'Rime-Back Badger', ['F', 'U'], 2, 2, ['F', 'U'], [['F', 'U'], 'ANY'], 1, ['F', 'U'], 3, ['Braced 1', 'Displace', 'Saprophyte']), // v1.3.1 DL-019: relaxed 1(F/U)+1◇!
+  prey('rime_back_badger', 'Rime-Back Badger', ['F', 'U'], 2, 2, ['F', 'U'], [['F', 'U'], 'ANY'], 1, ['F', 'U'], 3, ['Braced 2', 'Displace', 'Saprophyte']), // v1.3.2 DL-020: Braced 1->2!
   phenom('hollow_permafrost', 'Hollow Permafrost', 'Adaptation', ['F', 'U'], 2, 2, ['F', 'U']),
   predator('permafrost_cave_lion', 'Permafrost Cave-Lion', ['F', 'U'], 3, 3, ['F', 'U'], [['F', 'U'], 'ANY'], 4, ['Ambush', 'Saprophyte']), // v1.3.1 DL-019: 4E->3E (1F+1U+1) & 1(F/U)+1◇!
 ];

@@ -4,6 +4,7 @@ import { ALL_CARD_IDS, CARDS_V2 } from './cards';
 import { BIOME_DECKS, validateDecks } from './decks';
 import {
   applyAction,
+  canBounceTarget,
   computeNichePoolSplit,
   createSimGame,
   findHostAssignment,
@@ -491,10 +492,10 @@ describe('Core Set 130-Card v1.3 Simulation Sanity Suite', () => {
     // 3B pool, 4F vs 3F -> margin 1 (p1:1), rem 2 -> p1+1 (2), p2+1 (1). Plus +1B Scorched Charge = 3B total for p1!
     expect(p1.biomass).toBe(3);
     expect(g.players.p2.biomass).toBe(1);
-    // Gen 3 Evolution Dawn Draw: base 3 (1 guaranteed + 2 draws) + 1 Scorched Charge Impulse bonus = 4 cards in hand!
+    // Gen 3 Evolution Dawn Draw: base 3 (1 guaranteed + 2 draws); DL-020 removed Scorched Charge's free Impulse draw!
     expect(g.generation).toBe(3);
     expect(p1.epoch).toBe(2);
-    expect(p1.hand.length).toBe(4);
+    expect(p1.hand.length).toBe(3);
   });
 
   test('v1.3 Pack III Haymakers: Blue Whale Tidal Wave, Compost Necromancy, and Overgrowth Cataclysm', () => {
@@ -722,6 +723,88 @@ describe('Core Set 130-Card v1.3 Simulation Sanity Suite', () => {
     expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'reapers_toll', targetUid: 'p2_elk' })).toBe(true);
     expect(p2.board.some(u => u.uid === 'p2_elk')).toBe(true); // Survived because shared discard had <2 cards!
     expect(p1.biomass).toBe(0);
+  });
+
+  test('v1.3.2 DL-020 precision levers: Exposed/Stressed bounce gate, Friendly Recall, and Mycorrhizal Bloom Mode 2 +1B', () => {
+    const g = createSimGame(BIOME_DECKS[1], BIOME_DECKS[3], 901);
+    const p1 = g.players.p1;
+    const p2 = g.players.p2;
+    const nicheId = 'n_dl20';
+    g.activeNiches = [
+      {
+        id: nicheId,
+        name: 'Test Niche',
+        biomassPool: 4,
+        bounty: 'none',
+        forageSlotClaimer: null,
+        threatSlotClaimer: null,
+        forageSlotFrozen: false,
+        threatSlotFrozen: false,
+        sealed: false,
+      },
+    ];
+
+    const mkUnit = (uid: string, defId: string, owner: 'p1' | 'p2', loc: { kind: 'home' } | { kind: 'niche'; nicheId: string }) => ({
+      uid,
+      defId,
+      owner,
+      boardOwner: owner,
+      hostUids: [],
+      stressed: false,
+      duskStressedSkipNextDawn: false,
+      exerted: false,
+      parched: false,
+      frozenThisGen: false,
+      acclimating: false,
+      hiddenAmbush: false,
+      tempForage: 0,
+      tempThreat: 0,
+      tempClashThreat: 0,
+      tempBraced: 0,
+      tempDrift: false,
+      tempNomadic: false,
+      tempClashStress: false,
+      migratedThisGen: false,
+      abilityUsedThisGen: false,
+      location: loc,
+    });
+
+    const p2Home = mkUnit('p2_home_elk', 'woodland_elk', 'p2', { kind: 'home' });
+    const p2Exposed = mkUnit('p2_niche_elk', 'woodland_elk', 'p2', { kind: 'niche', nicheId });
+    const p1Home = mkUnit('p1_home_elk', 'woodland_elk', 'p1', { kind: 'home' });
+    p1.board = [p1Home];
+    p2.board = [p2Home, p2Exposed];
+
+    // 1. Sheltered Healthy opposing Prey at Home cannot be bounced; Exposed opposing Prey & Friendly Home Recall are legal!
+    expect(canBounceTarget(g, p2Home, 'p1')).toBe(false);
+    expect(canBounceTarget(g, p2Exposed, 'p1')).toBe(true);
+    expect(canBounceTarget(g, p1Home, 'p1')).toBe(true);
+
+    p1.hand = ['riptide', 'riptide', 'riptide'];
+    p1.floatingEnergy = { V: 0, Q: 9, U: 0, A: 0, F: 0, C: 0 };
+    // Casting Riptide on Sheltered Healthy Home opponent leaves it untouched on board!
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'riptide', targetUid: 'p2_home_elk' })).toBe(true);
+    expect(p2.board.some(u => u.uid === 'p2_home_elk')).toBe(true);
+    // Casting Riptide on Exposed opposing Prey succeeds!
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'riptide', targetUid: 'p2_niche_elk' })).toBe(true);
+    expect(p2.board.some(u => u.uid === 'p2_niche_elk')).toBe(false);
+    // Friendly Recall at Home still succeeds!
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'riptide', targetUid: 'p1_home_elk' })).toBe(true);
+    expect(p1.board.some(u => u.uid === 'p1_home_elk')).toBe(false);
+
+    // 2. Mycorrhizal Bloom Mode 2 (+1B if you win that Niche with >=2 surviving Prey)
+    p1.board = [
+      mkUnit('p1_f1', 'canopy_finch', 'p1', { kind: 'niche', nicheId }),
+      mkUnit('p1_f2', 'canopy_finch', 'p1', { kind: 'niche', nicheId }),
+    ];
+    p2.board = [];
+    p1.hand = ['mycorrhizal_bloom'];
+    p1.floatingEnergy = { V: 2, Q: 0, U: 2, A: 0, F: 0, C: 0 };
+    p1.biomass = 0;
+    expect(applyAction(g, 'p1', { type: 'play_phenomenon', cardId: 'mycorrhizal_bloom', nicheId, mode: 2 })).toBe(true);
+    resolveDusk(g, assignDriftHeuristic);
+    // Uncontested 4B pool + 1B Mycorrhizal Bloom Mode 2 bonus = 5B!
+    expect(p1.biomass).toBe(5);
   });
 
   test('10 full smoke games across all 10 Biomes complete cleanly without errors', () => {

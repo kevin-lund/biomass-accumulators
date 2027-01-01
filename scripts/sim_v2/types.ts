@@ -165,8 +165,10 @@ export interface PlayerState {
   whalesFallInterceptionPending: boolean;
   /** Crucible Grit / Scorched Charge exiled top-card playable this Gen */
   impulseCardId: string | null;
-  /** Scorched Charge tagged Prey uids this Gen (wins Niche -> +1B + Impulse 1) */
+  /** Scorched Charge tagged Prey uids this Gen (wins Niche -> +1B) */
   scorchedChargeUids: string[];
+  /** Mycorrhizal Bloom Mode 2 tagged Niche ids this Gen (wins Niche with >=2 surviving Prey -> +1B) */
+  mycorrhizalBloomNicheIds: string[];
   /** Flash Flood Swift-replayable Prey card id in hand */
   swiftReplayCardId: string | null;
   /** Gemsbok Charger Perish: all friendly Predators +1T this Gen */

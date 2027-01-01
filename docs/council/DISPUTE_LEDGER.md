@@ -24,7 +24,8 @@ Every logged dispute uses four sections: **(1) Issue & Stakes**, **(2) Initial P
 | **[DL-007a–g](#dl-007-core-rules--edge-case-clarifications-bundle-7-interlocking-engine-rules)** | Phase 0 Core Rules & Edge-Case Bundle (7 Interlocking Engine Rules) | `GDD.md §2–7`, `ASPECT_PIE.md §3` | **APPROVE** *(5–0 / Amended)* | `RATIFIED (v1.1)` |
 | **[DL-008](#dl-008-death-trigger--displace-pivot-repeal-universal-fodder-death-post-dock-displace-pie-split--keyword-pick)** | Repeal Universal `Fodder` Death, `Displace` = Death (Post-Dock), Zero-`Displace` Umbral, & `Perish` (3-Aspect Cut) | `GDD.md §1–3, §5`, `ASPECT_PIE.md §1, §3–4` | **APPROVE** *(Amended: `Perish`, `U`/`Q`/`A` only)* | `RATIFIED (v1.1)` |
 | **[DL-010](#dl-010-verdant-contested-revisions-timber-wolf-cleanse-trim-silverback-guardian--canopy-shelter-scope)** | Codify `Canopy Shelter` Scope (Weather Stress & Forage Penalties Only) & Immediate Constructed Niche Collapse | `GDD.md §5`, `ASPECT_PIE.md §2, §3.1` | **APPROVE** *(5–0 Converged)* | Awaiting Kevin |
-| **[DL-013](#dl-013-aquatic--frigid-revisions--vocabulary-escalations-pelagic-mastery-cleaner-wrasse-boreal-spruce-polar-vortex--scout-x)** | Formalize **`Scout X`** Utility Action Verb (Keep `Mill` & `Impulse` Plain Text) | `GDD.md §2` | **APPROVE** *(5 Cards; Clears 3-Card Bar)* | Awaiting Kevin |
+| **[DL-013](#dl-013-aquatic--frigid-revisions--vocabulary-escalations-pelagic-mastery-cleaner-wrasse-boreal-spruce-polar-vortex--scout-x)** | Formalize **`Scout X`** Utility Action Verb (Keep `<3`-Card Verbs Plain Text; `0` `Mill` Cards Left) | `GDD.md §2` | **APPROVE** *(13 Cards Across Core Set)* | Awaiting Kevin |
+| **[DL-016](#dl-016-global-non-stacking-step-2-ward-cap--phase-2-co-design-synthesis)** | Codify **Global Non-Stacking Step-2 Ward** (*"only your highest Ward in a Niche applies"*) | `GDD.md §6`, `ASPECT_PIE.md §3.1` | **APPROVE** *(Symmetrical w/ Glacial Dominance)* | Awaiting Kevin |
 
 ---
 
@@ -504,6 +505,71 @@ A candid 6-respondent `1–5` Post-Lock Council Survey (`PHASE1_COUNCIL_SURVEY.m
   - **Verdant (`V`):** Strength `3.67 → ~3.0` · Broken Worry `3.00 → ~2.0`
 - **Standing Precedent (`P1-06`):** *`Swift` Predators cap at `+2B` total Above-Cap inclusive of Hunt Bounty (`Martial Eagle`); repeatable Adaptation recursion returns to top-of-Draw-Pile (`Mycelial Network`); `"Mill"` is eliminated from the Mono Core Set; sequential-Niche non-stacking Adaptations resolve at **End of Dusk** (`Pelagic Mastery`); `Linger` triggers belong in Daylight (`Permafrost Reign`); Pack III permanent `Steal 1` execution Events price at `3E` (`Reaper's Toll`).*
 - **Human Designer Escalation:** None — binding card-level tuning inside `P0-01`–`P1-05` guardrails (updated cleanly in `PHASE1_EXECUTIVE_BRIEF.md` for Kevin's Checkpoint #2 review).
+
+---
+
+## [DL-015] 10-Biome Pack I Dual-Fixing Flora Standard & `Tidal Estuary` Differentiation
+- **Phase:** Phase 2 — Round 4 Final Adjudication
+- **Status:** `RESOLVED (Binding)`
+- **Parties Involved:** All 5 Aspect Advocates (`V`, `Q`, `U`, `A`, `F`) & Executive Design Director
+
+### 1. Issue & Stakes
+Phase 2 Round 1 drafts produced three inconsistent tiers of Pack I Dual-Fixing Flora across the 10 Biomes:
+- **Vanilla `0E entersExerted` (`+1X/+1Y`, `1 X/Y` Socket):** `Umbrella Acacia` (`V+A`), `Taiga Larch` (`V+F`), `Steppe Feathergrass` (`A+F`), `Night-Blooming Cereus` (`A+U`), `Glacier-Cave Moss` (`F+U`).
+- **Micro-Perk `0E entersExerted`:** `Nurse Log` (`V+U`, Saprophyte), `Hydrothermal Vent` (`Q+U`, Saprophyte), `Oasis Date Palm` (`A+Q`, `Weathered`), `Glacial Kelp` (`Q+F`, `Weathered`).
+- **Pack I `Abundant`:** `Mangrove Roots` (`V+Q`, `0E`, `entersExerted`, `+1C`, `1V+1Q` `Abundant`).
+
+Meanwhile, Aquatic raised a razor-sharp structural observation: because locked mono-`Q` **`Tidal Estuary`** (`POOL_AQUATIC.md #2`) is `0E, entersExerted, +1★ Energy, 1★ Socket`, a vanilla `0E, entersExerted, +1Q/+1X, 1(Q/X)` Dual Flora in the 4 Aquatic Biomes (`V+Q`, `A+Q`, `Q+F`, `Q+U`) would be functionally identical to (or narrower than) `Tidal Estuary`!
+
+### 2. Initial Positions
+- **Verdant, Umbral, Arid, Frigid (4-to-1 Consensus):** All four Advocates independently converged on **10-for-10 clean vanilla `0E, entersExerted, Exert: +1X or +1Y, Provides 1(X/Y) Food Socket`** across every Biome—stripping Pack I `Abundant` off `Mangrove Roots` (blocking `V+Q` double Pack I `Abundant`), stripping `Weathered` off `Oasis Date Palm`/`Glacial Kelp`, and stripping Saprophyte off `Nurse Log`/`Hydrothermal Vent` to keep Opening-7 parsing instant and protect mono staples (`Banyan Sapling`, `Rot-Vein Shelf`, `Permafrost Lichen`, `Saguaro Sentinel`).
+- **Aquatic (`Q`):** Endorsed removing Pack I `Abundant` from `Mangrove Roots`, harmonized its Biomes to the 4-way vanilla baseline in Round 3, and flagged the `Tidal Estuary` overlap for Executive adjudication.
+
+### 3. How the Debate Iterated
+- Examining Aquatic's two Pack I mono Flora side-by-side revealed an essential subtlety:
+  - `#1 Kelp Bed` is **`0E · Ready · +1Q Energy · 1★ Universal Socket`**.
+  - `#2 Tidal Estuary` is **`0E · entersExerted · +1★ Universal Energy · 1★ Universal Socket`**.
+- Changing `Tidal Estuary` to `0E, entersExerted, +1Q, 1★` would make it **strictly worse than Ready `Kelp Bed`**! Conversely, refining `Tidal Estuary` to **`0E · entersExerted · +1★ Universal Energy · 1Q Socket`** creates a crystal-clear, zero-redundancy 3-card fixing triad in every Aquatic Biome:
+  1. **`Kelp Bed` (Mono-`Q`):** Ready tempo + **`1★` Universal Socket** (`+1Q` Energy).
+  2. **`Tidal Estuary` (Mono-`Q`):** `entersExerted` + **`+1★` Universal Energy** (`1Q` Socket) — fixes double-pipped partner spells (`2V`/`2A`/`2F`/`2U`) across all 4 Aquatic Biomes!
+  3. **Biome Dual Flora (`Mangrove Roots`, `Oasis Date Palm`, `Glacial Kelp`, `Hydrothermal Vent`):** `entersExerted` + **BOTH `+1Q/+1X` Energy AND `1(Q/X)` Socket** on one card!
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding):**
+  1. **LOCK the 10-Biome Pack I Dual-Fixing Flora Standard:** All 10 Biome Pack I Flora are pure, zero-bloat **`0E · entersExerted · Exert: +1X or +1Y · Provides 1(X/Y) Food Socket`** (`Umbrella Acacia`, `Mangrove Roots`, `Taiga Larch`, `Nurse Log`, `Oasis Date Palm`, `Steppe Feathergrass`, `Night-Blooming Cereus`, `Glacial Kelp`, `Hydrothermal Vent`, `Glacier-Cave Moss`).
+  2. **Final Surgical Patch (`POOL_AQUATIC.md #2 Tidal Estuary`):** Refine `Tidal Estuary` from `Provides 1★` → **`Provides 1Q`** (`0E · entersExerted · Exert: Add +1 Energy of any Aspect (+1★) · Provides 1Q Food Socket`).
+- **Rationale:** Preserves 10-for-10 Opening-7 simplicity, protects every mono Pack I staple (`Banyan Sapling`, `Rot-Vein Shelf`, `Permafrost Lichen`, `Saguaro Sentinel`, `Kelp Bed`), keeps `3` mono-`Q` `1★` Socket cards (`Kelp Bed`, `Giant Kelp`, `Krill Swarm`) plus `Tidal Estuary`'s exclusive `+1★` Omni-Energy, AND makes every single one of the 10 Dual-Aspect Pack I Flora the **sole card in its 36-card Biome pool that fixes BOTH partner Energy and partner Sockets on one Flora**!
+- **Standing Precedent (`P2-01`):** *Every Biome's Pack I Dual-Fixing Flora is strictly `0E, entersExerted, +1X/+1Y Energy, 1(X/Y) Food Socket` (zero extra Pack I keywords or `Abundant`); `Tidal Estuary` owns mono-`Q` Omni-Energy (`+1★, 1Q Socket`) while `Kelp Bed` owns Ready Omni-Socket (`+1Q, 1★ Socket`).*
+- **Human Designer Escalation:** None — binding card-level harmonization (`1` tiny final patch listed in `CORE_SET_120_EXECUTIVE_BRIEF.md`).
+
+---
+
+## [DL-016] Global Non-Stacking Step-2 Ward Cap & Phase 2 Co-Design Synthesis
+- **Phase:** Phase 2 — Round 4 Final Adjudication
+- **Status:** `RESOLVED (Binding — Card Set) / ESCALATED (GDD.md §6 Non-Stacking Ward Rule)`
+- **Parties Involved:** All 5 Aspect Advocates (`V`, `Q`, `U`, `A`, `F`) & Executive Design Director
+
+### 1. Issue & Stakes
+Phase 2 Partner Co-Design Reviews across all 10 Biomes uncovered one subtle core-engine stacking risk (`Taiga Wolverine` `Pack` + `Ward 1` paired with `Silverback Guardian` `1T / Ward 3` = **`Ward 4` / `7T` absorbed**, breaching `P0-01`'s Pack III `Ward 3` ceiling!) alongside seven super instructive cross-Biome mechanical, timing, and species-uniqueness catches.
+
+### 2. Initial Positions & 3. How the Debate Iterated (Phase 2 Co-Design Highlights)
+Every single Partner Review catch was resolved consensually by Round 3:
+1. **Non-Stacking Ward (`V+F` `Taiga Wolverine` — Caught by `V`):** Verdant flagged `Taiga Wolverine` (`Ward 1`, `Pack`) + `Silverback Guardian` (`Ward 3`) stacking to `Ward 4`, proposing *"only your highest Ward in a Niche applies."* Frigid adopted it immediately—keeping `Taiga Wolverine` intact alongside `Timber Wolf`/`Arctic Wolf` while preserving `P0-01`'s `Ward 3` cap!
+2. **Duplicate Crocodiles & Step-2/Step-3 Dusk-Recall Bug (`V+Q` `Giant River Otter` & `A+Q` `Wadi Monitor` — Caught by `V`, `Q`, `A`):** Both `V+Q` (*Estuary Crocodile*) and `A+Q` (*Oasis Crocodile*) drafted crocodiles. Renamed cleanly to **`Giant River Otter`** (`V+Q`, raised `3E → 4E` for Pack III Apex parity and authentic `Pack` biology!) and **`Wadi Monitor`** (`A+Q`), AND Arid caught a real `GDD.md §6` bug on `Wadi Monitor` (your own Prey in the Niche where Monitor Overwhelms takes `0` Scare and would be pulled out of Step 3 Harvest!). Moving the optional Recall to **End of Dusk** targeting any unanchored friendly Prey fixed it cleanly.
+3. **`V+U` `Clouded Leopard` (`2T`) & `Mycorrhizal Bloom` — Caught by `U`:** Trimming `Clouded Leopard` to `3E · 2T · Ambush · Pack` protected Umbral's `3E` `3T` `Trapdoor Huntsman` while preserving the `3E` `Ambush` poker band; cutting Cleanse from `Mycorrhizal Bloom` (and from `V+A` `Dry-Season Brushfire`, plus gating `Brushfire`'s Clear-Skies draw on `≥4` Healthy Flora) kept Cleanse density disciplined across all Verdant Biomes.
+4. **`Q+U` `Whale Fall` (`3E`) & `Abyssal Anglerfish` Timing — Caught by `U`:** Raised `Whale Fall` from `2E → 3E` and cut tacked-on Cleanse; clarified `Abyssal Anglerfish`'s simultaneous Dusk `Drift`/`Ambush` phrasing (*"if a friendly Creature was committed to Currents (`Drift`) this Generation"*).
+5. **`A+U` `Horned Sand-Viper` (`2T → 3T` Weather) & `Scorched Mycelium` (`3E`) — Caught by `A`:** Dropped `Horned Sand-Viper` to `2T` (`+1T` Storm-Parasite in Active Weather) + `3`-Compost kill (protecting `Trapdoor Huntsman`), and raised `Scorched Mycelium` to `3E` with a unified finite `2`-Compost + Flora-Stress cost (eliminating free infinite `+1E/Gen` ramp!).
+6. **`F+U` `Hollow Permafrost` (Dusk), `Permafrost Cave-Lion` (`4T`), & `Rime-Back Badger` — Caught by `F`:** Shifted `Hollow Permafrost` to **At Dusk** (`Winter Reserve` parity so opponents get full Daylight to Cleanse/Recall!), dropped `Permafrost Cave-Lion`'s free `+1T` Saprophyte pump (keeping `4T` base, `5T` earned via `Hollow Permafrost`), and stripped `Rime-Back Badger`'s hidden `Bank +1E` ramp.
+7. **`Q+F` `Leopard Seal` (`1E` Sky Cost) & `Calving Glacier` + `A+F` `Altai Ibex` (`3F/B2`) + `A+Q` `Flash Flood` (Prey-Only `Swift`) — Caught by `Q`, `F`, `A`:** Added honest `1E` cost to `Leopard Seal`'s repeatable `Flush`/`Linger`, trimmed `Calving Glacier` bloat, swapped `Altai Ibex`'s trigger from `4F/B1 → 3F/B2` (`P0-03` spotless!), and scoped `Flash Flood` Mode 2 `Swift` replay strictly to **Prey only** (blocking double-ETB `Swift` `Orca Matriarch`).
+
+### 4. Executive Decision, Rationale & Standing Precedent
+- **Decision (Binding + Escalate Global Non-Stacking Ward to Kevin):**
+  1. **APPROVE all 40 finalized Dual-Aspect Biome Cards** (100% compliant with `P0-01`–`P1-06`, zero `Drift + Ambush`, zero `Perish` in `V+F`, zero `Braced + Weathered` Prey, zero Adaptation Hard Ban violations, and **120/120 unique card names & distinct species**!).
+  2. **LOCK & Escalate Global Non-Stacking Step-2 Ward (`GDD.md §6`, `ASPECT_PIE.md §3.1`):** *"Only your highest **Ward** value in a Niche applies."*
+- **Rationale:** Symmetrical with non-stacking *Glacial Dominance* (`P1-05`), enforces `P0-01`'s `Ward 3` ceiling globally across all current and future `Pack` + Ward combinations, and celebrates a remarkably collaborative 10-Biome co-design round that solved every single Phase 1.5 Survey Biome callout (`Q+F`, `V+F`, `F+U` elevated; `V+A`, `A+U`, `V+U` kept grounded!).
+- **Standing Precedent (`P2-02`):** *Step-2 Ward is globally non-stacking (only your highest Ward in a Niche applies); all 40 Dual-Aspect Biome signposts are locked alongside the 80 Mono Core cards as the canonical 120-Card Core Set.*
+- **Human Designer Escalation:** **YES — Recommend Kevin codify the 1-line Non-Stacking Ward rule in `GDD.md §6` (alongside Phase 1's 3 micro-clarifications).**
+
 
 
 

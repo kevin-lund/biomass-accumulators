@@ -12,7 +12,7 @@
 | # | Card Name | Pack | Kind | Cost | Sockets Req → Prov | Stats | Keywords | Role |
 | :-: | :--- | :-: | :--- | :--- | :--- | :-: | :--- | :--- |
 | 1 | **Kelp Bed** | I | Flora | `0E` | `—` → `1★` | `+1Q` | *(Ready)* | Pack I Omni-Socket Workhorse |
-| 2 | **Tidal Estuary** | I | Flora | `0E` | `—` → `1★` | `+1★` | `entersExerted` | Dual-Aspect Energy + Socket Fixer |
+| 2 | **Tidal Estuary** | I | Flora | `0E` | `—` → `1Q` | `+1★` | `entersExerted` | Omni-Energy Fixer (`DL-015`) |
 | 3 | **Krill Swarm** | I | Prey | `1E (1Q)` | `1Q + 1◇` → `1★` | `2F` | `Perish` | Trophic Feeder & Omni Pred Host |
 | 4 | **Reef Manta** | I | Prey | `2E (1Q+1◇)` | `1Q + 1◇` → `1Q` | `2F` *(3F solo)* | `Nomadic` | Pack I Solo Anchor & `Parch` Dodger |
 | 5 | **Riptide** | I | Event | `2E (1Q+1◇)` | `—` | `—` | *(Unanchored)* | Unanchored Bounce / Friendly Recall |
@@ -52,14 +52,14 @@
 
 ---
 
-#### 2. **Tidal Estuary**
+#### 2. **Tidal Estuary** *(Harmonized per Executive DL-015)*
 - **Pack:** Pack I | **Kind:** Flora | **Cost:** `0E`
-- **Sockets Req → Prov:** None → **`1★`** *(Omni-Water Food Socket)*
+- **Sockets Req → Prov:** None → **`1Q`**
 - **Stats:** **`entersExerted`** · **Exert:** `+1` Energy of any Aspect (`+1★`)
 - **Keywords:** `entersExerted`
 - **Rules Text:**
-  > Enters **Exerted**. **Exert:** Add `+1` Energy of any Aspect. Provides **`1★`** *(1 Universal Food Socket)*.
-- **Design Intent & 4-Biome Fit:** *"All life needs water."* Enters Exerted per `P0-05` so it never accelerates Gen 1 plays, then permanently fixes both Energy pips and Food Sockets for double-pipped Pack II–III cards across `Q+F`, `Q+U`, `V+Q`, and `A+Q`. Creates a crisp Gen 1 sequencing choice against *Kelp Bed*.
+  > Enters **Exerted**. **Exert:** Add `+1` Energy of any Aspect (`+1★`). Provides **`1Q`**.
+- **Design Intent & 4-Biome Fit:** *"All life needs water."* Completes the zero-redundancy 3-card Aquatic fixing triad (`DL-015`): *Kelp Bed* (Ready `1★` Socket + `+1Q` Energy), *Tidal Estuary* (`entersExerted` `+1★` Omni-Energy + `1Q` Socket), and each Aquatic Biome's Dual Flora (`entersExerted` `+1Q/+1X` Energy + `1Q/1X` Socket). Permanently fixes double-pipped Pack II–III Energy costs across `Q+F`, `Q+U`, `V+Q`, and `A+Q`.
 
 ---
 

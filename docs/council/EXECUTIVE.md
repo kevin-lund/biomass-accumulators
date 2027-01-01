@@ -154,6 +154,24 @@ Reading `GDD.md` and `ASPECT_PIE.md` from first principles already surfaces **fi
 - **`P1-05` — Non-Stacking Above-Cap Hygiene, Home↔Currents `Drift` & `Scout X` (`DL-013`, Binding + Escalated):** Above-Cap Adaptation/Weather combos must explicitly non-stack (`Glacial Dominance` highest-only `≤+2B/Gen`; `Pelagic Mastery` `≤+2` total `Gorge`/Gen). `Drift` movement operates strictly **Home↔Currents** (zero retroactive take-backs out of committed Niches). **`Scout X`** *(look at top `X` cards of Draw Pile, put any on bottom and rest on top in any order)* is escalated for `GDD.md §2` formalization (4 Aquatic cards); `<3`-card verbs stay clean plain text.
 - **`P1-06` — Phase 1.5 Survey Tuning Guardrails (`DL-014`, Binding):** (a) `Swift` Apex Predators cap at `+2B` total Above-Cap inclusive of Hunt Bounty (`Martial Eagle` `+1B` Overwhelm + `+1B` Bounty; `Caracal Striker` Overwhelm → Rummage); (b) Repeatable Adaptation recursion charges real Energy (`1U`) and returns to **top of Draw Pile** (`Mycelial Network`), never straight to hand; (c) `"Mill"` micro-subsystem is eliminated from the Mono Core Set; (d) Sequential-Niche non-stacking bonus Adaptations resolve at **End of Dusk** (`Pelagic Mastery`); (e) **`Linger`** triggers fire strictly during **Daylight** (`Permafrost Reign` Hard Pass first); (f) Pack III execution + permanent `Steal 1` Events price at **`3E`** (`Reaper's Toll`).
 
+### Phase 2 Standing Precedents *(Locked 40-Card Dual-Aspect Biome Suite — 120-Card Master Core Set)*
+- **`P2-01` — 10-Biome Pack I Dual-Fixing Flora Standard & `Tidal Estuary` (`DL-015`, Binding):** Every Biome's Pack I Dual-Fixing Flora is strictly **`0E, entersExerted, Exert: +1X or +1Y, Provides 1(X/Y) Food Socket`** (zero extra Pack I keywords or `Abundant`). Mono-`Q` `Tidal Estuary` is refined to **`0E, entersExerted, +1★ Energy, 1Q Socket`**—giving `Kelp Bed` (Ready `1★` Socket), `Tidal Estuary` (`+1★` Omni-Energy), and all 4 Aquatic Dual Flora (both partner Energy AND partner Socket!) zero-redundancy distinct roles.
+- **`P2-02` — Global Non-Stacking Step-2 Ward (`DL-016`, Binding + Escalated to `GDD.md §6`):** **Only your highest Ward value in a Niche applies** (symmetrical with non-stacking *Glacial Dominance*, preserving `P0-01`'s `Ward 3` ceiling across `Pack` + Ward pairings like `Taiga Wolverine` + `Silverback Guardian`).
+
+---
+
+## VI. Executive Closing Reflection *(Core Set v1.0 Sign-Off)*
+
+The Aspect Council succeeded in what most ground-up card game redesigns fail to do: **building 120 cards without once retreating to generic spreadsheet mush or surrendering Aspect blind spots.**
+
+Across Phases 0, 1, 1.5, and 2, three discipline habits carried the entire set:
+1. **Honest Food-Web Math Before Card Text:** Catching the `Pack` Geometry Trap (`DL-001`), the `Invasive` Double-Bug (`DL-002`), the `Braced + Weathered` invincibility bug (`DL-003`), the `Perish`/`Displace` pivot (`DL-008`), and sequential-Niche `Pelagic Mastery` timing (`DL-014`) on paper prevented months of painful playtest rework.
+2. **Ruthless Both-Sides Fun Auditing:** Every single Aspect surrendered its most tempting degenerate line—Verdant cut Cleanse from 4→2 and stripped *Timber Pond* ramp; Arid shaved `-2B` off Gen 5–6 `Swift` Burn; Umbral deleted `"Mill 2"` and locked `Mycelial Network` to `1U` + top-of-Draw-Pile; Aquatic stripped triple-stacking `+1F` auras and turned `Cleaner Wrasse` into an honest `Exert` Action; Frigid traded dry commit caps for `Polar Vortex`'s symmetrical Step-1 Clash-Stress arena!
+3. **True 50/50 Biome Marriages:** Every single one of the 10 Biomes now tells a natural-history story neither mono pool could tell alone—from *Boreal Moose* plowing snow trails so wide `V+F` herds can Hard Pass first, to *Hollow Permafrost* uniting `F+U` Pass-First and `Ambush`, to *Whale Fall* sinking a leviathan in `Q+U`, to *Savanna Bull Elephant* cleansing a `Solar Surge`-burned canopy back awake in `V+A`.
+
+This 120-card Core Set (`80` Mono + `40` Dual) is ready for Human Checkpoint #3 sign-off, 10-Biome Biologist kit assembly, and digital playtesting.
+
+
 
 
 

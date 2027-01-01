@@ -190,9 +190,20 @@ Before Phase 1 card design begins, Frigid places **five concrete proposals** on 
 - **Never Forcibly Exert Opposing Flora:** Freezing an un-Exerted Flora (*"cannot be Exerted"*, *Glacier Seal* Mode 2) delivers clean `-1E` tempo friction without opening an `A+F` instant-`Parch` trap.
 - **Pack I–III Core Keepers Validated by All 4 Rivals:** *Musk Ox*, *Snow Leopard*, *Winter Reserve*, *Polar Bear*, *Dall Ram*, *Tundra Caribou*, *Hoarfrost Shell*, and *Woolly Mammoth* form a rock-solid, zero-`Braced+Weathered`, zero-`Perish` Glacier backbone.
 
-### Watchlist *(Entering Executive Phase 1 Sign-Off & Phase 2 Dual-Aspect Biomes)*
-- **`P0-04` Canopy Shelter Boundary:** Ensure Verdant's *Understory Canopy* shields Weather Stress/`-F` hazards without granting permanent global `Weathered` immunity to Frigid climate taxes/caps.
-- **`Q+F` (Polar Sea) Balance:** Confirm Aquatic trims stackable solo `+1F` auras (*Cleaner Wrasse*, *Pelagic Mastery*) so `Q+F` drifting *Woolly Mammoth* stays at `4F/B3` (never `6F/B3`!).
-- **`A+F` (Alpine Steppe) Stax Ceiling:** Confirm *Scorching Drought* rises to `4th+` Flora so `A+F` *Scorching Drought* + `Linger` doesn't lock opponents at `2E` for 3 Gens.
-- **`F+U` (Permafrost Cavern) Execution Math:** Confirm *Festering Wound* & *Reaper's Toll* trims keep Clash-Stress + Wounded Finisher lethal yet interactive.
-- **Phase 2 Dual-Aspect Signposts:** Design crisp 3–4 card Dual-Aspect suites for `V+F`, `A+F`, `Q+F`, and `F+U` that bridge each partner's mechanics without violating any `P0-01`–`P0-08` guardrails.
+### Phase 1.5 & Phase 2 Distilled Institutional Memory *(Core Set Locked — 16 Mono + 16 Dual-Biome Cards Across 4 Frigid Biomes)*
+- **Proactive Glacial Joy Beats Double-Tax Stax (`DL-014`):** The 6-Agent Survey proved Frigid was our safest pool (`Broken Worry 2.50`) *yet* scored lowest on Fun With (`4.00`) when both Pack II and Pack III Weathers were passive restrictions. Upgrading `Woolly Mammoth` (`Displace` single-target `Braced 2` + *Stand Your Ground* draw), turning `Polar Vortex` into an electrifying **symmetrical Step-1 Clash-Stress arena** (`Weathered` `+1T` Clash-only), and moving `Permafrost Reign`'s `Linger` cleanly onto **Daylight Pass-First** elevated Frigid's joy *and* opponent agency without touching Complexity (`3.00`).
+- **How Frigid Bridges All 4 Dual-Aspect Biomes (Zero Blind-Spot Cheating!):**
+  - **`V+F` Boreal Taiga:** Solved the wide multi-action vs. Pass-First clash via `Boreal Moose`'s *Trailbreaker* (self-only `Braced 2` + `1/Gen` same-Niche dual-commit), united `Pack` + `Ward` + Clash-Stress on `Taiga Wolverine` (with explicit non-stacking Ward `≤Ward 3`), and crowned `≥4 Healthy Flora + Initiative` on `Winter Timberline` — zero blanket `Braced`, zero `Perish`.
+  - **`Q+F` Polar Sea:** Solved the #1 slowest Gen 1–4 opener cleanly via `2` Pack I slots (`Glacial Kelp` + `Harp Seal` `2F / Braced 1 / Drift` + `Scout 1`), paired `Leopard Seal` (`1E` partnered `Flush`/`Linger` + Clash-Stress) with `Arctic Wolf`/`Orca Outrider` `4T` pods, and closed with Initiative-entwined `Calving Glacier` — zero `Swift`, zero `Blue Whale`/`Mammoth` stat creep.
+  - **`A+F` Alpine Steppe:** Turned shared `Weathered` + `Evaporate` ↔ `Linger` into the kinetic Sky Dance (`Altai Ibex`, `Chinook Melt`, and iconic `Steppe Lammergeier` riding `Polar Vortex`/`Red-Dust Haboob`) with zero extra Stax or `Braced + Weathered`.
+  - **`F+U` Permafrost Cavern:** Unified Frigid Pass-First with Umbral `Ambush` via `Hollow Permafrost` (Dusk-timed so opponents can Cleanse in Daylight), bridged Pack II `Displace` → `Perish` via `Rime-Back Badger`, and anchored Epoch III with Saprophyte `Ambush` Clash-Stress (`Permafrost Cave-Lion`).
+- **Permanent Rules Anchors to Protect in Future Expansions:**
+  1. **Zero `Perish` in Frigid** (Endurance/Stasis foil alongside `V`); keep Frigid's `Displace` strictly heavy/territorial (`Woolly Mammoth`, `Polar Bear`).
+  2. **Repeatable `Linger` ALWAYS Costs Real Action/Energy** (`Musk Ox` `1F, Exert`; `Leopard Seal` `1E` partnered commit; `Permafrost Reign` Pass-First Daylight race; `Lingering` Weather can never `Linger` twice).
+  3. **Non-Stacking Ceilings:** *Glacial Dominance* (`≤+2B/Gen`, highest applies) and *Ward* (`≤Ward 3`, highest in Niche applies) never stack across cards.
+  4. **Uniform Pack I Dual-Fixing Flora Standard:** Keep Dual-Fixing Flora clean and non-dominant (`0E, entersExerted, +1X/+1Y, 1 X/Y` Socket, subject to final Executive ruling on `Tidal Estuary` micro-perk parity).
+
+### Permanent Future-Set Watchlist *(For Playtesting & Set 2+)*
+- **Playtest `Q+F` Polar Sea vs. `V+A` Savanna (Gen 2–6 Clock):** Verify `Harp Seal` + `Glacier Seal` + `Arctic Wolf`/`Orca Outrider` reliably carry `Q+F` past `V+A` into Gen 6–7.
+- **Playtest `F+U` Permafrost Cavern (`Hollow Permafrost` + `Permafrost Cave-Lion` + `Reaper's Toll`):** Confirm `4T` `Ambush` Cave-Lion + Clash-Stress → `Reaper's Toll` stays interactive and fair against non-Cleanse decks.
+- **Protect Step-1 Clash-Only Buffs:** Keep `Polar Vortex` and `Winter Timberline` strictly Step-1 Clash `+1T` (zero Step-2 AoE Breakthrough bloat) whenever designing new Frigid combat tricks.

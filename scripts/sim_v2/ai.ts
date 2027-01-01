@@ -107,6 +107,7 @@ function findBestDisplaceCandidate(
       u.location.kind === 'home' &&
       getUnitKind(u) === incomingDef.kind &&
       !isInvasive(u) &&
+      !u.isWanderingToken &&
       findHostAssignment(state, pid, incomingDef, u.uid) !== null
   );
   if (candidates.length === 0) return null;
@@ -131,17 +132,29 @@ function findBestDisplaceCandidate(
 }
 
 function estimateSideForageInNiche(state: GameState, pid: PlayerId, niche: NicheInstance): number {
-  const preys = state.players[pid].board.filter(
+  const p = state.players[pid];
+  const preys = p.board.filter(
     u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'niche' && u.location.nicheId === niche.id
+  );
+  const hasShelteredPrey = p.board.some(
+    b => getUnitKind(b) === 'Prey' && !isInvasive(b) && b.location.kind === 'home' && !b.stressed
   );
   let sum = 0;
   for (const u of preys) {
     const def = CARDS_V2[u.defId];
     let f = (def.forage ?? 0) + u.tempForage;
     if (niche.forageSlotClaimer === u.uid && !niche.forageSlotFrozen) f += 1;
-    if ((def.id === 'reef_manta' || def.id === 'leatherback_voyager' || def.id === 'harp_seal') && preys.length === 1) f += 1;
+    if (def.id === 'leatherback_voyager' && preys.length === 1) f += 1;
+    if ((def.id === 'reef_manta' || def.id === 'harp_seal') && preys.length === 1 && hasShelteredPrey) f += 1;
+    if (def.id === 'tundra_caribou' && state.activeWeather !== null) f += 1;
     if ((def.id === 'canopy_finch' || def.id === 'giant_capybara') && preys.length >= 2) f += 1;
     if (u.tempDoubleForage) f *= 2;
+    if (u.tempForageFloorOnePenalty && u.tempForageFloorOnePenalty > 0 && f > 0) {
+      f = Math.max(1, f - u.tempForageFloorOnePenalty);
+    }
+    if (u.tempForageFloorZeroPenalty && u.tempForageFloorZeroPenalty > 0) {
+      f = Math.max(0, f - u.tempForageFloorZeroPenalty);
+    }
     sum += f;
   }
   return sum;
@@ -163,6 +176,76 @@ function estimateSideThreatInNiche(state: GameState, pid: PlayerId, niche: Niche
     sum += t;
   }
   return sum;
+}
+
+/** Contextual value of a Niche's Utility Bounty (in Biomass-equivalent heuristic points, ~4 pts = 1B) */
+function scoreNicheBounty(state: GameState, pid: PlayerId, niche: NicheInstance): number {
+  const p = state.players[pid];
+  const opp = state.players[otherPlayer(pid)];
+  // If winning Biomass closes the game right now, pure Biomass dominates utility
+  const closeToGoal = p.biomass >= state.biomassGoal - 6 || opp.biomass >= state.biomassGoal - 6;
+  const mult = closeToGoal ? 0.55 : 1.0;
+  const hasStressed = p.board.some(u => !isInvasive(u) && (u.stressed || u.parched));
+  const hasPred = p.board.some(u => getUnitKind(u) === 'Predator' && !u.isWanderingToken);
+  const leanHand = p.hand.length <= 5;
+  const trailing = p.biomass < opp.biomass;
+
+  let val = 0;
+  switch (niche.bounty) {
+    case 'none':
+      return 0;
+    case 'scout_1':
+    case 'rummage_1':
+      val = 3;
+      break;
+    case 'momentum_boon_g3':
+      val = 6;
+      break;
+    case 'rummage_1_impulse_g3':
+      val = 7;
+      break;
+    case 'bank_1c':
+      val = 5;
+      break;
+    case 'scout_1_bank_1c':
+      val = 7;
+      break;
+    case 'cleanse_1':
+    case 'cleanse_1_or_scout_1':
+      val = hasStressed ? 9 : 3;
+      break;
+    case 'cleanse_1_scout_1':
+      val = hasStressed ? 11 : 4;
+      break;
+    case 'draw_1':
+      val = leanHand ? 10 : 6;
+      break;
+    case 'gain_fodder':
+      val = 10;
+      break;
+    case 'fodder_or_peat':
+      val = 11;
+      break;
+    case 'seize_initiative_draw_1':
+      val = (leanHand ? 10 : 7) + (p.aspects.includes('F') ? 5 : 3);
+      break;
+    case 'wandering_pred_2t':
+      val = hasPred ? 9 : 14;
+      break;
+    case 'wandering_pred_3t':
+      val = hasPred ? 13 : 18;
+      break;
+    case 'reclaim_discard':
+      val = p.discardPile.length >= 2 ? 13 : 10;
+      break;
+    case 'scout_2_draw_1_trailing_cleanse':
+      val = (leanHand ? 12 : 8) + (trailing && hasStressed ? 7 : 0);
+      break;
+    case 'bank_2c_flush':
+      val = 11 + (state.forecastWeather && state.forecastWeather.owner !== pid ? 6 : 0);
+      break;
+  }
+  return Math.round(val * mult);
 }
 
 // ============================================================================
@@ -644,7 +727,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
   const wf = playable.find(x => x.cardId === 'whale_fall');
   if (wf && canPayCard(state, pid, CARDS_V2['whale_fall']) && p.hand.length <= 8) {
     const sacCandidates = p.board
-      .filter(u => isCreature(u) && !isInvasive(u))
+      .filter(u => isCreature(u) && !isInvasive(u) && !u.isWanderingToken)
       .sort((a, b) => {
         const sc = (u: BoardUnit) =>
           (CARDS_V2[u.defId].keywords.includes('Perish') ? 28 : 0) +
@@ -804,7 +887,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
         }
         const oppPrey = opp.board.filter(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'niche' && u.location.nicheId === n.id);
         const oppPredT = estimateSideThreatInNiche(state, oppPid, n);
-        let ns = n.biomassPool * 4;
+        let ns = n.biomassPool * 4 + scoreNicheBounty(state, pid, n);
         if (def.kind === 'Predator') {
           ns += oppPrey.length * 10;
           if ((def.threat ?? 0) > oppPredT) ns += 12;
@@ -818,6 +901,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       }
       if (bestNiche) {
         let sc = def.pack * 12 + (def.threat ?? def.forage ?? 0) * 5 + 14;
+        if (def.id === 'death_cap_hopper' && state.generation === 2) sc += 38;
         if (hasAdaptation(state, pid, 'hollow_permafrost') && state.firstPassedThisGen === null) sc += 15;
         creaturePlays.push({
           action: {
@@ -1107,7 +1191,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
         const myT = estimateSideThreatInNiche(state, pid, n);
         const oppT = estimateSideThreatInNiche(state, oppPid, n);
 
-        let sc = n.biomassPool * 4;
+        let sc = n.biomassPool * 4 + scoreNicheBounty(state, pid, n);
 
         if (getUnitKind(u) === 'Prey') {
           if (!n.forageSlotClaimer && !n.forageSlotFrozen) sc += 5;
@@ -1233,7 +1317,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
     }
   }
 
-  // 8B. Sunbreak Surge Mode 2 (1V): +2F Dusk (+ Draw 1 in Clear Skies!) on committed Prey!
+  // 8B. Sunbreak Surge Mode 2 (1V: +2F Dusk + Clear Skies draw) or Mode 3 (DL-024: opposing Exposed Prey -2F min 0F zero Stress!)
   const sbCard = playable.find(x => x.cardId === 'sunbreak_surge');
   if (sbCard && canPayCard(state, pid, CARDS_V2['sunbreak_surge']) && unlockedNiches.length > 0) {
     const committedPrey = p.board
@@ -1250,6 +1334,13 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       });
     if (committedPrey.length > 0 && (state.activeWeather === null || opp.board.some(u => u.location.kind === 'niche'))) {
       return { type: 'play_phenomenon', cardId: 'sunbreak_surge', fromImpulse: sbCard.fromImpulse, mode: 2, targetUid: committedPrey[0].uid };
+    }
+    // DL-024 Mode 3: Tangle opposing Exposed Prey (-2F min 0F, great on Gen 2-3 when Verdant has no ready Prey!)
+    const oppExposedPrey = opp.board
+      .filter(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'niche' && (u.tempForageFloorZeroPenalty ?? 0) === 0)
+      .sort((a, b) => ((CARDS_V2[b.defId].forage ?? 0) + b.tempForage) - ((CARDS_V2[a.defId].forage ?? 0) + a.tempForage));
+    if (oppExposedPrey.length > 0 && (committedPrey.length === 0 || state.generation <= 3)) {
+      return { type: 'play_phenomenon', cardId: 'sunbreak_surge', fromImpulse: sbCard.fromImpulse, mode: 3, targetUid: oppExposedPrey[0].uid };
     }
   }
 
@@ -1432,22 +1523,38 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
       }
     }
 
-    // Still of Winter Mode 2 (v1.4 DL-022 Pack I F, 1F): Freeze unoccupied Named Slot (+draw 1 if Sheltered Creature!)
+    // Still of Winter Mode 2 (DL-024 Pack I F, 1F): Reduce Niche Pool -1B (min 1B) & Freeze open Named Slot (+draw 1 if Sheltered Creature!)
     const sow2 = playable.find(x => x.cardId === 'still_of_winter');
     if (sow2 && canPayCard(state, pid, CARDS_V2['still_of_winter']) && unlockedNiches.length > 0) {
+      const oppWinningNiche = unlockedNiches.find(n => {
+        const oppF = estimateSideForageInNiche(state, oppPid, n);
+        const myF = estimateSideForageInNiche(state, pid, n);
+        return oppF > myF && n.biomassPool - (n.poolReductionThisGen ?? 0) > 1;
+      });
       const openSlotNiche = unlockedNiches.find(
         n => (!n.forageSlotClaimer && !n.forageSlotFrozen) || (!n.threatSlotClaimer && !n.threatSlotFrozen)
       );
       const hasShelteredCr = p.board.some(u => isCreature(u) && !isInvasive(u) && u.location.kind === 'home');
-      if (openSlotNiche && (hasShelteredCr || !opp.passed)) {
-        return { type: 'play_phenomenon', cardId: 'still_of_winter', fromImpulse: sow2.fromImpulse, mode: 2, nicheId: openSlotNiche.id };
+      const targetN = oppWinningNiche ?? (hasShelteredCr || !opp.passed ? openSlotNiche : undefined);
+      if (targetN) {
+        return { type: 'play_phenomenon', cardId: 'still_of_winter', fromImpulse: sow2.fromImpulse, mode: 2, nicheId: targetN.id };
       }
     }
 
-    // Ebb and Flow post-commit cantrip (v1.4 DL-022 Pack I Q, 1Q): Scout 1 + Draw 1!
+    // Ebb and Flow (DL-024 Pack I Q, 1Q): Mode 2 disrupt opposing Exposed Prey (-1F min 1F & strip Named Slot + draw 1) OR Mode 1 cantrip!
     const efLate = playable.find(x => x.cardId === 'ebb_and_flow');
     if (efLate && canPayCard(state, pid, CARDS_V2['ebb_and_flow']) && p.hand.length <= 8) {
-      return { type: 'play_phenomenon', cardId: 'ebb_and_flow', fromImpulse: efLate.fromImpulse };
+      const oppSlotPrey = opp.board
+        .filter(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'niche')
+        .sort((a, b) => {
+          const sa = (unlockedNiches.some(n => n.forageSlotClaimer === a.uid) ? 20 : 0) + (CARDS_V2[a.defId].forage ?? 0) + a.tempForage;
+          const sb = (unlockedNiches.some(n => n.forageSlotClaimer === b.uid) ? 20 : 0) + (CARDS_V2[b.defId].forage ?? 0) + b.tempForage;
+          return sb - sa;
+        });
+      if (oppSlotPrey.length > 0) {
+        return { type: 'play_phenomenon', cardId: 'ebb_and_flow', fromImpulse: efLate.fromImpulse, mode: 2, targetUid: oppSlotPrey[0].uid };
+      }
+      return { type: 'play_phenomenon', cardId: 'ebb_and_flow', fromImpulse: efLate.fromImpulse, mode: 1 };
     }
 
     // Tidal Surge Mode 3 (v1.3: Scout 1 + always Draw 1 + Flush Forecast!)
@@ -1472,6 +1579,7 @@ export function chooseHeuristicAction(state: GameState, pid: PlayerId): SimActio
         u =>
           isCreature(u) &&
           !isInvasive(u) &&
+          !u.isWanderingToken &&
           u.location.kind === 'home' &&
           (CARDS_V2[u.defId].keywords.includes('Perish') || u.stressed)
       );
@@ -1586,7 +1694,7 @@ export function assignDriftHeuristic(state: GameState, pid: PlayerId): Record<st
       const oppT = estimateSideThreatInNiche(state, oppPid, n);
       const oppPreyCount = opp.board.filter(b => getUnitKind(b) === 'Prey' && !isInvasive(b) && b.location.kind === 'niche' && b.location.nicheId === n.id).length;
 
-      let sc = n.biomassPool * 5;
+      let sc = n.biomassPool * 5 + scoreNicheBounty(state, pid, n);
       if (getUnitKind(u) === 'Predator') {
         sc += oppPreyCount * 12;
         if ((def.threat ?? 0) + myT > oppT && oppPreyCount > 0) sc += 15;

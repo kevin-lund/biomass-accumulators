@@ -145,20 +145,20 @@ const ALL_CARDS_LIST: CardDef[] = [
   // =========================================================================
   flora('kelp_bed', 'Kelp Bed', ['Q'], 1, 0, [], 1, ['Q'], 1, 'STAR'),
   flora('tidal_estuary', 'Tidal Estuary', ['Q'], 1, 0, [], 1, 'STAR', 1, ['Q'], ['entersExerted']),
-  prey('krill_swarm', 'Krill Swarm', ['Q'], 1, 1, ['Q'], [['Q'], 'ANY'], 1, 'STAR', 2, ['Perish']), // v1.3 ETB Scout 1
-  prey('reef_manta', 'Reef Manta', ['Q'], 1, 2, ['Q'], [['Q'], 'ANY'], 1, ['Q'], 2, ['Nomadic']),
-  phenom('ebb_and_flow', 'Ebb and Flow', 'Event', ['Q'], 1, 1, ['Q']), // v1.4 DL-022: Scout 1, draw 1, optional Migrate 1 friendly Prey
+  prey('krill_swarm', 'Krill Swarm', ['Q'], 1, 1, ['Q'], [['Q'], 'ANY'], 1, 'STAR', 1, ['Perish']), // DL-024 Pivot Tax: 2F -> 1F; ETB Scout 1
+  prey('reef_manta', 'Reef Manta', ['Q'], 1, 2, ['Q'], [['Q'], 'ANY'], 1, ['Q'], 2, ['Nomadic']), // DL-024 solo +1F gated to controlling Sheltered Prey at Home
+  phenom('ebb_and_flow', 'Ebb and Flow', 'Event', ['Q'], 1, 1, ['Q']), // DL-024 Mode 1 Scout 1 + draw 1 + Migrate; Mode 2 Exposed opp Prey -1F (min 1) & lose Named Slot + draw 1
   phenom('riptide', 'Riptide', 'Event', ['Q'], 1, 2, ['Q']), // v1.3 opposing bounce -> Scout 1; own -> Draw 1
   phenom('high_tide', 'High Tide', 'Weather', ['Q'], 1, 2, ['Q']),
   flora('giant_kelp', 'Giant Kelp', ['Q'], 2, 1, ['Q'], 2, ['Q'], 1, 'STAR', ['entersExerted']),
   prey('cleaner_wrasse', 'Cleaner Wrasse', ['Q'], 2, 1, ['Q'], [['Q']], 0, ['Q'], 0, ['ShelterOnly']),
-  prey('leatherback_voyager', 'Leatherback Voyager', ['Q'], 2, 2, ['Q'], [['Q'], 'ANY'], 1, ['Q'], 2, ['Drift']), // v1.3.2 DL-020: 3F -> 2F base (3F + Gorge 1 solo)!
+  prey('leatherback_voyager', 'Leatherback Voyager', ['Q'], 2, 2, ['Q'], [['Q'], 'ANY'], 1, ['Q'], 3, ['Drift']), // DL-025: 2F -> 3F base (4F + Gorge 1 solo)!
   predator('orca_outrider', 'Orca Outrider', ['Q'], 2, 1, ['Q'], [['Q']], 1, ['Pack']),
-  predator('hammerhead_shark', 'Hammerhead Shark', ['Q'], 2, 2, ['Q'], [['Q'], 'ANY'], 2, ['Drift', 'Nomadic']), // v1.3 3E -> 2E!
+  predator('hammerhead_shark', 'Hammerhead Shark', ['Q'], 2, 2, ['Q'], [['Q'], 'ANY'], 2, ['Drift', 'Nomadic', 'Pack']), // DL-025: +Pack at honest 2T!
   phenom('tidal_surge', 'Tidal Surge', 'Event', ['Q'], 2, 2, ['Q']), // v1.3 Mode 3 always Draw 1 + Flush!
   phenom('upwelling', 'Upwelling', 'Event', ['Q'], 2, 2, ['Q']), // v1.4 DL-022: Scout 1; Mode 1 Niche/Currents Prey +2F (solo -> draw 1); Mode 2 Pred +1T & Pack
-  phenom('reef_sanctuary', 'Reef Sanctuary', 'Adaptation', ['Q'], 2, 2, ['Q']), // v1.4 DL-022: 1/Gen Currents commit -> Scout 1; Dusk Drift win + Sheltered Prey -> draw 1
-  prey('blue_whale', 'Blue Whale', ['Q'], 3, 4, ['Q', 'Q'], [['Q'], ['Q'], 'ANY'], 0, ['Q'], 6, ['Drift', 'Gorge 2', 'Displace']), // v1.3.1 DL-019: 6F, Gorge 2, Displace bounce 1 Prey + Scout 2!
+  phenom('reef_sanctuary', 'Reef Sanctuary', 'Adaptation', ['Q'], 2, 2, ['Q']), // DL-025: 1/Gen Currents commit -> Scout 1; Dusk Drift win -> draw 1 (dropped double-gate!)
+  prey('blue_whale', 'Blue Whale', ['Q'], 3, 4, ['Q', 'Q'], [['Q'], ['Q'], 'ANY'], 0, ['Q'], 7, ['Drift', 'Gorge 2', 'Displace']), // DL-025: 6F -> 7F (keep Gorge 2 & Exposed/Stressed bounce!)
   predator('orca_matriarch', 'Orca Matriarch', ['Q'], 3, 4, ['Q', 'Q'], [['Q'], 'ANY'], 4, ['Pack']),
   phenom('jet_stream', 'Jet Stream', 'Weather', ['Q'], 3, 3, ['Q', 'Q']), // v1.3 immediate sky authority + Scout 3 + Draw 1!
   phenom('pelagic_mastery', 'Pelagic Mastery', 'Adaptation', ['Q'], 3, 3, ['Q', 'Q']), // v1.3.1 DL-019: Sheltered Prey + solo win -> +1B!
@@ -169,9 +169,9 @@ const ALL_CARDS_LIST: CardDef[] = [
   // =========================================================================
   flora('shadowcap_mycelium', 'Shadowcap Mycelium', ['U'], 1, 0, [], 1, ['U'], 1, ['U']),
   flora('rot_vein_shelf', 'Rot-Vein Shelf', ['U'], 1, 0, [], 1, ['U'], 1, ['U']),
-  prey('burying_beetle', 'Burying Beetle', ['U'], 1, 2, ['U'], [['U'], 'ANY'], 1, ['U'], 3, ['Perish']),
+  prey('burying_beetle', 'Burying Beetle', ['U'], 1, 2, ['U'], [['U'], 'ANY'], 1, ['U'], 2, ['Perish']), // DL-024 Pivot Tax: 3F -> 2F!
   prey('marrow_millipede', 'Marrow Millipede', ['U'], 1, 1, ['U'], [['U'], 'ANY'], 1, ['U'], 2, ['Saprophyte']),
-  prey('death_cap_hopper', 'Death-Cap Hopper', ['U'], 1, 3, ['U'], [['U'], 'ANY'], 1, ['U'], 3, ['Ambush', 'Perish']), // v1.3 2F -> 3F!
+  prey('death_cap_hopper', 'Death-Cap Hopper', ['U'], 1, 2, ['U'], [['U'], 'ANY'], 1, ['U'], 2, ['Ambush', 'Perish']), // DL-024 Secondary Rush: 2E 2F Ambush (self-Stresses at Dusk if Ambushed!)
   phenom('festering_wound', 'Festering Wound', 'Event', ['U'], 1, 2, ['U']), // v1.3 Draw 1 if it kills!
   phenom('spore_snare', 'Spore Snare', 'Event', ['U'], 1, 1, ['U']), // v1.3 Pack I: Stress Exposed Prey <=2F (or exile 2 to Stress any Exposed Prey!)
   phenom('peat_fog', 'Peat Fog', 'Weather', ['U'], 1, 1, ['U']), // v1.4 DL-022: Flora count as Stressed for Saprophytes; Dusk death/Overwhelm -> draw 1
@@ -194,7 +194,7 @@ const ALL_CARDS_LIST: CardDef[] = [
   flora('sun_cracked_scrub', 'Sun-Cracked Scrub', ['A'], 1, 0, [], 1, ['A'], 1, ['A']),
   flora('saguaro_sentinel', 'Saguaro Sentinel', ['A'], 1, 0, [], 1, ['A'], 1, ['A'], ['Weathered']),
   prey('dune_jerboa', 'Dune Jerboa', ['A'], 1, 1, ['A'], [['A']], 0, ['A'], 2),
-  prey('pronghorn_runner', 'Pronghorn Runner', ['A'], 1, 2, ['A'], [['A'], 'ANY'], 1, ['A'], 2, ['Swift']),
+  prey('pronghorn_runner', 'Pronghorn Runner', ['A'], 1, 2, ['A'], [['A'], 'ANY'], 1, ['A'], 2, ['Swift']), // DL-024 Swift Prey +1F on entry Gen!
   prey('canyon_jackal', 'Canyon Jackal', ['A'], 1, 2, ['A'], [['A'], 'ANY'], 1, ['A'], 3, ['Scavenge', 'Perish']), // v1.3 2F -> 3F!
   phenom('solar_surge', 'Solar Surge', 'Event', ['A'], 1, 0, []),
   phenom('scorched_charge', 'Scorched Charge', 'Event', ['A'], 1, 1, ['A']), // v1.3.2 DL-020: +2F Dusk; if wins Niche -> +1B!
@@ -218,10 +218,10 @@ const ALL_CARDS_LIST: CardDef[] = [
   flora('permafrost_lichen', 'Permafrost Lichen', ['F'], 1, 0, [], 1, ['F'], 1, ['F'], ['Weathered']),
   flora('boreal_spruce', 'Boreal Spruce', ['F'], 1, 0, [], 1, ['F'], 1, ['F']),
   prey('dall_ram', 'Dall Ram', ['F'], 1, 1, ['F'], [['F'], 'ANY'], 1, ['F'], 2, ['Braced 1']),
-  prey('tundra_caribou', 'Tundra Caribou', ['F'], 1, 2, ['F'], [['F'], 'ANY'], 1, ['F'], 3, ['Weathered']),
+  prey('tundra_caribou', 'Tundra Caribou', ['F'], 1, 2, ['F'], [['F'], 'ANY'], 1, ['F'], 2, ['Weathered']), // DL-024 Pivot Tax: 3F -> 2F (+1F while any Weather Active!)
   phenom('hoarfrost_shell', 'Hoarfrost Shell', 'Event', ['F'], 1, 1, ['F']), // v1.3 Mode 1: +1F AND Braced 1 Dusk!
   phenom('rime_squall', 'Rime Squall', 'Weather', ['F'], 1, 1, ['F']), // v1.3 Pack I Weather: blanks non-Weathered Named Slots & opposing Swift Prey -1F!
-  phenom('still_of_winter', 'Still of Winter', 'Event', ['F'], 1, 1, ['F']), // v1.4 DL-022: Mode 1 Linger fading Weather + draw 1; Mode 2 Freeze unoccupied Named Slot (+draw 1 if Sheltered Cr)
+  phenom('still_of_winter', 'Still of Winter', 'Event', ['F'], 1, 1, ['F']), // DL-024 Mode 1 Linger + draw 1; Mode 2 Niche Pool -1B (min 1B) & Freeze unoccupied Named Slot (+draw 1 if Sheltered Cr)
   flora('ancient_permafrost_pine', 'Ancient Permafrost Pine', ['F'], 2, 1, ['F'], 2, ['F'], 1, ['F'], ['entersExerted', 'Weathered']),
   prey('musk_ox', 'Musk Ox', ['F'], 2, 2, ['F'], [['F'], 'ANY'], 1, ['F'], 3, ['Braced 2']),
   predator('arctic_wolf', 'Arctic Wolf', ['F'], 2, 1, ['F'], [['F']], 1, ['Pack']),
@@ -284,7 +284,7 @@ const ALL_CARDS_LIST: CardDef[] = [
   // Q+F Polar Sea
   flora('glacial_kelp', 'Glacial Kelp', ['Q', 'F'], 1, 0, [], 1, ['Q', 'F'], 1, ['Q', 'F'], ['entersExerted']),
   prey('harp_seal', 'Harp Seal', ['Q', 'F'], 1, 2, ['Q', 'F'], [['Q'], ['F']], 1, ['Q', 'F'], 2, ['Braced 1', 'Drift']), // v1.3 +1F while solo in Niche!
-  predator('leopard_seal', 'Leopard Seal', ['Q', 'F'], 2, 3, ['Q', 'F'], [['Q', 'F'], 'ANY'], 2, ['Pack']), // v1.3.1 DL-019: relaxed 1(Q/F)+1◇!
+  predator('leopard_seal', 'Leopard Seal', ['Q', 'F'], 2, 2, ['Q', 'F'], [['Q', 'F'], 'ANY'], 2, ['Pack']), // DL-025: 3E -> 2E (1Q+1F)!
   phenom('calving_glacier', 'Calving Glacier', 'Event', ['Q', 'F'], 3, 3, ['Q', 'F']),
 
   // Q+U Abyssal Trench
@@ -300,5 +300,13 @@ const ALL_CARDS_LIST: CardDef[] = [
   predator('permafrost_cave_lion', 'Permafrost Cave-Lion', ['F', 'U'], 3, 3, ['F', 'U'], [['F', 'U'], 'ANY'], 4, ['Ambush', 'Saprophyte']), // v1.3.1 DL-019: 4E->3E (1F+1U+1) & 1(F/U)+1◇!
 ];
 
-export const CARDS_V2: Record<string, CardDef> = Object.fromEntries(ALL_CARDS_LIST.map(c => [c.id, c]));
+export const WANDERING_PREDATOR_TOKEN_DEFS: Record<string, CardDef> = {
+  wandering_predator_2t: predator('wandering_predator_2t', 'Wandering Predator (2T)', [], 2, 0, [], [], 2, []),
+  wandering_predator_3t: predator('wandering_predator_3t', 'Wandering Predator (3T)', [], 3, 0, [], [], 3, []),
+};
+
+export const CARDS_V2: Record<string, CardDef> = {
+  ...Object.fromEntries(ALL_CARDS_LIST.map(c => [c.id, c])),
+  ...WANDERING_PREDATOR_TOKEN_DEFS,
+};
 export const ALL_CARD_IDS = ALL_CARDS_LIST.map(c => c.id);

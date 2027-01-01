@@ -1,4 +1,4 @@
-import { CARDS_V2 } from './cards';
+import { ALL_CARD_IDS, CARDS_V2 } from './cards';
 import type { BiomeDeckDef } from './types';
 
 /**
@@ -634,7 +634,7 @@ export function validateDecks(): { ok: boolean; errors: string[]; missingCards: 
       }
     }
   }
-  const missingCards = Object.keys(CARDS_V2).filter(id => !seen.has(id));
+  const missingCards = ALL_CARD_IDS.filter(id => !seen.has(id));
   if (missingCards.length > 0) {
     errors.push(`Missing ${missingCards.length} cards from Biome decks: ${missingCards.join(', ')}`);
   }

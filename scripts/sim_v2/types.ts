@@ -107,6 +107,12 @@ export interface BoardUnit {
   droppedFromCurrentsThisGen?: boolean;
   /** v1.4 DL-022 Glacial Avalanche: Forage penalty with a floor of 1F prior to Breakthrough */
   tempForageFloorOnePenalty?: number;
+  /** DL-024 Sunbreak Surge Mode 3: Forage penalty with a floor of 0F (no Overwhelm Stress!) */
+  tempForageFloorZeroPenalty?: number;
+  /** DL-024 Death-Cap Hopper: tracks whether it entered play via Ambush this Gen (self-Stresses at Dusk) */
+  enteredViaAmbushThisGen?: boolean;
+  /** DL-023 Ephemeral 1-Gen Wandering Predator token (0 Sockets, vanishes at Census, cannot be Displaced/Sacrificed/Perish) */
+  isWanderingToken?: boolean;
   location: UnitZone;
 }
 
@@ -125,16 +131,40 @@ export interface ActiveAdaptation {
   usedThisGen: boolean;
 }
 
+export type NicheBounty =
+  | 'none'
+  | 'bank_1c'
+  | 'cleanse_1'
+  | 'draw_1'
+  | 'scout_1'
+  | 'rummage_1'
+  | 'momentum_boon_g3'
+  | 'rummage_1_impulse_g3'
+  | 'scout_1_bank_1c'
+  | 'cleanse_1_or_scout_1'
+  | 'cleanse_1_scout_1'
+  | 'gain_fodder'
+  | 'wandering_pred_2t'
+  | 'seize_initiative_draw_1'
+  | 'fodder_or_peat'
+  | 'wandering_pred_3t'
+  | 'reclaim_discard'
+  | 'scout_2_draw_1_trailing_cleanse'
+  | 'bank_2c_flush';
+
 export interface NicheInstance {
   id: string;
+  defId?: string;
   name: string;
   biomassPool: number;
-  bounty: 'none' | 'bank_1c' | 'cleanse_1' | 'draw_1';
+  bounty: NicheBounty;
   /** Named slot bonus claimed by first Daylight committer */
   forageSlotClaimer: string | null; // unit uid
   threatSlotClaimer: string | null; // unit uid
   forageSlotFrozen: boolean;
   threatSlotFrozen: boolean;
+  /** DL-024 Still of Winter Mode 2 temporary pool reduction (min 1B) */
+  poolReductionThisGen?: number;
   sealed: boolean;
   constructedOwner?: PlayerId;
   constructedSourceUid?: string;
@@ -162,6 +192,13 @@ export interface PlayerState {
   bankedDawnEnergy: Record<Aspect | 'C', number>;
   pendingBonusDawnDraw: number;
   pendingEvolutionRummage: boolean;
+  /** DL-023 Queued 1-Gen Wandering Predator tokens (2T or 3T) arriving next Dawn */
+  pendingWanderingPredators: Array<2 | 3>;
+  /** DL-024 Sunlit Clearing Momentum Boon (+1F/+1T on first commit next Gen only) */
+  pendingMomentumBoonNextGen: boolean;
+  momentumBoonAvailableThisGen: boolean;
+  /** DL-024 Alkali Mirage Pan Gen 3 Impulse (exile top card playable next Gen only) */
+  pendingGen3Impulse: boolean;
   passed: boolean;
   /** Tracking for per-Gen once triggers & Dusk checks */
   gorgeBiomassThisGen: number;
@@ -222,21 +259,43 @@ export interface SimTelemetry {
   >;
 }
 
+export interface SimExperimentConfig {
+  /** Override Dawn draw [epoch1Draw, epoch2PlusDraw]; default is [2, 3] */
+  dawnDraw?: [number, number];
+  /** Override starting hand size; default is 7 */
+  startingHandSize?: number;
+  /** Use asymmetric King-of-the-Hill Niche pools (5+2, 6+2, 7+2) instead of symmetric (4+3, 4+4, 4+5) */
+  asymmetricNiches?: boolean;
+  /** Optional Niche ramp schedule experiment */
+  nicheSchedule?: 'current' | 'delay_g5' | 'delay_g6' | 'mild_asym' | 'tiered_deck';
+}
+
 export interface GameState {
   seed: number;
   generation: number;
   biomassGoal: number;
   initiative: PlayerId;
+  /** DL-023 Wind-Scoured Ridge Initiative override for next Gen */
+  initiativeSeizedBy: PlayerId | null;
   activePlayer: PlayerId;
   firstPassedThisGen: PlayerId | null;
   players: Record<PlayerId, PlayerState>;
   activeNiches: NicheInstance[];
+  /** DL-023 Shuffled sub-decks for the Tiered Niche Deck */
+  nicheDecks?: {
+    early_g2: string[];
+    early_g3: string[];
+    early_g4: string[];
+    mid_utility: string[];
+    climax_utility: string[];
+  };
   activeWeather: ActiveWeather | null;
   forecastWeather: ActiveWeather | null;
   adaptations: ActiveAdaptation[];
   nicheSealedThisGen: boolean;
   winner: PlayerId | 'draw' | null;
   telemetry: SimTelemetry;
+  experimentConfig?: SimExperimentConfig;
 }
 
 export interface BiomeDeckDef {

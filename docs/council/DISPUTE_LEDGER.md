@@ -774,6 +774,62 @@ All 10 cards strictly honor the Adaptation Hard Ban (no direct Biomass/Threat/Fo
 - **All 10 New Phenomena Active & Balanced (`63`–`486` Games Cast Each, Zero Low-Play New Cards):** `Spring Sunshower` (`+0.6%`), `Ebb and Flow` (`+0.3%`), `Upwelling` (`+4.1%`), `Reef Sanctuary` (`-2.5%`), `Maelstrom` (`+13.3%` Pack III closer), `Peat Fog` (`-1.1%`), `Nomad's Instinct` (`-1.2%`), `Still of Winter` (`-4.7%`), `Katabatic Gust` (`+8.4%`), `Glacial Avalanche` (`+1.6%`).
 - **Complete Art Coverage Lock:** All `10` new `v1.4` Phenomena + the final `2` `v1.3.3` Umbral cards (`Mycelial Network`, `Black-Spore Blight`) were painted under GDD Section 9, visually inspected, and converted to `640×480` WebP in `public/art/vault/` — achieving **`140 / 140 = 100%` Illustrated Core Set Coverage** (`28` approved existing + `112` newly verified paintings).
 
+---
+
+## [DL-023] `v1.5` `1 → 2` Dawn Draw & `16`-Card Core Set Tiered Utility Niche Deck
+- **Phase:** Phase 3.7 — Gameplay Feel Audit, Hand Economy & Multi-Lane Utility Niches
+- **Status:** `RESOLVED (Binding Ratification — Canonical v1.5 Default)`
+- **Parties Involved:** All 5 Aspect Advocates (`V`, `Q`, `U`, `A`, `F`), Executive Design Director, and Human Designer (Kevin)
+
+### 1. Problem Statement (`CORE_SET_V14_FEEL_AUDIT.md`)
+A 900-game Gameplay Feel Audit revealed two systemic feel blind spots hidden beneath `v1.4`'s balanced win rates:
+1. **Hand-Size Bloat:** Under `2 → 3` Dawn Draw, `48.7%` of Dawns hit the 10-card Hand Cap (`8.97` avg Dawn hand, `0.10` `Peat`/`Fodder` pitches/player-game), making card-draw Bounties and resource-pitching choices largely moot.
+2. **Gen 4 "Polite Handshake" & Static Niches:** Opening the 2nd Niche on Gen 4 (when players average only `1.07` ready Creatures each) caused Gen 4 standard contestation to collapse from `54.7% → 14.0%` (`46.4%` zero-conflict lane splits).
+
+### 2. Binding Ratification (`5–0` Council Consensus + Creator Architecture)
+1. **Dawn Draw Tightened (`2 → 3` → `1 → 2`):** Draw `1` at Gen 2 Dawn (Epoch I) and `2` at Gen 3+ Dawns (Epochs II–III). Collapses 10-cap hits from `49.3% → 5.1%`, drops hands to crisp `6.8 / 4.9`, and 4×s manual `Peat`/`Fodder` pitching.
+2. **`16`-Card Core Set Tiered Utility Niche Deck (`scripts/sim_v2/niches.ts`):**
+   - **Gen 2–4 (`1` Niche/Gen):** Early single Niches (`3B → 4B → 5B`) with Rush-friendly momentum/tempo rewards (`Sunlit Clearing`, `Alkali Mirage Pan`, `Tidal Pool`, `Blooming Oasis`, `Baobab Watering Hole`, `Mangrove Labyrinth`, `Bioluminescent Understory`). Eliminates the Gen 4 Polite Handshake (`14% → 62%+` contested) and lets `Dam-Building Beaver`'s `The Timber Pond` shine uniquely on Gen 4.
+   - **Gen 5+ (Strictly `1` Pure Biomass + `1` Low-Biomass Utility):**
+     - **Gen 5:** `Great Stampede` (`5B`, pure Biomass) + `1` drawn from `{Carrion Ridge [2B · 2T Wandering Predator], Wind-Scoured Ridge [2B · Seize Initiative + Draw 1], Flooded Loam Bank [2B · Fodder or Peat]}`.
+     - **Gen 6+:** `Sunken Reef` (`6B`, pure Biomass) + `1` drawn without replacement from `{Frozen Pass [2B · 3T Wandering Predator], Moonlit Bone-Bed [2B · Reclaim Discard], Abyssal Upwelling [2B · Scout 2 + Draw 1 + Trailing Cleanse 1], Gale-Cut Gorge [2B · Bank +2C + optional Forecast Flush]}`.
+3. **Wandering Predator Token Lifecycle Guardrails (`5–0` Unanimous):** `2T` (Gen 5) / `3T` (Gen 6+), `0` Sockets, enters Ready next Dawn, vanishes cleanly at End of Census (never enters Discard, never triggers Death/`Perish`), counts toward the 1-Predator-per-Niche cap (no `Pack`), and **cannot be `Displace`d, `Apex Displace`d, or Sacrificed**.
+
+---
+
+## [DL-024] Early Rush vs. Lategame Pivot Separation, Umbral Secondary Rush & Gen 2 Phenomena
+- **Phase:** Phase 3.8 — Archetype Curve Integrity & Early-Game Spell Interaction
+- **Status:** `RESOLVED (Binding Ratification — Canonical v1.5 Default)`
+- **Parties Involved:** All 5 Aspect Advocates (`V`, `Q`, `U`, `A`, `F`) & Executive Design Director
+
+### 1. Problem Statement
+Early-Niche telemetry under `DL-023` showed Gen 2 locked exclusively to `2` mono-Arid cards (`0.0%` non-Arid entry), while Arid Rush *lost* Gen 3 (`38.1%` win) to Aquatic/Umbral value decks (`QU` `53.3%`, `VU` `47.8%`) whose Pack I lategame-pivot Prey (`Burying Beetle`, `Reef Manta`, `Harp Seal`, `Tundra Caribou`) hit `3F` for free on Gen 3.
+
+### 2. Binding Ratification (`5–0` Unanimous Council Consensus)
+1. **Systemic `Swift` Opening Burst (Prey only):** `Swift` Prey gain **`+1F` on the Generation they enter play** (pure decaying 1-turn momentum; `Pronghorn Runner` bursts onto Gen 2 at `3F`, then fades to `2F`).
+2. **Pack I Pivot Forage Tax:** Lategame-engine/protective Pack I Prey sit at honest `1–2F` early: `Krill Swarm` `2F → 1F`, `Burying Beetle` `3F → 2F`, `Tundra Caribou` `3F → 2F` (`+1F` while Weather Active), `Reef Manta` & `Harp Seal` solo `+1F` gated to controlling a **Sheltered Prey at Home** (online Gen 4+, not Gen 3).
+3. **Secondary Rush Aspect — Umbral (`U`) via High-Risk `Ambush`:** Retune `Death-Cap Hopper` to **`2E (1U+1) · 2F · Ambush, Perish`**, with tradeoff: **"If this entered via `Ambush`, it becomes `Stressed` at End of Dusk."** Opens Gen 2 aggression to `7/10` Biomes (`A` + `U`), more than doubling Gen 2 contestation (`6.2% → 14.9%`) at a steep Gen 3 benching cost.
+4. **Early-Niche Phenomena Suite (`1–2E` Resource-Committed Counterplay):** `Sunbreak Surge` (`1V`) adds Mode 3 (opposing Exposed Prey `-2F`, min `0F`, zero Stress; no Clear Skies draw); `Ebb and Flow` (`1Q`) adds Mode 2 (opposing Exposed Prey `-1F`, min `1F` Dusk, strips Named Slot + draw `1`); `Still of Winter` (`1F`) upgrades Mode 2 (`-1B` target Niche Pool, min `1B`, + Freeze unoccupied Named Slot).
+5. **Pure-Momentum Gen 2 Bounties (Zero Permanent Scaling):** `Sunlit Clearing` (`3B`, `+1F/+1T` on first Gen 3 commit only) and `Alkali Mirage Pan` (`3B`, `Rummage 1` + `Impulse 1` playable Gen 3 only). Lifted Arid to `#1` on BOTH Gen 2 (`55.3%`) AND Gen 3 (`50.3%`, `+12.2pp`) without turning Arid into a scaling deck!
+
+---
+
+## [DL-025] Aquatic Pack II–III Payoff Lift & Frigid / `A+F` Calibration (`v1.5` Balance Lock)
+- **Phase:** Phase 3.9 — Post-`DL-024` Aspect Equilibrium Lock
+- **Status:** `RESOLVED (Binding Ratification — Verified 900-Game v1.5 Lock)`
+- **Parties Involved:** All 5 Aspect Advocates (`V`, `Q`, `U`, `A`, `F`) & Executive Design Director
+
+### 1. Problem Statement & Binding Ratification (`8 / 8` Knobs Approved)
+Taking three stacked Pack I nerfs in `DL-024` dropped Aquatic (`Q`) to `38.5%` (`QF_POLAR_SEA` `35.6%`) while Frigid (`F`) climbed to `57.5%` (`AF_ALPINE_STEPPE` `65.6%`). Strictly preserving `DL-024`'s Pack I Rush separation and zero-Home-bounce discipline, the Council ratified:
+- **Aquatic (`Q`) Pack II–III Payoff Lift:** `Leatherback Voyager` (`2F → 3F` base, `4F + Gorge 1` solo), `Blue Whale` (`6F → 7F`, keeping `Gorge 2` & single `Exposed`/`Stressed` bounce), `Hammerhead Shark` (`2E · 2T · Drift, Nomadic, Pack`), `Reef Sanctuary` (drop Sheltered-Prey double-gate on `Drift`-win draw), and `Leopard Seal` (`3E → 2E [1Q+1F]`).
+- **Frigid (`F`) & `A+F` Trims:** `Permafrost Reign` (*Glacial Dominance* **`+3B → +2B`**, `5–0` unanimous), `Katabatic Gust` (Mode 1 `+2T → +1T` Clash; Mode 2 draw gated on a `Weathered` **Creature**), and `Chinook Melt` (remove Mode 1's extra `+1C` Dawn Bank).
+
+### 2. Verified `v1.5` Simulation Results (`CORE_SET_V15_NICHE_DECK_REPORT.md` — `900` Games)
+- **5-Aspect Non-Mirror Spread Locked at `9.2pp` (`A 55.6% · F 53.5% · V 47.3% · Q 47.1% · U 46.5%`):** Aquatic surged **`+8.6pp` (`38.5% → 47.1%`)** strictly via Pack II–III scaling; Frigid cooled **`-4.0pp` (`57.5% → 53.5%`)**.
+- **10-Biome Spread Slashed to `20.0pp` (`63.3% – 43.3%`):** `QF_POLAR_SEA` jumped `+7.7pp` (`35.6% → 43.3%`); all 10 Biomes sit cleanly between `43.3%` and `63.3%`.
+- **Macro Pacing & Gameplay Feel (All-Time Highs):** **P1 WR `51.0%`** · **Avg Finish `Gen 8.65`** (`0.0%` Cap-16) · **Dawn/Pass Hand `6.81 / 4.93`** (`5.1%` 10-cap hits) · **Phenomena vs. Creatures `6.53 / 5.44`** · **Gen 4 Contested `61.6%`** (`0.0%` Handshake) · **Gen 6–8 Primary Contested `61.3%–71.1%`** · **Predator Clashes `7.2%` of Niches / `53.8%` of Games** (`342` Wandering Predators spawned, `333` committed, `99` clashes) · **True Structural Comebacks:** Gen 4 `26.3%`, Gen 5 `22.9%`, Gen 6 `18.8%` · **Unit Tests:** **`16 / 16` passing (`176` assertions)**.
+
+
 
 
 

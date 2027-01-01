@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { assignDriftHeuristic, chooseHeuristicAction } from './ai';
 import { ALL_CARD_IDS, CARDS_V2 } from './cards';
 import { BIOME_DECKS, validateDecks } from './decks';
+import { CORE_NICHE_LIST } from './niches';
 import {
   applyAction,
   canBounceTarget,
@@ -417,20 +418,20 @@ describe('Core Set 140-Card v1.4 Simulation Sanity Suite', () => {
     expect(t.harvest).toEqual({ p1: 2, p2: 2 });
   });
 
-  test('v1.3 rules: 26B goal, 2->3 Dawn Draw, Scorched Charge beats vanilla 3F Prey & triggers +1B + Impulse 1', () => {
+  test('v1.5 rules: 26B goal, 1->2 Dawn Draw, Scorched Charge beats vanilla 3F Prey & triggers +1B', () => {
     const g = createSimGame(BIOME_DECKS[0], BIOME_DECKS[2], 123);
     expect(g.biomassGoal).toBe(26);
 
-    // Gen 1 -> Gen 2 Dawn draws 2 cards
+    // Gen 1 -> Gen 2 Dawn draws 1 card (DL-023 1->2 Dawn Draw)
     const p1 = g.players.p1;
     p1.hand = ['sunlit_fern', 'desert_scrub'];
     resolveDusk(g, assignDriftHeuristic);
     expect(g.generation).toBe(2);
-    expect(p1.hand.length).toBe(4); // 2 + 2 Dawn draw in Epoch I!
+    expect(p1.hand.length).toBe(3); // 2 + 1 Dawn draw in Epoch I!
     expect(g.activeNiches.length).toBe(1);
     expect(g.activeNiches[0].biomassPool).toBe(3); // Gen 2 = 1 Niche @ 3B
 
-    // Gen 2: Dune Jerboa (2F) + Scorched Charge (+2F = 4F) vs Woodland Elk (3F) -> Jerboa wins Niche (+2B pool + 1B Scorched Charge + Impulse 1!)
+    // Gen 2: Dune Jerboa (2F) + Scorched Charge (+2F = 4F) vs Woodland Elk (3F) -> Jerboa wins Niche (+2B pool + 1B Scorched Charge!)
     const nicheId = g.activeNiches[0].id;
     p1.hand = ['scorched_charge'];
     p1.floatingEnergy = { V: 0, Q: 0, U: 0, A: 2, F: 0, C: 0 };
@@ -492,10 +493,10 @@ describe('Core Set 140-Card v1.4 Simulation Sanity Suite', () => {
     // 3B pool, 4F vs 3F -> margin 1 (p1:1), rem 2 -> p1+1 (2), p2+1 (1). Plus +1B Scorched Charge = 3B total for p1!
     expect(p1.biomass).toBe(3);
     expect(g.players.p2.biomass).toBe(1);
-    // Gen 3 Evolution Dawn Draw: base 3 (1 guaranteed + 2 draws); DL-020 removed Scorched Charge's free Impulse draw!
+    // Gen 3 Evolution Dawn Draw: base 2 (1 guaranteed + 1 draw under DL-023 1->2 Dawn Draw); DL-020 removed Scorched Charge's free Impulse draw!
     expect(g.generation).toBe(3);
     expect(p1.epoch).toBe(2);
-    expect(p1.hand.length).toBe(3);
+    expect(p1.hand.length).toBe(2);
   });
 
   test('v1.3 Pack III Haymakers: Blue Whale Tidal Wave, Compost Necromancy, and Overgrowth Cataclysm', () => {
@@ -902,6 +903,209 @@ describe('Core Set 140-Card v1.4 Simulation Sanity Suite', () => {
     expect(p2.board[0].stressed).toBe(false);
     // Spring Sunshower faded immediately at Dawn because it entered Lingering!
     expect(g.activeWeather).toBeNull();
+  });
+
+  test('DL-023 Core Set Tiered Niche Deck: 16 Niches, Gen 2-6 schedule, Wandering Predator guardrails & Seize Initiative', () => {
+    expect(CORE_NICHE_LIST.length).toBe(16);
+
+    const g = createSimGame(BIOME_DECKS[0], BIOME_DECKS[5], 2027, {
+      dawnDraw: [1, 2],
+      nicheSchedule: 'tiered_deck',
+    });
+    expect(g.activeNiches.length).toBe(0); // Gen 1
+
+    // Advance Gen 1 -> Gen 2 (1 early_g2 Niche, 3B pure Momentum)
+    resolveDusk(g, assignDriftHeuristic);
+    expect(g.generation).toBe(2);
+    expect(g.activeNiches.length).toBe(1);
+    expect(g.activeNiches[0].biomassPool).toBe(3);
+
+    // Advance Gen 2 -> Gen 3 (1 early_g3 Niche, 4B)
+    resolveDusk(g, assignDriftHeuristic);
+    expect(g.generation).toBe(3);
+    expect(g.activeNiches.length).toBe(1);
+    expect(g.activeNiches[0].biomassPool).toBe(4);
+
+    // Advance Gen 3 -> Gen 4 (1 early_g4 Niche, 5B)
+    resolveDusk(g, assignDriftHeuristic);
+    expect(g.generation).toBe(4);
+    expect(g.activeNiches.length).toBe(1);
+    expect(g.activeNiches[0].biomassPool).toBe(5);
+
+    // Advance Gen 4 -> Gen 5 (1 mid_primary 5B + 1 mid_utility 2B)
+    resolveDusk(g, assignDriftHeuristic);
+    expect(g.generation).toBe(5);
+    expect(g.activeNiches.length).toBe(2);
+    expect(g.activeNiches[0].defId).toBe('great_stampede');
+    expect(g.activeNiches[0].biomassPool).toBe(5);
+    expect(g.activeNiches[1].biomassPool).toBe(2);
+
+    // Force Carrion Ridge (2T Wandering Predator) + Wind-Scoured Ridge (Seize Initiative) win by P2 even though P1 passed first!
+    g.firstPassedThisGen = 'p1';
+    g.activeNiches = [
+      {
+        id: 'test_carrion',
+        defId: 'carrion_ridge',
+        name: 'Carrion Ridge',
+        biomassPool: 2,
+        bounty: 'wandering_pred_2t',
+        forageSlotClaimer: null,
+        threatSlotClaimer: null,
+        forageSlotFrozen: false,
+        threatSlotFrozen: false,
+        sealed: false,
+      },
+      {
+        id: 'test_wind',
+        defId: 'wind_scoured_ridge',
+        name: 'Wind-Scoured Ridge',
+        biomassPool: 2,
+        bounty: 'seize_initiative_draw_1',
+        forageSlotClaimer: null,
+        threatSlotClaimer: null,
+        forageSlotFrozen: false,
+        threatSlotFrozen: false,
+        sealed: false,
+      },
+    ];
+    const mkTestPrey = (uid: string, nicheId: string) => ({
+      uid,
+      defId: 'woodland_elk',
+      owner: 'p2' as const,
+      boardOwner: 'p2' as const,
+      hostUids: [],
+      stressed: false,
+      duskStressedSkipNextDawn: false,
+      exerted: false,
+      parched: false,
+      frozenThisGen: false,
+      acclimating: false,
+      hiddenAmbush: false,
+      tempForage: 0,
+      tempThreat: 0,
+      tempClashThreat: 0,
+      tempBraced: 0,
+      tempDrift: false,
+      tempNomadic: false,
+      tempClashStress: false,
+      migratedThisGen: false,
+      abilityUsedThisGen: false,
+      location: { kind: 'niche' as const, nicheId },
+    });
+    g.players.p2.board.push(mkTestPrey('t_elk1', 'test_carrion'), mkTestPrey('t_elk2', 'test_wind'));
+
+    resolveDusk(g, assignDriftHeuristic);
+    // Gen 6: P2 seized Initiative despite P1 passing first!
+    expect(g.generation).toBe(6);
+    expect(g.initiative).toBe('p2');
+    expect(g.activeNiches[0].defId).toBe('sunken_reef');
+    expect(g.activeNiches[0].biomassPool).toBe(6);
+
+    // P2 spawned a Ready 2T Wandering Predator token with 0 Sockets (always fed!)
+    const wp = g.players.p2.board.find(u => u.isWanderingToken);
+    expect(wp).toBeDefined();
+    expect(wp!.defId).toBe('wandering_predator_2t');
+    expect(wp!.acclimating).toBe(false);
+    expect(isUnitUnfed(g, wp!)).toBe(false);
+
+    // Guardrails: CANNOT be Displaced or Sacrificed!
+    g.players.p2.hand.push('martial_eagle', 'whale_fall');
+    g.players.p2.floatingEnergy = { V: 5, Q: 5, U: 5, A: 5, F: 5, C: 5 };
+    expect(applyAction(g, 'p2', { type: 'play_creature', cardId: 'martial_eagle', displaceUid: wp!.uid })).toBe(false);
+    expect(applyAction(g, 'p2', { type: 'play_phenomenon', cardId: 'whale_fall', targetUid: wp!.uid })).toBe(false);
+
+    // Vanishes cleanly at next Census (Gen 7 Dawn) without entering Discard or firing Perish!
+    const discBefore = g.players.p2.discardPile.length;
+    const perishBefore = g.telemetry.perishTriggers.p2;
+    resolveDusk(g, assignDriftHeuristic);
+    expect(g.generation).toBe(7);
+    expect(g.players.p2.board.some(u => u.isWanderingToken)).toBe(false);
+    expect(g.players.p2.discardPile.includes('wandering_predator_2t')).toBe(false);
+    expect(g.players.p2.discardPile.length).toBe(discBefore);
+    expect(g.telemetry.perishTriggers.p2).toBe(perishBefore);
+  });
+
+  test('DL-024 Rush separation, Swift entry burst, Hopper Ambush self-Stress, Gen 2 Phenomena & Momentum Boon', () => {
+    expect(CARDS_V2['krill_swarm'].forage).toBe(1);
+    expect(CARDS_V2['burying_beetle'].forage).toBe(2);
+    expect(CARDS_V2['tundra_caribou'].forage).toBe(2);
+    expect(CARDS_V2['death_cap_hopper'].cost).toBe(2);
+    expect(CARDS_V2['death_cap_hopper'].forage).toBe(2);
+
+    const g = createSimGame(BIOME_DECKS[0], BIOME_DECKS[5], 2028, {
+      dawnDraw: [1, 2],
+      nicheSchedule: 'tiered_deck',
+    });
+    // Advance to Gen 2 with Sunlit Clearing (3B + momentum_boon_g3)
+    resolveDusk(g, assignDriftHeuristic);
+    g.activeNiches = [
+      {
+        id: 'n_g2_test',
+        defId: 'sunlit_clearing',
+        name: 'Sunlit Clearing',
+        biomassPool: 3,
+        bounty: 'momentum_boon_g3',
+        forageSlotClaimer: null,
+        threatSlotClaimer: null,
+        forageSlotFrozen: false,
+        threatSlotFrozen: false,
+        sealed: false,
+      },
+    ];
+    // Give P1 2 A Flora + Pronghorn Runner, and P2 2 U Flora + Death-Cap Hopper + Still of Winter + Sunbreak Surge
+    const mkFlora = (uid: string, defId: string, owner: 'p1' | 'p2') => ({
+      uid,
+      defId,
+      owner,
+      boardOwner: owner,
+      hostUids: [],
+      stressed: false,
+      duskStressedSkipNextDawn: false,
+      exerted: false,
+      parched: false,
+      frozenThisGen: false,
+      acclimating: false,
+      hiddenAmbush: false,
+      tempForage: 0,
+      tempThreat: 0,
+      tempClashThreat: 0,
+      tempBraced: 0,
+      tempDrift: false,
+      tempNomadic: false,
+      tempClashStress: false,
+      migratedThisGen: false,
+      abilityUsedThisGen: false,
+      location: { kind: 'home' as const },
+    });
+    g.players.p1.board = [mkFlora('f1', 'sun_cracked_scrub', 'p1'), mkFlora('f2', 'sun_cracked_scrub', 'p1')];
+    g.players.p2.board = [mkFlora('f3', 'shadowcap_mycelium', 'p2'), mkFlora('f4', 'shadowcap_mycelium', 'p2')];
+    g.players.p1.hand.push('pronghorn_runner');
+    g.players.p2.hand.push('death_cap_hopper', 'still_of_winter', 'sunbreak_surge');
+    g.players.p1.floatingEnergy = { V: 0, Q: 0, U: 0, A: 2, F: 0, C: 0 };
+    g.players.p2.floatingEnergy = { V: 2, Q: 0, U: 2, A: 0, F: 2, C: 0 };
+
+    // P1 plays Pronghorn Runner (Swift -> +1F entry burst = 3F total!) and commits to Gen 2 Niche (claims +1F Named Slot -> 4F!)
+    expect(applyAction(g, 'p1', { type: 'play_creature', cardId: 'pronghorn_runner', hostUids: ['f1', 'f2'] })).toBe(true);
+    const prong = g.players.p1.board.find(u => u.defId === 'pronghorn_runner')!;
+    expect(prong.tempForage).toBe(1);
+    expect(applyAction(g, 'p1', { type: 'commit_unit', unitUid: prong.uid, target: 'n_g2_test' })).toBe(true);
+
+    // P2 Ambushes Death-Cap Hopper (2E, 2F) + casts Still of Winter Mode 2 (-1B pool: 3B -> 2B) + Sunbreak Surge Mode 3 (-2F min 0F zero Stress on Pronghorn: 4F -> 2F!)
+    expect(
+      applyAction(g, 'p2', { type: 'play_creature', cardId: 'death_cap_hopper', hostUids: ['f3', 'f4'], ambushNicheId: 'n_g2_test' })
+    ).toBe(true);
+    const hopper = g.players.p2.board.find(u => u.defId === 'death_cap_hopper')!;
+    expect(hopper.enteredViaAmbushThisGen).toBe(true);
+    expect(applyAction(g, 'p2', { type: 'play_phenomenon', cardId: 'still_of_winter', mode: 2, nicheId: 'n_g2_test' })).toBe(true);
+    expect(g.activeNiches[0].poolReductionThisGen).toBe(1);
+    expect(applyAction(g, 'p2', { type: 'play_phenomenon', cardId: 'sunbreak_surge', mode: 3, targetUid: prong.uid })).toBe(true);
+
+    // Resolve Dusk: Pool is 2B (3-1). Pronghorn = 2+1(Swift)+1(Slot)-2(Tangle) = 2F vs Hopper = 2F -> Tie! Each gets 1B, Pronghorn is NOT Stressed, and Hopper self-Stresses at Dusk (stays Stressed on Gen 3 Dawn)!
+    resolveDusk(g, assignDriftHeuristic);
+    expect(g.players.p1.biomass).toBe(1);
+    expect(g.players.p2.biomass).toBe(1);
+    expect(prong.stressed).toBe(false);
+    expect(hopper.stressed).toBe(true); // Dusk-Stressed -> still Stressed on Gen 3 Dawn!
   });
 
   test('10 full smoke games across all 10 Biomes complete cleanly without errors', () => {

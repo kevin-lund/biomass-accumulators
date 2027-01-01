@@ -1,4 +1,5 @@
 import { CARDS_V2 } from './cards';
+import { CORE_NICHES, getCoreNicheIdsByTier } from './niches';
 import type {
   Aspect,
   BiomeDeckDef,
@@ -72,6 +73,10 @@ function createPlayerState(id: PlayerId, deck: BiomeDeckDef): PlayerState {
     bankedDawnEnergy: makeEmptyEnergy(),
     pendingBonusDawnDraw: 0,
     pendingEvolutionRummage: false,
+    pendingWanderingPredators: [],
+    pendingMomentumBoonNextGen: false,
+    momentumBoonAvailableThisGen: false,
+    pendingGen3Impulse: false,
     passed: false,
     gorgeBiomassThisGen: 0,
     committedToCurrentsThisGen: false,
@@ -94,12 +99,18 @@ function createPlayerState(id: PlayerId, deck: BiomeDeckDef): PlayerState {
   };
 }
 
-export function createSimGame(deckA: BiomeDeckDef, deckB: BiomeDeckDef, seed: number): GameState {
+export function createSimGame(
+  deckA: BiomeDeckDef,
+  deckB: BiomeDeckDef,
+  seed: number,
+  experimentConfig?: GameState['experimentConfig']
+): GameState {
   const state: GameState = {
     seed: seed | 0,
     generation: 1,
     biomassGoal: BIOMASS_GOAL,
     initiative: 'p1',
+    initiativeSeizedBy: null,
     activePlayer: 'p1',
     firstPassedThisGen: null,
     players: {
@@ -112,6 +123,7 @@ export function createSimGame(deckA: BiomeDeckDef, deckB: BiomeDeckDef, seed: nu
     adaptations: [],
     nicheSealedThisGen: false,
     winner: null,
+    experimentConfig,
     telemetry: {
       cardsPlayedByPlayer: { p1: {}, p2: {} },
       creaturesPlayed: { p1: 0, p2: 0 },
@@ -132,14 +144,15 @@ export function createSimGame(deckA: BiomeDeckDef, deckB: BiomeDeckDef, seed: nu
     },
   };
 
-  // Deal 7-card opening hands with >= 2 Flora guaranteed
+  // Deal opening hands with >= 2 Flora guaranteed
+  const startSize = experimentConfig?.startingHandSize ?? STARTING_HAND_SIZE;
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const p = state.players[pid];
     for (let attempt = 0; attempt < 25; attempt++) {
       p.drawPile.push(...p.hand);
       p.hand = [];
       shuffleInPlace(state, p.drawPile);
-      for (let i = 0; i < STARTING_HAND_SIZE && p.drawPile.length > 0; i++) {
+      for (let i = 0; i < startSize && p.drawPile.length > 0; i++) {
         p.hand.push(p.drawPile.pop()!);
       }
       const floraCount = p.hand.filter(cid => CARDS_V2[cid]?.kind === 'Flora').length;
@@ -147,111 +160,109 @@ export function createSimGame(deckA: BiomeDeckDef, deckB: BiomeDeckDef, seed: nu
     }
   }
 
+  // Initialize shuffled DL-023 Core Set Tiered Niche Sub-Decks by default
+  const schedInit = experimentConfig?.nicheSchedule ?? 'tiered_deck';
+  if (schedInit === 'tiered_deck') {
+    state.nicheDecks = {
+      early_g2: shuffleInPlace(state, getCoreNicheIdsByTier('early_g2')),
+      early_g3: shuffleInPlace(state, getCoreNicheIdsByTier('early_g3')),
+      early_g4: shuffleInPlace(state, getCoreNicheIdsByTier('early_g4')),
+      mid_utility: shuffleInPlace(state, getCoreNicheIdsByTier('mid_utility')),
+      climax_utility: shuffleInPlace(state, getCoreNicheIdsByTier('climax_utility')),
+    };
+  }
+
   state.activeNiches = buildNichesForGen(state, 1);
   return state;
 }
 
+function drawNicheFromSubDeck(
+  state: GameState,
+  tier: 'early_g2' | 'early_g3' | 'early_g4' | 'mid_utility' | 'climax_utility'
+): string {
+  if (!state.nicheDecks) {
+    state.nicheDecks = {
+      early_g2: shuffleInPlace(state, getCoreNicheIdsByTier('early_g2')),
+      early_g3: shuffleInPlace(state, getCoreNicheIdsByTier('early_g3')),
+      early_g4: shuffleInPlace(state, getCoreNicheIdsByTier('early_g4')),
+      mid_utility: shuffleInPlace(state, getCoreNicheIdsByTier('mid_utility')),
+      climax_utility: shuffleInPlace(state, getCoreNicheIdsByTier('climax_utility')),
+    };
+  }
+  const deck = state.nicheDecks[tier];
+  if (deck.length === 0) {
+    deck.push(...shuffleInPlace(state, getCoreNicheIdsByTier(tier)));
+  }
+  return deck.pop()!;
+}
+
 export function buildNichesForGen(state: GameState, gen: number): NicheInstance[] {
   const niches: NicheInstance[] = [];
-  if (gen === 2) {
-    niches.push({
-      id: `n_g${gen}_1`,
-      name: 'Gen 2 Skirmish',
-      biomassPool: 3,
-      bounty: 'none',
-      forageSlotClaimer: null,
-      threatSlotClaimer: null,
-      forageSlotFrozen: false,
-      threatSlotFrozen: false,
-      sealed: false,
-    });
+  const asym = Boolean(state.experimentConfig?.asymmetricNiches);
+  const sched = state.experimentConfig?.nicheSchedule ?? 'tiered_deck';
+  const mk = (id: string, name: string, biomassPool: number, bounty: NicheInstance['bounty'], defId?: string): NicheInstance => ({
+    id,
+    defId,
+    name,
+    biomassPool,
+    bounty,
+    forageSlotClaimer: null,
+    threatSlotClaimer: null,
+    forageSlotFrozen: false,
+    threatSlotFrozen: false,
+    sealed: false,
+  });
+
+  if (sched === 'tiered_deck') {
+    const mkDef = (slotIdx: number, defId: string): NicheInstance => {
+      const d = CORE_NICHES[defId];
+      return mk(`n_g${gen}_${slotIdx}_${defId}`, d.name, d.biomassPool, d.bounty, defId);
+    };
+    if (gen === 2) {
+      niches.push(mkDef(1, drawNicheFromSubDeck(state, 'early_g2')));
+    } else if (gen === 3) {
+      niches.push(mkDef(1, drawNicheFromSubDeck(state, 'early_g3')));
+    } else if (gen === 4) {
+      niches.push(mkDef(1, drawNicheFromSubDeck(state, 'early_g4')));
+    } else if (gen === 5) {
+      niches.push(mkDef(1, 'great_stampede'));
+      niches.push(mkDef(2, drawNicheFromSubDeck(state, 'mid_utility')));
+    } else if (gen >= 6) {
+      niches.push(mkDef(1, 'sunken_reef'));
+      niches.push(mkDef(2, drawNicheFromSubDeck(state, 'climax_utility')));
+    }
+  } else if (gen === 2) {
+    niches.push(mk(`n_g${gen}_1`, 'Gen 2 Skirmish', 3, 'none'));
   } else if (gen === 3) {
-    niches.push({
-      id: `n_g${gen}_1`,
-      name: 'Gen 3 Frontier',
-      biomassPool: 4,
-      bounty: 'bank_1c',
-      forageSlotClaimer: null,
-      threatSlotClaimer: null,
-      forageSlotFrozen: false,
-      threatSlotFrozen: false,
-      sealed: false,
-    });
+    niches.push(mk(`n_g${gen}_1`, 'Gen 3 Frontier', 4, 'bank_1c'));
   } else if (gen === 4) {
-    niches.push(
-      {
-        id: `n_g${gen}_1`,
-        name: 'Sunlit Clearing',
-        biomassPool: 4,
-        bounty: 'cleanse_1',
-        forageSlotClaimer: null,
-        threatSlotClaimer: null,
-        forageSlotFrozen: false,
-        threatSlotFrozen: false,
-        sealed: false,
-      },
-      {
-        id: `n_g${gen}_2`,
-        name: 'Tidal Basin',
-        biomassPool: 3,
-        bounty: 'draw_1',
-        forageSlotClaimer: null,
-        threatSlotClaimer: null,
-        forageSlotFrozen: false,
-        threatSlotFrozen: false,
-        sealed: false,
-      }
-    );
+    if (sched === 'delay_g5' || sched === 'delay_g6') {
+      niches.push(mk(`n_g${gen}_1`, 'Sunlit Clearing', 6, 'cleanse_1'));
+    } else if (sched === 'mild_asym') {
+      niches.push(mk(`n_g${gen}_1`, 'Sunlit Clearing', 5, 'cleanse_1'));
+      niches.push(mk(`n_g${gen}_2`, 'Tidal Basin', 2, 'draw_1'));
+    } else {
+      niches.push(mk(`n_g${gen}_1`, 'Sunlit Clearing', asym ? 5 : 4, 'cleanse_1'));
+      niches.push(mk(`n_g${gen}_2`, 'Tidal Basin', asym ? 2 : 3, 'draw_1'));
+    }
   } else if (gen === 5) {
-    niches.push(
-      {
-        id: `n_g${gen}_1`,
-        name: 'Verdant Valley',
-        biomassPool: 4,
-        bounty: 'bank_1c',
-        forageSlotClaimer: null,
-        threatSlotClaimer: null,
-        forageSlotFrozen: false,
-        threatSlotFrozen: false,
-        sealed: false,
-      },
-      {
-        id: `n_g${gen}_2`,
-        name: 'Sunken Reef',
-        biomassPool: 4,
-        bounty: 'draw_1',
-        forageSlotClaimer: null,
-        threatSlotClaimer: null,
-        forageSlotFrozen: false,
-        threatSlotFrozen: false,
-        sealed: false,
-      }
-    );
+    if (sched === 'delay_g6') {
+      niches.push(mk(`n_g${gen}_1`, 'Verdant Valley', 7, 'draw_1'));
+    } else if (sched === 'mild_asym') {
+      niches.push(mk(`n_g${gen}_1`, 'Verdant Valley', 5, 'cleanse_1'));
+      niches.push(mk(`n_g${gen}_2`, 'Sunken Reef', 3, 'draw_1'));
+    } else {
+      niches.push(mk(`n_g${gen}_1`, 'Verdant Valley', asym ? 6 : 4, asym ? 'cleanse_1' : 'bank_1c'));
+      niches.push(mk(`n_g${gen}_2`, 'Sunken Reef', asym ? 2 : 4, asym ? 'bank_1c' : 'draw_1'));
+    }
   } else if (gen >= 6) {
-    niches.push(
-      {
-        id: `n_g${gen}_1`,
-        name: 'Climax Canopy',
-        biomassPool: 4,
-        bounty: 'draw_1',
-        forageSlotClaimer: null,
-        threatSlotClaimer: null,
-        forageSlotFrozen: false,
-        threatSlotFrozen: false,
-        sealed: false,
-      },
-      {
-        id: `n_g${gen}_2`,
-        name: 'Great Migration',
-        biomassPool: 5,
-        bounty: 'cleanse_1',
-        forageSlotClaimer: null,
-        threatSlotClaimer: null,
-        forageSlotFrozen: false,
-        threatSlotFrozen: false,
-        sealed: false,
-      }
-    );
+    if (sched === 'mild_asym') {
+      niches.push(mk(`n_g${gen}_1`, 'Climax Canopy', 6, 'cleanse_1'));
+      niches.push(mk(`n_g${gen}_2`, 'Great Migration', 3, 'draw_1'));
+    } else {
+      niches.push(mk(`n_g${gen}_1`, 'Climax Canopy', asym ? 7 : 4, asym ? 'cleanse_1' : 'draw_1'));
+      niches.push(mk(`n_g${gen}_2`, 'Great Migration', asym ? 2 : 5, asym ? 'draw_1' : 'cleanse_1'));
+    }
   }
 
   // Re-attach Constructed Niches (The Timber Pond) for Healthy, Fed Dam-Building Beavers (max 1/player)
@@ -419,7 +430,7 @@ export function getFloraAspects(u: BoardUnit): Aspect[] {
 }
 
 export function isUnitUnfed(state: GameState, u: BoardUnit, depth = 0): boolean {
-  if (isFlora(u) || depth > 4) return false;
+  if (isFlora(u) || u.isWanderingToken || depth > 4) return false;
   const def = CARDS_V2[u.defId];
   const reqCount = def.foodReq.slots.length;
   if (reqCount === 0) return false;
@@ -991,6 +1002,10 @@ export function bounceUnitToHand(state: GameState, target: BoardUnit): boolean {
   const idx = bOwner.board.findIndex(u => u.uid === target.uid);
   if (idx === -1) return false;
   bOwner.board.splice(idx, 1);
+  if (target.isWanderingToken) {
+    syncConstructedNiches(state);
+    return true;
+  }
   const realOwner = state.players[target.owner];
   if (realOwner.hand.length < MAX_HAND_LIMIT) {
     realOwner.hand.push(target.defId);
@@ -1012,6 +1027,11 @@ export function killUnit(
   if (idx === -1) return;
   const wasExposed = unit.location.kind === 'niche' || unit.location.kind === 'currents';
   bOwner.board.splice(idx, 1);
+
+  if (unit.isWanderingToken) {
+    syncConstructedNiches(state);
+    return;
+  }
 
   if (isCreature(unit) && !isInvasive(unit)) {
     state.players[unit.owner].creatureDiedOrOverwhelmedThisGen = true;
@@ -1446,7 +1466,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     let displacedUnit: BoardUnit | undefined;
     if (action.displaceUid) {
       displacedUnit = p.board.find(u => u.uid === action.displaceUid && u.location.kind === 'home');
-      if (!displacedUnit) return false;
+      if (!displacedUnit || displacedUnit.isWanderingToken) return false;
       if (getUnitKind(displacedUnit) !== def.kind) return false;
     }
 
@@ -1468,6 +1488,15 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       (p.swiftReplayCardId === def.id && def.kind === 'Prey');
     if (p.swiftReplayCardId === def.id) p.swiftReplayCardId = null;
 
+    const enteredAmbush = Boolean(isAmb && action.ambushNicheId);
+    let initTempForage = hasSwift && def.kind === 'Prey' ? 1 : 0;
+    let initTempThreat = 0;
+    if (enteredAmbush && p.momentumBoonAvailableThisGen) {
+      p.momentumBoonAvailableThisGen = false;
+      if (def.kind === 'Prey') initTempForage += 1;
+      else if (def.kind === 'Predator') initTempThreat += 1;
+    }
+
     const newUnit: BoardUnit = {
       uid: nextUid(def.kind === 'Prey' ? 'p' : 'r'),
       defId: def.id,
@@ -1480,9 +1509,10 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       parched: false,
       frozenThisGen: false,
       acclimating: !(hasSwift || isAmb || isInv),
-      hiddenAmbush: Boolean(isAmb && action.ambushNicheId),
-      tempForage: 0,
-      tempThreat: 0,
+      hiddenAmbush: enteredAmbush,
+      enteredViaAmbushThisGen: enteredAmbush,
+      tempForage: initTempForage,
+      tempThreat: initTempThreat,
       tempClashThreat: 0,
       tempBraced: 0,
       tempDrift: false,
@@ -1490,7 +1520,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       tempClashStress: false,
       migratedThisGen: false,
       abilityUsedThisGen: false,
-      location: isAmb && action.ambushNicheId ? { kind: 'niche', nicheId: action.ambushNicheId } : { kind: 'home' },
+      location: enteredAmbush ? { kind: 'niche', nicheId: action.ambushNicheId! } : { kind: 'home' },
     };
 
     // Track first active Predator Gen if Swift or Ambush
@@ -1629,6 +1659,10 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
   if (action.type === 'play_phenomenon') {
     const def = CARDS_V2[action.cardId];
     if (!def) return false;
+    if (def.id === 'whale_fall') {
+      const sac = p.board.find(u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u) && !u.isWanderingToken);
+      if (!sac) return false;
+    }
     const plan = findEnergyPayment(state, pid, def.cost, def.pips);
     if (!plan) return false;
     if (!removeCardFromPlaySource(state, pid, action.cardId, action.fromImpulse)) return false;
@@ -1698,6 +1732,11 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       u.location = { kind: 'currents' };
       p.committedToCurrentsThisGen = true;
       if (!isWeathered(u)) p.nonWeatheredCommitsThisGen++;
+      if (p.momentumBoonAvailableThisGen) {
+        p.momentumBoonAvailableThisGen = false;
+        if (getUnitKind(u) === 'Prey') u.tempForage += 1;
+        else if (getUnitKind(u) === 'Predator') u.tempThreat += 1;
+      }
       triggerReefSanctuaryCommit(state, pid);
       return true;
     }
@@ -1731,6 +1770,11 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
 
     u.location = { kind: 'niche', nicheId: niche.id, namedSlot: claimedSlot };
     if (!isWeathered(u)) p.nonWeatheredCommitsThisGen++;
+    if (p.momentumBoonAvailableThisGen) {
+      p.momentumBoonAvailableThisGen = false;
+      if (getUnitKind(u) === 'Prey') u.tempForage += 1;
+      else if (getUnitKind(u) === 'Predator') u.tempThreat += 1;
+    }
 
     // On-commit triggers
     if (def.id === 'canopy_owl' && state.activeWeather === null) {
@@ -1825,7 +1869,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     }
 
     if (action.defId === 'mycelial_network') {
-      const sac = p.board.find(u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u));
+      const sac = p.board.find(u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u) && !u.isWanderingToken);
       if (!sac) return false;
       const plan = findEnergyPayment(state, pid, 1, ['U']);
       if (!plan) return false;
@@ -2004,7 +2048,21 @@ function resolveEvent(
     }
 
     case 'sunbreak_surge': {
-      // v1.3 Pack I V (1V): Mode 1 Cleanse 1 friendly Organism; Mode 2 target friendly Prey +2F Dusk. Clear Skies -> Draw 1!
+      // DL-024 Pack I V (1V): Mode 1 Cleanse 1 friendly Organism; Mode 2 target friendly Prey +2F Dusk (Clear Skies -> Draw 1 on Modes 1-2);
+      // Mode 3 target opposing Exposed Prey gets -2F (min 0F, zero Stress) until Dusk (no Clear Skies draw).
+      if (action.mode === 3) {
+        const oppPrey =
+          opp.board.find(
+            u => u.uid === action.targetUid && getUnitKind(u) === 'Prey' && !isInvasive(u) && (u.location.kind === 'niche' || u.location.kind === 'currents')
+          ) ??
+          opp.board.find(
+            u => getUnitKind(u) === 'Prey' && !isInvasive(u) && (u.location.kind === 'niche' || u.location.kind === 'currents')
+          );
+        if (oppPrey) {
+          oppPrey.tempForageFloorZeroPenalty = (oppPrey.tempForageFloorZeroPenalty ?? 0) + 2;
+        }
+        break;
+      }
       if (action.mode === 1) {
         const t = p.board.find(u => u.uid === action.targetUid) ?? findBestCleanseTarget(state, pid);
         if (t) cleanseUnit(state, t);
@@ -2107,8 +2165,32 @@ function resolveEvent(
     }
 
     case 'ebb_and_flow': {
-      // v1.4 DL-022 Pack I Q (1Q): Scout 1, draw 1, optional Migrate 1 friendly Prey to open matching Healthy Flora
+      // DL-024 Pack I Q (1Q): Scout 1, choose:
+      // Mode 1 (default): Draw 1 & optional Migrate 1 friendly Prey to open matching Healthy Flora.
+      // Mode 2: Target opposing Exposed Prey gets -1F (min 1F) Dusk, loses Named Slot bonus, and draw 1.
       performScout(state, pid, 1);
+      if (action.mode === 2) {
+        const oppPrey =
+          opp.board.find(
+            u => u.uid === action.targetUid && getUnitKind(u) === 'Prey' && !isInvasive(u) && (u.location.kind === 'niche' || u.location.kind === 'currents')
+          ) ??
+          opp.board.find(
+            u => getUnitKind(u) === 'Prey' && !isInvasive(u) && (u.location.kind === 'niche' || u.location.kind === 'currents')
+          );
+        if (oppPrey) {
+          oppPrey.tempForageFloorOnePenalty = (oppPrey.tempForageFloorOnePenalty ?? 0) + 1;
+          for (const n of state.activeNiches) {
+            if (n.forageSlotClaimer === oppPrey.uid) {
+              n.forageSlotClaimer = null;
+            }
+          }
+          if (oppPrey.location.kind === 'niche') {
+            oppPrey.location = { kind: 'niche', nicheId: oppPrey.location.nicheId, namedSlot: null };
+          }
+        }
+        drawCards(state, pid, 1);
+        break;
+      }
       drawCards(state, pid, 1);
       const migPrey =
         p.board.find(u => u.uid === action.targetUid && getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'home') ??
@@ -2495,23 +2577,21 @@ function resolveEvent(
     }
 
     case 'still_of_winter': {
-      // v1.4 DL-022 Pack I F (1F): Mode 1 Linger fading Weather + draw 1; Mode 2 Freeze unoccupied Named Slot (+draw 1 if Sheltered Creature)
+      // DL-024 Pack I F (1F): Mode 1 Linger fading Weather + draw 1;
+      // Mode 2 Reduce target Niche's Biomass Pool by 1B (min 1B) until Dusk & Freeze an unoccupied Named Slot (+draw 1 if Sheltered Creature)
       if (action.mode === 1) {
         if (lingerWeather(state)) {
           drawCards(state, pid, 1);
         }
       } else {
         const niche =
-          state.activeNiches.find(
-            n =>
-              n.id === action.nicheId &&
-              !n.sealed &&
-              ((!n.forageSlotClaimer && !n.forageSlotFrozen) || (!n.threatSlotClaimer && !n.threatSlotFrozen))
-          ) ??
+          state.activeNiches.find(n => n.id === action.nicheId && !n.sealed) ??
           state.activeNiches.find(
             n => !n.sealed && ((!n.forageSlotClaimer && !n.forageSlotFrozen) || (!n.threatSlotClaimer && !n.threatSlotFrozen))
-          );
+          ) ??
+          state.activeNiches.find(n => !n.sealed);
         if (niche) {
+          niche.poolReductionThisGen = (niche.poolReductionThisGen ?? 0) + 1;
           if (action.mode2 === 2 && !niche.threatSlotClaimer && !niche.threatSlotFrozen) {
             niche.threatSlotFrozen = true;
           } else if (!niche.forageSlotClaimer && !niche.forageSlotFrozen) {
@@ -2528,14 +2608,14 @@ function resolveEvent(
     }
 
     case 'katabatic_gust': {
-      // v1.4 DL-022 Pack II F (1F+1): Mode 1 target Niche friendly Pred +2 Clash-T & Clash-Stress Dusk;
-      // Mode 2 up to 2 friendly Prey in same Niche gain Braced 1 (cap 3); if control Weathered Organism -> draw 1
+      // DL-025 Pack II F (1F+1): Mode 1 target Niche friendly Pred +1 Clash-T & Clash-Stress Dusk;
+      // Mode 2 up to 2 friendly Prey in same Niche gain Braced 1 (cap 3); if control Weathered Creature -> draw 1
       if (action.mode === 1) {
         const pred =
           p.board.find(u => u.uid === action.targetUid && getUnitKind(u) === 'Predator' && u.location.kind === 'niche') ??
           p.board.find(u => getUnitKind(u) === 'Predator' && u.location.kind === 'niche');
         if (pred) {
-          pred.tempClashThreat += 2;
+          pred.tempClashThreat += 1;
           pred.tempClashStress = true;
         }
       } else {
@@ -2555,7 +2635,7 @@ function resolveEvent(
             }
           }
         }
-        if (p.board.some(u => !isInvasive(u) && isWeathered(u))) {
+        if (p.board.some(u => isCreature(u) && !isInvasive(u) && isWeathered(u))) {
           drawCards(state, pid, 1);
         }
       }
@@ -2783,9 +2863,8 @@ function resolveEvent(
 
     case 'chinook_melt': {
       if (action.mode === 1) {
-        // v1.3 Mode 1: always Draw 1 when Evaporating Weather (+1C banked Dawn Energy)!
+        // DL-025 Mode 1: Evaporate Weather -> Draw 1, else Rummage 1 (removed extra +1C Dawn Bank!)
         const evap = evaporateWeather(state);
-        p.bankedDawnEnergy.C += 1;
         if (evap) {
           drawCards(state, pid, 1);
         } else {
@@ -2842,7 +2921,7 @@ function resolveEvent(
 
     case 'whale_fall': {
       // v1.3 2E (QU): Sacrifice friendly Creature -> Scout 2, Draw 2, remaining ally Prey +2F Dusk, unconditional Interception!
-      const sac = p.board.find(u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u));
+      const sac = p.board.find(u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u) && !u.isWanderingToken);
       if (sac) {
         killUnit(state, sac, 'sacrifice');
         performScout(state, pid, 2);
@@ -3141,7 +3220,16 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
         if (hasGaur && (list.filter(b => b.defId === 'forest_gaur').length >= 2 || u.uid !== gaurUid)) {
           f += 1;
         }
-        if ((def.id === 'reef_manta' || def.id === 'leatherback_voyager' || def.id === 'harp_seal') && list.length === 1) {
+        if (def.id === 'leatherback_voyager' && list.length === 1) {
+          f += 1;
+        }
+        if ((def.id === 'reef_manta' || def.id === 'harp_seal') && list.length === 1) {
+          const hasShelteredPrey = p.board.some(
+            b => getUnitKind(b) === 'Prey' && !isInvasive(b) && b.location.kind === 'home' && !b.stressed && !isUnitUnfed(state, b)
+          );
+          if (hasShelteredPrey) f += 1;
+        }
+        if (def.id === 'tundra_caribou' && state.activeWeather !== null) {
           f += 1;
         }
         if (def.id === 'marrow_millipede' || def.id === 'dune_deathstalker') {
@@ -3173,6 +3261,9 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
         }
         if (u.tempForageFloorOnePenalty && u.tempForageFloorOnePenalty > 0 && f > 0) {
           f = Math.max(1, f - u.tempForageFloorOnePenalty);
+        }
+        if (u.tempForageFloorZeroPenalty && u.tempForageFloorZeroPenalty > 0) {
+          f = Math.max(0, f - u.tempForageFloorZeroPenalty);
         }
         survivingForage[pid].set(u.uid, Math.max(0, f));
       }
@@ -3292,7 +3383,10 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
       if (ef > 0) survCount2++;
     }
 
-    const effectivePool = niche.biomassPool + (state.activeWeather?.defId === 'spring_sunshower' ? 1 : 0);
+    const effectivePool = Math.max(
+      1,
+      niche.biomassPool + (state.activeWeather?.defId === 'spring_sunshower' ? 1 : 0) - (niche.poolReductionThisGen ?? 0)
+    );
     const split = computeNichePoolSplit(effectivePool, sumF1, sumF2);
     const poolTake = { ...split.harvest };
     const interceptGain: Record<PlayerId, number> = { p1: 0, p2: 0 };
@@ -3364,13 +3458,109 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
         state.telemetry.biomassSources[wPid].aboveCapEngine += 1;
       }
 
-      if (niche.bounty === 'bank_1c') {
-        state.players[wPid].bankedDawnEnergy.C += 1;
-      } else if (niche.bounty === 'cleanse_1') {
-        const ct = findBestCleanseTarget(state, wPid);
-        if (ct) cleanseUnit(state, ct);
-      } else if (niche.bounty === 'draw_1') {
-        drawCards(state, wPid, 1);
+      const wp = state.players[wPid];
+      const lp = state.players[otherPlayer(wPid)];
+      switch (niche.bounty) {
+        case 'bank_1c':
+          wp.bankedDawnEnergy.C += 1;
+          break;
+        case 'cleanse_1': {
+          const ct = findBestCleanseTarget(state, wPid);
+          if (ct) cleanseUnit(state, ct);
+          break;
+        }
+        case 'draw_1':
+          drawCards(state, wPid, 1);
+          break;
+        case 'scout_1':
+          performScout(state, wPid, 1);
+          break;
+        case 'rummage_1':
+          performRummage(state, wPid);
+          break;
+        case 'momentum_boon_g3':
+          wp.pendingMomentumBoonNextGen = true;
+          break;
+        case 'rummage_1_impulse_g3':
+          performRummage(state, wPid);
+          wp.pendingGen3Impulse = true;
+          break;
+        case 'scout_1_bank_1c':
+          performScout(state, wPid, 1);
+          wp.bankedDawnEnergy.C += 1;
+          break;
+        case 'cleanse_1_or_scout_1': {
+          const ct = findBestCleanseTarget(state, wPid);
+          if (ct) cleanseUnit(state, ct);
+          else performScout(state, wPid, 1);
+          break;
+        }
+        case 'cleanse_1_scout_1': {
+          const ct = findBestCleanseTarget(state, wPid);
+          if (ct) cleanseUnit(state, ct);
+          performScout(state, wPid, 1);
+          break;
+        }
+        case 'gain_fodder':
+          wp.board.push(makeTokenFlora(wPid, 'mossy_fern_glade', { isFodder: true }));
+          break;
+        case 'wandering_pred_2t':
+          wp.pendingWanderingPredators.push(2);
+          break;
+        case 'wandering_pred_3t':
+          wp.pendingWanderingPredators.push(3);
+          break;
+        case 'seize_initiative_draw_1':
+          state.initiativeSeizedBy = wPid;
+          drawCards(state, wPid, 1);
+          break;
+        case 'fodder_or_peat': {
+          const hasBlockedCreature = wp.hand.some(cid => {
+            const d = CARDS_V2[cid];
+            return d && (d.kind === 'Prey' || d.kind === 'Predator') && !d.keywords.includes('Invasive') && findHostAssignment(state, wPid, d) === null;
+          });
+          if (hasBlockedCreature || wp.board.filter(u => isFlora(u) && !u.isPeat).length < 3) {
+            wp.board.push(makeTokenFlora(wPid, 'mossy_fern_glade', { isFodder: true }));
+          } else {
+            wp.board.push(makeTokenFlora(wPid, 'mossy_fern_glade', { isPeat: true, exerted: true }));
+          }
+          break;
+        }
+        case 'reclaim_discard': {
+          const candidates = wp.discardPile
+            .map((cid, idx) => ({ cid, idx, def: CARDS_V2[cid] }))
+            .filter(x => x.def && !x.def.keywords.includes('Invasive'));
+          if (candidates.length > 0 && wp.hand.length < MAX_HAND_LIMIT) {
+            candidates.sort((a, b) => {
+              const s = (d: CardDef) => d.pack * 10 + (d.kind === 'Predator' ? 6 : d.kind === 'Prey' ? 4 : d.kind === 'Flora' ? 1 : 5);
+              return s(b.def) - s(a.def);
+            });
+            const [reclaimed] = wp.discardPile.splice(candidates[0].idx, 1);
+            wp.hand.push(reclaimed);
+          } else {
+            performScout(state, wPid, 2);
+            drawCards(state, wPid, 1);
+          }
+          break;
+        }
+        case 'scout_2_draw_1_trailing_cleanse': {
+          performScout(state, wPid, 2);
+          drawCards(state, wPid, 1);
+          if (wp.biomass < lp.biomass) {
+            const ct = findBestCleanseTarget(state, wPid);
+            if (ct) cleanseUnit(state, ct);
+          }
+          break;
+        }
+        case 'bank_2c_flush': {
+          wp.bankedDawnEnergy.C += 2;
+          if (state.forecastWeather && state.forecastWeather.owner !== wPid) {
+            state.players[state.forecastWeather.owner].discardPile.push(state.forecastWeather.defId);
+            state.forecastWeather = null;
+            state.telemetry.flushCount++;
+          }
+          break;
+        }
       }
     }
 
@@ -3420,7 +3610,7 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
     // Non-Stacking Glacial Dominance (highest bonus only, 1/Gen)
     if (p.glacialDominanceWonThisGen) {
       let gd = 0;
-      if (hasAdaptation(state, pid, 'permafrost_reign')) gd = 3; // v1.3 4E -> +3B!
+      if (hasAdaptation(state, pid, 'permafrost_reign')) gd = 2; // DL-025: +3B -> +2B!
       else if (state.activeWeather?.defId === 'whiteout_blizzard') gd = 1;
       if (gd > 0) {
         p.biomass += gd;
@@ -3454,12 +3644,8 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
       state.telemetry.biomassSources[pid].aboveCapEngine += 1;
     }
 
-    // v1.4 DL-022 Reef Sanctuary: End of Dusk if you won a Niche with a Creature that dropped from Currents AND control a Healthy Sheltered Prey -> draw 1!
-    if (
-      hasAdaptation(state, pid, 'reef_sanctuary') &&
-      driftWinThisGen[pid] &&
-      p.board.some(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'home' && !u.stressed && !isUnitUnfed(state, u))
-    ) {
+    // DL-025 Reef Sanctuary: End of Dusk if you won a Niche with a Creature that dropped from Currents -> draw 1! (dropped Sheltered-Prey double-gate)
+    if (hasAdaptation(state, pid, 'reef_sanctuary') && driftWinThisGen[pid]) {
       drawCards(state, pid, 1);
     }
 
@@ -3535,14 +3721,24 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
     }
   }
 
+  // DL-024: Death-Cap Hopper self-Stresses at End of Dusk if it entered play via Ambush this Gen!
+  for (const pid of ['p1', 'p2'] as PlayerId[]) {
+    const hoppers = state.players[pid].board.filter(u => u.defId === 'death_cap_hopper' && u.enteredViaAmbushThisGen);
+    for (const h of hoppers) {
+      stressCreature(state, h, true);
+    }
+  }
+
   // Return all Creatures Home & check victory
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     for (const u of state.players[pid].board) {
       u.location = { kind: 'home' };
       u.hiddenAmbush = false;
+      u.enteredViaAmbushThisGen = false;
       u.tempForage = 0;
       u.tempDoubleForage = false;
       u.tempForageFloorOnePenalty = 0;
+      u.tempForageFloorZeroPenalty = 0;
       u.tempThreat = 0;
       u.tempClashThreat = 0;
       u.tempBraced = 0;
@@ -3586,8 +3782,11 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
   state.generation++;
   state.nicheSealedThisGen = false;
 
-  // Initiative goes to whoever Hard Passed first (fallback: flip)
-  if (state.firstPassedThisGen) {
+  // Initiative goes to Wind-Scoured Ridge winner if seized, else whoever Hard Passed first (fallback: flip)
+  if (state.initiativeSeizedBy) {
+    state.initiative = state.initiativeSeizedBy;
+    state.initiativeSeizedBy = null;
+  } else if (state.firstPassedThisGen) {
     state.initiative = state.firstPassedThisGen;
   } else {
     state.initiative = otherPlayer(state.initiative);
@@ -3657,6 +3856,41 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
     p.floatingEnergy = { ...p.bankedDawnEnergy };
     p.bankedDawnEnergy = makeEmptyEnergy();
 
+    // DL-023: Previous Generation's ephemeral Wandering Predator tokens vanish cleanly at End of Census (no Perish/Discard!)
+    p.board = p.board.filter(u => !u.isWanderingToken);
+
+    // DL-023: Spawn queued Wandering Predator tokens (Ready at Home, 0 Sockets, 1 Gen)
+    if (p.pendingWanderingPredators.length > 0) {
+      for (const threat of p.pendingWanderingPredators) {
+        p.board.push({
+          uid: nextUid('wp'),
+          defId: threat === 3 ? 'wandering_predator_3t' : 'wandering_predator_2t',
+          owner: pid,
+          boardOwner: pid,
+          hostUids: [],
+          stressed: false,
+          duskStressedSkipNextDawn: false,
+          exerted: false,
+          parched: false,
+          frozenThisGen: false,
+          acclimating: false,
+          hiddenAmbush: false,
+          tempForage: 0,
+          tempThreat: 0,
+          tempClashThreat: 0,
+          tempBraced: 0,
+          tempDrift: false,
+          tempNomadic: false,
+          tempClashStress: false,
+          migratedThisGen: false,
+          abilityUsedThisGen: false,
+          isWanderingToken: true,
+          location: { kind: 'home' },
+        });
+      }
+      p.pendingWanderingPredators = [];
+    }
+
     // Board recovery
     for (const u of p.board) {
       u.exerted = false;
@@ -3707,8 +3941,9 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
       p.pack3 = [];
     }
 
-    // v1.3 Dawn Draw: 2 in Epoch I (Gen 2), 3 in Epoch II-III (Gen 3+)!
-    const baseDawnDraw = p.epoch === 1 ? 2 : 3;
+    // v1.5 DL-023 Dawn Draw: 1 in Epoch I (Gen 2), 2 in Epoch II-III (Gen 3+) — overridable via experimentConfig
+    const [e1Draw, e2Draw] = state.experimentConfig?.dawnDraw ?? [1, 2];
+    const baseDawnDraw = p.epoch === 1 ? e1Draw : e2Draw;
     if (evolvedPack && evolvedPack.length > 0) {
       shuffleInPlace(state, evolvedPack);
       const guaranteed = evolvedPack.pop()!;
@@ -3726,6 +3961,20 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
     } else {
       drawCards(state, pid, baseDawnDraw + p.pendingBonusDawnDraw);
       p.pendingBonusDawnDraw = 0;
+    }
+
+    // DL-024: Activate Gen 2 Momentum rewards for this Generation ONLY (expire at Census!)
+    p.momentumBoonAvailableThisGen = p.pendingMomentumBoonNextGen;
+    p.pendingMomentumBoonNextGen = false;
+    if (p.pendingGen3Impulse) {
+      p.pendingGen3Impulse = false;
+      if (p.drawPile.length === 0 && p.discardPile.length > 0) {
+        p.drawPile = shuffleInPlace(state, [...p.discardPile]);
+        p.discardPile = [];
+      }
+      if (p.drawPile.length > 0 && p.impulseCardId === null) {
+        p.impulseCardId = p.drawPile.pop()!;
+      }
     }
   }
 

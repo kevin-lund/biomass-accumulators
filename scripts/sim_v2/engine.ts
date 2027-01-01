@@ -2089,7 +2089,7 @@ function resolveEvent(
     }
 
     case 'reapers_toll': {
-      // v1.3.1 DL-019: 4E + Exile 2 cards from shared Discard -> kill Stressed Creature & Steal 1B!
+      // v1.3.3 DL-021: 3E (2U+1) + Exile 2 cards from shared Discard -> kill Stressed Creature & gain +1B (no steal swing)!
       const target =
         opp.board.find(u => u.uid === action.targetUid && isCreature(u) && u.stressed) ??
         p.board.find(u => u.uid === action.targetUid && isCreature(u) && u.stressed);
@@ -2097,10 +2097,8 @@ function resolveEvent(
         const wasOpp = target.owner === oppPid;
         killUnit(state, target, 'double_stress');
         if (wasOpp) {
-          const stolen = Math.min(1, opp.biomass);
-          opp.biomass -= stolen;
-          p.biomass += stolen;
-          state.telemetry.biomassSources[pid].steal += stolen;
+          p.biomass += 1;
+          state.telemetry.biomassSources[pid].aboveCapEngine += 1;
         }
       }
       break;
@@ -2252,7 +2250,7 @@ function resolveEvent(
     }
 
     case 'pyroclastic_surge': {
-      // v1.3.2 DL-020 (5E, AA): Parch 1 opposing non-Weathered Flora + +1B per Stressed opposing CREATURE (max +3B)!
+      // v1.3.3 DL-021 (5E, AA): Parch 1 opposing non-Weathered Flora + +1B per Stressed opposing CREATURE (max +2B)!
       const oppFlora = opp.board
         .filter(u => isFlora(u) && !u.stressed && !isWeathered(u))
         .sort((a, b) => (b.exerted ? 20 : 0) + getUsedSocketCount(state, b) * 5 - ((a.exerted ? 20 : 0) + getUsedSocketCount(state, a) * 5))
@@ -2261,7 +2259,7 @@ function resolveEvent(
         parchFlora(state, fl);
       }
       const stressedOppCreatures = opp.board.filter(u => isCreature(u) && !isInvasive(u) && u.stressed).length;
-      const burn = Math.min(3, stressedOppCreatures);
+      const burn = Math.min(2, stressedOppCreatures);
       if (burn > 0) {
         p.biomass += burn;
         state.telemetry.biomassSources[pid].aboveCapEngine += burn;

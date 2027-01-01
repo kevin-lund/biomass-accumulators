@@ -722,6 +722,27 @@ Ratified the full 5–0 interactive package (`canBounceTarget` Exposed/Stressed 
 - **Biome WR Spread Cut in Half (`37.5pp → 18.3pp` — Inside `≤20pp` Target!):** Every single Biome landed between **`41.9%`** and **`60.3%`** (`A+Q` cooled `69.2% → 52.8%`; `V+F` surged `36.1% → 48.1%`; `V+U` climbed `31.7% → 41.9%`; `F+U` climbed `36.1% → 45.8%`; `Q+F` settled at `48.6%`; `V+Q` at `48.1%`).
 - **4 of 5 Aspects Locked Inside `46.7%–49.6%` (`2.9pp` Band!):** `F` **`49.6%`** · `V` **`47.4%`** (`+8.4%`) · `Q` **`47.2%`** (`-15.8%`) · `U` **`46.7%`** (`+6.0%`) · `A` **`59.2%`** (`-2.3%`, down `-8.2pp` from `v1.3`'s `67.4%`, now the only Aspect slightly above `55%`, with `A+U Nocturnal Desert` at `60.3%` as the lone minor watch item).
 
+---
+
+## [DL-021] `v1.3.3` Final Calibration Lock (1.4pp 4-Aspect Band & 18.1pp Biome Spread)
+- **Phase:** Phase 3.5 — Final Pre-Asset Calibration Lock
+- **Status:** `RESOLVED (Locked — Core Set v1.3.3 Baseline Ready for Art & Biologists)`
+- **Parties Involved:** Arid (`A`), Umbral (`U`), & Executive Design Director
+
+### 1. Surgical Final Changes (`5` Cards, Zero Macro Edits)
+- **`Pyroclastic Surge` (`A`, P3 Event):** Burn capped at **`+1B` per Stressed opposing Creature (max `+2B`, down from `+3B`)** while keeping `Parch 1` Flora.
+- **`Sidewinder Stalker` (`A`, P2 Predator):** Pip requirement tightened **`2E (1A+1C) → 2E (2A)`** (keeping `1-Socket`, `2T`, `Perish: Parch`).
+- **`Reaper's Toll` (`U`, P3 Event):** Cost **`4E → 3E (2U+1)`** + `exile 2 Discard`, changed **`Steal 1B` → `gain +1B`** (eliminating the 2-point score-theft blowout).
+- **`Clouded Leopard` (`V+U`, P3 Predator):** Threat **`2T → 3T`**, sockets relaxed **`1V+1U → 1(V/U)+1◇`**.
+- **`Vampire Squid` (`Q+U`, P2 Prey):** Sockets relaxed **`1Q+1U → 1(Q/U)+1◇`** (`3F`, `Drift`, `1★` Pred Socket, `Perish`).
+
+### 2. Verified 900-Game `v1.3.3` Baseline (`CORE_SET_V133_SIMULATION_REPORT.md`)
+- **Macro Pacing (All Green):** **P1 WR `48.4%`** · **Avg Finish `Gen 8.18`** (Med `8`, `94.6%` in `Gen 7–9`, `0.0%` Cap-16 stalls) · **Phenomena vs. Creatures:** **`6.88` Phenomena vs. `5.67` Creatures / player-game** · **Low-Play Watchlist:** **`2 / 130` cards (`98.5%` active Core Set)**.
+- **Biome WR Spread Locked at `18.1pp` (`61.1% – 43.1%`):** `V+U Understory` climbed `+3.4%` (`41.9% → 45.3%`, up `+27.0%` from `v1.3`'s `18.3%`!); all 9 Biomes below `#1` sit cleanly inside **`43.1%–56.7%`**.
+- **4 of 5 Aspects Locked in a `1.4pp` Band:** `F` **`48.5%`** · `U` **`47.7%`** · `V` **`47.4%`** · `Q` **`47.1%`** · `A` **`59.3%`**.
+- **Diagnostic Note for Live/Biologist Phase:** Arid's steady `~59%` floor in zero-Biologist play stems not from Burn totals (now trimmed), but from **`Parch` immediately Stressing already-Exerted opposing Flora** (snapping dependents to `UNFED` mid-Daylight for `0E`–`2E`). Preserve this data point when tuning Biologist abilities and live human playtests—human Exert discipline naturally punishes `Parch` far better than the heuristic bot.
+
+
 
 
 

@@ -207,8 +207,8 @@ Adaptations are permanent personal biology (`0` Food Sockets) and obey **4 hard 
 ### Universal Engine Guardrails
 - **No Active Combat/Removal Abilities on Flora.**
 - **No Cheap Repeatable Removal** *(repeatable Home-zone sniping is banned; sniping belongs in one-shot Events or tightly gated effects)*.
-- **Unanchored-Only Hostile Bounce:** Returning a rival Organism to hand may **only** target an Organism with **`0` dependent Creatures docked on top of it** *(and legally targets an `Invasive` Parasite on your board)*.
-- **`Abundant` Flora-Only Norm:** `Abundant` (`2` Food Sockets) belongs primarily to Verdant Flora (`entersExerted` in Pack I); `Abundant` Prey is ultra-rare globally and never in Verdant.
+- **Unanchored & Exposed/Stressed Hostile Bounce (`DL-020`):** Returning a rival Organism to hand may **only** target an unanchored Creature (`0` dependent Creatures docked on top of it) that is **`Exposed` (in a Niche or Currents)** or **`Stressed`** *(plus `Invasive` Parasites on your board; Friendly Recall at Home remains legal)*.
+- **`Abundant` Flora-Only Norm:** `Abundant` (`2` Food Sockets) belongs primarily to Verdant Flora (`Pack II+`, zero Pack I `Abundant` per `DL-017`); `Abundant` Prey is ultra-rare globally and never in Verdant.
 - **No Early Evolution:** Evolution occurs strictly on Gen 3 (Epoch II) and Gen 6 (Epoch III).
 
 ---
@@ -221,3 +221,14 @@ Adaptations are permanent personal biology (`0` Food Sockets) and obey **4 hard 
   - **Pack III (Epoch III):** Iconic Apex Predators, 3-Socket Megafauna, climactic Weather/Adaptations, and Ecosystem-defining finishers.
 - **Justifying Power Outliers (3-Part Test):** Any intentionally pushed card must earn its strength by being **(1) Fun to play with and against**, **(2) Requiring real setup or deckbuilding effort**, and **(3) Deeply in-identity for its Aspect**.
 - **Full Aspect & Biome Specifications:** See **[docs/ASPECT_PIE.md](ASPECT_PIE.md)** for the 7-part Identity Sheets for all 5 Aspects (`V`, `Q`, `U`, `A`, `F`), the Keyword Allocation Matrix, and the 10 Dual-Aspect Biomes.
+
+---
+
+## 9. Scene-First Painterly Art Direction Protocol (Anti-Cloned Backgrounds)
+
+To ensure every card has an unmistakable silhouette, color key, and sense of place while preserving unified tabletop oil-painted card craft (`640×480` 4:3 WebP for cards, `480×640` 3:4 WebP for Biologist portraits):
+1. **Never pass full landscape cards as `ImagePaths` references:** Landscape references leak their horizon line, cliff silhouettes, and lighting direction across unrelated cards. Lock painterly cohesion using a shared **text-only Oil Style DNA**: *"Expressive hand-painted oil illustration in the tradition of classic tabletop fantasy card art and James Gurney natural-history paintings, bold visible painterly brushwork, stylized sculptural form, rich saturated oil pigments — strictly painterly illustration, never photographic."*
+2. **Ban photography / camera-lens jargon:** Never use words like `"macro"`, `"bokeh"`, `"lens"`, `"camera"`, `"photorealistic"`, `"photograph"`, or `"realistic anatomy"` — they pull image models toward photorealism instead of stylized hand-painted illustration. Use painterly composition terms instead (*"intimate foreground study against a loose impressionistic oil wash"*, *"steep plunging bird's-eye vantage"*, *"split-waterline cross-section study"*).
+3. **Reason Scene-First from Real Biology:** Start with the organism's specific ecological behavior or trivia (*when, where, and how does this moment actually happen?*), then derive the vantage point, scale, time of day, weather/lighting, micro-habitat, palette key, and background depth that best dramatize **that exact scene** — while maintaining Aspect-wide and Biome-wide variety so no two cards share the same vista, silhouette, or lighting cliché.
+4. **Hill-Climb via Visual Inspection:** Inspect every generated image visually before promoting it to `public/art/`. Reject and re-roll any candidate exhibiting photorealistic skin/fur texture, muddy silhouettes at card scale, anatomical glitches, text/borders/frames, or compositional overlap with sibling cards.
+

@@ -179,8 +179,8 @@ const ALL_CARDS_LIST: CardDef[] = [
   flora('titan_corpse_flower', 'Titan Corpse-Flower', ['U'], 3, 2, ['U'], 2, 'MIX_UC', 1, ['U'], ['entersExerted']),
   prey('spore_crown_stag', 'Spore-Crown Stag', ['U'], 3, 3, ['U'], [['U'], 'ANY'], 1, ['U'], 4, ['Perish']), // v1.3.2 DL-020: 3F -> 4F, Exile 1 for +2F!
   predator('nocturne_shrike', 'Nocturne Shrike', ['U'], 3, 4, ['U', 'U'], [['U'], 'ANY'], 4, ['Ambush']),
-  phenom('reapers_toll', "Reaper's Toll", 'Event', ['U'], 3, 4, ['U', 'U']), // v1.3 3E -> 4E, keeps Steal 1B!
-  phenom('compost_necromancy', 'Compost Necromancy', 'Event', ['U'], 3, 4, ['U', 'U']), // v1.3 4E: reanimate Creature from EITHER Discard into open sockets (Acclimating)!
+  phenom('reapers_toll', "Reaper's Toll", 'Event', ['U'], 3, 3, ['U', 'U']), // v1.3.3 DL-021: 3E (2U+1), exile 2 Discard, execute Stressed Creature + gain +1B!
+  phenom('compost_necromancy', 'Compost Necromancy', 'Event', ['U'], 3, 4, ['U', 'U']), // v1.3 4E: reanimate Creature from EITHER Discard into open sockets (Swift)!
   phenom('black_spore_blight', 'Black-Spore Blight', 'Event', ['U'], 3, 5, ['U', 'U']), // v1.3 5E: exile 4 Discard -> Stress up to 2 opposing Prey in 1 Niche!
 
   // =========================================================================
@@ -192,19 +192,19 @@ const ALL_CARDS_LIST: CardDef[] = [
   prey('pronghorn_runner', 'Pronghorn Runner', ['A'], 1, 2, ['A'], [['A'], 'ANY'], 1, ['A'], 2, ['Swift']),
   prey('canyon_jackal', 'Canyon Jackal', ['A'], 1, 2, ['A'], [['A'], 'ANY'], 1, ['A'], 3, ['Scavenge', 'Perish']), // v1.3 2F -> 3F!
   phenom('solar_surge', 'Solar Surge', 'Event', ['A'], 1, 0, []),
-  phenom('scorched_charge', 'Scorched Charge', 'Event', ['A'], 1, 1, ['A']), // v1.3 Pack I: +2F Dusk; if wins Niche -> +1B + Impulse 1!
+  phenom('scorched_charge', 'Scorched Charge', 'Event', ['A'], 1, 1, ['A']), // v1.3.2 DL-020: +2F Dusk; if wins Niche -> +1B!
   flora('alkali_saltpan', 'Alkali Saltpan', ['A'], 2, 1, ['A'], 2, ['A'], 1, ['A'], ['entersExerted', 'Weathered']),
   prey('collared_peccary', 'Collared Peccary', ['A'], 2, 2, ['A'], [['A'], 'ANY'], 1, ['A'], 3, ['Weathered', 'Displace']),
-  predator('sidewinder_stalker', 'Sidewinder Stalker', ['A'], 2, 2, ['A'], [['A']], 2, ['Perish']),
+  predator('sidewinder_stalker', 'Sidewinder Stalker', ['A'], 2, 2, ['A', 'A'], [['A']], 2, ['Perish']), // v1.3.3 DL-021: 2E (2A)!
   predator('caracal_striker', 'Caracal Striker', ['A'], 2, 3, ['A', 'A'], [['A'], 'ANY'], 3, ['Swift']), // v1.3 restores +1B flat on Overwhelm!
   phenom('sirocco_break', 'Sirocco Break', 'Event', ['A'], 2, 2, ['A']),
-  phenom('sunburn_barrage', 'Sunburn Barrage', 'Event', ['A'], 2, 2, ['A']), // v1.3 Pack II: Parch Flora; if Stressed or opp has Stressed Creature -> +2B!
+  phenom('sunburn_barrage', 'Sunburn Barrage', 'Event', ['A'], 2, 2, ['A']), // v1.3.1 DL-019: Parch Flora; if opp has Stressed Creature -> +1B!
   phenom('scorching_drought', 'Scorching Drought', 'Weather', ['A'], 2, 2, ['A']),
   prey('gemsbok_charger', 'Gemsbok Charger', ['A'], 3, 3, ['A'], [['A'], 'ANY'], 1, ['A'], 4, ['Nomadic', 'Gorge 1', 'Perish']),
   predator('martial_eagle', 'Martial Eagle', ['A'], 3, 4, ['A', 'A'], [['A'], 'ANY'], 4, ['Swift', 'Apex Displace']), // v1.3 restores +2B flat on Overwhelm!
   phenom('red_dust_haboob', 'Red-Dust Haboob', 'Weather', ['A'], 3, 3, ['A', 'A']),
   phenom('crucible_grit', 'Crucible Grit', 'Adaptation', ['A'], 3, 2, ['A']),
-  phenom('pyroclastic_surge', 'Pyroclastic Surge', 'Event', ['A'], 3, 5, ['A', 'A']), // v1.3 5E: Parch up to 2 Flora + +1B per Stressed enemy Organism (max +3B)!
+  phenom('pyroclastic_surge', 'Pyroclastic Surge', 'Event', ['A'], 3, 5, ['A', 'A']), // v1.3.3 DL-021: Parch 1 Flora + +1B per Stressed enemy Creature (max +2B)!
 
   // =========================================================================
   // 5. MONO FRIGID (F) — 17 Cards
@@ -252,7 +252,7 @@ const ALL_CARDS_LIST: CardDef[] = [
   flora('nurse_log', 'Nurse Log', ['V', 'U'], 1, 0, [], 1, ['V', 'U'], 1, ['V', 'U'], ['entersExerted']), // v1.3.2 DL-020: Saprophytes treat as Stressed!
   prey('truffle_boar', 'Truffle Boar', ['V', 'U'], 2, 2, ['V', 'U'], [['V'], ['U']], 1, ['V', 'U'], 3, ['Displace', 'Perish']),
   phenom('mycorrhizal_bloom', 'Mycorrhizal Bloom', 'Event', ['V', 'U'], 2, 2, ['V', 'U']), // v1.3.2 DL-020: Mode 2 adds +1B on Niche win w/ >=2 surviving Prey!
-  predator('clouded_leopard', 'Clouded Leopard', ['V', 'U'], 3, 3, ['V', 'U'], [['V'], ['U']], 2, ['Ambush', 'Pack']),
+  predator('clouded_leopard', 'Clouded Leopard', ['V', 'U'], 3, 3, ['V', 'U'], [['V', 'U'], 'ANY'], 3, ['Ambush', 'Pack']), // v1.3.3 DL-021: 2T->3T & relaxed 1(V/U)+1◇!
 
   // A+Q Tidal Oasis
   flora('oasis_date_palm', 'Oasis Date Palm', ['A', 'Q'], 1, 0, [], 1, ['A', 'Q'], 1, ['A', 'Q'], ['entersExerted']),
@@ -280,7 +280,7 @@ const ALL_CARDS_LIST: CardDef[] = [
 
   // Q+U Abyssal Trench
   flora('hydrothermal_vent', 'Hydrothermal Vent', ['Q', 'U'], 1, 0, [], 1, ['Q', 'U'], 1, ['Q', 'U'], ['entersExerted']),
-  prey('vampire_squid', 'Vampire Squid', ['Q', 'U'], 2, 2, ['Q', 'U'], [['Q'], ['U']], 1, 'STAR', 3, ['Drift', 'Perish']), // v1.3 2F -> 3F!
+  prey('vampire_squid', 'Vampire Squid', ['Q', 'U'], 2, 2, ['Q', 'U'], [['Q', 'U'], 'ANY'], 1, 'STAR', 3, ['Drift', 'Perish']), // v1.3.3 DL-021: relaxed 1(Q/U)+1◇!
   predator('abyssal_anglerfish', 'Abyssal Anglerfish', ['Q', 'U'], 2, 3, ['Q', 'U'], [['Q', 'U'], 'ANY'], 2, ['Ambush']), // v1.3 relaxed sockets 1(Q/U)+1◇!
   phenom('whale_fall', 'Whale Fall', 'Event', ['Q', 'U'], 3, 2, ['Q', 'U']), // v1.3 3E -> 2E + +2F Dusk swing!
 

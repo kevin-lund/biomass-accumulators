@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { assignDriftHeuristic, chooseHeuristicAction } from './ai';
 import { ALL_CARD_IDS, CARDS_V2 } from './cards';
+import { BIOLOGIST_BY_BIOME, BIOLOGIST_LIST } from './biologists';
 import { BIOME_DECKS, validateDecks } from './decks';
 import { CORE_NICHE_LIST } from './niches';
 import {
@@ -1116,6 +1117,73 @@ describe('Core Set 140-Card v1.4 Simulation Sanity Suite', () => {
       expect(finalState.winner).not.toBeNull();
       expect(finalState.generation).toBeGreaterThanOrEqual(4);
       expect(finalState.generation).toBeLessThanOrEqual(16);
+    }
+  });
+
+  test('v1.5 Biologists: 10 unique Biologists, Guaranteed Evolution Draw, Henrik Unshackled cap, Katya 0E execute & 10-Biome Biologist smoke', () => {
+    expect(BIOLOGIST_LIST.length).toBe(10);
+    for (const d of BIOME_DECKS) {
+      const b = BIOLOGIST_BY_BIOME[d.id];
+      expect(b).toBeDefined();
+      expect(CARDS_V2[b.signatureCardId]).toBeDefined();
+    }
+
+    // 1. Guaranteed Evolution Draw: V+A Aris (Pack II Sig on Gen 3 Dawn) vs V+F Henrik (Pack III Sig on Gen 6 Dawn)
+    const vaDeck = BIOME_DECKS.find(d => d.id === 'VA_SAVANNA')!;
+    const vfDeck = BIOME_DECKS.find(d => d.id === 'VF_BOREAL_TAIGA')!;
+    const g = createSimGame(vaDeck, vfDeck, 777, { enableBiologists: true, enableSignatureCards: true });
+    expect(g.players.p1.biologistId).toBe('aris_solis');
+    expect(g.players.p2.biologistId).toBe('henrik_solberg');
+
+    // Advance Gen 1 -> Gen 2 -> Gen 3 Dawn
+    resolveDusk(g, assignDriftHeuristic);
+    resolveDusk(g, assignDriftHeuristic);
+    expect(g.generation).toBe(3);
+    expect(g.players.p1.hand).toContain('ash_stride_secretarybird');
+    expect(g.telemetry.signatureCardDrawnGen.p1).toBe(3);
+    expect(g.players.p2.hand).not.toContain('timberline_grizzly'); // Pack III arrives on Gen 6!
+
+    // 2. Henrik Deep Dormancy cap: cannot commit 2nd Prey to same Niche before Vernal Break, CAN after Vernal Break!
+    g.players.p2.board = [
+      { uid: 'hf1', defId: 'sunlit_fern', owner: 'p2', boardOwner: 'p2', hostUids: [], stressed: false, duskStressedSkipNextDawn: false, exerted: false, parched: false, frozenThisGen: false, acclimating: false, hiddenAmbush: false, tempForage: 0, tempThreat: 0, tempClashThreat: 0, tempBraced: 0, tempDrift: false, tempNomadic: false, tempClashStress: false, migratedThisGen: false, abilityUsedThisGen: false, location: { kind: 'home' } },
+      { uid: 'hf2', defId: 'boreal_spruce', owner: 'p2', boardOwner: 'p2', hostUids: [], stressed: false, duskStressedSkipNextDawn: false, exerted: false, parched: false, frozenThisGen: false, acclimating: false, hiddenAmbush: false, tempForage: 0, tempThreat: 0, tempClashThreat: 0, tempBraced: 0, tempDrift: false, tempNomadic: false, tempClashStress: false, migratedThisGen: false, abilityUsedThisGen: false, location: { kind: 'home' } },
+      { uid: 'hf3', defId: 'taiga_larch', owner: 'p2', boardOwner: 'p2', hostUids: [], stressed: false, duskStressedSkipNextDawn: false, exerted: false, parched: false, frozenThisGen: false, acclimating: false, hiddenAmbush: false, tempForage: 0, tempThreat: 0, tempClashThreat: 0, tempBraced: 0, tempDrift: false, tempNomadic: false, tempClashStress: false, migratedThisGen: false, abilityUsedThisGen: false, location: { kind: 'home' } },
+      { uid: 'hf4', defId: 'permafrost_lichen', owner: 'p2', boardOwner: 'p2', hostUids: [], stressed: false, duskStressedSkipNextDawn: false, exerted: false, parched: false, frozenThisGen: false, acclimating: false, hiddenAmbush: false, tempForage: 0, tempThreat: 0, tempClashThreat: 0, tempBraced: 0, tempDrift: false, tempNomadic: false, tempClashStress: false, migratedThisGen: false, abilityUsedThisGen: false, location: { kind: 'home' } },
+      { uid: 'hp1', defId: 'woodland_elk', owner: 'p2', boardOwner: 'p2', hostUids: ['hf1', 'hf2'], stressed: false, duskStressedSkipNextDawn: false, exerted: false, parched: false, frozenThisGen: false, acclimating: false, hiddenAmbush: false, tempForage: 0, tempThreat: 0, tempClashThreat: 0, tempBraced: 0, tempDrift: false, tempNomadic: false, tempClashStress: false, migratedThisGen: false, abilityUsedThisGen: false, location: { kind: 'home' } },
+      { uid: 'hp2', defId: 'dall_ram', owner: 'p2', boardOwner: 'p2', hostUids: ['hf3', 'hf4'], stressed: false, duskStressedSkipNextDawn: false, exerted: false, parched: false, frozenThisGen: false, acclimating: false, hiddenAmbush: false, tempForage: 0, tempThreat: 0, tempClashThreat: 0, tempBraced: 0, tempDrift: false, tempNomadic: false, tempClashStress: false, migratedThisGen: false, abilityUsedThisGen: false, location: { kind: 'home' } },
+    ];
+    const nid = g.activeNiches[0].id;
+    expect(applyAction(g, 'p2', { type: 'commit_unit', unitUid: 'hp1', target: nid })).toBe(true);
+    expect(applyAction(g, 'p2', { type: 'commit_unit', unitUid: 'hp2', target: nid })).toBe(false); // Blocked by Deep Dormancy!
+    expect(applyAction(g, 'p2', { type: 'activate_biologist' })).toBe(true); // Vernal Break (2E [1V+1F], >=4 Healthy Flora)!
+    expect(g.players.p2.biologistUnlocked).toBe(true);
+    expect(applyAction(g, 'p2', { type: 'commit_unit', unitUid: 'hp2', target: nid })).toBe(true); // Unlocked!
+
+    // 3. DL-026 Katya Voronova 0E Breach the Ice Vault: board-visible prereq (Epoch II+, opp Stressed, Weather or Initiative — zero graveyard count!)
+    const fuDeck = BIOME_DECKS.find(d => d.id === 'FU_PERMAFROST_CAVERN')!;
+    const g2 = createSimGame(fuDeck, vaDeck, 888, { enableBiologists: true, enableSignatureCards: true });
+    g2.players.p1.epoch = 2;
+    g2.initiative = 'p1';
+    const handBefore = g2.players.p1.hand.length;
+    g2.players.p2.board = [
+      { uid: 'opp_st', defId: 'woodland_elk', owner: 'p2', boardOwner: 'p2', hostUids: [], stressed: true, duskStressedSkipNextDawn: false, exerted: false, parched: false, frozenThisGen: false, acclimating: false, hiddenAmbush: false, tempForage: 0, tempThreat: 0, tempClashThreat: 0, tempBraced: 0, tempDrift: false, tempNomadic: false, tempClashStress: false, migratedThisGen: false, abilityUsedThisGen: false, location: { kind: 'home' } },
+    ];
+    expect(applyAction(g2, 'p1', { type: 'activate_biologist', targetUid: 'opp_st' })).toBe(true);
+    expect(g2.players.p2.board.length).toBe(0); // Killed by Double-Stress!
+    expect(g2.players.p1.hand.length).toBe(handBefore + 1); // Draws 1 card!
+    expect(g2.players.p1.biologistSingleUseSpent).toBe(true);
+
+    // 4. 10 full Biologist-enabled smoke games across all 10 Biomes complete cleanly!
+    for (let i = 0; i < 10; i++) {
+      const a = BIOME_DECKS[i];
+      const b = BIOME_DECKS[(i + 3) % 10];
+      const fs = runFullGame(a, b, 2000 + i * 29, chooseHeuristicAction, assignDriftHeuristic, {
+        enableBiologists: true,
+        enableSignatureCards: true,
+      });
+      expect(fs.winner).not.toBeNull();
+      expect(fs.generation).toBeGreaterThanOrEqual(4);
+      expect(fs.generation).toBeLessThanOrEqual(16);
     }
   });
 });

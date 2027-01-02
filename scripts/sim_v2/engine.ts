@@ -1,4 +1,5 @@
 import { CARDS_V2 } from './cards';
+import { BIOLOGISTS_V2, BIOLOGIST_BY_BIOME, type BiologistId } from './biologists';
 import { CORE_NICHES, getCoreNicheIdsByTier } from './niches';
 import type {
   Aspect,
@@ -11,6 +12,14 @@ import type {
   PlayerState,
   SocketSlotReq,
 } from './types';
+
+export function biologistsActive(state: GameState): boolean {
+  return Boolean(state.experimentConfig?.enableBiologists);
+}
+
+export function signatureCardsActive(state: GameState): boolean {
+  return state.experimentConfig?.enableSignatureCards ?? Boolean(state.experimentConfig?.enableBiologists);
+}
 
 export const BIOMASS_GOAL = 26;
 export const STARTING_HAND_SIZE = 7;
@@ -52,6 +61,7 @@ function makeEmptyEnergy(): Record<Aspect | 'C', number> {
 }
 
 function createPlayerState(id: PlayerId, deck: BiomeDeckDef): PlayerState {
+  const bio = BIOLOGIST_BY_BIOME[deck.id];
   return {
     id,
     biomeId: deck.id,
@@ -96,6 +106,14 @@ function createPlayerState(id: PlayerId, deck: BiomeDeckDef): PlayerState {
     altaiTriggeredThisGen: false,
     wildebeestTriggeredThisGen: false,
     mooseUsedThisGen: false,
+    biologistId: bio?.id ?? 'aris_solis',
+    biologistSingleUseSpent: false,
+    biologistUnlocked: false,
+    biologistBaseUsedThisGen: false,
+    biologistUnlockUsedThisGen: false,
+    ambushPlayedThisGen: 0,
+    ambushRevealedThisMatch: 0,
+    weatherActionsThisMatch: 0,
   };
 }
 
@@ -137,6 +155,10 @@ export function createSimGame(
       lingerCount: 0,
       flushCount: 0,
       firstPredatorActiveGen: { p1: null, p2: null },
+      biologistBaseTriggers: { p1: 0, p2: 0 },
+      biologistSingleUseGen: { p1: null, p2: null },
+      signatureCardDrawnGen: { p1: null, p2: null },
+      signatureCardPlayedGen: { p1: null, p2: null },
       biomassSources: {
         p1: { pool: 0, huntBounty: 0, gorge: 0, scavenge: 0, aboveCapEngine: 0, steal: 0, interception: 0 },
         p2: { pool: 0, huntBounty: 0, gorge: 0, scavenge: 0, aboveCapEngine: 0, steal: 0, interception: 0 },
@@ -267,22 +289,31 @@ export function buildNichesForGen(state: GameState, gen: number): NicheInstance[
 
   // Re-attach Constructed Niches (The Timber Pond) for Healthy, Fed Dam-Building Beavers (max 1/player)
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
-    const beaver = state.players[pid].board.find(
-      u => u.defId === 'dam_building_beaver' && !u.stressed && !isUnitUnfed(state, u)
-    );
-    if (beaver) {
-      niches.push(makeTimberPond(state, pid, beaver.uid));
+    const eng =
+      state.players[pid].board.find(
+        u => u.defId === 'channel_carving_hippo' && !u.stressed && !isUnitUnfed(state, u)
+      ) ??
+      state.players[pid].board.find(
+        u => u.defId === 'dam_building_beaver' && !u.stressed && !isUnitUnfed(state, u)
+      );
+    if (eng) {
+      niches.push(makeConstructedNiche(state, pid, eng));
     }
   }
 
   return niches;
 }
 
-function makeTimberPond(state: GameState, pid: PlayerId, beaverUid: string): NicheInstance {
-  const pool = state.players[pid].epoch >= 3 ? 3 : 2;
+function makeConstructedNiche(
+  state: GameState,
+  pid: PlayerId,
+  sourceUnit: BoardUnit
+): NicheInstance {
+  const isHippo = sourceUnit.defId === 'channel_carving_hippo';
+  const pool = isHippo ? 3 : state.players[pid].epoch >= 3 ? 3 : 2;
   return {
     id: `n_pond_${pid}_g${state.generation}`,
-    name: `The Timber Pond (${pid})`,
+    name: isHippo ? `The Tidal Oxbow (${pid})` : `The Timber Pond (${pid})`,
     biomassPool: pool,
     bounty: 'none',
     forageSlotClaimer: null,
@@ -291,18 +322,18 @@ function makeTimberPond(state: GameState, pid: PlayerId, beaverUid: string): Nic
     threatSlotFrozen: false,
     sealed: false,
     constructedOwner: pid,
-    constructedSourceUid: beaverUid,
+    constructedSourceUid: sourceUnit.uid,
   };
 }
 
 export function syncConstructedNiches(state: GameState): void {
-  // Collapse any Timber Pond whose Beaver is gone, Stressed, or Unfed
+  // Collapse any Constructed Niche whose Habitat Engineer is gone, Stressed, or Unfed
   const surviving: NicheInstance[] = [];
   for (const n of state.activeNiches) {
     if (n.constructedOwner && n.constructedSourceUid) {
       const p = state.players[n.constructedOwner];
-      const beaver = p.board.find(u => u.uid === n.constructedSourceUid);
-      if (!beaver || beaver.stressed || isUnitUnfed(state, beaver)) {
+      const eng = p.board.find(u => u.uid === n.constructedSourceUid);
+      if (!eng || eng.stressed || isUnitUnfed(state, eng)) {
         // Immediate collapse: return committed units Home without scoring
         for (const pid of ['p1', 'p2'] as PlayerId[]) {
           for (const u of state.players[pid].board) {
@@ -319,16 +350,20 @@ export function syncConstructedNiches(state: GameState): void {
   }
   state.activeNiches = surviving;
 
-  // Add Timber Pond if player has a Healthy Fed Beaver and no Timber Pond yet (Gen 2+)
+  // Add Constructed Niche if player has a Healthy Fed Hippo (3B) or Beaver (2B/3B) and no Constructed Niche yet (Gen 2+)
   if (state.generation >= 2) {
     for (const pid of ['p1', 'p2'] as PlayerId[]) {
       const hasPond = state.activeNiches.some(n => n.constructedOwner === pid);
       if (!hasPond) {
-        const beaver = state.players[pid].board.find(
-          u => u.defId === 'dam_building_beaver' && !u.stressed && !isUnitUnfed(state, u)
-        );
-        if (beaver) {
-          state.activeNiches.push(makeTimberPond(state, pid, beaver.uid));
+        const eng =
+          state.players[pid].board.find(
+            u => u.defId === 'channel_carving_hippo' && !u.stressed && !isUnitUnfed(state, u)
+          ) ??
+          state.players[pid].board.find(
+            u => u.defId === 'dam_building_beaver' && !u.stressed && !isUnitUnfed(state, u)
+          );
+        if (eng) {
+          state.activeNiches.push(makeConstructedNiche(state, pid, eng));
         }
       }
     }
@@ -621,6 +656,16 @@ export function getEffectiveCardCost(state: GameState, def: CardDef, pid?: Playe
     c = Math.max(1, c - 1);
   }
   if (
+    pid &&
+    biologistsActive(state) &&
+    state.players[pid].biologistId === 'mara_vance' &&
+    state.players[pid].biologistUnlocked &&
+    def.keywords.includes('Ambush') &&
+    state.players[pid].ambushPlayedThisGen === 0
+  ) {
+    c = Math.max(1, c - 1);
+  }
+  if (
     state.activeWeather?.defId === 'spring_sunshower' &&
     def.kind === 'Prey' &&
     !def.keywords.includes('Invasive') &&
@@ -630,6 +675,26 @@ export function getEffectiveCardCost(state: GameState, def: CardDef, pid?: Playe
     c = Math.max(1, c - 1);
   }
   return c;
+}
+
+export function notifyFriendlyFloraStressed(state: GameState, pid: PlayerId): void {
+  const p = state.players[pid];
+  p.friendlyFloraStressedThisGen = true;
+  // Dr. Aris Solis Base Passive (Pyrophytic Ash): 1/Gen when a friendly Flora becomes Stressed during Daylight, give a friendly Prey +1F
+  if (biologistsActive(state) && p.biologistId === 'aris_solis' && !p.biologistBaseUsedThisGen) {
+    const candidates = p.board
+      .filter(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && !u.stressed)
+      .sort((a, b) => {
+        const sa = (a.location.kind !== 'home' ? 20 : !a.acclimating ? 10 : 0) + (CARDS_V2[a.defId].forage ?? 0);
+        const sb = (b.location.kind !== 'home' ? 20 : !b.acclimating ? 10 : 0) + (CARDS_V2[b.defId].forage ?? 0);
+        return sb - sa;
+      });
+    if (candidates.length > 0) {
+      candidates[0].tempForage += 1;
+      p.biologistBaseUsedThisGen = true;
+      state.telemetry.biologistBaseTriggers[pid]++;
+    }
+  }
 }
 
 export interface EnergyPaymentPlan {
@@ -791,7 +856,7 @@ export function executeEnergyPayment(state: GameState, pid: PlayerId, plan: Ener
     if (u.parched) {
       u.parched = false;
       u.stressed = true;
-      p.friendlyFloraStressedThisGen = true;
+      notifyFriendlyFloraStressed(state, pid);
       starveAttachedInvasives(state, u);
     }
     if (
@@ -802,7 +867,7 @@ export function executeEnergyPayment(state: GameState, pid: PlayerId, plan: Ener
     ) {
       u.stressed = true;
       u.parched = false;
-      p.friendlyFloraStressedThisGen = true;
+      notifyFriendlyFloraStressed(state, pid);
       starveAttachedInvasives(state, u);
     }
   }
@@ -891,6 +956,7 @@ export function performRummage(state: GameState, pid: PlayerId): void {
   const p = state.players[pid];
   if (p.hand.length === 0) return;
   const floraOnBoard = p.board.filter(isFlora).length;
+  const sigId = BIOLOGISTS_V2[p.biologistId as BiologistId]?.signatureCardId;
   // Pick worst card in hand to discard
   let worstIdx = 0;
   let worstScore = Infinity;
@@ -899,6 +965,7 @@ export function performRummage(state: GameState, pid: PlayerId): void {
     let sc = def.pack * 3 + (def.cost >= 3 && floraOnBoard < 3 ? -3 : 2);
     if (def.kind === 'Flora' && floraOnBoard >= 5) sc = 0;
     if (def.kind === 'Flora' && floraOnBoard < 3) sc = 10;
+    if (sigId && p.hand[i] === sigId) sc += 15;
     if (sc < worstScore) {
       worstScore = sc;
       worstIdx = i;
@@ -954,7 +1021,7 @@ export function parchFlora(state: GameState, targetFlora: BoardUnit): boolean {
   if (targetFlora.exerted) {
     targetFlora.stressed = true;
     targetFlora.parched = false;
-    state.players[targetFlora.boardOwner].friendlyFloraStressedThisGen = true;
+    notifyFriendlyFloraStressed(state, targetFlora.boardOwner);
     starveAttachedInvasives(state, targetFlora);
     syncConstructedNiches(state);
     checkAmbushHostSnaps(state);
@@ -1053,15 +1120,25 @@ export function killUnit(
   const realOwner = state.players[unit.owner];
   const def = CARDS_V2[unit.defId];
 
+  const triggerBramblePerish = () => {
+    if (biologistsActive(state) && realOwner.biologistId === 'prof_bramble' && !realOwner.biologistBaseUsedThisGen) {
+      realOwner.biologistBaseUsedThisGen = true;
+      performScout(state, unit.owner, 1);
+      state.telemetry.biologistBaseTriggers[unit.owner]++;
+    }
+  };
+
   // Umbral Flora-flip Perish cards do NOT enter Discard
-  if (def.id === 'burying_beetle' || def.id === 'truffle_boar') {
+  if (def.id === 'burying_beetle' || def.id === 'truffle_boar' || def.id === 'understory_pangolin') {
     state.telemetry.perishTriggers[unit.owner]++;
     realOwner.board.push(makeTokenFlora(unit.owner, unit.defId, { isFodder: true }));
+    triggerBramblePerish();
     return;
   }
   if (def.id === 'spore_crown_stag') {
     state.telemetry.perishTriggers[unit.owner]++;
     realOwner.board.push(makeTokenFlora(unit.owner, unit.defId, { isUmbralSoil: true, exerted: true }));
+    triggerBramblePerish();
     return;
   }
 
@@ -1071,9 +1148,20 @@ export function killUnit(
   // Resolve remaining Perish triggers
   if (!def.keywords.includes('Perish')) return;
   state.telemetry.perishTriggers[unit.owner]++;
+  triggerBramblePerish();
 
   if (def.id === 'krill_swarm') {
     drawCards(state, unit.owner, 1);
+  } else if (def.id === 'giant_siphonophore') {
+    // Put 1 non-Invasive Creature from own Discard on top of Draw Pile
+    const candidates = realOwner.discardPile
+      .map((cid, i) => ({ cid, idx: i, def: CARDS_V2[cid] }))
+      .filter(x => x.def && (x.def.kind === 'Prey' || x.def.kind === 'Predator') && !x.def.keywords.includes('Invasive'));
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => (b.def.pack * 10 + b.def.cost * 3) - (a.def.pack * 10 + a.def.cost * 3));
+      const [rec] = realOwner.discardPile.splice(candidates[0].idx, 1);
+      realOwner.drawPile.push(rec);
+    }
   } else if (def.id === 'death_cap_hopper') {
     if (duringDusk || wasExposed) {
       const opp = state.players[otherPlayer(unit.owner)];
@@ -1183,21 +1271,41 @@ export function canLingerWeather(state: GameState): boolean {
   return w !== null && w.activeAtDawn && !w.lingering && !w.lingeredTonight;
 }
 
-export function lingerWeather(state: GameState): boolean {
+export function lingerWeather(state: GameState, actorPid?: PlayerId): boolean {
   if (!canLingerWeather(state)) return false;
   state.activeWeather!.lingering = true;
   state.activeWeather!.lingeredTonight = true;
   state.telemetry.lingerCount++;
+  const ap = actorPid ?? state.activePlayer;
+  if (ap) {
+    const p = state.players[ap];
+    p.weatherActionsThisMatch++;
+    if (biologistsActive(state) && p.biologistId === 'anara_baatar' && !p.biologistBaseUsedThisGen) {
+      p.biologistBaseUsedThisGen = true;
+      performScout(state, ap, 1);
+      state.telemetry.biologistBaseTriggers[ap]++;
+    }
+  }
   triggerAltaiIbexOnWeatherShift(state);
   return true;
 }
 
-export function evaporateWeather(state: GameState): boolean {
+export function evaporateWeather(state: GameState, actorPid?: PlayerId): boolean {
   if (!state.activeWeather) return false;
   const old = state.activeWeather;
   state.players[old.owner].discardPile.push(old.defId);
   state.activeWeather = null;
   state.telemetry.evaporateCount++;
+  const ap = actorPid ?? state.activePlayer;
+  if (ap) {
+    const p = state.players[ap];
+    p.weatherActionsThisMatch++;
+    if (biologistsActive(state) && p.biologistId === 'anara_baatar' && !p.biologistBaseUsedThisGen) {
+      p.biologistBaseUsedThisGen = true;
+      performScout(state, ap, 1);
+      state.telemetry.biologistBaseTriggers[ap]++;
+    }
+  }
   triggerAltaiIbexOnWeatherShift(state);
   return true;
 }
@@ -1226,6 +1334,12 @@ export function migratePreyToHealthySockets(state: GameState, pid: PlayerId, u: 
   const newHosts = findHostAssignment(state, pid, def, u.uid);
   if (!newHosts) return false;
   u.hostUids = newHosts;
+  u.migratedThisGen = true;
+  if (biologistsActive(state) && p.biologistId === 'tariq_al_rifai' && !p.biologistBaseUsedThisGen) {
+    p.biologistBaseUsedThisGen = true;
+    performScout(state, pid, 1);
+    state.telemetry.biologistBaseTriggers[pid]++;
+  }
   if (def.id === 'salt_flat_flamingo') {
     performScout(state, pid, 1);
     u.tempForage += 1;
@@ -1239,6 +1353,7 @@ export function migratePreyToHealthySockets(state: GameState, pid: PlayerId, u: 
 
 export function castWeather(state: GameState, pid: PlayerId, defId: string, targetUid?: string): void {
   state.telemetry.weatherCasts++;
+  state.players[pid].weatherActionsThisMatch++;
   if (defId === 'high_tide') performScout(state, pid, 2);
   if (defId === 'jet_stream') {
     performScout(state, pid, 3);
@@ -1321,10 +1436,26 @@ export type SimAction =
       nicheId?: string;
       thermalBurstFloraUid?: string;
     }
-  | { type: 'commit_unit'; unitUid: string; target: 'currents' | string; moosePartnerUid?: string; leopardSkyMode?: 'flush' | 'linger' }
+  | {
+      type: 'commit_unit';
+      unitUid: string;
+      target: 'currents' | string;
+      moosePartnerUid?: string;
+      floodgatesPartnerUid?: string;
+      leopardSkyMode?: 'flush' | 'linger';
+    }
   | { type: 'activate_unit'; unitUid: string; ability: 'wrasse_nurse' | 'musk_ox_linger' | 'stag_pump' | 'nomadic_migrate'; targetUid?: string }
   | { type: 'activate_adaptation'; defId: string; mode?: number; targetUid?: string; targetUid2?: string }
   | { type: 'activate_weather_jet_stream'; unitUid: string }
+  | {
+      type: 'activate_biologist';
+      mode?: number;
+      targetUid?: string;
+      targetUid2?: string;
+      floraUid?: string;
+      weatherCardId?: string;
+      weatherSource?: 'hand' | 'discard';
+    }
   | { type: 'prune_invasive'; parasiteUid: string }
   | { type: 'pass' };
 
@@ -1343,6 +1474,10 @@ function removeCardFromPlaySource(state: GameState, pid: PlayerId, cardId: strin
 
 function recordCardPlayed(state: GameState, pid: PlayerId, cardId: string): void {
   state.telemetry.cardsPlayedByPlayer[pid][cardId] = (state.telemetry.cardsPlayedByPlayer[pid][cardId] ?? 0) + 1;
+  const sigId = BIOLOGISTS_V2[state.players[pid].biologistId as BiologistId]?.signatureCardId;
+  if (sigId && cardId === sigId && state.telemetry.signatureCardPlayedGen[pid] === null) {
+    state.telemetry.signatureCardPlayedGen[pid] = state.generation;
+  }
   const def = CARDS_V2[cardId];
   if (!def) return;
   if (def.kind === 'Flora') state.telemetry.floraPlayed[pid]++;
@@ -1359,6 +1494,12 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     p.passed = true;
     if (state.firstPassedThisGen === null) {
       state.firstPassedThisGen = pid;
+      // Dr. Linnea Frost Base Passive (Sub-Zero Patience): When you Hard Pass first (Gen 2+), Scout 1
+      if (state.generation >= 2 && biologistsActive(state) && p.biologistId === 'linnea_frost' && !p.biologistBaseUsedThisGen) {
+        p.biologistBaseUsedThisGen = true;
+        performScout(state, pid, 1);
+        state.telemetry.biologistBaseTriggers[pid]++;
+      }
       // Permafrost Reign: Daylight Pass-First Linger!
       if (hasAdaptation(state, pid, 'permafrost_reign') && canLingerWeather(state)) {
         // Linger own or beneficial weather (Blizzard / Polar Vortex / New Moon / Scorching Drought)
@@ -1368,7 +1509,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
           wId === 'whiteout_blizzard' ||
           wId === 'polar_vortex'
         ) {
-          lingerWeather(state);
+          lingerWeather(state, pid);
         }
       }
     }
@@ -1482,6 +1623,9 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     if (def.kind === 'Prey' && !isInv) {
       p.preyPlayedThisGen++;
     }
+    if (def.keywords.includes('Ambush')) {
+      p.ambushPlayedThisGen++;
+    }
     const targetBoardOwner: PlayerId = isInv ? oppPid : pid;
     const hasSwift =
       def.keywords.includes('Swift') ||
@@ -1559,8 +1703,8 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     if (def.id === 'cleaner_wrasse') {
       const target = findBestCleanseTarget(state, pid);
       if (target) cleanseUnit(state, target);
-    } else if (def.id === 'orca_matriarch') {
-      // Optional bounce unanchored Exposed/Stressed opposing Prey (or Invasive) — DL-020!
+    } else if (def.id === 'orca_matriarch' || def.id === 'tusked_narwhal') {
+      // Optional bounce unanchored Exposed/Stressed opposing Prey (or Invasive) — DL-020 / Linnea Signature!
       const oppTargets = [
         ...opp.board.filter(u => getUnitKind(u) === 'Prey' && canBounceTarget(state, u, pid)),
         ...p.board.filter(u => isInvasive(u) && u.owner === oppPid),
@@ -1659,7 +1803,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
   if (action.type === 'play_phenomenon') {
     const def = CARDS_V2[action.cardId];
     if (!def) return false;
-    if (def.id === 'whale_fall') {
+    if (def.id === 'whale_fall' || (def.id === 'permafrost_entombment' && action.mode === 2)) {
       const sac = p.board.find(u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u) && !u.isWanderingToken);
       if (!sac) return false;
     }
@@ -1698,6 +1842,15 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     if (!u || !canUnitCommit(state, u)) return false;
     const def = CARDS_V2[u.defId];
 
+    // Dr. Henrik Solberg Base Passive Downside (Deep Dormancy): Commit at most 1 Prey per Niche until Vernal Break
+    const henrikLocked = biologistsActive(state) && p.biologistId === 'henrik_solberg' && !p.biologistUnlocked;
+    if (henrikLocked && action.target !== 'currents' && getUnitKind(u) === 'Prey') {
+      const alreadyPreyHere = p.board.some(
+        b => getUnitKind(b) === 'Prey' && !isInvasive(b) && b.location.kind === 'niche' && b.location.nicheId === action.target
+      );
+      if (alreadyPreyHere) return false;
+    }
+
     // Whiteout Blizzard tax: 2nd+ non-Weathered commit costs 1E
     const paysBlizzard = (unit: BoardUnit): boolean =>
       state.activeWeather?.defId === 'whiteout_blizzard' &&
@@ -1706,7 +1859,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
 
     let extraCost = paysBlizzard(u) ? 1 : 0;
     let partnerMoose: BoardUnit | undefined;
-    if (action.moosePartnerUid && def.id === 'boreal_moose' && !p.mooseUsedThisGen && action.target !== 'currents') {
+    if (action.moosePartnerUid && def.id === 'boreal_moose' && !p.mooseUsedThisGen && action.target !== 'currents' && !henrikLocked) {
       partnerMoose = p.board.find(b => b.uid === action.moosePartnerUid && b.uid !== u.uid && getUnitKind(b) === 'Prey' && canUnitCommit(state, b));
       if (partnerMoose) {
         const simulatedCount = p.nonWeatheredCommitsThisGen + (isWeathered(u) ? 0 : 1);
@@ -1736,6 +1889,46 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
         p.momentumBoonAvailableThisGen = false;
         if (getUnitKind(u) === 'Prey') u.tempForage += 1;
         else if (getUnitKind(u) === 'Predator') u.tempThreat += 1;
+      }
+      // Dr. Mara Vance Base Passive (Bathyal Sonar): 1/Gen on Currents commit -> Scout 1
+      if (biologistsActive(state) && p.biologistId === 'mara_vance' && !p.biologistBaseUsedThisGen) {
+        p.biologistBaseUsedThisGen = true;
+        performScout(state, pid, 1);
+        state.telemetry.biologistBaseTriggers[pid]++;
+      }
+      // Dr. Nadiya Okafor Unlocked (Open the Floodgates): 1/Gen committing a Prey to Currents may also move 1 other ready non-Ambush Prey into Currents
+      if (
+        getUnitKind(u) === 'Prey' &&
+        biologistsActive(state) &&
+        p.biologistId === 'nadiya_okafor' &&
+        p.biologistUnlocked &&
+        !p.biologistUnlockUsedThisGen
+      ) {
+        const partner =
+          (action.floodgatesPartnerUid
+            ? p.board.find(
+                b =>
+                  b.uid === action.floodgatesPartnerUid &&
+                  b.uid !== u.uid &&
+                  getUnitKind(b) === 'Prey' &&
+                  canUnitCommit(state, b) &&
+                  !CARDS_V2[b.defId].keywords.includes('Ambush')
+              )
+            : p.board
+                .filter(
+                  b =>
+                    b.uid !== u.uid &&
+                    getUnitKind(b) === 'Prey' &&
+                    canUnitCommit(state, b) &&
+                    !CARDS_V2[b.defId].keywords.includes('Ambush')
+                )
+                .sort((a, b) => (CARDS_V2[b.defId].forage ?? 0) - (CARDS_V2[a.defId].forage ?? 0))[0]);
+        if (partner) {
+          p.biologistUnlockUsedThisGen = true;
+          partner.tempDrift = true;
+          partner.location = { kind: 'currents' };
+          if (!isWeathered(partner)) p.nonWeatheredCommitsThisGen++;
+        }
       }
       triggerReefSanctuaryCommit(state, pid);
       return true;
@@ -1789,7 +1982,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       );
       if (hasPartner) {
         if (action.leopardSkyMode === 'flush') flushForecast(state);
-        if (action.leopardSkyMode === 'linger') lingerWeather(state);
+        if (action.leopardSkyMode === 'linger') lingerWeather(state, pid);
       }
     }
 
@@ -1929,7 +2122,7 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
       if (!flora || totalSharedDiscardCount(state) < 2) return false;
       ad.usedThisGen = true;
       flora.stressed = true;
-      p.friendlyFloraStressedThisGen = true;
+      notifyFriendlyFloraStressed(state, pid);
       starveAttachedInvasives(state, flora);
       exileFromSharedDiscard(state, pid, 2);
       if (action.mode === 1) {
@@ -1979,12 +2172,221 @@ export function applyAction(state: GameState, pid: PlayerId, action: SimAction):
     if (!plan) return false;
     executeEnergyPayment(state, pid, plan);
     host.stressed = true;
-    p.friendlyFloraStressedThisGen = true;
+    notifyFriendlyFloraStressed(state, pid);
     state.telemetry.pruneActions[pid]++;
     killUnit(state, inv, 'prune');
     syncConstructedNiches(state);
     checkAmbushHostSnaps(state);
     return true;
+  }
+
+  if (action.type === 'activate_biologist') {
+    if (!biologistsActive(state) || p.biologistSingleUseSpent) return false;
+    const bio = BIOLOGISTS_V2[p.biologistId as BiologistId];
+    if (!bio) return false;
+
+    const payAndSpend = (): boolean => {
+      const plan = findEnergyPayment(state, pid, bio.singleUseCost, bio.singleUsePips);
+      if (!plan) return false;
+      executeEnergyPayment(state, pid, plan);
+      p.biologistSingleUseSpent = true;
+      state.telemetry.biologistSingleUseGen[pid] = state.generation;
+      return true;
+    };
+
+    switch (bio.id) {
+      case 'aris_solis': {
+        if (p.epoch < 2) return false;
+        const flora =
+          p.board.find(u => u.uid === action.floraUid && isFlora(u) && !u.stressed) ??
+          p.board
+            .filter(u => isFlora(u) && !u.stressed)
+            .sort((a, b) => (getUsedSocketCount(state, a) * 10 + (a.exerted ? 0 : 5)) - (getUsedSocketCount(state, b) * 10 + (b.exerted ? 0 : 5)))[0];
+        if (!flora) return false;
+        if (!payAndSpend()) return false;
+        flora.stressed = true;
+        flora.parched = false;
+        notifyFriendlyFloraStressed(state, pid);
+        starveAttachedInvasives(state, flora);
+        evaporateWeather(state, pid);
+        const preyPool = p.board
+          .filter(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && !u.stressed)
+          .sort((a, b) => {
+            const sa = (a.location.kind !== 'home' ? 20 : !a.acclimating ? 10 : 0) + (CARDS_V2[a.defId].forage ?? 0);
+            const sb = (b.location.kind !== 'home' ? 20 : !b.acclimating ? 10 : 0) + (CARDS_V2[b.defId].forage ?? 0);
+            return sb - sa;
+          });
+        const picked: BoardUnit[] = [];
+        for (const uid of [action.targetUid]) {
+          if (!uid) continue;
+          const match = preyPool.find(u => u.uid === uid && !picked.includes(u));
+          if (match) picked.push(match);
+        }
+        for (const u of preyPool) {
+          if (picked.length >= 1) break;
+          if (!picked.includes(u)) picked.push(u);
+        }
+        for (const pr of picked) pr.tempForage += 1;
+        syncConstructedNiches(state);
+        checkAmbushHostSnaps(state);
+        return true;
+      }
+
+      case 'mara_vance': {
+        // DL-026: Epoch II+ & friendly Creature in Currents (Drift) — zero graveyard prereq! Draw 1 & unlock -1E first Ambush/Gen
+        if (p.epoch < 2 || !p.board.some(u => u.location.kind === 'currents')) return false;
+        if (!payAndSpend()) return false;
+        p.biologistUnlocked = true;
+        drawCards(state, pid, 1);
+        return true;
+      }
+
+      case 'prof_bramble': {
+        if (!p.board.some(u => u.isFodder)) return false;
+        if (!payAndSpend()) return false;
+        p.biologistUnlocked = true;
+        return true;
+      }
+
+      case 'tariq_al_rifai': {
+        if (p.epoch < 2) return false;
+        const candidates = p.board.filter(
+          u => getUnitKind(u) === 'Prey' && !isInvasive(u) && u.location.kind === 'home' && !u.stressed
+        );
+        if (candidates.length === 0) return false;
+        // Verify at least 1 candidate has valid healthy sockets to migrate onto
+        const canMoveAny = candidates.some(u => findHostAssignment(state, pid, CARDS_V2[u.defId], u.uid) !== null);
+        if (!canMoveAny) return false;
+        if (!payAndSpend()) return false;
+        const ordered: BoardUnit[] = [];
+        for (const uid of [action.targetUid, action.targetUid2]) {
+          if (!uid) continue;
+          const m = candidates.find(u => u.uid === uid && !ordered.includes(u));
+          if (m) ordered.push(m);
+        }
+        for (const c of candidates) {
+          if (!ordered.includes(c)) ordered.push(c);
+        }
+        let moved = 0;
+        for (const pr of ordered) {
+          if (moved >= 2) break;
+          if (migratePreyToHealthySockets(state, pid, pr)) {
+            pr.tempForage += 1;
+            moved++;
+          }
+        }
+        return true;
+      }
+
+      case 'katya_voronova': {
+        // DL-026: 0E Burst — Epoch II+, an opposing Creature is Stressed, AND (Weather Active OR Initiative) — zero graveyard prereq!
+        if (p.epoch < 2) return false;
+        if (state.activeWeather === null && state.initiative !== pid) return false;
+        const target =
+          opp.board.find(u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u) && u.stressed) ??
+          opp.board
+            .filter(u => isCreature(u) && !isInvasive(u) && u.stressed)
+            .sort((a, b) => (CARDS_V2[b.defId].cost * 5 + (CARDS_V2[b.defId].threat ?? CARDS_V2[b.defId].forage ?? 0)) - (CARDS_V2[a.defId].cost * 5 + (CARDS_V2[a.defId].threat ?? CARDS_V2[a.defId].forage ?? 0)))[0];
+        if (!target) return false;
+        if (!payAndSpend()) return false;
+        stressCreature(state, target, false); // Double-Stress kills it!
+        drawCards(state, pid, 1);
+        return true;
+      }
+
+      case 'nadiya_okafor': {
+        if (countHealthyFlora(state, pid) < 4) return false;
+        const hasDriftOrNiche =
+          state.activeNiches.some(n => n.constructedOwner === pid) ||
+          p.board.some(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && (CARDS_V2[u.defId].keywords.includes('Drift') || u.tempDrift));
+        if (!hasDriftOrNiche) return false;
+        if (!payAndSpend()) return false;
+        p.biologistUnlocked = true;
+        return true;
+      }
+
+      case 'linnea_frost': {
+        if (p.epoch < 2 || state.initiative !== pid) return false;
+        const wantFlush = action.mode === 2 || (!canLingerWeather(state) && state.forecastWeather !== null);
+        if (wantFlush) {
+          if (!state.forecastWeather) return false;
+          if (!payAndSpend()) return false;
+          flushForecast(state);
+          drawCards(state, pid, 1);
+          return true;
+        }
+        if (!canLingerWeather(state)) return false;
+        if (!payAndSpend()) return false;
+        lingerWeather(state, pid);
+        return true;
+      }
+
+      case 'layla_kouri': {
+        // DL-026: Prereq lowered from >=2 to >=1 revealed Ambush Creature
+        if (p.ambushRevealedThisMatch < 1) return false;
+        if (!payAndSpend()) return false;
+        p.biologistUnlocked = true;
+        return true;
+      }
+
+      case 'anara_baatar': {
+        if (p.epoch < 3 || state.activeWeather === null || p.weatherActionsThisMatch < 2) return false;
+        // Find Weather card in hand or Discard
+        let src: 'hand' | 'discard' | null = null;
+        let idx = -1;
+        if (action.weatherCardId && action.weatherSource === 'hand') {
+          idx = p.hand.indexOf(action.weatherCardId);
+          if (idx !== -1 && CARDS_V2[action.weatherCardId]?.kind === 'Weather') src = 'hand';
+        } else if (action.weatherCardId && action.weatherSource === 'discard') {
+          idx = p.discardPile.indexOf(action.weatherCardId);
+          if (idx !== -1 && CARDS_V2[action.weatherCardId]?.kind === 'Weather') src = 'discard';
+        }
+        if (src === null) {
+          const dIdx = p.discardPile.findIndex(cid => CARDS_V2[cid]?.kind === 'Weather' && cid !== state.activeWeather!.defId);
+          if (dIdx !== -1) {
+            src = 'discard';
+            idx = dIdx;
+          } else {
+            const hIdx = p.hand.findIndex(cid => CARDS_V2[cid]?.kind === 'Weather' && cid !== state.activeWeather!.defId);
+            if (hIdx !== -1) {
+              src = 'hand';
+              idx = hIdx;
+            }
+          }
+        }
+        if (src === null || idx === -1) return false;
+        if (!payAndSpend()) return false;
+        const chosenId = src === 'hand' ? p.hand.splice(idx, 1)[0] : p.discardPile.splice(idx, 1)[0];
+        const prev = state.activeWeather!;
+        state.players[prev.owner].discardPile.push(prev.defId);
+        state.activeWeather = {
+          defId: chosenId,
+          owner: pid,
+          activeAtDawn: chosenId === 'spring_sunshower',
+          lingering: chosenId === 'spring_sunshower',
+          lingeredTonight: false,
+        };
+        p.weatherActionsThisMatch++;
+        triggerAltaiIbexOnWeatherShift(state);
+        return true;
+      }
+
+      case 'henrik_solberg': {
+        if (p.epoch < 2 || countHealthyFlora(state, pid) < 4) return false;
+        if (!payAndSpend()) return false;
+        p.biologistUnlocked = true;
+        const preyPool = p.board
+          .filter(u => getUnitKind(u) === 'Prey' && !isInvasive(u) && !u.stressed)
+          .sort((a, b) => {
+            const sa = (a.location.kind !== 'home' ? 20 : !a.acclimating ? 10 : 0) + (CARDS_V2[a.defId].forage ?? 0);
+            const sb = (b.location.kind !== 'home' ? 20 : !b.acclimating ? 10 : 0) + (CARDS_V2[b.defId].forage ?? 0);
+            return sb - sa;
+          })
+          .slice(0, 2);
+        for (const pr of preyPool) pr.tempBraced += 1;
+        return true;
+      }
+    }
   }
 
   return false;
@@ -2464,7 +2866,7 @@ function resolveEvent(
       if (f) {
         f.stressed = true;
         f.parched = false;
-        p.friendlyFloraStressedThisGen = true;
+        notifyFriendlyFloraStressed(state, pid);
         starveAttachedInvasives(state, f);
         p.floatingEnergy.A += 2;
       }
@@ -2686,7 +3088,7 @@ function resolveEvent(
         if (f) {
           f.stressed = true;
           f.parched = false;
-          p.friendlyFloraStressedThisGen = true;
+          notifyFriendlyFloraStressed(state, pid);
           starveAttachedInvasives(state, f);
           didBurst = true;
         }
@@ -2935,6 +3337,34 @@ function resolveEvent(
       }
       break;
     }
+
+    case 'permafrost_entombment': {
+      // DL-026 Dr. Katya Voronova Pack II Signature Event (2E [1F+1U]):
+      // Mode 1: Stress target Exposed or Stressed opposing Creature (if it dies, draw 1);
+      // Mode 2: Sacrifice a friendly Creature to draw 2.
+      if (action.mode === 2) {
+        const sac = p.board.find(u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u) && !u.isWanderingToken);
+        if (sac) {
+          killUnit(state, sac, 'sacrifice');
+          drawCards(state, pid, 2);
+        }
+      } else {
+        const target =
+          opp.board.find(
+            u => u.uid === action.targetUid && isCreature(u) && !isInvasive(u) && (u.stressed || u.location.kind === 'niche' || u.location.kind === 'currents')
+          ) ??
+          opp.board
+            .filter(u => isCreature(u) && !isInvasive(u) && (u.stressed || u.location.kind === 'niche' || u.location.kind === 'currents'))
+            .sort((a, b) => ((b.stressed ? 25 : 0) + (CARDS_V2[b.defId].threat ?? CARDS_V2[b.defId].forage ?? 0)) - ((a.stressed ? 25 : 0) + (CARDS_V2[a.defId].threat ?? CARDS_V2[a.defId].forage ?? 0)))[0];
+        if (target) {
+          const res = stressCreature(state, target, false);
+          if (res === 'killed') {
+            drawCards(state, pid, 1);
+          }
+        }
+      }
+      break;
+    }
   }
 }
 
@@ -3040,7 +3470,19 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
     for (const u of p.board) {
       if (!u.hiddenAmbush) continue;
       u.hiddenAmbush = false;
+      p.ambushRevealedThisMatch++;
       const def = CARDS_V2[u.defId];
+      // Dr. Katya Voronova Base Passive (Rime Shroud): Ambush Creatures gain Braced 1 on the Dusk they are revealed
+      if (biologistsActive(state) && p.biologistId === 'katya_voronova') {
+        u.tempBraced += 1;
+        state.telemetry.biologistBaseTriggers[pid]++;
+      }
+      // Dr. Layla Kouri Base Passive Upside (Nocturnal Blood, Epoch II+): Ambush Creatures get +1F/+1T if friendly Flora Stressed this Daylight
+      if (biologistsActive(state) && p.biologistId === 'layla_kouri' && p.epoch >= 2 && p.friendlyFloraStressedThisGen) {
+        if (def.kind === 'Prey') u.tempForage += 1;
+        else u.tempThreat += 1;
+        state.telemetry.biologistBaseTriggers[pid]++;
+      }
       if (hollowBonus) {
         if (def.kind === 'Prey') u.tempForage += 1;
         else u.tempThreat += 1;
@@ -3065,7 +3507,7 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
     }
   }
 
-  // 0C. Pre-Dusk multi-Niche checks (Savanna Bull Elephant, Giant River Otter, Understory/Climax)
+  // 0C. Pre-Dusk multi-Niche checks (Savanna Bull Elephant, Giant River Otter, Nadiya Base Passive)
   const nichesContestedWithPrey: Record<PlayerId, number> = { p1: 0, p2: 0 };
   for (const pid of ['p1', 'p2'] as PlayerId[]) {
     const p = state.players[pid];
@@ -3079,6 +3521,13 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
     }
     p.nichesContestedThisGen = allNiches.size;
     nichesContestedWithPrey[pid] = preyNiches.size;
+
+    // Dr. Nadiya Okafor Base Passive (Braided Channels): 1/Gen at Dusk if contested >=2 Niches with friendly Prey -> Scout 1
+    if (preyNiches.size >= 2 && biologistsActive(state) && p.biologistId === 'nadiya_okafor' && !p.biologistBaseUsedThisGen) {
+      p.biologistBaseUsedThisGen = true;
+      performScout(state, pid, 1);
+      state.telemetry.biologistBaseTriggers[pid]++;
+    }
 
     if (preyNiches.size >= 2) {
       for (const u of p.board) {
@@ -3116,6 +3565,7 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
     const polarVortex = state.activeWeather?.defId === 'polar_vortex';
     const rimeSquall = state.activeWeather?.defId === 'rime_squall';
     const haboob = state.activeWeather?.defId === 'red_dust_haboob';
+    const altaiFront = state.activeWeather?.defId === 'altai_monsoonal_front';
 
     // -------- STEP 1: PREDATOR CLASH --------
     const calcPredTotals = (pid: PlayerId): { clashTotal: number; breakthroughTotal: number } => {
@@ -3141,7 +3591,12 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
         if (haboob) t += 1;
 
         bt += t;
-        clash += t + u.tempClashThreat + (polarVortex && isWeathered(u) ? 1 : 0);
+        clash +=
+          t +
+          u.tempClashThreat +
+          (def.id === 'ash_stride_secretarybird' && state.activeWeather === null ? 1 : 0) +
+          (polarVortex && isWeathered(u) ? 1 : 0) +
+          (altaiFront && state.activeWeather!.owner === pid && isWeathered(u) ? 1 : 0);
       }
       return { clashTotal: clash, breakthroughTotal: bt };
     };
@@ -3174,6 +3629,7 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
               return true;
             }
             if (id === 'taiga_wolverine' && preds[attacker].length >= 2) return true;
+            if (id === 'timberline_grizzly' && preys[attacker].length >= 2) return true;
             return false;
           });
         if (hasClashStress) {
@@ -3204,6 +3660,9 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
       const list = preys[pid];
       const hasGaur = list.some(u => u.defId === 'forest_gaur');
       const gaurUid = list.find(u => u.defId === 'forest_gaur')?.uid;
+      const hasHealthyShelteredPrey = p.board.some(
+        b => getUnitKind(b) === 'Prey' && !isInvasive(b) && b.location.kind === 'home' && !b.stressed && !isUnitUnfed(state, b)
+      );
 
       for (const u of list) {
         const def = CARDS_V2[u.defId];
@@ -3223,11 +3682,11 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
         if (def.id === 'leatherback_voyager' && list.length === 1) {
           f += 1;
         }
-        if ((def.id === 'reef_manta' || def.id === 'harp_seal') && list.length === 1) {
-          const hasShelteredPrey = p.board.some(
-            b => getUnitKind(b) === 'Prey' && !isInvasive(b) && b.location.kind === 'home' && !b.stressed && !isUnitUnfed(state, b)
-          );
-          if (hasShelteredPrey) f += 1;
+        if ((def.id === 'reef_manta' || def.id === 'harp_seal') && list.length === 1 && hasHealthyShelteredPrey) {
+          f += 1;
+        }
+        if (def.id === 'alkali_avocet' && u.migratedThisGen) {
+          f += 1;
         }
         if (def.id === 'tundra_caribou' && state.activeWeather !== null) {
           f += 1;
@@ -3249,6 +3708,38 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
         }
         if (state.activeWeather?.defId === 'high_tide' && list.length === 1) {
           f += 1;
+        }
+        if (altaiFront && state.activeWeather!.owner === pid && isWeathered(u)) {
+          f += 1;
+        }
+        // Prof. Bramble Unlocked (Awaken the Mycorrhiza): Prey docked on Fodder get +1F in Niches with >=2 friendly Prey
+        if (
+          biologistsActive(state) &&
+          p.biologistId === 'prof_bramble' &&
+          p.biologistUnlocked &&
+          list.length >= 2 &&
+          u.hostUids.some(hUid => p.board.find(b => b.uid === hUid)?.isFodder)
+        ) {
+          f += 1;
+        }
+        // Dr. Henrik Solberg Base Passive Upside (Deep Dormancy): Solo Prey in a Niche gets +1F while controlling a Healthy Sheltered Prey
+        if (
+          biologistsActive(state) &&
+          p.biologistId === 'henrik_solberg' &&
+          list.length === 1 &&
+          hasHealthyShelteredPrey
+        ) {
+          f += 1;
+          state.telemetry.biologistBaseTriggers[pid]++;
+        }
+        // Dr. Layla Kouri Base Passive Downside (Nocturnal Blood): non-Ambush Prey have -1F (min 1F) until Eclipse Unbound
+        if (
+          biologistsActive(state) &&
+          p.biologistId === 'layla_kouri' &&
+          !p.biologistUnlocked &&
+          !def.keywords.includes('Ambush')
+        ) {
+          f = Math.max(1, f - 1);
         }
         if (rimeSquall && state.activeWeather!.owner !== pid && def.keywords.includes('Swift')) {
           f = Math.max(1, f - 1);
@@ -3581,6 +4072,8 @@ export function resolveDusk(state: GameState, assignDrift: DriftAssigner): void 
           else if (def.keywords.includes('Gorge 2')) g = 2;
           else if (def.keywords.includes('Gorge 1')) g = 1;
           else if (def.id === 'leatherback_voyager' && list.length === 1) g = 1;
+          else if (def.id === 'alkali_avocet' && u.migratedThisGen) g = 1;
+          else if (def.id === 'pallid_fennec' && p.friendlyFloraStressedThisGen) g = 1;
           if (g > 0) {
             p.biomass += g;
             p.gorgeBiomassThisGen += g;
@@ -3845,6 +4338,9 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
     p.altaiTriggeredThisGen = false;
     p.wildebeestTriggeredThisGen = false;
     p.mooseUsedThisGen = false;
+    p.biologistBaseUsedThisGen = false;
+    p.biologistUnlockUsedThisGen = false;
+    p.ambushPlayedThisGen = 0;
 
     // Unspent impulse card stays exiled
     if (p.impulseCardId) {
@@ -3929,7 +4425,7 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
     tryAutoRetetherPredators(state, pid);
 
     // Epoch Evolution (Gen 3 -> Epoch II, Gen 6 -> Epoch III)
-    // Inject into Draw Pile only + 1 guaranteed new-Pack card (counts as 1 of the Dawn draws) + Free Evolution Rummage
+    // Inject into Draw Pile only + 1 guaranteed new-Pack card (or Biologist Signature Card!) + Free Evolution Rummage
     let evolvedPack: string[] | null = null;
     if (state.generation === 3 && p.epoch === 1) {
       p.epoch = 2;
@@ -3946,7 +4442,15 @@ function advanceToNextDawn(state: GameState, predRecoveredSet: Set<string>): voi
     const baseDawnDraw = p.epoch === 1 ? e1Draw : e2Draw;
     if (evolvedPack && evolvedPack.length > 0) {
       shuffleInPlace(state, evolvedPack);
-      const guaranteed = evolvedPack.pop()!;
+      const bio = BIOLOGISTS_V2[p.biologistId as BiologistId];
+      let guaranteed: string;
+      if (signatureCardsActive(state) && bio && bio.signaturePack === p.epoch) {
+        // Biologist Guaranteed Evolution Draw replaces random guaranteed Pack card (exact same hand/draw count!)
+        guaranteed = bio.signatureCardId;
+        state.telemetry.signatureCardDrawnGen[pid] = state.generation;
+      } else {
+        guaranteed = evolvedPack.pop()!;
+      }
       p.drawPile.push(...evolvedPack);
       shuffleInPlace(state, p.drawPile);
       if (p.hand.length < MAX_HAND_LIMIT) {
@@ -3990,9 +4494,10 @@ export function runFullGame(
   deckB: BiomeDeckDef,
   seed: number,
   chooseAction: (state: GameState, pid: PlayerId) => SimAction,
-  assignDrift: DriftAssigner
+  assignDrift: DriftAssigner,
+  experimentConfig?: GameState['experimentConfig']
 ): GameState {
-  const state = createSimGame(deckA, deckB, seed);
+  const state = createSimGame(deckA, deckB, seed, experimentConfig);
   let safetyCounter = 0;
 
   while (state.winner === null && safetyCounter < 4000) {

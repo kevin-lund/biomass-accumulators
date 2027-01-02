@@ -829,13 +829,31 @@ Taking three stacked Pack I nerfs in `DL-024` dropped Aquatic (`Q`) to `38.5%` (
 - **10-Biome Spread Slashed to `20.0pp` (`63.3% – 43.3%`):** `QF_POLAR_SEA` jumped `+7.7pp` (`35.6% → 43.3%`); all 10 Biomes sit cleanly between `43.3%` and `63.3%`.
 - **Macro Pacing & Gameplay Feel (All-Time Highs):** **P1 WR `51.0%`** · **Avg Finish `Gen 8.65`** (`0.0%` Cap-16) · **Dawn/Pass Hand `6.81 / 4.93`** (`5.1%` 10-cap hits) · **Phenomena vs. Creatures `6.53 / 5.44`** · **Gen 4 Contested `61.6%`** (`0.0%` Handshake) · **Gen 6–8 Primary Contested `61.3%–71.1%`** · **Predator Clashes `7.2%` of Niches / `53.8%` of Games** (`342` Wandering Predators spawned, `333` committed, `99` clashes) · **True Structural Comebacks:** Gen 4 `26.3%`, Gen 5 `22.9%`, Gen 6 `18.8%` · **Unit Tests:** **`16 / 16` passing (`176` assertions)**.
 
+---
 
+## [DL-026] `v1.5` Biologist Architecture Redesign, 10 Signature Biologists & 3,600-Game 4-Arm Calibration
+- **Phase:** Phase 4.0 — First-Principles Biologist Redesign (`1 Atomic Base Passive + 1 Single-Use Activated Ability + 1 Guaranteed Evolution Signature Card`)
+- **Status:** `RESOLVED (Binding Ratification — Verified 3,600-Game 4-Arm A/B Calibration)`
+- **Parties Involved:** Human Designer Kevin, All 5 Aspect Advocates (`V`, `Q`, `U`, `A`, `F`), & Executive Design Director
 
+### 1. Architecture Lock & Binding Guardrails (`5–0` Unanimous + Executive Ratification)
+Legacy 3-Epoch swapping Biologists were retired (high cognitive tax, fleeting 2-Gen Epoch I identity, and collision with Pack III Adaptations). In their place, the Council and Human Designer locked a unified **3-component, 1-atomic-line-per-slot** Biologist framework across all **10 Dual-Aspect Biomes** (`scripts/sim_v2/biologists.ts`):
+1. **1 Permanent Base Passive:** Strictly static/triggered (zero repeatable `1/Gen` Daylight click buttons), featherweight Turn 0 floor (no free Gen 1–2 extra Food Sockets, Energy banking, or repeatable Cleanse), obeying all 4 Adaptation Hard Bans.
+2. **1 Single-Use Activated Ability:** Once per match, full Daylight Action, open design space across paid unlocks, pure tempo bursts, `0E` hefty-prereq pivots, and "Unshackled" base-downside lifters — with **ZERO graveyard-count prerequisites** (Human Designer ruling: Discard count is not a central enough tabletop mechanic to justify a Biologist prerequisite).
+3. **1 Guaranteed Evolution Signature Card:** Replaces the random guaranteed new-Pack card on Gen 3 Dawn (`5` Pack II Biologists) or Gen 6 Dawn (`5` Pack III Biologists), visible from Turn 1 so opponents can prepare counterplay.
 
+### 2. First-Pass 3,600-Game Audit & `DL-026` Calibration Package (`8` Surgical Knobs)
+Initial 3,600-game 4-arm A/B testing proved **zero speed creep** (`8.67 → 8.75` Avg Gen, `0.0%` Cap-16), but exposed an Aspect spread widening (`11.0pp → 19.0pp`, `A 59.7%` vs `U 40.7%`), Pack II Signature crowd-out penalties on Umbral (`Permafrost Entombment -11.7pp`, `Understory Pangolin -8.9pp`), an extreme split on `A+U` Layla (`23.3%` Bio-Only vs `60.0%` `Pallid Fennec`), and rare graveyard-count prereqs (`Katya` `11.7%` SU rate). Executive ratified (rejecting Umbral's attempt to sneak permanent `1/Gen` Biomass Redirect onto Mara Vance):
+1. **`Q+U` Dr. Mara Vance:** *Chart the Trench* `2E → 1E (1Q/1U)`, board-visible Prereq `Epoch II+ & friendly Creature in Currents (Drift)` → Draw `1` & unlock `-1E` first `Ambush`/Gen; `Giant Siphonophore` **`2F → 3F`**.
+2. **`V+U` Prof. Bramble:** *Awaken the Mycorrhiza* **`2E → 1E (1V/1U)`**; `Understory Pangolin` **`2F → 3F`**.
+3. **`F+U` Dr. Katya Voronova:** *Breach the Ice Vault* **`0E` Burst**, board-visible Prereq `Epoch II+, opposing Creature Stressed, AND (Weather Active OR Initiative)` → kill Stressed opposing Creature & draw `1`; `Permafrost Entombment` Mode 1 targets `Exposed` or `Stressed` opposing Creature (draw `1` if killed).
+4. **`A+U` Dr. Layla Kouri:** *Eclipse Unbound* (`1E`) Prereq **`≥2 → ≥1`** revealed `Ambush`; `Pallid Fennec` **`4F → 3F`**.
+5. **`A+F` Dr. Anara Baatar:** *Barometric Shift* **`Rummage 1 → Scout 1`**; *Solstice Inversion* **`0E → 2E (1A+1F)`**.
+6. **`V+A` Dr. Aris Solis:** *Controlled Burn* buffs **`1`** friendly Prey (`+1F`); `Ash-Stride Secretarybird` Clear Skies `+1T` restricted to **`Step-1 Clash only`**.
+7. **`V+Q` `Channel-Carving Hippo`:** **`4E → 3E (1V+1Q+1◇)`** (eliminated `-20pp` Gen 6 tempo trap).
+8. **`Q+F` `Tusked Narwhal`:** Added **`Displace`** (quadrupled play rate `18.9% → 76.1%`).
 
-
-
-
-
-
-
+### 3. Verified Post-`DL-026` 3,600-Game 4-Arm Results (`CORE_SET_V15_BIOLOGIST_SIM_REPORT.md`)
+- **5-Aspect Spread Restored to `11.7pp` (`A 56.7% · Q 49.4% · V 48.9% · F 48.6% · U 45.0%`):** Only `+0.7pp` from Baseline (`11.0pp`) — slashed `-7.3pp` from the `19.0pp` initial draft!
+- **10-Biome Spread Tighter Than Baseline (`26.1pp` vs. `28.9pp` Baseline!):** `Q+U` Mara jumped **`+13.4pp` (`33.3% → 46.7%`)**, `F+U` Katya jumped **`+5.5pp` (`41.7% → 47.2%`)** (`66.7%` SU activation at G5.96), `V+A` Aris cooled **`-7.2pp` (`64.4% → 57.2%`)**, and `Q+F` Linnea held **`+5.0pp`** over Baseline.
+- **Pacing, Comebacks & Non-Dominance:** **Avg Finish `Gen 8.77`** (`+0.10` vs Baseline `8.67`, `0.8%` `≤Gen 6`, `0.0%` Cap-16), **P1 WR `48.7%`**, **Structural Comebacks:** Gen 4 **`39.6%`** (`+4.3pp` over Baseline!), Gen 5 **`31.6%`**, Gen 6 **`30.1%`**, **Zero Signature Card Dominance** (every Signature Card played WR sits `≤61.1%`, below Core Set staples `Caracal Striker 66.7%` & `Martial Eagle 66.2%`), **Unit Tests:** **`17 / 17` passing (`242` assertions)**.

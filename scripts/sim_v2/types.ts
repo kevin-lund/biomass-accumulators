@@ -230,6 +230,15 @@ export interface PlayerState {
   wildebeestTriggeredThisGen: boolean;
   /** Boreal Moose dual-commit tracking */
   mooseUsedThisGen: boolean;
+  /** v1.5 Biologist state */
+  biologistId: string;
+  biologistSingleUseSpent: boolean;
+  biologistUnlocked: boolean;
+  biologistBaseUsedThisGen: boolean;
+  biologistUnlockUsedThisGen: boolean;
+  ambushPlayedThisGen: number;
+  ambushRevealedThisMatch: number;
+  weatherActionsThisMatch: number;
 }
 
 export interface SimTelemetry {
@@ -245,6 +254,10 @@ export interface SimTelemetry {
   lingerCount: number;
   flushCount: number;
   firstPredatorActiveGen: Record<PlayerId, number | null>;
+  biologistBaseTriggers: Record<PlayerId, number>;
+  biologistSingleUseGen: Record<PlayerId, number | null>;
+  signatureCardDrawnGen: Record<PlayerId, number | null>;
+  signatureCardPlayedGen: Record<PlayerId, number | null>;
   biomassSources: Record<
     PlayerId,
     {
@@ -260,7 +273,7 @@ export interface SimTelemetry {
 }
 
 export interface SimExperimentConfig {
-  /** Override Dawn draw [epoch1Draw, epoch2PlusDraw]; default is [2, 3] */
+  /** Override Dawn draw [epoch1Draw, epoch2PlusDraw]; default is [1, 2] */
   dawnDraw?: [number, number];
   /** Override starting hand size; default is 7 */
   startingHandSize?: number;
@@ -268,6 +281,10 @@ export interface SimExperimentConfig {
   asymmetricNiches?: boolean;
   /** Optional Niche ramp schedule experiment */
   nicheSchedule?: 'current' | 'delay_g5' | 'delay_g6' | 'mild_asym' | 'tiered_deck';
+  /** Enable Biologist Base Passive + Single-Use Activated Ability (default false for v1.5 baseline compat) */
+  enableBiologists?: boolean;
+  /** Enable Guaranteed Evolution Draw Signature Card (defaults to match enableBiologists if omitted) */
+  enableSignatureCards?: boolean;
 }
 
 export interface GameState {

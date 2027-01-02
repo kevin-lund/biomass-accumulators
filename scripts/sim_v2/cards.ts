@@ -305,8 +305,33 @@ export const WANDERING_PREDATOR_TOKEN_DEFS: Record<string, CardDef> = {
   wandering_predator_3t: predator('wandering_predator_3t', 'Wandering Predator (3T)', [], 3, 0, [], [], 3, []),
 };
 
+/**
+ * v1.5 Biologist Guaranteed Evolution Signature Cards (10 cards: 5 Pack II / 5 Pack III)
+ * Kept separate from ALL_CARD_IDS (140 Core Set cards) while resolvable natively via CARDS_V2.
+ */
+export const SIGNATURE_CARDS_LIST: CardDef[] = [
+  // Pack II Signature Cards (Gen 3 Dawn Guaranteed Draw)
+  predator('ash_stride_secretarybird', 'Ash-Stride Secretarybird', ['V', 'A'], 2, 2, ['V', 'A'], [['V', 'A']], 1, ['Weathered']),
+  prey('giant_siphonophore', 'Giant Siphonophore', ['Q', 'U'], 2, 2, ['Q', 'U'], [['Q', 'U'], 'ANY'], 1, 'STAR', 3, ['Drift', 'Perish']),
+  prey('understory_pangolin', 'Understory Pangolin', ['V', 'U'], 2, 2, ['V', 'U'], [['V'], 'ANY'], 1, ['V', 'U'], 3, ['Displace', 'Perish']),
+  prey('alkali_avocet', 'Alkali Avocet', ['A', 'Q'], 2, 2, ['A', 'Q'], [['A', 'Q'], 'ANY'], 1, ['A', 'Q'], 2, ['Nomadic', 'Drift']),
+  phenom('permafrost_entombment', 'Permafrost Entombment', 'Event', ['F', 'U'], 2, 2, ['F', 'U']),
+
+  // Pack III Signature Cards (Gen 6 Dawn Guaranteed Draw)
+  prey('channel_carving_hippo', 'Channel-Carving Hippo', ['V', 'Q'], 3, 3, ['V', 'Q'], [['V'], ['Q']], 1, 'STAR', 4, ['Drift']),
+  predator('tusked_narwhal', 'Tusked Narwhal', ['Q', 'F'], 3, 3, ['Q', 'F'], [['Q', 'F'], 'ANY'], 3, ['Pack', 'Drift', 'Displace']),
+  prey('pallid_fennec', 'Pallid Fennec', ['A', 'U'], 3, 3, ['A', 'U'], [['A'], ['U']], 1, ['A', 'U'], 3, ['Ambush', 'Weathered']),
+  phenom('altai_monsoonal_front', 'Altai Monsoonal Front', 'Weather', ['A', 'F'], 3, 3, ['A', 'F']),
+  predator('timberline_grizzly', 'Timberline Grizzly', ['V', 'F'], 3, 4, ['V', 'F'], [['V', 'F'], 'ANY'], 4, ['Displace'], 2),
+];
+
+export const SIGNATURE_CARD_DEFS: Record<string, CardDef> = Object.fromEntries(
+  SIGNATURE_CARDS_LIST.map(c => [c.id, c])
+);
+
 export const CARDS_V2: Record<string, CardDef> = {
   ...Object.fromEntries(ALL_CARDS_LIST.map(c => [c.id, c])),
   ...WANDERING_PREDATOR_TOKEN_DEFS,
+  ...SIGNATURE_CARD_DEFS,
 };
 export const ALL_CARD_IDS = ALL_CARDS_LIST.map(c => c.id);

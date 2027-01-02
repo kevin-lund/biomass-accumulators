@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { chooseAiAction } from './engine/ai';
-import { BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc } from './engine/cards';
+import { BIOLOGIST_IDS, BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc, CARDS } from './engine/cards';
 import { applyAction, createGame, getPlayerBiomass } from './engine/engine';
 import type { BiologistDef, GameAction, GameState, PlayerId } from './engine/types';
 import { ArenaView } from './components/ArenaView';
@@ -62,14 +62,14 @@ export function App() {
   const [authBanner, setAuthBanner] = useState<{ text: string; url?: string } | null>(null);
 
   // Selected Biologist + optional Solo Rival Biologist for Title/Lobby
-  const [chosenBio, setChosenBio] = useState<BiologistDef['id']>('aris');
+  const [chosenBio, setChosenBio] = useState<BiologistDef['id']>('aris_solis');
   const [rivalBio, setRivalBio] = useState<'auto' | BiologistDef['id']>('auto');
 
-  const ALL_BIOS: BiologistDef['id'][] = ['aris', 'mara', 'bramble', 'linnea'];
+  const ALL_BIOS: BiologistDef['id'][] = BIOLOGIST_IDS;
 
   function pickAutoRival(bio: BiologistDef['id']): BiologistDef['id'] {
     const others = ALL_BIOS.filter(b => b !== bio);
-    return others[Math.floor(Math.random() * others.length)] ?? 'mara';
+    return others[Math.floor(Math.random() * others.length)] ?? 'mara_vance';
   }
 
   // Solo Match State
@@ -77,8 +77,8 @@ export function App() {
     createGame({
       p1Name: 'You',
       p2Name: 'Bot Rival',
-      p1Biologist: 'aris',
-      p2Biologist: 'mara',
+      p1Biologist: 'aris_solis',
+      p2Biologist: 'mara_vance',
       seed: Math.floor(Date.now() % 1_000_000),
     })
   );
@@ -519,7 +519,7 @@ export function App() {
                     <span className="title-logo-sub">Accumulators</span>
                   </h1>
                   <p className="title-tagline">
-                    Weave a living 3-tier food chain · Contest wild Niches · First to 30 Biomass
+                    Weave a living 3-tier food chain · Contest wild Niches · First to 26 Biomass
                   </p>
                 </header>
 
@@ -551,14 +551,15 @@ export function App() {
                   </button>
                 </div>
 
-                {/* Selected Biologist Field Dossier (Clean Ink & Gold Rule — No Nested Boxes) */}
+                {/* Selected Biologist Field Dossier (DL-026 Base Passive + Single-Use Ability + Signature Card) */}
                 {(() => {
                   const activeBio = BIOLOGISTS[chosenBio];
+                  const sigCard = CARDS[activeBio.signatureCardId];
                   return (
                     <div className="title-bio-dossier">
                       <div className="dossier-head">
                         <div>
-                          <div className="dossier-kicker">CHOSEN BIOLOGIST</div>
+                          <div className="dossier-kicker">{activeBio.biomeName.toUpperCase()}</div>
                           <h2 className="font-display dossier-name">{activeBio.name}</h2>
                           <div className="dossier-role">{activeBio.title}</div>
                         </div>
@@ -566,14 +567,26 @@ export function App() {
                       </div>
                       <p className="dossier-quote">“{activeBio.tagline}”</p>
                       <div className="dossier-epochs">
-                        {activeBio.epochAbilities.map((ab, idx) => (
-                          <div key={ab.name} className="dossier-epoch-line">
-                            <span className="dossier-ep-badge">{['I', 'II', 'III'][idx]}</span>
+                        <div className="dossier-epoch-line">
+                          <span className="dossier-ep-badge">P</span>
+                          <span className="dossier-ep-text">
+                            <strong>{activeBio.basePassive.name}:</strong> {activeBio.basePassive.text}
+                          </span>
+                        </div>
+                        <div className="dossier-epoch-line">
+                          <span className="dossier-ep-badge">1×</span>
+                          <span className="dossier-ep-text">
+                            <strong>{activeBio.singleUse.name}</strong> ({activeBio.singleUse.cost}E · {activeBio.singleUse.prereqLabel}): {activeBio.singleUse.text}
+                          </span>
+                        </div>
+                        {sigCard && (
+                          <div className="dossier-epoch-line">
+                            <span className="dossier-ep-badge">★</span>
                             <span className="dossier-ep-text">
-                              <strong>{ab.name.replace(/\s*\(Epoch [IVX]+\)$/i, '')}:</strong> {ab.text}
+                              <strong>Pack {activeBio.signaturePack === 2 ? 'II' : 'III'} Signature — {sigCard.name}:</strong> {sigCard.rulesText}
                             </span>
                           </div>
-                        ))}
+                        )}
                       </div>
                     </div>
                   );
@@ -582,7 +595,7 @@ export function App() {
                 {/* Launch Controls */}
                 {lobbyMode === 'solo' ? (
                   <div className="title-launch-zone">
-                    <div className="rival-portrait-bar">
+                    <div className="rival-portrait-bar rival-portrait-bar-10">
                       <span className="rival-picker-lbl">RIVAL</span>
                       <button
                         type="button"
@@ -606,7 +619,7 @@ export function App() {
                             sfx.brassClick();
                             setRivalBio(bid);
                           }}
-                          title={`Face ${BIOLOGISTS[bid].name}`}
+                          title={`Face ${BIOLOGISTS[bid].name} (${BIOLOGISTS[bid].biomeName})`}
                         >
                           <img
                             src={biologistPortraitSrc(bid, 1)}

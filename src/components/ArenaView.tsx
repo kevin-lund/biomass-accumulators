@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ASPECT_META, CARDS, NICHES } from '../engine/cards';
+import { ASPECT_META, BIOLOGIST_IDS, biologistPortraitFocus, biologistPortraitSrc, CARDS, NICHES } from '../engine/cards';
 import {
   canAmbushFromHand,
   canAmbushIntoSlot,
@@ -8,6 +8,7 @@ import {
   canMigrateCreature,
   canPlayCard,
   cardDef,
+  checkBiologistSingleUse,
   evaluateNiche,
   findDisplaceCandidates,
   findValidHostUids,
@@ -25,6 +26,7 @@ import {
   previewSmartManaPayment,
   validateExplicitManaPayment,
 } from '../engine/engine';
+import { getNicheDef, isCreatureUnit, isFloraUnit } from '../engine/v15Helpers';
 import type {
   ActionEvent,
   Aspect,
@@ -59,7 +61,7 @@ import {
 import { TabletopFlightLayer, type TabletopFlight } from './TabletopFlightLayer';
 import { BiologistMedallion, DeckStackProp, PhaseDial } from './TabletopHud';
 
-const BIO_CYCLE_ORDER: BiologistId[] = ['aris', 'mara', 'bramble', 'linnea'];
+const BIO_CYCLE_ORDER: BiologistId[] = BIOLOGIST_IDS;
 const ANIM_SPEED_KEY = 'ba_anim_speed_v2';
 const ANIM_SPEED_STEPS: AnimSpeed[] = [0.5, 1, 1.5, 2.5];
 
@@ -95,7 +97,6 @@ type PendingIntent =
   | { kind: 'ambush_from_hand'; handIndex: number; defId: string; manaPayment?: ExplicitManaPayment }
   | { kind: 'wasteland_pitch'; selectedHandIndex?: number }
   | { kind: 'evolution_rummage' }
-  | { kind: 'bio_mara_cycle' }
   | {
       kind: 'force_target';
       handIndex: number;
@@ -105,10 +106,8 @@ type PendingIntent =
       manaPayment?: ExplicitManaPayment;
     }
   | { kind: 'ability_target'; sourceUid: string; sourceDefId: string }
-  | { kind: 'bio_aris_burn' }
-  | { kind: 'bio_bramble_reclaim' }
-  | { kind: 'bio_linnea_hardy' }
-  | { kind: 'bio_mara_shift'; selectedUid?: string };
+  | { kind: 'bio_select_flora' }
+  | { kind: 'bio_select_rival_stressed' };
 
 interface BoardSnap {
   stressed: boolean;
@@ -943,12 +942,12 @@ export function ArenaView({
 
   const TARGETED_FORCE_IDS = new Set([
     'flash_heat',
-    'wildfire_regrowth',
     'scorching_drought',
-    'riptide_shift',
-    'crushing_depth',
+    'riptide',
+    'festering_wound',
     'snap_freeze',
-    'glacier_seal',
+    'glacial_seal',
+    'dry_season_brushfire',
   ]);
 
   const optionalCrushingPreds = useMemo(
@@ -1231,10 +1230,6 @@ export function ArenaView({
       runAction({ type: 'EVOLUTION_RUMMAGE', player: localPlayer, discardHandIndex: handIndex });
       return;
     }
-    if (intent?.kind === 'bio_mara_cycle') {
-      runAction({ type: 'BIOLOGIST_ACTION', player: localPlayer, discardHandIndex: handIndex });
-      return;
-    }
 
     // Option 2 Speed Shortcut: clicking the already-selected card in pay_mana immediately confirms!
     if (intent?.kind === 'pay_mana' && intent.handIndex === handIndex) {
@@ -1288,78 +1283,42 @@ export function ArenaView({
   function isValidBoardTarget(unit: BoardOrganism): boolean {
     if (!intent) return false;
     const def = cardDef(unit.defId);
-    if (intent.kind === 'bio_aris_burn') {
-      return unit.owner === localPlayer && !unit.isWasteland && def.kind === 'Plant' && !unit.stressed;
+    if (intent.kind === 'bio_select_flora') {
+      return unit.owner === localPlayer && isFloraUnit(unit) && !unit.stressed;
     }
-    if (intent.kind === 'bio_bramble_reclaim') {
-      return unit.owner === localPlayer && Boolean(unit.isWasteland);
-    }
-    if (intent.kind === 'bio_linnea_hardy') {
-      return (
-        unit.owner === localPlayer &&
-        !unit.isWasteland &&
-        !unit.parasiteFor &&
-        isOrganismActive(state, unit) &&
-        def.kind === 'Prey'
-      );
+    if (intent.kind === 'bio_select_rival_stressed') {
+      return unit.owner === oppId && isCreatureUnit(unit) && unit.stressed;
     }
     if (intent.kind === 'ability_target') {
-      if (intent.sourceDefId === 'venus_flytrap' || intent.sourceDefId === 'archerfish') {
-        return (
-          unit.owner === oppId &&
-          !unit.stressed &&
-          !unit.parasiteFor &&
-          !unit.faceDown &&
-          unit.location.zone === 'niche' &&
-          def.kind === 'Prey'
-        );
-      }
       return unit.owner === oppId && !unit.parasiteFor && unit.location.zone !== 'home';
     }
     if (intent.kind === 'force_target') {
-      if (intent.defId === 'flash_heat' || intent.defId === 'wildfire_regrowth') {
-        return unit.owner === localPlayer && !unit.isWasteland && def.kind === 'Plant' && !unit.stressed;
+      if (intent.defId === 'flash_heat') {
+        return unit.owner === localPlayer && isFloraUnit(unit) && !unit.stressed;
       }
-      if (intent.defId === 'scorching_drought' || intent.defId === 'snap_freeze') {
-        return unit.owner === oppId && !unit.isWasteland && def.kind === 'Plant' && !unit.stressed;
+      if (intent.defId === 'scorching_drought' || intent.defId === 'snap_freeze' || intent.defId === 'dry_season_brushfire') {
+        return unit.owner === oppId && isFloraUnit(unit) && !unit.stressed;
       }
-      if (intent.defId === 'riptide_shift') {
-        // v0.14 Aquatic Succession + Unanchored-Only Bounce Guardrail:
-        // Recall ANY contesting creature in a Niche OR Bounce an UNANCHORED Sheltered friendly Creature to hand!
-        if (unit.stressed || unit.parasiteFor || unit.isWasteland) return false;
+      if (intent.defId === 'riptide') {
+        if (unit.parasiteFor || unit.isWasteland) return false;
         if (def.kind !== 'Prey' && def.kind !== 'Predator') return false;
-        if (unit.location.zone === 'niche') return true;
-        return unit.owner === localPlayer && unit.location.zone === 'home' && canBounceUnit(state, localPlayer, unit.uid);
+        if (unit.owner === oppId) {
+          return (unit.stressed || unit.location.zone !== 'home') && canBounceUnit(state, oppId, unit.uid);
+        }
+        return canBounceUnit(state, localPlayer, unit.uid);
       }
-      if (intent.defId === 'crushing_depth') {
-        // v0.14 Umbral Wounded-Finisher: can hit already-Stressed rival Creatures for Double-Stress Natural Death -> Fodder!
-        return (
-          unit.owner === oppId &&
-          !unit.isWasteland &&
-          !unit.parasiteFor &&
-          unit.location.zone === 'home' &&
-          (def.kind !== 'Plant' || !unit.stressed)
-        );
+      if (intent.defId === 'festering_wound') {
+        return unit.owner === oppId && isCreatureUnit(unit) && unit.stressed;
       }
-    }
-    if (intent.kind === 'bio_mara_shift' && !intent.selectedUid) {
-      return (
-        unit.owner === localPlayer &&
-        !unit.stressed &&
-        !unit.parasiteFor &&
-        (unit.location.zone === 'drift' || Boolean(unit.faceDown))
-      );
     }
     return false;
   }
 
   function handleBoardUnitClick(unit: BoardOrganism) {
     if (!intent || !isValidBoardTarget(unit)) return;
-    if (
-      intent.kind === 'bio_aris_burn' ||
-      intent.kind === 'bio_bramble_reclaim' ||
-      intent.kind === 'bio_linnea_hardy'
-    ) {
+    if (intent.kind === 'bio_select_flora') {
+      runAction({ type: 'BIOLOGIST_ACTION', player: localPlayer, floraUid: unit.uid, targetUid: unit.uid });
+    } else if (intent.kind === 'bio_select_rival_stressed') {
       runAction({ type: 'BIOLOGIST_ACTION', player: localPlayer, targetUid: unit.uid });
     } else if (intent.kind === 'ability_target') {
       runAction({ type: 'ACTIVATE_ABILITY', player: localPlayer, sourceUid: intent.sourceUid, targetUid: unit.uid });
@@ -1373,9 +1332,6 @@ export function ArenaView({
         decomposeUid: intent.decomposeUid,
         manaPayment: intent.manaPayment,
       });
-    } else if (intent.kind === 'bio_mara_shift' && !intent.selectedUid) {
-      sfx.brassClick();
-      setIntent({ kind: 'bio_mara_shift', selectedUid: unit.uid });
     }
   }
 
@@ -1383,34 +1339,12 @@ export function ArenaView({
     intent?.kind === 'contest' ? me.board.find(u => u.uid === intent.creatureUid) : undefined;
   const contestDef = contestCreature ? cardDef(contestCreature.defId) : undefined;
 
-  // Single Active Epoch Biologist Button Readiness (all 4 Biologists!)
-  const canUseBiologistButton = useMemo(() => {
-    if (!isMyTurn || state.phase !== 'daylight' || me.epochAbilityUsedThisGen) return false;
-    if (me.biologistId === 'aris' && me.epoch === 1) {
-      return me.board.some(u => !u.isWasteland && cardDef(u.defId).kind === 'Plant' && !u.stressed);
-    }
-    if (me.biologistId === 'mara' && me.epoch === 1) {
-      return me.hand.length > 0;
-    }
-    if (me.biologistId === 'mara' && me.epoch === 2) {
-      return me.board.some(
-        u => !u.stressed && !u.parasiteFor && (u.location.zone === 'drift' || Boolean(u.faceDown))
-      );
-    }
-    if (me.biologistId === 'bramble' && me.epoch === 1) {
-      return me.board.some(u => Boolean(u.isWasteland));
-    }
-    if (me.biologistId === 'linnea' && me.epoch === 1) {
-      return me.board.some(
-        u =>
-          !u.isWasteland &&
-          !u.parasiteFor &&
-          isOrganismActive(state, u) &&
-          (cardDef(u.defId).kind === 'Prey' || cardDef(u.defId).kind === 'Predator')
-      );
-    }
-    return false;
-  }, [isMyTurn, state, me]);
+  // DL-026 Single-Use Biologist Activated Ability Readiness (all 10 Biologists!)
+  const biologistSingleUseCheck = useMemo(() => {
+    if (!isMyTurn || state.phase !== 'daylight') return { ok: false, reason: 'Wait for your Daylight turn' };
+    return checkBiologistSingleUse(state, localPlayer);
+  }, [isMyTurn, state, localPlayer]);
+  const canUseBiologistButton = biologistSingleUseCheck.ok;
 
   const canPlayWasteland =
     isMyTurn && state.phase === 'daylight' && me.plantsPlayedThisGen < me.maxPlantsThisGen && me.hand.length > 0;
@@ -1767,6 +1701,8 @@ export function ArenaView({
               manaTotal={oppMana.total}
               manaBreakdown={formatManaBreakdown(oppMana)}
               handCount={opp.hand.length}
+              biologistSingleUseSpent={Boolean(opp.biologistSingleUseSpent)}
+              biologistUnlocked={Boolean(opp.biologistUnlocked)}
               adaptations={(state.activeAdaptations ?? []).filter(a => a.owner === oppId)}
               onHoverAdaptation={defId => setHoverPreview(defId ? { defId } : null)}
             />
@@ -1873,13 +1809,18 @@ export function ArenaView({
               adaptations={(state.activeAdaptations ?? []).filter(a => a.owner === localPlayer)}
               onHoverAdaptation={defId => setHoverPreview(defId ? { defId } : null)}
               canUseActiveAbility={canUseBiologistButton}
+              biologistSingleUseSpent={Boolean(me.biologistSingleUseSpent)}
+              biologistUnlocked={Boolean(me.biologistUnlocked)}
+              biologistDisabledReason={biologistSingleUseCheck.reason}
               onUseActiveAbility={() => {
                 sfx.brassClick();
-                if (me.biologistId === 'aris' && me.epoch === 1) setIntent({ kind: 'bio_aris_burn' });
-                else if (me.biologistId === 'mara' && me.epoch === 1) setIntent({ kind: 'bio_mara_cycle' });
-                else if (me.biologistId === 'mara' && me.epoch === 2) setIntent({ kind: 'bio_mara_shift' });
-                else if (me.biologistId === 'bramble' && me.epoch === 1) setIntent({ kind: 'bio_bramble_reclaim' });
-                else if (me.biologistId === 'linnea' && me.epoch === 1) setIntent({ kind: 'bio_linnea_hardy' });
+                if (me.biologistId === 'aris_solis') {
+                  setIntent({ kind: 'bio_select_flora' });
+                } else if (me.biologistId === 'katya_voronova') {
+                  setIntent({ kind: 'bio_select_rival_stressed' });
+                } else {
+                  runAction({ type: 'BIOLOGIST_ACTION', player: localPlayer });
+                }
               }}
             />
           </aside>
@@ -2053,38 +1994,32 @@ export function ArenaView({
                         ✦ <strong>Evolution Rummage:</strong> Click any card in your hand to pitch &amp; draw 1 fresh card from your evolved Library (free!)
                       </>
                     )}
-                    {intent.kind === 'bio_mara_cycle' && (
-                      <><strong>Abyssal Recon:</strong> Click any card in your hand to cycle (discard 1, draw 1)</>
-                    )}
                     {intent.kind === 'force_target' && (
                       <>
                         {intent.defId === 'scorching_drought' ? (
-                          <><strong>Scorching Drought</strong> — click a rival Plant to Parch (Stresses immediately if Exerted)!</>
-                        ) : intent.defId === 'snap_freeze' ? (
-                          <><strong>Snap Freeze</strong> — click a rival Healthy Plant to Parch!</>
-                        ) : intent.defId === 'riptide_shift' ? (
-                          <><strong>Riptide Shift</strong> — click a contesting Creature to Recall Home OR your Sheltered Creature to Bounce to Hand!</>
-                        ) : intent.defId === 'glacier_seal' ? (
-                          <><strong>Glacier Seal</strong> — click an active Niche to seal it for this Generation!</>
+                          <><strong>Scorching Drought</strong> — click a rival Flora to Parch (Stresses immediately if Exerted)!</>
+                        ) : intent.defId === 'snap_freeze' || intent.defId === 'dry_season_brushfire' ? (
+                          <><strong>{cardDef(intent.defId).name}</strong> — click a rival Healthy Flora to Parch!</>
+                        ) : intent.defId === 'riptide' ? (
+                          <><strong>Riptide</strong> — click an unanchored rival Exposed/Stressed Creature (or your own Creature) to Bounce to Hand!</>
+                        ) : intent.defId === 'festering_wound' ? (
+                          <><strong>Festering Wound</strong> — click a rival already-Stressed Creature to finish it (Double-Stress)!</>
+                        ) : intent.defId === 'glacial_seal' ? (
+                          <><strong>Glacial Seal</strong> — click an active Niche to seal it for this Generation!</>
                         ) : (
                           <>Casting <strong>{cardDef(intent.defId).name}</strong> — click a pulsing target</>
                         )}
                       </>
                     )}
                     {intent.kind === 'ability_target' && (
-                      intent.sourceDefId === 'venus_flytrap'
-                        ? <>Snap-Trap (-2F; Stress if ≤1F) — click an Exposed rival Prey in a Niche</>
-                        : intent.sourceDefId === 'archerfish'
-                          ? <>Archerfish Water Jet (-1 Forage this Dusk) — click an Exposed rival Prey</>
-                          : <>Venom Strike (+1 Bio) — click an opponent&apos;s Exposed creature</>
+                      <>Activating <strong>{cardDef(intent.sourceDefId).name}</strong> — click a pulsing target</>
                     )}
-                    {intent.kind === 'bio_aris_burn' && <>Burn-Botany — click one of your Healthy Plants (+1A Energy)</>}
-                    {intent.kind === 'bio_bramble_reclaim' && <>Reclaim Soil — click one of your face-down Peat or Fodder to sprout a Verdant Canopy Sprout!</>}
-                    {intent.kind === 'bio_linnea_hardy' && <>Frost-Braced Stock — click one of your Healthy Prey to grant Braced 2 this Gen!</>}
-                    {intent.kind === 'bio_mara_shift' &&
-                      (!intent.selectedUid
-                        ? 'Click one of your Drifting or Ambushing creatures to shift'
-                        : 'Choose destination:')}
+                    {intent.kind === 'bio_select_flora' && (
+                      <><strong>Controlled Burn (2E):</strong> Click one of your Healthy Flora to Stress it, Evaporate Weather, and buff a Prey +2F!</>
+                    )}
+                    {intent.kind === 'bio_select_rival_stressed' && (
+                      <><strong>Cold Storage (0E):</strong> Click a rival already-Stressed Creature to Double-Stress it and gain +1B &amp; Draw 1!</>
+                    )}
                   </span>
 
                   <div className="toast-actions">
@@ -2133,51 +2068,26 @@ export function ArenaView({
                         Keep Hand
                       </button>
                     )}
-                    {intent.kind === 'contest' && contestDef?.keywords.includes('Drift') && !isPolarBlizzardActive(state) && (
-                      <button
-                        type="button"
-                        className="toast-btn btn-accent"
-                        onClick={() =>
-                          runAction({
-                            type: 'CONTEST_NICHE',
-                            player: localPlayer,
-                            creatureUid: intent.creatureUid,
-                            nicheId: state.activeNiches[0],
-                            slotId: 'drift',
-                            useDrift: true,
-                          })
-                        }
-                      >
-                        Send to Currents (Drift)
-                      </button>
-                    )}
-                    {intent.kind === 'bio_mara_shift' && intent.selectedUid && (
-                      <>
+                    {intent.kind === 'contest' &&
+                      (contestDef?.keywords.includes('Drift') || contestCreature?.tempDrift) &&
+                      (!isPolarBlizzardActive(state) || contestDef?.keywords.includes('Weathered')) && (
                         <button
                           type="button"
                           className="toast-btn btn-accent"
                           onClick={() =>
-                            runAction({ type: 'BIOLOGIST_ACTION', player: localPlayer, targetUid: intent.selectedUid })
-                          }
-                        >
-                          Recall Home
-                        </button>
-                        <button
-                          type="button"
-                          className="toast-btn"
-                          onClick={() =>
                             runAction({
-                              type: 'BIOLOGIST_ACTION',
+                              type: 'CONTEST_NICHE',
                               player: localPlayer,
-                              targetUid: intent.selectedUid,
-                              moveToNicheId: 'drift',
+                              creatureUid: intent.creatureUid,
+                              nicheId: state.activeNiches[0],
+                              slotId: 'drift',
+                              useDrift: true,
                             })
                           }
                         >
-                          Move to Currents
+                          Send to Currents (Drift)
                         </button>
-                      </>
-                    )}
+                      )}
                     <button type="button" className="toast-btn" onClick={() => setIntent(null)}>
                       Cancel
                     </button>
@@ -2232,11 +2142,12 @@ export function ArenaView({
                   }`}
                 >
                   {state.activeNiches.map(nid => {
-                    const niche = NICHES[nid];
+                    const niche = getNicheDef(state, nid);
+                    if (!niche) return null;
                     const ev = evaluateNiche(state, nid, false);
                     const nicheSealed = isNicheLocked(state, nid);
                     const canTargetGlacierSeal =
-                      intent?.kind === 'force_target' && intent.defId === 'glacier_seal' && !nicheSealed;
+                      intent?.kind === 'force_target' && intent.defId === 'glacial_seal' && !nicheSealed;
                     const myScore = ev[localPlayer].effectiveForage;
                     const oppScore = ev[oppId].effectiveForage;
                     const myProjBio = ev[localPlayer].poolHarvest + ev[localPlayer].gorgeBio + ev[localPlayer].scavengeBio;
@@ -2751,8 +2662,7 @@ export function ArenaView({
                     const canAmbush = def.keywords.includes('Ambush') && canAmbushFromHand(state, localPlayer, idx).ok;
                     const isPitchTarget =
                       intent?.kind === 'wasteland_pitch' ||
-                      intent?.kind === 'evolution_rummage' ||
-                      intent?.kind === 'bio_mara_cycle';
+                      intent?.kind === 'evolution_rummage';
                     const isPitchSelected =
                       intent?.kind === 'wasteland_pitch' && intent.selectedHandIndex === idx;
                     const isManaSelectedCard = (intent?.kind === 'pay_mana' && intent.handIndex === idx) || isPitchSelected;
@@ -3423,9 +3333,10 @@ export function ArenaView({
                       const def = cardDef(u.defId);
                       const unlockedNiches = state.activeNiches.filter(id => !isNicheLocked(state, id));
                       const defaultNid = unlockedNiches[0] ?? state.activeNiches[0];
+                      const defaultNiche = getNicheDef(state, defaultNid);
                       const currentPick = driftPicks[u.uid] || {
                         nicheId: defaultNid,
-                        slotId: NICHES[defaultNid].slots[NICHES[defaultNid].slots.length - 1].id,
+                        slotId: defaultNiche ? defaultNiche.slots[defaultNiche.slots.length - 1].id : 'open',
                       };
                       return (
                         <div key={u.uid} className="drift-row">
@@ -3440,7 +3351,8 @@ export function ArenaView({
                           </div>
                           <div className="drift-niche-picks">
                             {state.activeNiches.map(nid => {
-                              const niche = NICHES[nid];
+                              const niche = getNicheDef(state, nid);
+                              if (!niche) return null;
                               const locked = isNicheLocked(state, nid);
                               const openSlot = niche.slots.find(s => s.max > 1) ?? niche.slots[niche.slots.length - 1];
                               const chosen = currentPick.nicheId === nid;
@@ -3474,9 +3386,10 @@ export function ArenaView({
                         const assignments: Record<string, { nicheId: string; slotId: string }> = {};
                         for (const u of myDrifters) {
                           const defaultNicheId = unlockedNiches[0] ?? state.activeNiches[0];
-                          const defaultSlot =
-                            NICHES[defaultNicheId].slots.find(s => s.max > 1) ??
-                            NICHES[defaultNicheId].slots[NICHES[defaultNicheId].slots.length - 1];
+                          const defNiche = getNicheDef(state, defaultNicheId);
+                          const defaultSlot = defNiche
+                            ? defNiche.slots.find(s => s.max > 1) ?? defNiche.slots[defNiche.slots.length - 1]
+                            : { id: 'open' };
                           assignments[u.uid] = driftPicks[u.uid] || { nicheId: defaultNicheId, slotId: defaultSlot.id };
                         }
                         setDriftPicks({});
@@ -3501,18 +3414,18 @@ export function ArenaView({
               <div className="victory-portraits-row">
                 <div className={`victory-bio-seal ${state.winner === localPlayer ? 'is-winner' : ''}`}>
                   <img
-                    src={`/art/biologists/${me.biologistId}_e${me.epoch}.webp`}
+                    src={biologistPortraitSrc(me.biologistId, me.epoch)}
                     alt={me.name}
-                    style={{ objectPosition: '50% 22%' }}
+                    style={{ objectPosition: biologistPortraitFocus(me.biologistId, me.epoch) }}
                   />
                   <span className="victory-bio-score">{myBiomass} BIO</span>
                 </div>
                 <span className="victory-vs-mark">VS</span>
                 <div className={`victory-bio-seal ${state.winner === oppId ? 'is-winner' : ''}`}>
                   <img
-                    src={`/art/biologists/${opp.biologistId}_e${opp.epoch}.webp`}
+                    src={biologistPortraitSrc(opp.biologistId, opp.epoch)}
                     alt={opp.name}
-                    style={{ objectPosition: '50% 22%' }}
+                    style={{ objectPosition: biologistPortraitFocus(opp.biologistId, opp.epoch) }}
                   />
                   <span className="victory-bio-score">{oppBiomass} BIO</span>
                 </div>

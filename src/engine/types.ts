@@ -25,7 +25,11 @@ export type Keyword =
   | 'Scavenge'
   | 'Displace'
   | 'Apex Displace'
-  | 'Lingering';
+  | 'Lingering'
+  | 'Perish'
+  | 'Saprophyte'
+  | 'Prune'
+  | 'ShelterOnly';
 
 export type FoodRequirement =
   | { kind: 'none' }
@@ -49,15 +53,21 @@ export interface CardDefinition {
   manaCost: number;
   aspectPips: Aspect[];
   anyOfPip?: Aspect[];
+  /** Multiple flexible pips (e.g. [['Q','U']]) */
+  anyOfPips?: Aspect[][];
   /** Rare direct/engine Biomass indicator (0 for normal Creatures; scoring happens interactively!) */
   biomass: number;
   forage?: number;
   threat?: number;
-  /** Defensive Threat contributed by special Prey (e.g. Territorial Hippo) against rival Scare */
+  /** Defensive Threat / Ward contributed by Verdant guardian predators (e.g. Canopy Owl, Silverback Guardian, Timberline Grizzly) */
   defensiveThreat?: number;
   supportCapacity?: number; // 1 standard, 2 for Abundant
   manaOutput?: number; // Default 1 for Plants
-  entersExerted?: boolean; // Tempo cost on Megaflora / Abundant Nurse-Log
+  /** Special Flora Energy aspect mapping ('STAR' = any Aspect, 'MIX_VC' = 1V+1C, 'MIX_UC' = 1U+1C) */
+  energyOutputMode?: 'STAR' | 'MIX_VC' | 'MIX_UC';
+  /** Special Flora/Prey Socket aspect mapping ('STAR' = any Aspect) */
+  socketAspectMode?: 'STAR';
+  entersExerted?: boolean; // Tempo cost on Megaflora / Dual Flora / Abundant Flora
   foodReq: FoodRequirement;
   playPrereq: PlayPrereq;
   keywords: Keyword[];
@@ -66,7 +76,11 @@ export interface CardDefinition {
   canExertAbility?: boolean;
   exertAbilityLabel?: string;
   altExertCost?: { creatureKind: 'Predator' | 'Prey'; aspects: Aspect[]; discount: number; mandatory?: boolean };
+  /** Optional modal choices for Events */
+  modalLabels?: string[];
+  isSignatureFor?: BiologistId;
   isToken?: boolean;
+  isWanderingToken?: boolean;
 }
 
 export interface BoardOrganism {
@@ -79,28 +93,46 @@ export interface BoardOrganism {
   isWasteland?: boolean;
   /** Distinguishes face-down Pitch Flora: 'peat' (+1E, 0S) vs 'fodder' (0E, 1 Neutral Socket) */
   pitchKind?: 'peat' | 'fodder';
+  /** True for Spore-Crown Stag's Perish Umbral Soil (+1U · 1U Socket) */
+  isUmbralSoil?: boolean;
+  /** Reclaimed Soil aspect from Root Reclamation / Mycorrhizal Bloom (+1 Aspect · 1 Aspect Socket) */
+  reclaimedAspect?: Aspect;
+  /** True for ephemeral 1-Generation Wandering Predator tokens (0 Sockets, vanishes after Dusk) */
+  isWanderingToken?: boolean;
+  /** Generation number when this organism entered play (used for Swift +1F entry burst!) */
+  enteredGen?: number;
   /** True when an Ambush card was played face-down straight from hand into a Niche */
   ambushedFromHand?: boolean;
-  /** v0.3 Summoning Sickness: Creature cannot Contest, Drift, or use Exert abilities until next Dawn (bypassed by Swift / Ambush) */
+  /** Summoning Sickness: Creature cannot Contest, Drift, or use Exert abilities until next Dawn (bypassed by Swift / Ambush / Wandering) */
   acclimating?: boolean;
-  /** Temporary Braced X Threat-shield granted for this Generation (e.g. Dr. Linnea Frost Epoch I) */
+  /** Temporary Braced X Threat-shield granted for this Generation */
   tempBraced?: number;
-  /** v0.5 Plant Trap: Parched Plant becomes Stressed immediately if Exerted this Generation! */
+  /** Plant Trap: Parched Plant becomes Stressed immediately if Exerted this Generation! */
   parched?: boolean;
-  /** v0.5 Dusk Stress Persistence: skips the immediate Dawn so Creature stays Stressed for 1 full Generation! */
+  /** Frozen Flora (Glacier Seal): cannot produce Energy this Generation */
+  frozenThisGen?: boolean;
+  /** Dusk Stress Persistence: skips the immediate Dawn so Creature stays Stressed for 1 full Generation! */
   duskStressedSkipNextDawn?: boolean;
-  /** v0.5 On-Board Invasive Parasite: sits on `owner`'s board clogging a host socket, while curse/drain pays out to `parasiteFor`! */
+  /** On-Board Invasive Parasite: sits on `owner`'s board clogging a host socket, while curse/drain pays out to `parasiteFor`! */
   parasiteFor?: PlayerId;
-  /** v0.5 Cuckoo Usurper 1/Gen guard when its host Plant is Exerted */
+  /** Per-Gen once-only trigger guards */
   cuckooTriggeredThisGen?: boolean;
-  /** v0.13 Venus Flytrap 1/Gen passive guard when a rival creature is Stressed in Daylight */
   flytrapTriggeredThisGen?: boolean;
+  abilityUsedThisGen?: boolean;
+  migratedThisGen?: boolean;
   stressed: boolean;
   exerted: boolean;
-  /** Legacy unused flag kept optional for backwards-compatible fixtures */
   hardyUsedThisGen?: boolean;
   tempForage: number; // Until Dusk
   tempThreat: number; // Until Dusk
+  tempClashThreat?: number; // Clash-only Threat bonus
+  tempClashStress?: boolean; // Clash-win stresses defeated Predator
+  tempDoubleForage?: boolean; // Overgrowth Cataclysm
+  tempForageFloorZeroPenalty?: number; // Sunbreak Surge Mode 3 (-2F, min 0)
+  tempForageFloorOnePenalty?: number; // Ebb and Flow / Glacial Avalanche (-XF, min 1)
+  tempDrift?: boolean; // Granted Drift until Dusk
+  tempNomadic?: boolean; // Granted Nomadic until Dusk
+  tempPack?: boolean; // Granted Pack until Dusk
   doubleThreatThisDusk?: boolean;
   location: OrganismLocation;
   faceDown?: boolean; // For Ambush in Niche
@@ -126,40 +158,90 @@ export interface NicheSlotDef {
   immuneToScare?: boolean;
 }
 
+export type NicheTier =
+  | 'early_g2'
+  | 'early_g3'
+  | 'early_g4'
+  | 'mid_primary'
+  | 'mid_utility'
+  | 'climax_primary'
+  | 'climax_utility'
+  | 'constructed';
+
+export type NicheBountyKey =
+  | 'biomass_only'
+  | 'bonus_energy_1'
+  | 'bonus_draw_1'
+  | 'momentum_boon_g3'
+  | 'rummage_1_impulse_g3'
+  | 'scout_1_bank_1c'
+  | 'cleanse_1_or_scout_1'
+  | 'draw_1'
+  | 'cleanse_1_scout_1'
+  | 'gain_fodder'
+  | 'wandering_pred_2t'
+  | 'seize_initiative_draw_1'
+  | 'fodder_or_peat'
+  | 'wandering_pred_3t'
+  | 'reclaim_discard'
+  | 'scout_2_draw_1_trailing_cleanse'
+  | 'bank_2c_flush';
+
 export interface NicheDef {
   id: string;
   name: string;
   epoch: 1 | 2 | 3;
+  nicheTier: NicheTier;
   biomassPool: number; // Permanent Biomass awarded to Niche Harvester winner!
   bountyLabel: string;
-  bountyKey:
-    | 'bonus_draw_1'
-    | 'cleanse_1_refresh_1'
-    | 'cleanse_1_bonus_energy_1'
-    | 'bonus_draw_2'
-    | 'cleanse_2_refresh_1'
-    | 'cleanse_2_bonus_energy_1'
-    | 'refresh_1_plant'
-    | 'bonus_energy_1'
-    | 'biomass_only';
+  bountyKey: NicheBountyKey;
   isConstructed?: boolean;
   slots: NicheSlotDef[];
 }
 
-export type BiologistId = 'aris' | 'mara' | 'bramble' | 'linnea';
+export type BiologistId =
+  | 'aris_solis'
+  | 'mara_vance'
+  | 'prof_bramble'
+  | 'tariq_al_rifai'
+  | 'katya_voronova'
+  | 'nadiya_okafor'
+  | 'linnea_frost'
+  | 'layla_kouri'
+  | 'anara_baatar'
+  | 'henrik_solberg';
+
+export type BiologistSingleUseShape = 'paid_unlock' | 'pure_burst' | 'zero_cost_prereq' | 'unshackled';
 
 export interface BiologistDef {
   id: BiologistId;
+  biomeId: string;
+  biomeName: string;
   name: string;
   title: string;
-  aspects: Aspect[];
+  aspects: [Aspect, Aspect];
+  sigil: string;
+  portraitSrc: string;
+  portraitFocus: string;
   tagline: string;
-  /** 1 active ability per Epoch (swaps as you evolve — old Epoch ability is replaced!) */
-  epochAbilities: [
-    { name: string; text: string; isActiveButton?: boolean; buttonLabel?: string },
-    { name: string; text: string; isActiveButton?: boolean; buttonLabel?: string },
-    { name: string; text: string; isActiveButton?: boolean; buttonLabel?: string },
-  ];
+  /** 1 Permanent Base Passive (strictly static/triggered) */
+  basePassive: {
+    name: string;
+    text: string;
+  };
+  /** 1 Single-Use Activated Ability (once per match, full Daylight Action) */
+  singleUse: {
+    name: string;
+    shape: BiologistSingleUseShape;
+    cost: number;
+    pips: (Aspect | Aspect[])[];
+    buttonLabel: string;
+    prereqLabel: string;
+    text: string;
+  };
+  /** 1 Signature Card (Guaranteed Evolution Draw on Gen 3 or Gen 6 Dawn) */
+  signatureCardId: string;
+  signaturePack: 2 | 3;
 }
 
 export type PlayerId = 'p1' | 'p2';
@@ -167,10 +249,12 @@ export type PlayerId = 'p1' | 'p2';
 export interface PlayerState {
   id: PlayerId;
   name: string;
-  biologistId: BiologistDef['id'];
+  biologistId: BiologistId;
+  /** True once this Biologist's Guaranteed Evolution Signature Card has been delivered */
+  signatureDelivered?: boolean;
   /** Permanent accumulated Biomass Victory Points (first to biomassGoal wins at Census!) */
   biomass: number;
-  /** Current Evolution Epoch (1 = Pioneer, 2 = Thriving, 3 = Apex; Dawn Draw 1 + Evolution Surge!) */
+  /** Current Evolution Epoch (1 = Pioneer, 2 = Thriving, 3 = Apex; Dawn Draw 1 -> 2 + Guaranteed Evolution Card!) */
   epoch: 1 | 2 | 3;
   pack2: string[];
   pack3: string[];
@@ -180,16 +264,43 @@ export interface PlayerState {
   board: BoardOrganism[];
   plantsPlayedThisGen: number;
   maxPlantsThisGen: number;
-  /** Bonus cards drawn on top of Dawn Draw 1 (e.g. from winning Dusk Draw Bounties!) */
+  /** Bonus cards drawn on top of Dawn Draw (e.g. from winning Dusk Draw Bounties!) */
   pendingBonusDawnDraw: number;
   /** Banked Colorless Energy carried from Dusk rewards into the next Generation's Daylight */
   pendingBonusDawnMana?: number;
+  /** Banked Aspect-specific Energy carried into next Dawn (e.g. Pollen Bloom +1V) */
+  pendingBonusDawnAspectMana?: Partial<Record<Aspect, number>>;
   /** True right after evolving (Gen 3 & Gen 6) until the player takes or skips their free Evolution Rummage */
   pendingEvolutionRummage?: boolean;
   bonusMana: Record<Aspect | 'C', number>;
   passed: boolean;
-  epochAbilityUsedThisGen: boolean;
-  firstPredatorContestedThisGen: boolean;
+  /** DL-026 Biologist state */
+  biologistSingleUseSpent: boolean;
+  biologistUnlocked: boolean;
+  biologistBaseUsedThisGen: boolean;
+  friendlyFloraStressedThisGen: boolean;
+  ambushRevealedThisMatch: number;
+  weatherActionsThisMatch: number;
+  ambushDiscountUsedThisGen: boolean;
+  nadiyaDoubleDriftUsedThisGen: boolean;
+  /** v1.5 Core Set per-Gen / Niche bounty state */
+  pendingMomentumBoonGen?: number;
+  momentumBoonUsedThisGen?: boolean;
+  impulseCardId?: string | null;
+  impulseExpiresGen?: number;
+  pendingWanderingPredatorThreat?: number;
+  pendingSeizeInitiative?: boolean;
+  committedToCurrentsThisGen?: boolean;
+  creatureDiedOrOverwhelmedThisGen?: boolean;
+  predatorGlobalTempThreat?: number;
+  scorchedChargeUids?: string[];
+  mycorrhizalBloomNicheIds?: string[];
+  whalesFallInterceptionPending?: boolean;
+  swiftReplayCardId?: string | null;
+  springSunshowerDiscountUsed?: boolean;
+  altaiTriggeredThisGen?: boolean;
+  wildebeestTriggeredThisGen?: boolean;
+  mooseUsedThisGen?: boolean;
   duskPeekNote?: string;
   /** Telemetry counters incremented on Discard->Draw reshuffle & card draws for tactile UI animations */
   lastReshuffleSeq?: number;
@@ -218,6 +329,7 @@ export interface ActiveAdaptation {
   defId: string;
   owner: PlayerId;
   name: string;
+  usedThisGen?: boolean;
 }
 
 export interface ConstructedNicheLink {
@@ -379,7 +491,7 @@ export type NicheCombatStep =
       p1Unshielded: number;
       /** P2's breakthrough Threat sweeping across each of P1's Prey */
       p2Unshielded: number;
-      /** Optional clash-dominance Stress (e.g. Snow Leopard / Orca Pod stressing defeated rival Predator) */
+      /** Optional clash-dominance Stress */
       clashStress?: {
         attacker: PlayerId;
         defender: PlayerId;
@@ -400,7 +512,6 @@ export type NicheCombatStep =
       forageAfter: number;
       immuneForage: number;
       overwhelmed: boolean;
-      /** Per-prey AoE scare breakdown (every opposing Prey individually loses scareAmount Forage!) */
       affectedPrey: Array<{
         uid: string;
         defId: string;
@@ -517,6 +628,7 @@ export interface PlayerDawnSummary {
   newAbilityText?: string;
   newRefillCap: number;
   guaranteedPackCardId?: string;
+  isSignatureDraw?: boolean;
   packCardIdsAdded: string[];
   cardsDrawnCount: number;
   didReshuffleDiscard: boolean;
@@ -586,23 +698,30 @@ export interface GameState {
   activePlayer: PlayerId;
   firstPassedThisGen: PlayerId | null;
   players: Record<PlayerId, PlayerState>;
+  /** DL-023 Core Set Tiered Utility Niche Sub-Decks */
   nicheDecks: {
-    epoch1: string[];
-    epoch2: string[];
-    epoch3: string[];
+    early_g2: string[];
+    early_g3: string[];
+    early_g4: string[];
+    mid_utility: string[];
+    climax_utility: string[];
   };
   activeNiches: string[];
-  /** Max 1 Active Global Weather (2-Gen duration; ticks down at Dawn) */
+  /** Ephemeral temporary niches (e.g. Overgrowth Cataclysm's 4B Sunlit Glade) */
+  temporaryNiches?: Record<string, NicheDef>;
+  /** Temporary per-Niche Biomass pool reductions (e.g. Still of Winter -1B) */
+  nichePoolReductions?: Record<string, number>;
+  /** Max 1 Active Global Weather (Dawn-Fade + Lingering) */
   activeWeather: ActiveWeather[];
   /** Incoming Weather Front queued when casting Weather into an active storm — rolls in at next Dawn! */
   forecastWeather?: ActiveWeather | null;
-  /** Permanent global/board Adaptations (arbitrary count allowed, balanced around cost!) */
+  /** Permanent global/board Adaptations */
   activeAdaptations: ActiveAdaptation[];
-  /** Ecosystem-engineered Constructed Niches (e.g. Beaver Dam Engineer -> The Timber Pond) */
+  /** Ecosystem-engineered Constructed Niches (Dam-Building Beaver / Channel-Carving Hippo -> Timber Pond) */
   constructedNiches: ConstructedNicheLink[];
-  /** Niches sealed against further commits this Gen (e.g. Glacier Seal) */
+  /** Niches sealed against further commits this Gen (Glacier Seal / Calving Glacier) */
   lockedNiches: string[];
-  /** Individual Named Slots sealed this Gen ("nicheId:slotId", e.g. Snap Freeze) */
+  /** Individual Named Slots sealed this Gen ("nicheId:slotId") */
   lockedSlots: string[];
   winner: PlayerId | null;
   winReason: string | null;
@@ -619,7 +738,7 @@ export interface ExplicitManaPayment {
 }
 
 export type GameAction =
-  | { type: 'PLAY_PLANT'; player: PlayerId; handIndex: number }
+  | { type: 'PLAY_PLANT'; player: PlayerId; handIndex: number; manaPayment?: ExplicitManaPayment }
   | { type: 'PLAY_WASTELAND'; player: PlayerId; handIndex: number; pitchKind?: 'peat' | 'fodder' }
   | {
       type: 'PLAY_CREATURE';
@@ -644,16 +763,31 @@ export type GameAction =
       type: 'CAST_FORCE';
       player: PlayerId;
       handIndex: number;
+      mode?: number;
+      mode2?: number;
       targetUid?: string;
       secondTargetUid?: string;
       targetNicheId?: string;
       targetSlotId?: string;
       altExertUid?: string;
       decomposeUid?: string;
+      thermalBurstFloraUid?: string;
       manaPayment?: ExplicitManaPayment;
     }
-  | { type: 'ACTIVATE_ABILITY'; player: PlayerId; sourceUid: string; targetUid?: string }
-  | { type: 'BIOLOGIST_ACTION'; player: PlayerId; targetUid?: string; discardHandIndex?: number; moveToNicheId?: string; moveToSlotId?: string }
+  | { type: 'ACTIVATE_ABILITY'; player: PlayerId; sourceUid: string; targetUid?: string; mode?: number }
+  | {
+      type: 'BIOLOGIST_ACTION';
+      player: PlayerId;
+      mode?: number;
+      targetUid?: string;
+      secondTargetUid?: string;
+      floraUid?: string;
+      discardHandIndex?: number;
+      weatherCardId?: string;
+      weatherSource?: 'hand' | 'discard';
+      manaPayment?: ExplicitManaPayment;
+    }
+  | { type: 'PRUNE_INVASIVE'; player: PlayerId; parasiteUid: string; manaPayment?: ExplicitManaPayment }
   | { type: 'CONTEST_NICHE'; player: PlayerId; creatureUid: string; nicheId: string; slotId: string; useDrift?: boolean }
   | { type: 'EVOLUTION_RUMMAGE'; player: PlayerId; discardHandIndex: number | null }
   | { type: 'HARD_PASS'; player: PlayerId }

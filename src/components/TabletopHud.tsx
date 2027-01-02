@@ -1,17 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc } from '../engine/cards';
+import { BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc, CARDS } from '../engine/cards';
 import { cardDef, getHandRefillTarget } from '../engine/engine';
 import type { ActiveAdaptation, BiologistId, GameState } from '../engine/types';
 import { AspectCoinGroup } from './Icons';
 
 const EPOCH_ROMAN = ['I', 'II', 'III'] as const;
-
-const BIO_SIGIL: Record<BiologistId, string> = {
-  aris: '🔥',
-  mara: '🌊',
-  bramble: '🌱',
-  linnea: '❄️',
-};
 
 interface BiologistMedallionProps {
   playerName: string;
@@ -29,6 +22,9 @@ interface BiologistMedallionProps {
   handCount?: number;
   adaptations?: ActiveAdaptation[];
   canUseActiveAbility?: boolean;
+  biologistSingleUseSpent?: boolean;
+  biologistUnlocked?: boolean;
+  biologistDisabledReason?: string;
   onUseActiveAbility?: () => void;
   onHoverAdaptation?: (defId: string | null) => void;
 }
@@ -49,6 +45,9 @@ export function BiologistMedallion({
   handCount,
   adaptations,
   canUseActiveAbility,
+  biologistSingleUseSpent,
+  biologistUnlocked,
+  biologistDisabledReason,
   onUseActiveAbility,
   onHoverAdaptation,
 }: BiologistMedallionProps) {
@@ -101,7 +100,7 @@ export function BiologistMedallion({
   }, [biomass]);
 
   const bio = BIOLOGISTS[biologistId];
-  const activeAbility = bio.epochAbilities[epoch - 1];
+  const sigCard = CARDS[bio.signatureCardId];
   const refillCap = getHandRefillTarget(epoch);
   const pct = Math.min(1, displayBiomass / Math.max(1, biomassGoal));
   const radius = 38;
@@ -115,7 +114,7 @@ export function BiologistMedallion({
       onMouseEnter={() => setShowEpochs(true)}
       onMouseLeave={() => setShowEpochs(false)}
     >
-      {/* Portrait inside SVG Radial 0->30 Permanent Biomass Ring */}
+      {/* Portrait inside SVG Radial 0->26 Permanent Biomass Ring */}
       <div className="bio-ring-wrap">
         <svg className="bio-ring-svg" viewBox="0 0 88 88" aria-hidden="true">
           <circle cx="44" cy="44" r={radius} className="bio-ring-track" />
@@ -131,7 +130,7 @@ export function BiologistMedallion({
         <img
           key={`${biologistId}-e${epoch}`}
           src={biologistPortraitSrc(biologistId, epoch)}
-          alt={`${bio.name} (Epoch ${EPOCH_ROMAN[epoch - 1]})`}
+          alt={`${bio.name} (${bio.biomeName})`}
           className={`bio-medallion-img ${epochMorphPulse ? 'anim-portrait-swap' : ''}`}
           style={{ objectPosition: biologistPortraitFocus(biologistId, epoch) }}
         />
@@ -157,14 +156,14 @@ export function BiologistMedallion({
 
       {/* Nameplate + Aspect Coins + Active Epoch Indicator */}
       <div className="bio-medallion-meta">
-        <div className="bio-medallion-name" title={`${playerName} — ${bio.name}`}>
+        <div className="bio-medallion-name" title={`${playerName} — ${bio.name} (${bio.biomeName})`}>
           {isLocal ? 'You' : playerName}
         </div>
         <div className="bio-medallion-sub">{bio.name}</div>
 
         <div className="bio-medallion-row">
           <AspectCoinGroup aspects={bio.aspects} size={15} />
-          <div className="stage-gems" title={`Epoch ${EPOCH_ROMAN[epoch - 1]} (Dawn Draw 1/Gen · Evolution Surge on Gen 3 & 6) — hover for all 3 Epoch abilities`}>
+          <div className="stage-gems" title={`Epoch ${EPOCH_ROMAN[epoch - 1]} (Dawn Draw ${refillCap}/Gen · Evolution Surge on Gen 3 & 6) — hover for Biologist dossier`}>
             {[1, 2, 3].map(ep => (
               <span
                 key={ep}
@@ -177,7 +176,7 @@ export function BiologistMedallion({
         </div>
 
         {/* Energy, Dawn Draw & Status Strip */}
-        <div className="bio-mana-line" title={`Ready Plant Energy: ${manaTotal} ${manaBreakdown}`}>
+        <div className="bio-mana-line" title={`Ready Flora Energy: ${manaTotal} ${manaBreakdown}`}>
           <span className="mana-gem-pill">
             ◆ {manaTotal}E{manaBreakdown ? ` ${manaBreakdown}` : ''}
           </span>
@@ -187,7 +186,7 @@ export function BiologistMedallion({
             </span>
           )}
           {isLocal && (
-            <span className="opp-hand-pill" title={`Fixed Dawn Draw: +${refillCap} card/Gen (+1 Pack Card & Free Rummage on Evolution)`}>
+            <span className="opp-hand-pill" title={`Fixed Dawn Draw: +${refillCap} card/Gen (+1 Guaranteed Evolution Card & Free Rummage on Gen 3 & 6)`}>
               Draw +{refillCap}/G
             </span>
           )}
@@ -196,22 +195,37 @@ export function BiologistMedallion({
         </div>
       </div>
 
-      {/* SINGLE ACTIVE EPOCH ABILITY (replaces old ability when evolving — zero mental stacking!) */}
-      {isLocal && activeAbility.isActiveButton && onUseActiveAbility ? (
+      {/* DL-026 SINGLE-USE ACTIVATED ABILITY (Local) or BASE PASSIVE + UNLOCK STATUS (Rival) */}
+      {isLocal && onUseActiveAbility ? (
         <button
           type="button"
-          id={`btn-bio-epoch-${epoch}`}
-          className={`bio-ability-coin ${canUseActiveAbility ? 'is-ready' : ''}`}
+          id="btn-bio-single-use"
+          className={`bio-ability-coin ${canUseActiveAbility ? 'is-ready' : ''} ${biologistSingleUseSpent ? 'is-spent' : ''}`}
           disabled={!canUseActiveAbility}
           onClick={onUseActiveAbility}
-          title={`${activeAbility.name}: ${activeAbility.text}`}
+          title={
+            biologistSingleUseSpent
+              ? `${bio.singleUse.name} (${biologistUnlocked ? 'ACTIVE PASSIVE UNLOCKED' : 'USED THIS MATCH'}): ${bio.singleUse.text}`
+              : `${bio.singleUse.name} (${bio.singleUse.cost}E · ${bio.singleUse.prereqLabel}): ${bio.singleUse.text}${biologistDisabledReason ? ` — ${biologistDisabledReason}` : ''}`
+          }
         >
-          <span className="coin-sigil">{BIO_SIGIL[biologistId]}</span>
-          <span className="coin-label">{activeAbility.buttonLabel}</span>
+          <span className="coin-sigil">{biologistSingleUseSpent ? (biologistUnlocked ? '★' : '✓') : bio.sigil}</span>
+          <span className="coin-label">
+            {biologistSingleUseSpent
+              ? biologistUnlocked
+                ? 'UNLOCKED'
+                : 'USED'
+              : bio.singleUse.buttonLabel}
+          </span>
         </button>
       ) : (
-        <div className="bio-active-passive-chip" title={`${activeAbility.name}: ${activeAbility.text}`}>
-          <span className="passive-ep-name">{activeAbility.name.replace(/\s*\(Epoch [IVX]+\)$/i, '')}</span>
+        <div
+          className="bio-active-passive-chip"
+          title={`Base Passive — ${bio.basePassive.name}: ${bio.basePassive.text} · Single-Use: ${bio.singleUse.name} (${biologistSingleUseSpent ? (biologistUnlocked ? 'Unlocked' : 'Spent') : 'Available'})`}
+        >
+          <span className="passive-ep-name">
+            {biologistUnlocked ? `★ ${bio.singleUse.name}` : bio.basePassive.name}
+          </span>
         </div>
       )}
 
@@ -236,33 +250,39 @@ export function BiologistMedallion({
         </div>
       )}
 
-      {/* Hover Popover for All 3 Epoch Abilities + Portrait Evolution Thumbnails */}
+      {/* Hover Popover: Base Passive + Single-Use Ability + Guaranteed Signature Card */}
       {showEpochs && (
         <div className={`bio-stages-popover ${isLocal ? 'pop-up' : 'pop-down'}`}>
           <div className="pop-header">
             <strong>{bio.name}</strong>
-            <span>1 Active Ability Per Epoch (Swaps on Gen 3 &amp; Gen 6)</span>
+            <span>{bio.biomeName} · {bio.title}</span>
           </div>
-          {bio.epochAbilities.map((ab, idx) => {
-            const epNum = (idx + 1) as 1 | 2 | 3;
-            const isCurrent = epoch === epNum;
-            return (
-              <div
-                key={ab.name}
-                className={`pop-stage ${isCurrent ? 'unlocked is-live-epoch' : ''}`}
-              >
-                <img
-                  src={biologistPortraitSrc(biologistId, epNum)}
-                  alt={`${bio.name} Epoch ${EPOCH_ROMAN[idx]}`}
-                  className="pop-stage-thumb"
-                  style={{ objectPosition: biologistPortraitFocus(biologistId, epNum) }}
-                />
-                <span>
-                  <strong>{isCurrent ? '★ ' : ''}{ab.name}:</strong> {ab.text}
-                </span>
-              </div>
-            );
-          })}
+          <div className="pop-stage unlocked is-live-epoch">
+            <span className="pop-stage-badge">PASSIVE</span>
+            <span>
+              <strong>{bio.basePassive.name}:</strong> {bio.basePassive.text}
+            </span>
+          </div>
+          <div className={`pop-stage ${biologistUnlocked ? 'unlocked is-live-epoch' : canUseActiveAbility ? 'unlocked' : ''}`}>
+            <span className="pop-stage-badge">
+              {biologistSingleUseSpent ? (biologistUnlocked ? '★ ON' : '✓ USED') : `${bio.singleUse.cost}E · 1×`}
+            </span>
+            <span>
+              <strong>{bio.singleUse.name}</strong> ({bio.singleUse.prereqLabel}): {bio.singleUse.text}
+            </span>
+          </div>
+          {sigCard && (
+            <div className={`pop-stage ${epoch >= bio.signaturePack ? 'unlocked' : ''}`}>
+              <img
+                src={`/art/cards/${sigCard.id}.webp`}
+                alt={sigCard.name}
+                className="pop-stage-thumb"
+              />
+              <span>
+                <strong>★ Pack {bio.signaturePack === 2 ? 'II' : 'III'} Signature — {sigCard.name}:</strong> {sigCard.rulesText}
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>

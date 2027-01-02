@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ALL_ART_ASSETS, type ArtAssetEntry } from '../engine/artCatalog';
-import { ASPECT_META, CARDS } from '../engine/cards';
+import { ASPECT_META, BIOLOGISTS, CARDS } from '../engine/cards';
 import {
   auditAllCards,
   auditStarterDecks,
@@ -274,7 +274,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
 
   // Ensure selectedId always points to a valid card
   const activeCard: CardDefinition =
-    allCardsMap[selectedId] ?? Object.values(allCardsMap)[0] ?? CARDS.jerboa;
+    allCardsMap[selectedId] ?? Object.values(allCardsMap)[0] ?? CARDS.dune_jerboa;
   const activeId = activeCard.id;
   const activeAnnotation: CardBudgetAnnotation = allAnnotationsMap[activeId] ?? { effectTags: [] };
   const activeArtSrc = draftArtSrc[activeId] || `/art/cards/${activeId}.webp`;
@@ -504,7 +504,7 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
       setDraftCards(nextCards);
       setDraftAnnotations(nextAnns);
       setDraftArtSrc(nextArts);
-      setSelectedId('jerboa');
+      setSelectedId('dune_jerboa');
       flashToast('Deleted custom card');
     } else {
       const nextCards = { ...draftCards };
@@ -802,13 +802,9 @@ export function CardForgeView({ onBack }: CardForgeViewProps) {
               <div key={d.biologistId} className="forge-deck-row">
                 <div className="forge-deck-head">
                   <strong>
-                    {d.biologistId === 'aris'
-                      ? 'Dr. Solis (A)'
-                      : d.biologistId === 'mara'
-                        ? 'Dr. Vance (QU)'
-                        : d.biologistId === 'bramble'
-                          ? 'Prof. Bramble (V)'
-                          : 'Dr. Frost (F)'}
+                    {BIOLOGISTS[d.biologistId as keyof typeof BIOLOGISTS]
+                      ? `${BIOLOGISTS[d.biologistId as keyof typeof BIOLOGISTS].name} (${BIOLOGISTS[d.biologistId as keyof typeof BIOLOGISTS].aspects.join('')})`
+                      : d.biologistId}
                   </strong>
                   <span className={`forge-deck-delta ${d.avgDeltaPct > 15 ? 'is-high' : 'is-ok'}`}>
                     Avg {d.avgDeltaPct >= 0 ? '+' : ''}

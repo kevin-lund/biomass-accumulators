@@ -11,14 +11,14 @@ export interface GlossaryEntry {
 }
 
 export const KEYWORD_DEFS: Record<Keyword, string> = {
-  Swift: 'Enters ready — skips Acclimating so it can Contest Niches (and host Predators) on the same Generation.',
+  Swift: 'Enters ready (skips Acclimating) and gains +1 Forage on the Generation it enters play.',
   Ambush: 'Play face-down straight from hand into any open Niche slot; flips at Dusk and docks onto matching sockets.',
   Drift: 'Commit to central Currents during Daylight, then drop into any unlocked Niche at Dusk.',
   'Braced 1': 'Reduces incoming Predator Threat applied to this Prey at Dusk by 1.',
   'Braced 2': 'Reduces incoming Predator Threat applied to this Prey at Dusk by 2.',
   'Braced 3': 'Reduces incoming Predator Threat applied to this Prey at Dusk by 3.',
-  Weathered: 'Immune to Weather hazards and Parch. Stays fed even while its linked Arid/Frigid Plant is Stressed.',
-  Invasive: 'Deploys onto a rival’s open Food Socket as a Parasite. Cannot Contest; starves into Fodder if its host is Stressed.',
+  Weathered: 'Immune to Weather hazards and Parch. Stays fed even while its linked Arid/Frigid Flora is Stressed.',
+  Invasive: 'Deploys onto a rival’s open Food Socket as a Parasite. Cannot Contest; starves if its host is Stressed (or can be Pruned for 1E).',
   Abundant: 'Provides 2 Food Sockets — can feed two separate creatures OR satisfy both sockets of a 2-Socket creature alone.',
   'Abundant 2': 'Provides 2 Food Sockets — can feed two separate creatures OR satisfy both sockets of a 2-Socket creature alone.',
   'Abundant 3': 'Provides 2 Food Sockets — can feed two separate creatures OR satisfy both sockets of a 2-Socket creature alone.',
@@ -29,9 +29,13 @@ export const KEYWORD_DEFS: Record<Keyword, string> = {
   'Gorge 1': 'If you win its Niche and this Prey survives (>0F), harvests +1 bonus Biomass above the Pool cap.',
   'Gorge 2': 'If you win its Niche and this Prey survives (>0F), harvests +2 bonus Biomass above the Pool cap.',
   Scavenge: 'Even if you do not win its Niche, skims +1 Biomass above the Pool cap if this Prey survives (>0F).',
-  Displace: 'Optional: when playing this creature, you may Decompose a friendly same-kind creature at Home to free its sockets (still requires any remaining open socket).',
-  'Apex Displace': 'Mandatory: MUST Decompose a friendly same-kind creature at Home to enter play, freeing its sockets (still requires any remaining open socket).',
+  Displace: 'Optional: when playing this creature, you may Decompose a friendly same-kind creature at Home to free its sockets (triggers Perish!).',
+  'Apex Displace': 'Mandatory: MUST Decompose a friendly same-kind creature at Home to enter play, freeing its sockets (triggers Perish!).',
   Lingering: 'A Lingering Weather cannot be made to Linger again and always fades after its Dusk (holding back any Forecast only on the turn Linger was applied).',
+  Perish: 'Triggers when this Creature dies — via Double-Stress, Displace, Overwhelm, Sacrifice, or Prune.',
+  Saprophyte: 'May dock onto Stressed Flora and stays Active (never Dormant) while its Flora host is Stressed.',
+  Prune: 'Opponent may spend 1 Energy as a Daylight action to purge this Invasive Parasite and free their Food Socket.',
+  ShelterOnly: 'Remains at Home as a support specialist and cannot be committed to Niches.',
 };
 
 export function extractGlossaryEntries(
@@ -363,26 +367,12 @@ export function extractNicheExplainerEntries(
     text: 'Winner takes up to their Forage margin (or full Pool if uncontested, capped by Forage). Runner-up grazes leftovers up to their surviving Forage.',
   });
 
-  if (niche.bountyKey === 'bonus_draw_1') {
+  if (niche.bountyKey && niche.bountyKey !== 'biomass_only') {
     out.push({
-      key: 'niche-bounty-draw',
-      label: 'Win Bonus: +1 Dawn Draw',
+      key: `niche-bounty-${niche.bountyKey}`,
+      label: niche.isConstructed ? 'Constructed Niche Bounty' : 'Win Utility Bounty',
       tone: 'bio',
-      text: 'Winning this Niche draws 1 extra card above your normal hand refill next Dawn.',
-    });
-  } else if (niche.bountyKey === 'cleanse_1_bonus_energy_1') {
-    out.push({
-      key: 'niche-bounty-tide',
-      label: 'Win Bonus: Cleanse & +1 Energy',
-      tone: 'bio',
-      text: 'Winning Cleanses 1 Stressed organism (or Parasite) and banks +1 Colorless Energy for next Dawn.',
-    });
-  } else if (niche.bountyKey === 'bonus_energy_1') {
-    out.push({
-      key: 'niche-bounty-dam',
-      label: 'Constructed Niche (+1E Dawn)',
-      tone: 'bio',
-      text: 'Built by Beaver Dam Engineer. Winning banks +1 Colorless Energy for next Dawn; collapses if the Beaver is Stressed.',
+      text: niche.bountyLabel,
     });
   }
 
@@ -396,19 +386,24 @@ export function extractBiologistExplainerEntries(
 ): GlossaryEntry[] {
   const bio = BIOLOGISTS[biologistId];
   if (!bio) return [];
-  const activeAbility = bio.epochAbilities[epoch - 1];
   const out: GlossaryEntry[] = [
     {
-      key: `bio-epoch-${epoch}`,
-      label: activeAbility.name,
+      key: 'bio-base-passive',
+      label: `Passive — ${bio.basePassive.name}`,
       tone: 'bio',
-      text: activeAbility.text,
+      text: bio.basePassive.text,
+    },
+    {
+      key: 'bio-single-use',
+      label: `1× Match (${bio.singleUse.cost}E) — ${bio.singleUse.name}`,
+      tone: 'kw',
+      text: `${bio.singleUse.prereqLabel}: ${bio.singleUse.text}`,
     },
     {
       key: 'bio-refill',
       label: `Epoch ${epoch === 1 ? 'I' : epoch === 2 ? 'II' : 'III'} · Draw +${epoch === 1 ? 1 : 2}/Gen`,
       tone: 'info',
-      text: `Draw 1 card each Dawn. Evolves automatically at Gen 3 (Epoch II) & Gen 6 (Epoch III): swaps your Biologist ability, draws 1 guaranteed Pack card, injects the rest into your Draw Pile, and grants 1 Free Rummage.`,
+      text: `Draw 1/Gen in Epoch I → 2/Gen in Epochs II–III. Evolves automatically at Gen 3 (Epoch II) & Gen 6 (Epoch III), drawing a Guaranteed Signature/Pack card and granting 1 Free Rummage.`,
     },
   ];
   if (hasInitiative) {

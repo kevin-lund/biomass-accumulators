@@ -5,6 +5,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BIOLOGIST_IDS } from './engine/cards';
 import { applyAction, createGame, getPlayerBiomass } from './engine/engine';
 import type { BiologistDef, GameAction, GameState, PlayerId } from './engine/types';
 
@@ -23,7 +24,7 @@ const adminAuth = getAuth(adminApp);
 const adminDb = getFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
 
 const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const VALID_BIOS = new Set<BiologistDef['id']>(['aris', 'mara', 'bramble', 'linnea']);
+const VALID_BIOS = new Set<BiologistDef['id']>(BIOLOGIST_IDS);
 
 function generateRoomCode(): string {
   let code = '';

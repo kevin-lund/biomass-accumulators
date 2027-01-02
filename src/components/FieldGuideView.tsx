@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc, CARDS, NICHES, STARTER_DECKS } from '../engine/cards';
+import { BIOLOGIST_IDS, BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc, CARDS, NICHES, STARTER_DECKS } from '../engine/cards';
 import type { BiologistDef } from '../engine/types';
 import type { MatchRecordDoc } from '../services/matchService';
 import { AspectBadges, CardFrame } from './CardFrame';
@@ -20,13 +20,15 @@ type CompendiumSection = 'decks' | 'niches' | 'history';
 
 export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideViewProps) {
   const [section, setSection] = useState<CompendiumSection>('decks');
-  const [selectedBio, setSelectedBio] = useState<BiologistDef['id']>('aris');
+  const [selectedBio, setSelectedBio] = useState<BiologistDef['id']>('aris_solis');
   const [packFilter, setPackFilter] = useState<1 | 2 | 3>(1);
   const [explainer, setExplainer] = useState<{
     anchorRect: DOMRect;
     entries: GlossaryEntry[];
   } | null>(null);
 
+  const activeBio = BIOLOGISTS[selectedBio];
+  const sigCard = CARDS[activeBio.signatureCardId];
   const deck = STARTER_DECKS[selectedBio];
   const packIds = packFilter === 1 ? deck.pack1 : packFilter === 2 ? deck.pack2 : deck.pack3;
   const uniquePackIds = Array.from(new Set(packIds));
@@ -43,7 +45,7 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
             setExplainer(null);
           }}
         >
-          Biologists &amp; Packs
+          Biologists &amp; Packs ({BIOLOGIST_IDS.length})
         </button>
         <button
           type="button"
@@ -71,15 +73,15 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
       {section === 'decks' && (
         <div className="compendium-section">
           <div className="compendium-toolbar">
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {(['aris', 'mara', 'bramble', 'linnea'] as BiologistDef['id'][]).map(bid => (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {BIOLOGIST_IDS.map(bid => (
                 <button
                   key={bid}
                   type="button"
                   className={`folio-btn btn-sm ${selectedBio === bid ? 'folio-btn-primary' : ''}`}
                   onClick={() => setSelectedBio(bid)}
                 >
-                  {BIOLOGISTS[bid].name}
+                  {BIOLOGISTS[bid].sigil} {BIOLOGISTS[bid].name}
                 </button>
               ))}
             </div>
@@ -92,57 +94,78 @@ export function FieldGuideView({ records, isSignedIn, onSignIn }: FieldGuideView
                   onClick={() => setPackFilter(tier)}
                 >
                   Pack {['I · Pioneer', 'II · Thriving', 'III · Apex'][tier - 1]}
+                  {activeBio.signaturePack === tier ? ' ★' : ''}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="compendium-bio-banner">
-            <div className="compendium-evo-triptych" aria-label="Biologist Epoch Portrait Evolution">
-              {([1, 2, 3] as const).map(ep => (
-                <button
-                  key={ep}
-                  type="button"
-                  className={`compendium-evo-portrait-btn ${packFilter === ep ? 'is-active' : ''}`}
-                  onClick={() => setPackFilter(ep)}
-                  title={`View Epoch ${['I', 'II', 'III'][ep - 1]} Portrait & Pack`}
-                >
-                  <img
-                    src={biologistPortraitSrc(selectedBio, ep)}
-                    alt={`${BIOLOGISTS[selectedBio].name} — Epoch ${['I', 'II', 'III'][ep - 1]}`}
-                    className="compendium-evo-portrait-img"
-                    style={{ objectPosition: biologistPortraitFocus(selectedBio, ep) }}
-                  />
-                  <span className="compendium-evo-ep-tag">Epoch {['I', 'II', 'III'][ep - 1]}</span>
-                </button>
-              ))}
+            <div className="compendium-evo-triptych" aria-label="Biologist Portrait">
+              <div className="compendium-evo-portrait-btn is-active">
+                <img
+                  src={biologistPortraitSrc(selectedBio, 1)}
+                  alt={`${activeBio.name} (${activeBio.biomeName})`}
+                  className="compendium-evo-portrait-img"
+                  style={{ objectPosition: biologistPortraitFocus(selectedBio, 1) }}
+                />
+                <span className="compendium-evo-ep-tag">{activeBio.biomeName}</span>
+              </div>
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                 <div>
                   <strong className="font-display" style={{ fontSize: '1.05rem', color: '#fdf5e2' }}>
-                    {BIOLOGISTS[selectedBio].name}
+                    {activeBio.name}
                   </strong>{' '}
-                  <span style={{ color: '#cbb996', fontSize: '0.8rem' }}>— {BIOLOGISTS[selectedBio].title}</span>
+                  <span style={{ color: '#cbb996', fontSize: '0.8rem' }}>— {activeBio.title}</span>
                 </div>
-                <AspectBadges aspects={BIOLOGISTS[selectedBio].aspects} />
+                <AspectBadges aspects={activeBio.aspects} />
               </div>
               <div className="compendium-stages-grid">
-                {BIOLOGISTS[selectedBio].epochAbilities.map((ab, idx) => (
+                <div className="compendium-stage-box is-active-stage">
+                  <strong>Base Passive — {activeBio.basePassive.name}:</strong> {activeBio.basePassive.text}
+                </div>
+                <div className="compendium-stage-box">
+                  <strong>
+                    Single-Use ({activeBio.singleUse.cost}E · {activeBio.singleUse.prereqLabel}) — {activeBio.singleUse.name}:
+                  </strong>{' '}
+                  {activeBio.singleUse.text}
+                </div>
+                {sigCard && (
                   <div
-                    key={idx}
-                    className={`compendium-stage-box ${packFilter === idx + 1 ? 'is-active-stage' : ''}`}
-                    onClick={() => setPackFilter((idx + 1) as 1 | 2 | 3)}
+                    className={`compendium-stage-box ${packFilter === activeBio.signaturePack ? 'is-active-stage' : ''}`}
+                    onClick={() => setPackFilter(activeBio.signaturePack)}
                     style={{ cursor: 'pointer' }}
                   >
-                    <strong>{ab.name}:</strong> {ab.text}
+                    <strong>★ Pack {activeBio.signaturePack === 2 ? 'II' : 'III'} Guaranteed Signature — {sigCard.name}:</strong>{' '}
+                    {sigCard.rulesText}
                   </div>
-                ))}
+                )}
               </div>
             </div>
           </div>
 
           <div className="compendium-card-grid">
+            {packFilter === activeBio.signaturePack && sigCard && (
+              <div key={`sig-${sigCard.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <span className="compendium-count-tag" style={{ color: '#f5d27a' }}>
+                  ★ Guaranteed Evolution Signature (Gen {activeBio.signaturePack === 2 ? 3 : 6} Dawn)
+                </span>
+                <CardFrame
+                  defId={sigCard.id}
+                  variant="full"
+                  onHoverUnit={payload => {
+                    if (!payload?.anchorRect) {
+                      setExplainer(null);
+                      return;
+                    }
+                    const entries = extractGlossaryEntries(payload.defId);
+                    setExplainer(entries.length > 0 ? { anchorRect: payload.anchorRect, entries } : null);
+                  }}
+                />
+              </div>
+            )}
             {uniquePackIds.map(id => {
               const count = packIds.filter(x => x === id).length;
               return (

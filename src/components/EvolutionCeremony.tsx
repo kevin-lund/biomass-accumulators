@@ -45,8 +45,16 @@ export function EvolutionCeremony({
   const bio = BIOLOGISTS[biologistId];
   const meta = EPOCH_TITLES[epoch];
   const prevEpoch = (epoch - 1) as 1 | 2;
-  const prevAbility = bio.epochAbilities[epoch - 2];
-  const nextAbility = bio.epochAbilities[epoch - 1];
+  const sigCard = CARDS[bio.signatureCardId];
+  const isSigEpoch = Boolean(dawn.isSignatureDraw && sigCard);
+  const prevLabel = epoch === 2 ? 'Pioneer Epoch (Draw +1/Gen)' : 'Thriving Epoch (Pack II Live)';
+  const prevDesc = epoch === 2 ? bio.basePassive.text : 'Pack II ecosystem stabilized — advancing to Climax tier.';
+  const nextLabel =
+    dawn.newAbilityName ??
+    (isSigEpoch ? `★ Signature: ${sigCard.name}` : `Pack ${meta.roman} Unsealed`);
+  const nextDesc =
+    dawn.newAbilityText ??
+    (isSigEpoch ? sigCard.rulesText : `12 Pack ${meta.roman} specimens shuffled into Library · Free Evolution Rummage!`);
 
   // Pick up to 5 showcase cards from the newly unlocked pack, ensuring the guaranteed card is front & center!
   const showcaseCards = useMemo(() => {
@@ -64,7 +72,6 @@ export function EvolutionCeremony({
       }
       if (uniques.length >= 5) break;
     }
-    // Center the guaranteed card in the middle of the 5-card fan
     if (uniques.length >= 3 && dawn.guaranteedPackCardId) {
       const rest = uniques.slice(1);
       const mid = Math.floor(rest.length / 2);
@@ -130,7 +137,9 @@ export function EvolutionCeremony({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const shuffledCount = Math.max(0, dawn.packCardIdsAdded.length - (dawn.guaranteedPackCardId ? 1 : 0));
+  const shuffledCount = isSigEpoch
+    ? dawn.packCardIdsAdded.length
+    : Math.max(0, dawn.packCardIdsAdded.length - (dawn.guaranteedPackCardId ? 1 : 0));
 
   return (
     <div
@@ -152,7 +161,7 @@ export function EvolutionCeremony({
           <p className="evo-subtitle">{meta.subtitle}</p>
         </header>
 
-        {/* Beat 1: Biologist Portrait Flip + Ability Swap + Refill Upgrade */}
+        {/* Beat 1: Biologist Portrait + Epoch Surge / Signature Card Announcement */}
         <section className={`evo-biologist-row ${beat === 'ability_swap' ? 'is-focus' : 'is-docked'}`}>
           <div className={`evo-portrait-frame evo-portrait-flip-stage ${portraitFlipped ? 'is-flipped' : ''}`}>
             <div className="evo-portrait-flipper">
@@ -183,21 +192,25 @@ export function EvolutionCeremony({
             <div className="evo-bio-name-row">
               <strong>{bio.name}</strong>
               <span className="evo-refill-upgrade">
-                Evolution Surge: <strong>+1 Pack {meta.roman} Card</strong> · <strong>Free Rummage</strong>
+                Evolution Surge:{' '}
+                <strong>{isSigEpoch ? '★ Guaranteed Signature' : `+1 Pack ${meta.roman} Card`}</strong> ·{' '}
+                <strong>Free Rummage</strong>
               </span>
             </div>
 
             <div className="evo-plaques-row">
               <div className="evo-ability-plaque is-outgoing">
-                <span className="evo-plaque-tag">RETIRED · EPOCH {epoch - 1 === 1 ? 'I' : 'II'}</span>
-                <strong>{dawn.previousAbilityName ?? prevAbility.name}</strong>
-                <p>{prevAbility.text}</p>
+                <span className="evo-plaque-tag">EPOCH {epoch - 1 === 1 ? 'I' : 'II'}</span>
+                <strong>{dawn.previousAbilityName ?? prevLabel}</strong>
+                <p>{prevDesc}</p>
               </div>
               <div className="evo-swap-arrow" aria-hidden="true">→</div>
               <div className="evo-ability-plaque is-incoming">
-                <span className="evo-plaque-tag">NEW ACTIVE · EPOCH {meta.roman}</span>
-                <strong>{dawn.newAbilityName ?? nextAbility.name}</strong>
-                <p>{dawn.newAbilityText ?? nextAbility.text}</p>
+                <span className="evo-plaque-tag">
+                  {isSigEpoch ? `★ GUARANTEED SIGNATURE · EPOCH ${meta.roman}` : `NEW EPOCH · ${meta.roman}`}
+                </span>
+                <strong>{nextLabel}</strong>
+                <p>{nextDesc}</p>
               </div>
             </div>
           </div>
@@ -211,7 +224,8 @@ export function EvolutionCeremony({
             )}
             {beat === 'pack_fan' && (
               <span>
-                <strong>Pack {meta.roman} Unsealed!</strong> 1 Guaranteed specimen joins your Hand · {shuffledCount} shuffle into Library
+                <strong>Pack {meta.roman} Unsealed!</strong>{' '}
+                {isSigEpoch ? `★ ${sigCard.name} joins your Hand` : '1 Guaranteed specimen joins your Hand'} · {shuffledCount} shuffle into Library
               </span>
             )}
             {beat === 'merge_riffle' && (
@@ -239,7 +253,9 @@ export function EvolutionCeremony({
                   }
                 >
                   {isGuaranteed && (
-                    <div className="evo-guaranteed-ribbon">★ GUARANTEED TO HAND</div>
+                    <div className="evo-guaranteed-ribbon">
+                      {isSigEpoch ? '★ SIGNATURE TO HAND' : '★ GUARANTEED TO HAND'}
+                    </div>
                   )}
                   <div className="evo-card-scale">
                     <CardFrame defId={defId} variant="full" />

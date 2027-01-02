@@ -14,6 +14,7 @@ import {
   isOrganismActive,
   isOrganismDormant,
 } from './engine';
+import { TUTORIAL_CHAPTERS, TUTORIAL_STEPS } from './tutorialScript';
 import type { BiologistId, GameState } from './types';
 
 function passFullGen(state: GameState): GameState {
@@ -262,3 +263,52 @@ for (const [b1, b2, seed] of AI_PAIRINGS) {
     assert.ok(getPlayerBiomass(s, 'p1') + getPlayerBiomass(s, 'p2') > 0);
   });
 }
+
+test('Interactive Field Tutorial: all 6 chapters and 4 interactive/demo moves execute cleanly on real engine', () => {
+  assert.equal(TUTORIAL_CHAPTERS.length, 6);
+  assert.ok(TUTORIAL_STEPS.length >= 10);
+
+  for (const step of TUTORIAL_STEPS) {
+    assert.ok(step.buildState, `step ${step.id} missing buildState`);
+    const s = step.buildState!();
+    assert.equal(s.activePlayer, 'p1', `step ${step.id} should be p1 active`);
+
+    if (step.autoDemoAction) {
+      const demo = step.autoDemoAction(s);
+      assert.ok(demo, `step ${step.id} autoDemoAction returned null`);
+      if (step.matchesAction) {
+        assert.equal(step.matchesAction(demo!, s), true, `step ${step.id} demo failed matchesAction`);
+      }
+      let next = applyAction(s, demo!);
+      if (step.afterAction) next = step.afterAction(next);
+
+      if (step.id === 'ch1_play_flora') {
+        const runner = next.players.p1.board.find(u => u.defId === 'pronghorn_runner');
+        assert.ok(runner, 'Ch1 auto-dock should put Pronghorn Runner on board');
+        assert.equal(runner!.hostUids.length, 2, 'Pronghorn Runner should tether to 2 Flora');
+      } else if (step.id === 'ch2_parch_flora') {
+        const kelp = next.players.p2.board.find(u => u.uid === 'tut_p2_kelp');
+        const manta = next.players.p2.board.find(u => u.uid === 'tut_p2_manta');
+        assert.equal(kelp?.stressed, true, 'Ch2 Sunburn Barrage should Stress Exerted Kelp Bed');
+        assert.equal(isOrganismDormant(next, manta!), true, 'Ch2 Reef Manta should become Dormant');
+        assert.equal(next.players.p1.biomass, s.players.p1.biomass + 1, 'Ch2 Sunburn Barrage should award +1B');
+      } else if (step.id === 'ch3_commit_niche') {
+        const ev = evaluateNiche(next, 'sunlit_clearing', false);
+        assert.equal(ev.winner, 'p1', 'Ch3 Pronghorn Runner in Lush Patch should flip Sunlit Clearing to p1');
+        assert.equal(ev.p1.forage, 4);
+      } else if (step.id === 'ch3_dusk_math') {
+        assert.ok(next.lastDuskReport, 'Ch3 Resolve Dusk should generate lastDuskReport');
+        assert.ok(next.players.p1.biomass > s.players.p1.biomass, 'Ch3 Dusk should award p1 Biomass');
+      } else if (step.id === 'ch5_biologist_epochs') {
+        assert.equal(next.players.p1.biologistSingleUseSpent, true);
+        assert.equal(next.activeWeather.length, 0, 'Ch5 Controlled Burn should Evaporate Peat Fog');
+        const buffed = next.players.p1.board.some(u => u.tempForage >= 2);
+        assert.equal(buffed, true, 'Ch5 Controlled Burn + Ash-Fed Momentum should grant +2F to a friendly Prey');
+        const prong = next.players.p1.board.find(u => u.uid === 'tut_p1_prong')!;
+        const elk = next.players.p1.board.find(u => u.uid === 'tut_p1_elk')!;
+        assert.equal(isOrganismDormant(next, prong), false, 'Ch5 Pronghorn Runner should stay fed');
+        assert.equal(isOrganismDormant(next, elk), false, 'Ch5 Woodland Elk should stay fed');
+      }
+    }
+  }
+});

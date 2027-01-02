@@ -68,7 +68,7 @@ const ANIM_SPEED_STEPS: AnimSpeed[] = [0.5, 1, 1.5, 2.5];
 interface ArenaViewProps {
   state: GameState;
   localPlayer: PlayerId;
-  mode: 'solo' | 'online';
+  mode: 'solo' | 'online' | 'tutorial';
   roomCode?: string;
   onDispatch: (action: GameAction) => void;
   onSaveRecord?: () => Promise<void>;
@@ -430,6 +430,11 @@ export function ArenaView({
 
   // Reset tracking cleanly on new match + fire opening riffle & 5-card deal!
   useEffect(() => {
+    if (mode === 'tutorial' && !state.lastDuskReport && seenDuskGenRef.current > 0) {
+      seenDuskGenRef.current = 0;
+      setActiveDuskReport(null);
+      setActiveEvolution(null);
+    }
     if (state.generation === 1 && !state.lastDuskReport && (state.actionSeq ?? 0) === 0) {
       seenDuskGenRef.current = 0;
       prevActionSeqRef.current = 0;
@@ -452,6 +457,7 @@ export function ArenaView({
       }
     }
   }, [
+    mode,
     state.seed,
     state.generation,
     state.lastDuskReport,
@@ -534,7 +540,7 @@ export function ArenaView({
     setActiveDuskReport(null);
     if (rep.census.winner) return;
     const myDawn = rep.dawnByPlayer?.[localPlayer];
-    if (myDawn?.evolvedToEpoch) {
+    if (myDawn?.evolvedToEpoch && mode !== 'tutorial') {
       setActiveEvolution({ epoch: myDawn.evolvedToEpoch, dawn: myDawn });
     } else {
       triggerDawnChoreography(myDawn, false);
@@ -943,6 +949,7 @@ export function ArenaView({
   const TARGETED_FORCE_IDS = new Set([
     'flash_heat',
     'scorching_drought',
+    'sunburn_barrage',
     'riptide',
     'festering_wound',
     'snap_freeze',
@@ -1296,7 +1303,12 @@ export function ArenaView({
       if (intent.defId === 'flash_heat') {
         return unit.owner === localPlayer && isFloraUnit(unit) && !unit.stressed;
       }
-      if (intent.defId === 'scorching_drought' || intent.defId === 'snap_freeze' || intent.defId === 'dry_season_brushfire') {
+      if (
+        intent.defId === 'scorching_drought' ||
+        intent.defId === 'sunburn_barrage' ||
+        intent.defId === 'snap_freeze' ||
+        intent.defId === 'dry_season_brushfire'
+      ) {
         return unit.owner === oppId && isFloraUnit(unit) && !unit.stressed;
       }
       if (intent.defId === 'riptide') {
@@ -1996,8 +2008,8 @@ export function ArenaView({
                     )}
                     {intent.kind === 'force_target' && (
                       <>
-                        {intent.defId === 'scorching_drought' ? (
-                          <><strong>Scorching Drought</strong> — click a rival Flora to Parch (Stresses immediately if Exerted)!</>
+                        {intent.defId === 'scorching_drought' || intent.defId === 'sunburn_barrage' ? (
+                          <><strong>{cardDef(intent.defId).name}</strong> — click a rival Flora to Parch (Stresses immediately if Exerted)!</>
                         ) : intent.defId === 'snap_freeze' || intent.defId === 'dry_season_brushfire' ? (
                           <><strong>{cardDef(intent.defId).name}</strong> — click a rival Healthy Flora to Parch!</>
                         ) : intent.defId === 'riptide' ? (

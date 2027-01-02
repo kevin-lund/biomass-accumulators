@@ -3,12 +3,14 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { chooseAiAction } from './engine/ai';
 import { BIOLOGIST_IDS, BIOLOGISTS, biologistPortraitFocus, biologistPortraitSrc, CARDS } from './engine/cards';
 import { applyAction, createGame, getPlayerBiomass } from './engine/engine';
+import { TUTORIAL_STEPS } from './engine/tutorialScript';
 import type { BiologistDef, GameAction, GameState, PlayerId } from './engine/types';
 import { ArenaView } from './components/ArenaView';
 import { AspectBadges } from './components/CardFrame';
 import { CardForgeView } from './components/CardForgeView';
 import { FieldGuideView } from './components/FieldGuideView';
 import { FieldReportModal } from './components/FieldReportModal';
+import { TutorialOverlay } from './components/TutorialOverlay';
 import { auth, getStandaloneAuthUrl, signInWithGoogle, signOutUser } from './firebase';
 import { flushPendingFieldReports, initGlobalDiagnosticListeners } from './services/feedbackService';
 import { sfx } from './services/sfx';
@@ -25,7 +27,7 @@ import {
   type OnlineMatchDoc,
 } from './services/matchService';
 
-type ScreenMode = 'title' | 'solo' | 'online' | 'forge';
+type ScreenMode = 'title' | 'solo' | 'online' | 'forge' | 'tutorial';
 type LobbySubMode = 'solo' | 'online';
 
 export function App() {
@@ -95,6 +97,14 @@ export function App() {
   // Saved Match History
   const [records, setRecords] = useState<MatchRecordDoc[]>([]);
   const [duskRecapOpen, setDuskRecapOpen] = useState(false);
+
+  // Interactive Field Tutorial State
+  const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
+  const [tutorialState, setTutorialState] = useState<GameState>(() => TUTORIAL_STEPS[0].buildState!());
+  const [tutorialCoachHint, setTutorialCoachHint] = useState<string | null>(null);
+  const [tutorialDuskOpen, setTutorialDuskOpen] = useState(false);
+  const tutorialAdvanceAfterDuskRef = useRef(false);
+  const tutorialSawDuskOpenRef = useRef(false);
 
   const aiTimerRef = useRef<number | null>(null);
 
@@ -205,6 +215,72 @@ export function App() {
     return true;
   }
 
+  function goToTutorialStep(idx: number) {
+    const clamped = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, idx));
+    const step = TUTORIAL_STEPS[clamped];
+    tutorialAdvanceAfterDuskRef.current = false;
+    tutorialSawDuskOpenRef.current = false;
+    setTutorialDuskOpen(false);
+    setTutorialCoachHint(null);
+    setTutorialStepIndex(clamped);
+    if (step?.buildState) {
+      setTutorialState(step.buildState());
+    }
+  }
+
+  function startTutorial() {
+    sfx.phaseChime();
+    goToTutorialStep(0);
+    setScreen('tutorial');
+  }
+
+  function executeTutorialAction(action: GameAction, fromAutoDemo = false) {
+    const step = TUTORIAL_STEPS[tutorialStepIndex];
+    if (!step) return;
+    if (step.interactivePrompt && step.matchesAction && !fromAutoDemo && !step.matchesAction(action, tutorialState)) {
+      setTutorialCoachHint(step.wrongActionHint ?? 'Follow the green YOUR MOVE prompt (or click Show Me →).');
+      return;
+    }
+    try {
+      let next = applyAction(tutorialState, action);
+      if (step.afterAction) {
+        next = step.afterAction(next);
+      }
+      setTutorialCoachHint(null);
+      setTutorialState(next);
+      if (action.type === 'HARD_PASS' && next.lastDuskReport) {
+        tutorialAdvanceAfterDuskRef.current = true;
+        tutorialSawDuskOpenRef.current = false;
+      } else if (tutorialStepIndex + 1 < TUTORIAL_STEPS.length) {
+        setTutorialStepIndex(prev => Math.min(TUTORIAL_STEPS.length - 1, prev + 1));
+      }
+    } catch (err) {
+      setTutorialCoachHint(err instanceof Error ? err.message : 'Try the highlighted action or click Show Me →.');
+    }
+  }
+
+  function handleTutorialAutoDemo() {
+    const step = TUTORIAL_STEPS[tutorialStepIndex];
+    if (!step) return;
+    const demo = step.autoDemoAction?.(tutorialState);
+    if (demo) {
+      executeTutorialAction(demo, true);
+    } else {
+      goToTutorialStep(tutorialStepIndex + 1);
+    }
+  }
+
+  function handleTutorialRecapChange(active: boolean) {
+    setTutorialDuskOpen(active);
+    if (active) {
+      tutorialSawDuskOpenRef.current = true;
+    } else if (tutorialAdvanceAfterDuskRef.current && tutorialSawDuskOpenRef.current) {
+      tutorialAdvanceAfterDuskRef.current = false;
+      tutorialSawDuskOpenRef.current = false;
+      goToTutorialStep(tutorialStepIndex + 1);
+    }
+  }
+
   function startSoloMatch(bio: BiologistDef['id'], explicitRival?: BiologistDef['id']) {
     sfx.phaseChime();
     setChosenBio(bio);
@@ -306,6 +382,39 @@ export function App() {
 
   return (
     <>
+      {/* ===== SCENE 0: INTERACTIVE FIELD TUTORIAL (LIVE TABLETOP) ===== */}
+      {screen === 'tutorial' && (
+        <>
+          <ArenaView
+            state={tutorialState}
+            localPlayer="p1"
+            mode="tutorial"
+            onDispatch={action => executeTutorialAction(action, false)}
+            onNewMatch={() => goToTutorialStep(0)}
+            onExitToMenu={() => {
+              setTutorialDuskOpen(false);
+              setScreen('title');
+            }}
+            onOpenCompendium={() => setCompendiumOpen(true)}
+            onRecapActiveChange={handleTutorialRecapChange}
+          />
+          <TutorialOverlay
+            stepIndex={tutorialStepIndex}
+            coachHint={tutorialCoachHint}
+            pausedForDusk={tutorialDuskOpen}
+            onNext={() => goToTutorialStep(tutorialStepIndex + 1)}
+            onBack={() => goToTutorialStep(tutorialStepIndex - 1)}
+            onJumpToStep={goToTutorialStep}
+            onAutoDemo={handleTutorialAutoDemo}
+            onStartSolo={() => startSoloMatch(chosenBio)}
+            onExit={() => {
+              setTutorialDuskOpen(false);
+              setScreen('title');
+            }}
+          />
+        </>
+      )}
+
       {/* ===== SCENE 1: SOLO FULL-VIEWPORT TABLETOP ===== */}
       {screen === 'solo' && (
         <ArenaView
@@ -364,6 +473,15 @@ export function App() {
 
           {/* Minimal Top-Right Carved Brass Utility Bar */}
           <div className="title-top-dock">
+            <button
+              type="button"
+              id="nav-tutorial"
+              className="dock-btn dock-btn-tutorial"
+              onClick={startTutorial}
+              title="Interactive 3-minute Field Briefing — learn to read the food chain, Stress, Niches & Weather"
+            >
+              🎓 Field Tutorial
+            </button>
             <button
               type="button"
               id="nav-forge"
@@ -548,6 +666,15 @@ export function App() {
                   >
                     <span className="mode-dot" />
                     Online 1v1{activeRoomCode ? ` · ${activeRoomCode}` : ''}
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-title-tutorial"
+                    className="title-tutorial-pill"
+                    onClick={startTutorial}
+                    title="Snappy 3-minute interactive Field Briefing"
+                  >
+                    🎓 3-Min Tutorial
                   </button>
                 </div>
 

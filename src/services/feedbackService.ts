@@ -176,7 +176,7 @@ function saveReceipt(receipt: SubmittedReportReceipt): SubmittedReportReceipt[] 
 }
 
 export interface GameFileExtras {
-  mode: 'solo' | 'online' | 'title';
+  mode: 'solo' | 'online' | 'title' | 'tutorial';
   screen: string;
   localPlayer?: PlayerId;
   roomCode?: string;

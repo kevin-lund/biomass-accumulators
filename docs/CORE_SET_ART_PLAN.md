@@ -261,3 +261,41 @@
 | — | `timber_pond` | **Timber Pond** | Constructed Niche (`V`) | `public/art/niches/timber_pond.webp` | ✅ Existing |
 | T1 | `wandering_predator_2t` | **Wandering Predator (`2T`)** | Token (`Carrion Ridge`) | `public/art/cards/wandering_predator_2t.webp` | ✅ Net-New Verified |
 | T2 | `wandering_predator_3t` | **Apex Wandering Predator (`3T`)** | Token (`Frozen Pass`) | `public/art/cards/wandering_predator_3t.webp` | ✅ Net-New Verified |
+
+---
+
+## 7. `v1.5` (`DL-026`) Biologist Portraits (`10 / 10`) & Guaranteed Evolution Signature Cards (`10 / 10`) ✅
+
+> **Biologist Portrait Format:** `600×800` `3:4` WebP (`quality=86`), stored in `public/art/biologists/`.  
+> **Signature Card Format:** `640×480` `4:3` WebP (`quality=86`), stored in `public/art/vault/`.
+
+### 7.1 Biologist Field Portraits (`10 / 10`)
+
+| # | Biologist ID | Name & Title | Biome | Portrait Path | Status |
+| :-: | :--- | :--- | :-: | :--- | :-: |
+| 1 | `aris_solis` | **Dr. Aris Solis**, *The Scorched-Earth Ecologist* | `V+A` Savanna | `public/art/biologists/aris.webp` | ✅ Existing |
+| 2 | `mara_vance` | **Dr. Mara Vance**, *The Abyssal Cartographer* | `Q+U` Abyssal Trench | `public/art/biologists/mara.webp` | ✅ Existing |
+| 3 | `prof_bramble` | **Prof. Bramble**, *The Canopy Mycologist* | `V+U` Understory | `public/art/biologists/bramble.webp` | ✅ Existing |
+| 4 | `linnea_frost` | **Dr. Linnea Frost**, *The Glacial Tactician* | `Q+F` Polar Sea | `public/art/biologists/linnea.webp` | ✅ Existing |
+| 5 | `nadiya_okafor` | **Dr. Nadiya Okafor**, *Delta Hydrologist* | `V+Q` Wetland | `public/art/biologists/nadiya_okafor.webp` | ✅ Net-New Verified |
+| 6 | `tariq_al_rifai` | **Dr. Tariq Al-Rifai**, *Wadi Hydrologist* | `A+Q` Tidal Oasis | `public/art/biologists/tariq_al_rifai.webp` | ✅ Net-New Verified |
+| 7 | `katya_voronova` | **Dr. Katya Voronova**, *Cryo-Mycologist* | `F+U` Permafrost Cavern | `public/art/biologists/katya_voronova.webp` | ✅ Net-New Verified |
+| 8 | `layla_kouri` | **Dr. Layla Kouri**, *Nocturnal Dune Toxicologist* | `A+U` Nocturnal Desert | `public/art/biologists/layla_kouri.webp` | ✅ Net-New Verified |
+| 9 | `anara_baatar` | **Dr. Anara Baatar**, *Steppe Climatologist* | `A+F` Alpine Steppe | `public/art/biologists/anara_baatar.webp` | ✅ Net-New Verified |
+| 10 | `henrik_solberg` | **Dr. Henrik Solberg**, *Timberline Dendrochronologist* | `V+F` Boreal Taiga | `public/art/biologists/henrik_solberg.webp` | ✅ Net-New Verified |
+
+### 7.2 Guaranteed Evolution Signature Cards (`10 / 10`)
+
+| # | Card ID | Card Name | Biologist | Pack / Kind | Asset Path | Status |
+| :-: | :--- | :--- | :--- | :--- | :--- | :-: |
+| 1 | `ash_stride_secretarybird` | **Ash-Stride Secretarybird** | Dr. Aris Solis | `V+A` P2 Predator | `public/art/vault/VA_predator_secretary_bird_stomp.webp` | ✅ Vault Reuse |
+| 2 | `giant_siphonophore` | **Giant Siphonophore** | Dr. Mara Vance | `Q+U` P2 Prey | `public/art/vault/QU_prey_giant_siphonophore.webp` | ✅ Net-New Verified |
+| 3 | `understory_pangolin` | **Understory Pangolin** | Prof. Bramble | `V+U` P2 Prey | `public/art/vault/VU_prey_understory_pangolin.webp` | ✅ Net-New Verified |
+| 4 | `alkali_avocet` | **Alkali Avocet** | Dr. Tariq Al-Rifai | `A+Q` P2 Prey | `public/art/vault/AQ_prey_alkali_avocet.webp` | ✅ Net-New Verified |
+| 5 | `permafrost_entombment` | **Permafrost Entombment** | Dr. Katya Voronova | `F+U` P2 Event | `public/art/vault/FU_event_permafrost_entombment.webp` | ✅ Net-New Verified |
+| 6 | `channel_carving_hippo` | **Channel-Carving Hippo** | Dr. Nadiya Okafor | `V+Q` P3 Prey | `public/art/vault/VQ_prey_hippo_territorial_yawn.webp` | ✅ Vault Reuse |
+| 7 | `tusked_narwhal` | **Tusked Narwhal** | Dr. Linnea Frost | `Q+F` P3 Predator | `public/art/vault/QF_predator_tusked_narwhal.webp` | ✅ Net-New Verified |
+| 8 | `pallid_fennec` | **Pallid Fennec** | Dr. Layla Kouri | `A+U` P3 Prey | `public/art/vault/AU_prey_pallid_fennec.webp` | ✅ Net-New Verified |
+| 9 | `altai_monsoonal_front` | **Altai Monsoonal Front** | Dr. Anara Baatar | `A+F` P3 Weather | `public/art/vault/AF_weather_altai_monsoonal_front.webp` | ✅ Net-New Verified |
+| 10 | `timberline_grizzly` | **Timberline Grizzly** | Dr. Henrik Solberg | `V+F` P3 Predator | `public/art/vault/VF_predator_timberline_grizzly.webp` | ✅ Net-New Verified |
+
